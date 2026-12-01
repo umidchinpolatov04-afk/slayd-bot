@@ -14,7 +14,7 @@ export const GUIDES = {
   pres: `📊 PREZENTATSIYA — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «📊 Prezentatsiya» ni bosing va mavzuni yozing.
+1️⃣ «✨ Yangi ish yaratish» → «📊 Prezentatsiya» ni tanlang va mavzuni yozing.
    Yaxshi: «7-sinf. Amir Temur davlatining tashkil topishi»
    Yomon: «Temur» (juda umumiy)
 2️⃣ Yoki darslik sahifalarini (PDF, Word, rasm — 3 tagacha) yuboring: faktlar aynan darslikdan olinadi.
@@ -32,7 +32,7 @@ Nimalarga e'tibor bering:
   dars: `📋 DARS ISHLANMASI — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «📋 Dars ishlanmasi» ni bosing.
+1️⃣ «✨ Yangi ish yaratish» → «📋 Dars ishlanmasi» ni tanlang.
 2️⃣ Mavzuni sinf va fan bilan yozing: «7-sinf, O'zbekiston tarixi. Amir Temur davlatining tashkil topishi»
 3️⃣ Dars davomiyligini tanlang: 45 daqiqa (maktab) yoki 80 daqiqa (juftlik — kollej, texnikum, OTM).
 4️⃣ «🧾 O'qituvchi, fan, sinf» tugmasi orqali ismingizni kiriting — u jadvalga yoziladi.
@@ -49,7 +49,7 @@ Nimalarga e'tibor bering:
   mustaqil: `📝 MUSTAQIL ISH — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «📝 Mustaqil ish» ni bosing va mavzuni aniq yozing (o'qituvchi bergan nom bilan).
+1️⃣ «✨ Yangi ish yaratish» → «📝 Mustaqil ish» ni tanlang va mavzuni aniq yozing (o'qituvchi bergan nom bilan).
 2️⃣ Hajmni tanlang: ≈10 yoki ≈15 bet.
 3️⃣ «🧾 Titul varaq ma'lumotlari» tugmasini bosib yozing: FIO, guruh, muassasa, o'qituvchi, shahar. Bir marta yozsangiz, bot eslab qoladi.
 4️⃣ «🚀 Yasash» → 2–4 daqiqada Word fayl keladi: titul, reja, kirish, asosiy qism, xulosa, adabiyotlar.
@@ -65,7 +65,7 @@ Nimalarga e'tibor bering:
   kurs: `📚 KURS ISHI — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «📚 Kurs ishi» ni bosing va mavzuni rahbaringiz tasdiqlagan nom bilan yozing.
+1️⃣ «✨ Yangi ish yaratish» → «📚 Kurs ishi» ni tanlang va mavzuni rahbaringiz tasdiqlagan nom bilan yozing.
 2️⃣ Hajmni tanlang: ≈25 bet (2 bob, 4 paragraf) yoki ≈35 bet (2 bob, 6 paragraf).
 3️⃣ «🧾 Titul varaq ma'lumotlari»: FIO, guruh, muassasa, ilmiy rahbar, shahar.
 4️⃣ Darslik yoki maqolalaringiz bo'lsa, faylini yuboring — ish ular asosida yoziladi.
@@ -84,7 +84,7 @@ Nimalarga e'tibor bering:
   test: `🧪 TEST TO'PLAMI — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «🧪 Test to'plami» ni bosing va mavzuni sinf/fan bilan yozing yoki darslik paragrafini yuboring.
+1️⃣ «✨ Yangi ish yaratish» → «🧪 Test to'plami» ni tanlang va mavzuni sinf/fan bilan yozing yoki darslik paragrafini yuboring.
 2️⃣ Savollar sonini tanlang: 10, 20 yoki 30 → «🚀 Yasash».
 3️⃣ Word fayl keladi: sarlavha, F.I.Sh qatori, savollar va oxirgi sahifada javoblar kaliti.
 
@@ -99,7 +99,7 @@ Nimalarga e'tibor bering:
   tarqatma: `🗂 TARQATMA MATERIAL (ISH VARAG'I) — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «🗂 Tarqatma» ni bosing va mavzuni yozing yoki darslik paragrafini yuboring.
+1️⃣ «✨ Yangi ish yaratish» → «🗂 Tarqatma» ni tanlang va mavzuni yozing yoki darslik paragrafini yuboring.
 2️⃣ «🚀 Yasash» → Word fayl keladi.
 
 Ish varag'ida 4 xil topshiriq:
@@ -118,7 +118,7 @@ Nimalarga e'tibor bering:
   referat: `📄 REFERAT — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «📄 Referat» ni bosing va mavzuni o'qituvchi bergan nom bilan yozing.
+1️⃣ «✨ Yangi ish yaratish» → «📄 Referat» ni tanlang va mavzuni o'qituvchi bergan nom bilan yozing.
 2️⃣ Hajmni tanlang: ≈10 yoki ≈15 bet.
 3️⃣ «🧾 Titul varaq ma'lumotlari»: FIO, guruh, muassasa, o'qituvchi, shahar.
 4️⃣ «🚀 Yasash» → 2–4 daqiqada Word fayl: titul, reja, kirish, asosiy qism, xulosa, adabiyotlar.
@@ -133,7 +133,7 @@ Nimalarga e'tibor bering:
   esse: `✍️ ESSE — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «✍️ Esse» ni bosing va mavzuni yozing (savol yoki iqtibos ham bo'lishi mumkin).
+1️⃣ «✨ Yangi ish yaratish» → «✍️ Esse» ni tanlang va mavzuni yozing (savol yoki iqtibos ham bo'lishi mumkin).
 2️⃣ Hajmni tanlang: ≈1–2, ≈3 yoki ≈4–5 bet.
 3️⃣ Xohlasangiz, «🧾 Ism va guruh» ni kiriting — sarlavha ostida yoziladi.
 4️⃣ «🚀 Yasash» → Word fayl keladi.
@@ -149,7 +149,7 @@ Nimalarga e'tibor bering:
   konspekt: `📒 KONSPEKT — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «📒 Konspekt» ni bosing va mavzuni yozing yoki darslik paragrafini (PDF, Word, rasm) yuboring.
+1️⃣ «✨ Yangi ish yaratish» → «📒 Konspekt» ni tanlang va mavzuni yozing yoki darslik paragrafini (PDF, Word, rasm) yuboring.
 2️⃣ «🚀 Yasash» → Word fayl keladi.
 
 Konspektda: reja, har bir bo'lim bo'yicha asosiy fikrlar, muhim sanalar jadvali, asosiy tushunchalar va ta'riflari, xulosa, takrorlash savollari.
@@ -163,7 +163,7 @@ Nimalarga e'tibor bering:
   oyin: `🎮 SINF O'YINI «KIM A'LOCHI BO'LADI?» — NAMUNA
 
 Qanday yasaladi:
-1️⃣ «🎮 Sinf o'yini» ni bosing va mavzuni yozing yoki darslik paragrafini yuboring.
+1️⃣ «✨ Yangi ish yaratish» → «🎮 Sinf o'yini» ni tanlang va mavzuni yozing yoki darslik paragrafini yuboring.
 2️⃣ 7 xil o'yindan birini tanlang (va kerak bo'lsa o'quvchi/jamoa sonini) → «🚀 Yasash».
 3️⃣ HTML fayl keladi: uni telefon yoki kompyuterda Chrome brauzerida oching. Internet kerak emas.
 

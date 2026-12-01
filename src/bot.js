@@ -14,42 +14,57 @@ import {
 // ---------------- Klaviatura va matnlar ----------------
 export const MAIN_KB = {
   keyboard: [
-    [{ text: "📊 Prezentatsiya" }, { text: "🎮 Sinf o'yini" }],
-    [{ text: "📋 Dars ishlanmasi" }, { text: "🧪 Test to'plami" }, { text: "🗂 Tarqatma" }],
-    [{ text: "📝 Mustaqil ish" }, { text: "📚 Kurs ishi" }, { text: "📄 Referat" }],
-    [{ text: "✍️ Esse" }, { text: "📒 Konspekt" }],
+    [{ text: "✨ Yangi ish yaratish" }],
     [{ text: "📂 Mening ishlarim" }, { text: "👤 Hisobim" }],
-    [{ text: "💎 Paketlar" }, { text: "🎁 Do'stlarni taklif" }],
-    [{ text: "ℹ️ Yordam" }, { text: "💬 Aloqa" }],
+    [{ text: "💎 Kredit olish" }, { text: "🎁 Do'stlarni taklif" }],
+    [{ text: "❓ Yordam" }],
   ],
   resize_keyboard: true,
+  is_persistent: true,
 };
+
+// Xizmatlar tanlash oynasi (tartib: o'qituvchilar uchun, keyin talabalar uchun)
+const SERVICE_ROWS = [["pres", "oyin"], ["dars", "test"], ["tarqatma", "konspekt"], ["mustaqil", "referat"], ["kurs", "esse"]];
+const DESC = {
+  pres: "rasmli, sxemali PowerPoint", oyin: "7 xil interaktiv o'yin", dars: "maqsadlar, bosqichlar jadvali",
+  test: "savollar + javoblar kaliti", tarqatma: "o'quvchilar uchun ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
+  mustaqil: "titul, reja, 10–15 bet", referat: "titul, reja, 10–15 bet", kurs: "titul, mundarija, 25–35 bet", esse: "1–5 betlik fikr-mulohaza",
+};
+const pickerKb = () => ({ inline_keyboard: SERVICE_ROWS.map(r => r.map(k => ({ text: `${KINDS[k].icon} ${KINDS[k].label}`, callback_data: `k:${k}` }))) });
+const pickerText = topic => `${topic ? `📝 «${topic}»\n\n` : ""}Nima tayyorlaymiz? 👇
+
+👩‍🏫 O'qituvchilar uchun — yuqoridagi 3 qator
+🎓 Talabalar uchun — pastdagi 2 qator`;
+
 const KIND_BY_TEXT = {
   "📊 Prezentatsiya": "pres", "📋 Dars ishlanmasi": "dars", "📝 Mustaqil ish": "mustaqil", "📚 Kurs ishi": "kurs", "🎮 Sinf o'yini": "oyin",
   "🧪 Test to'plami": "test", "🗂 Tarqatma": "tarqatma", "📄 Referat": "referat", "✍️ Esse": "esse", "📒 Konspekt": "konspekt",
 };
+const OLD_BUTTONS = new Set([...Object.keys(KIND_BY_TEXT), "💎 Paketlar", "📊 Limitim", "ℹ️ Yordam", "💬 Aloqa"]);
 const NEEDS_TITUL = new Set(["kurs", "mustaqil", "referat", "esse", "dars"]);
 
-const help = env => `👋 Assalomu alaykum! Men o'qituvchi va talabalar uchun AI yordamchiman.
+const help = (env, u) => `👋 Assalomu alaykum! Men o'qituvchi va talabalar uchun AI yordamchiman.
 
-Pastdagi menyudan tanlang:
-📊 Prezentatsiya — rasmli PowerPoint: sxemalar, diagrammalar, xronologiya, test
-📋 Dars ishlanmasi — maqsadlar, dars bosqichlari jadvali, yangi mavzu bayoni (Word)
-📝 Mustaqil ish — titul, reja, kirish, asosiy qism, xulosa, adabiyotlar (Word)
-📚 Kurs ishi — titul, mundarija, kirish, 2 bob, xulosa, adabiyotlar (Word)
-🎮 Sinf o'yinlari — 7 xil: Kim a'lochi bo'ladi?, Savol-javob bellashuvi, Arqon tortish, Krossvord, Mo'jizalar maydoni, To'g'ri yoki noto'g'ri, Kartochkalar
-🧪 Test to'plami — 10–30 ta savol va javoblar kaliti (Word)
-🗂 Tarqatma — o'quvchilar uchun ish varag'i: 4 xil topshiriq va javoblar
-📄 Referat · ✍️ Esse · 📒 Konspekt — talaba va o'quvchilar uchun (Word)
+Qanday ishlaydi — 3 qadam:
+1️⃣ «✨ Yangi ish yaratish» → kerakli xizmatni tanlang
+2️⃣ Mavzuni yozing yoki darslik faylini (PDF, Word, rasm) yuboring
+3️⃣ «🚀 Yasash» ni bosing — 1–5 daqiqada tayyor fayl keladi
 
-📂 Mening ishlarim — yasagan fayllaringizni istalgan vaqt qayta yuklab olish
-🎁 Do'stlarni taklif qiling — har bir do'st uchun bonus kredit
+💡 Mavzuni shunchaki yozib yuborsangiz ham bo'ladi — bot nima tayyorlashni so'raydi.
+👀 Har bir xizmatda «Namuna ko'rish» tugmasi bor.
+${u ? `\n💎 Balansingiz: ${quota(env, u).total} kredit` : ""}`;
 
-📖 Darslik asosida: PDF, Word yoki darslik sahifasining suratini yuboring (3 tagacha) — bot faqat shu manbadan foydalanadi.
+const helpKb = env => ({ inline_keyboard: [
+  [{ text: "✨ Yangi ish yaratish", callback_data: "new" }],
+  [{ text: "📋 Xizmatlar va narxlar", callback_data: "svc" }],
+  ...(env.SUPPORT ? [[{ text: "💬 Admin bilan bog'lanish", url: `https://t.me/${String(env.SUPPORT).replace("@", "")}` }]] : []),
+] });
 
-💳 Narxlar:
-${priceList(env)}
-${dailyFree(env) ? `🎁 Har kuni ${dailyFree(env)} ta kredit bepul.` : `🎁 Yangi foydalanuvchiga ${welcomeCredits(env)} kredit sovg'a — botni bepul sinab ko'ring.`} Ko'proq kerak bo'lsa — 💎 Paketlar.`;
+const servicesText = env => `📋 Xizmatlar va narxlar
+
+${SERVICE_ROWS.flat().map(k => `${KINDS[k].icon} ${KINDS[k].label} — ${DESC[k]} · ${costOf(env, k)} kredit`).join("\n")}
+
+${dailyFree(env) ? `🎁 Har kuni ${dailyFree(env)} kredit bepul.` : `🎁 Yangi foydalanuvchiga ${welcomeCredits(env)} kredit sovg'a.`} Kredit olish — «💎 Kredit olish».`;
 
 const terms = env => `📜 Foydalanish qoidalari
 
@@ -100,7 +115,42 @@ Bir marta yozsangiz, keyingi ishlarda ham ishlatiladi.`;
 // ---------------- Sozlamalar oynasi ----------------
 const mark = (on, label) => (on ? `✅ ${label}` : label);
 
+// Tanlangan sozlamalarning qisqa tavsifi: "10 slayd · Tarixiy dizayn · test bilan · O‘zbek"
+function summaryOf(d) {
+  const o = d.opts, lang = LANGS[o.lang]?.label || "O‘zbek", parts = [];
+  if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz");
+  if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (o.game === "bellashuv") parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
+  if (d.kind === "dars") parts.push(`${o.minutes} daqiqa`);
+  if (d.kind === "test") parts.push(`${o.count} ta savol`);
+  if (d.kind === "esse") parts.push(ESSE_SIZES[o.size]?.label || "");
+  if (DOC_SIZES[d.kind]) parts.push(DOC_SIZES[d.kind][o.size]?.label || "");
+  parts.push(lang);
+  return parts.filter(Boolean).join(" · ");
+}
+
 function optionsView(env, d, nSources, info) {
+  const k = KINDS[d.kind], o = d.opts;
+  const hasInfo = info && Object.keys(info).length;
+  const head = `${k.icon} ${k.label}
+📝 Mavzu: ${d.topic || "darslik faylidan aniqlanadi"}${nSources ? `\n📎 Manba: ${nSources} ta fayl` : ""}
+⚙️ ${summaryOf(d)}${NEEDS_TITUL.has(d.kind) ? `\n🧾 ${d.kind === "dars" ? "O'qituvchi" : "Titul"}: ${hasInfo ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan"}` : ""}
+💳 Narxi: ${costOf(env, d.kind)} kredit`;
+  if (!o._adv) {
+    const rows = [];
+    if (d.kind === "oyin") { // o'yin turi — asosiy tanlov, shuning uchun doim ko'rinadi
+      const ids = Object.keys(GAMES);
+      for (let i = 0; i < ids.length; i += 2)
+        rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
+    }
+    rows.push([{ text: "🚀 Yasash", callback_data: "go" }], [{ text: "⚙️ Sozlamalarni o'zgartirish", callback_data: "adv" }]);
+    if (NEEDS_TITUL.has(d.kind) && !hasInfo) rows.push([{ text: d.kind === "dars" ? "🧾 Ismingiz va fan (ixtiyoriy)" : d.kind === "esse" ? "🧾 Ism va guruh (ixtiyoriy)" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
+    rows.push([{ text: "❌ Bekor qilish", callback_data: "cancel" }]);
+    return { text: `${head}\n\nHammasi to'g'ri bo'lsa — «🚀 Yasash» ni bosing.`, reply_markup: { inline_keyboard: rows } };
+  }
+  return fullOptions(env, d, head, info);
+}
+
+function fullOptions(env, d, head, info) {
   const k = KINDS[d.kind], o = d.opts, rows = [];
   if (d.kind === "pres") {
     rows.push([8, 10, 12, 15].map(n => ({ text: mark(o.count === n, `${n} slayd`), callback_data: `c:count:${n}` })));
@@ -125,16 +175,8 @@ function optionsView(env, d, nSources, info) {
   rows.push(Object.entries(LANGS).map(([key, l]) => ({ text: mark(o.lang === key, l.label), callback_data: `c:lang:${key}` })));
   if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }]);
   if (NEEDS_TITUL.has(d.kind)) rows.push([{ text: d.kind === "dars" ? "🧾 O'qituvchi, fan, sinf" : d.kind === "esse" ? "🧾 Ism va guruh" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
-  rows.push([{ text: "🚀 Yasash", callback_data: "go" }, { text: "❌ Bekor qilish", callback_data: "cancel" }]);
-
-  const infoLine = !NEEDS_TITUL.has(d.kind) ? "" : `\n🧾 Titul: ${info && Object.keys(info).length ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan (bo'sh joylar qoldiriladi)"}`;
-  const gl = d.kind === "oyin" && GAMES[o.game] ? `\n${GAMES[o.game].icon} O'yin: ${GAMES[o.game].label} — ${GAMES[o.game].about}` : "";
-  const text = `${k.icon} ${k.label}${gl}
-📝 Mavzu: ${d.topic || "manbadan aniqlanadi"}${nSources ? `\n📎 Manba: ${nSources} ta fayl` : ""}${infoLine}
-💳 Narxi: ${costOf(env, d.kind)} kredit
-
-Sozlamalarni tanlang va «🚀 Yasash» tugmasini bosing.`;
-  return { text, reply_markup: { inline_keyboard: rows } };
+  rows.push([{ text: "✅ Tayyor", callback_data: "adv" }]);
+  return { text: `${head}\n\nKerakli sozlamalarni tanlang, so'ng «✅ Tayyor» ni bosing.`, reply_markup: { inline_keyboard: rows } };
 }
 
 const titleInfoOf = u => { try { return JSON.parse(u.title_info || "{}"); } catch { return {}; } };
@@ -144,7 +186,7 @@ async function showOptions(env, chatId, u, d, editMsgId) {
   const v = optionsView(env, d, rows.length, titleInfoOf(u));
   if (editMsgId) {
     const r = await tg(env, "editMessageText", { chat_id: chatId, message_id: editMsgId, ...v });
-    if (r.ok || /not modified/i.test(r.description || "")) return;
+    if (r.ok || /not modified/i.test(r.description || "")) { d.msg_id = editMsgId; await saveDraft(env, u.id, d); return; }
   }
   const r = await say(env, chatId, v.text, { reply_markup: v.reply_markup });
   d.msg_id = r?.result?.message_id || null;
@@ -437,6 +479,22 @@ async function startJob(env, chatId, u, d) {
   }
 }
 
+// Xizmat tanlanganda: mavzu oldindan yozilgan bo'lsa — darhol sozlamalar, aks holda mavzuni so'raymiz
+async function chooseKind(env, chatId, u, kind, editId) {
+  const d = await getDraft(env, u.id);
+  const hasSrc = (await pendingSources(env, u.id)).some(r => r.mime !== "note");
+  if (d && !d.kind && (d.topic || hasSrc)) {
+    const nd = { kind, step: "options", topic: d.topic || "", opts: { ...DEFAULTS[kind] } };
+    if (kind === "pres" && nd.topic) nd.topic = parseLegacy(nd.topic, nd.opts);
+    return showOptions(env, chatId, u, nd, editId);
+  }
+  await saveDraft(env, u.id, { kind, step: "topic", opts: { ...DEFAULTS[kind] } });
+  const text = `${ASK_TOPIC[kind]}\n\n💳 Narxi: ${costOf(env, kind)} kredit`;
+  const kb = { inline_keyboard: [[{ text: "👀 Namuna ko'rish", callback_data: `sample:${kind}` }, { text: "⬅️ Orqaga", callback_data: "new" }]] };
+  if (editId) { const r = await tg(env, "editMessageText", { chat_id: chatId, message_id: editId, text, reply_markup: kb }); if (r.ok) return; }
+  return say(env, chatId, text, { reply_markup: kb });
+}
+
 // ---------------- Xabarlar ----------------
 export async function handleMessage(env, msg) {
   if (msg.chat.type !== "private") return;
@@ -483,41 +541,47 @@ export async function handleMessage(env, msg) {
     await env.DB.prepare("INSERT INTO sources (user_id, file_id, mime, name, size, group_id, created) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .bind(u.id, src.file_id, src.mime, src.name, src.size, msg.media_group_id || null, Date.now()).run();
     let d = await getDraft(env, u.id);
-    if (!d) { d = { kind: "pres", step: "topic", opts: { ...DEFAULTS.pres } }; await saveDraft(env, u.id, d); }
+    if (!d || (d.step !== "topic" && d.step !== "pick" && d.step !== "options")) { d = { kind: null, step: "pick", opts: {} }; await saveDraft(env, u.id, d); }
     if (text && !msg.media_group_id) {
-      d.topic = d.kind === "pres" ? parseLegacy(text, d.opts) : text; d.step = "options";
+      d.topic = text.slice(0, 300);
+      if (!d.kind) { await saveDraft(env, u.id, d); return say(env, chatId, `📎 Manba qabul qilindi.\n\n${pickerText(d.topic)}`, { reply_markup: pickerKb() }); }
+      d.step = "options";
       return showOptions(env, chatId, u, d);
     }
     if (msg.media_group_id && text) await addNote(env, u.id, text);
     if (msg.media_group_id && rows.some(r => r.group_id === msg.media_group_id)) return;
+    if (!d.kind) return say(env, chatId, `📎 Manba qabul qilindi (${rows.length + 1}/${MAX_SOURCES}).\n\nYana fayl yuborishingiz yoki hozir tanlashingiz mumkin — nima tayyorlaymiz? 👇`, { reply_markup: pickerKb() });
+    if (d.step === "options") return showOptions(env, chatId, u, d);
     return say(env, chatId, `📎 Manba qabul qilindi (${rows.length + 1}/${MAX_SOURCES}) — ${KINDS[d.kind].label} uchun.
 
 Endi mavzu yoki izohni yozing, masalan: "3-paragraf"
 yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
   }
 
+  // --- eski menyu tugmasi bosilsa — yangi menyuni ham yuboramiz ---
+  if (OLD_BUTTONS.has(text)) await say(env, chatId, "✨ Menyu yangilandi — endi hammasi «✨ Yangi ish yaratish» tugmasida.", { reply_markup: MAIN_KB });
+
   // --- buyruqlar va menyu ---
-  if (text.startsWith("/start") || text === "ℹ️ Yordam" || text === "/help")
-    return say(env, chatId, help(env), { reply_markup: MAIN_KB });
+  if (text.startsWith("/start")) {
+    await say(env, chatId, help(env, u), { reply_markup: MAIN_KB });
+    return say(env, chatId, "👇 Boshlash uchun xizmatni tanlang:", { reply_markup: pickerKb() });
+  }
+  if (text === "❓ Yordam" || text === "ℹ️ Yordam" || text === "/help") return say(env, chatId, help(env, u), { reply_markup: helpKb(env) });
+  if (text === "✨ Yangi ish yaratish" || text === "/yangi") { await clearDraft(env, u.id); return say(env, chatId, pickerText(), { reply_markup: pickerKb() }); }
   if (text === "📜 Qoidalar" || text === "/terms") return say(env, chatId, terms(env));
   if (text === "💬 Aloqa" || text === "/support")
     return say(env, chatId, env.SUPPORT ? `💬 Savol va takliflar uchun: ${env.SUPPORT}` : "💬 Tez orada aloqa manzili qo'shiladi.");
   if (text === "📂 Mening ishlarim" || text === "/ishlarim") return showWorks(env, chatId, u, 0);
   if (text === "🎁 Do'stlarni taklif" || text === "/taklif") return showInvite(env, chatId, u);
   if (text === "👤 Hisobim" || text === "📊 Limitim" || text === "/hisob" || text === "/balans")
-    return say(env, chatId, await accountText(env, u), { reply_markup: { inline_keyboard: [[{ text: "💎 Paketlar", callback_data: "pkgs" }]] } });
-  if (text === "💎 Paketlar" || text === "/paketlar") { const v = packagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
+    return say(env, chatId, await accountText(env, u), { reply_markup: { inline_keyboard: [[{ text: "💎 Kredit olish", callback_data: "pkgs" }], [{ text: "📋 Xizmatlar va narxlar", callback_data: "svc" }]] } });
+  if (text === "💎 Kredit olish" || text === "💎 Paketlar" || text === "/paketlar") { const v = packagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (text === "/bekor") {
     await clearSources(env, u.id); await clearDraft(env, u.id);
     return say(env, chatId, "🗑 Joriy so'rov va yuborilgan fayllar o'chirildi.", { reply_markup: MAIN_KB });
   }
-  if (KIND_BY_TEXT[text]) {
-    const kind = KIND_BY_TEXT[text];
-    await saveDraft(env, u.id, { kind, step: "topic", opts: { ...DEFAULTS[kind] } });
-    return say(env, chatId, `${ASK_TOPIC[kind]}\n\n💳 Narxi: ${costOf(env, kind)} kredit`,
-      { reply_markup: { inline_keyboard: [[{ text: "👀 Namuna ko'rish", callback_data: `sample:${kind}` }]] } });
-  }
-  if (text.startsWith("/")) return say(env, chatId, help(env), { reply_markup: MAIN_KB });
+  if (KIND_BY_TEXT[text]) return chooseKind(env, chatId, u, KIND_BY_TEXT[text]); // eski menyu tugmalari
+  if (text.startsWith("/")) return say(env, chatId, help(env, u), { reply_markup: MAIN_KB });
 
   // --- qoralama bosqichlari ---
   let d = await getDraft(env, u.id);
@@ -529,8 +593,14 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
     await say(env, chatId, "✅ Saqlandi.");
     return showOptions(env, chatId, u, d);
   }
-  if (!d) d = { kind: "pres", step: "topic", opts: { ...DEFAULTS.pres } };
   const ready = /^(tayyor|boshla|ok|ha)$/i.test(text);
+  // Xizmat hali tanlanmagan — mavzuni eslab qolib, nima tayyorlashni so'raymiz
+  if (!d || !d.kind) {
+    if (ready) return say(env, chatId, "Nima tayyorlaymiz? 👇", { reply_markup: pickerKb() });
+    if (text.length < 3) return say(env, chatId, "Mavzuni to'liqroq yozing 🙂");
+    await saveDraft(env, u.id, { kind: null, step: "pick", topic: text.slice(0, 300), opts: {} });
+    return say(env, chatId, pickerText(text.slice(0, 300)), { reply_markup: pickerKb() });
+  }
   d.topic = ready ? "" : (d.kind === "pres" ? parseLegacy(text, d.opts) : text).slice(0, 300);
   d.step = "options";
   if (!ready && d.topic.length < 3) return say(env, chatId, "Mavzuni to'liqroq yozing 🙂");
@@ -566,6 +636,9 @@ export async function handleCallback(env, cq) {
     await env.BCAST.create({ params: { ...JSON.parse(row.v), adminChat: chatId } });
     return tg(env, "editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: "📣 Xabar tarqatish boshlandi. Tugagach, hisobot keladi." });
   }
+  if (data === "new") { await ack(); await clearDraft(env, u.id); return tg(env, "editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: pickerText(), reply_markup: pickerKb() }).then(r => r.ok ? r : say(env, chatId, pickerText(), { reply_markup: pickerKb() })); }
+  if (data === "svc") { await ack(); return say(env, chatId, servicesText(env), { reply_markup: { inline_keyboard: [[{ text: "✨ Yangi ish yaratish", callback_data: "new" }]] } }); }
+  if (data.startsWith("k:")) { const kind = data.slice(2); await ack(); if (!KINDS[kind]) return; return chooseKind(env, chatId, u, kind, cq.message.message_id); }
   if (data.startsWith("wp:")) { await ack(); return showWorks(env, chatId, u, Number(data.slice(3)) || 0, cq.message.message_id); }
   if (data.startsWith("w:")) {
     const w = await env.DB.prepare("SELECT * FROM works WHERE id = ? AND user_id = ?").bind(Number(data.slice(2)), u.id).first();
@@ -613,7 +686,7 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
   }
 
   const d = await getDraft(env, u.id);
-  if (!d || d.step === "topic") { await ack("Bu so'rov eskirgan"); return say(env, chatId, "Menyudan qaytadan tanlang 🙂", { reply_markup: MAIN_KB }); }
+  if (!d || !d.kind || d.step === "topic") { await ack("Bu so'rov eskirgan"); return say(env, chatId, "Menyudan qaytadan tanlang 🙂", { reply_markup: MAIN_KB }); }
   d.msg_id = cq.message.message_id;
 
   if (data === "cancel") {
@@ -627,6 +700,7 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
     return say(env, chatId, TITUL_HELP + cur);
   }
   if (data === "go") { await ack("Boshlandi"); return startJob(env, chatId, u, d); }
+  if (data === "adv") { d.opts._adv = !d.opts._adv; await saveDraft(env, u.id, d); await ack(); return showOptions(env, chatId, u, d, d.msg_id); }
 
   if (data.startsWith("c:")) {
     const [, key, val] = data.split(":");

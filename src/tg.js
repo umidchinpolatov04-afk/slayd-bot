@@ -38,8 +38,11 @@ export const ALLOWED_UPDATES = ["message", "callback_query", "pre_checkout_query
 
 export const COMMANDS = [
   { command: "start", description: "Bosh menyu" },
+  { command: "yangi", description: "Yangi ish yaratish" },
+  { command: "ishlarim", description: "Mening ishlarim" },
   { command: "hisob", description: "Hisobim va limit" },
-  { command: "paketlar", description: "Paketlar va to'lov" },
+  { command: "paketlar", description: "Kredit olish" },
+  { command: "taklif", description: "Do'stlarni taklif qilish" },
   { command: "bekor", description: "Joriy so'rovni bekor qilish" },
   { command: "terms", description: "Foydalanish qoidalari" },
   { command: "support", description: "Aloqa" },
@@ -57,8 +60,6 @@ export async function ensureWebhook(env, origin) {
   webhookChecked = true;
   const info = await tg(env, "getWebhookInfo", {});
   const au = info?.result?.allowed_updates || [];
-  if (!ALLOWED_UPDATES.every(u => au.includes(u))) {
-    await setWebhook(env, origin);
-    await tg(env, "setMyCommands", { commands: COMMANDS });
-  }
+  if (!ALLOWED_UPDATES.every(u => au.includes(u))) await setWebhook(env, origin);
+  await tg(env, "setMyCommands", { commands: COMMANDS });
 }
