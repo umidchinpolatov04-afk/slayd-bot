@@ -9,7 +9,7 @@
 //
 //  Kod GitHub'dan avtomatik joylanadi. Birinchi o'rnatishda: <worker manzili>/setup
 // ============================================================
-import { tg, secretOf, setWebhook, ensureWebhook, COMMANDS } from "./tg.js";
+import { tg, secretOf, setWebhook, ensureWebhook, COMMANDS, BOT_DESCRIPTION, BOT_SHORT } from "./tg.js";
 import { ensureSchema } from "./db.js";
 import { handleMessage, handleCallback, handlePreCheckout } from "./bot.js";
 
@@ -32,7 +32,8 @@ export default {
       await ensureSchema(env);
       const r = await setWebhook(env, url.origin);
       await tg(env, "setMyCommands", { commands: COMMANDS });
-      await tg(env, "setMyDescription", { description: "O'qituvchi va talabalar uchun AI yordamchi: prezentatsiya, dars ishlanmasi, mustaqil ish va kurs ishi — bir necha daqiqada." });
+      await tg(env, "setMyDescription", { description: BOT_DESCRIPTION });
+      await tg(env, "setMyShortDescription", { short_description: BOT_SHORT });
       return text((r.ok ? "✅ Bot ulandi! Baza tayyor. Endi Telegramda botga /start yozing." : "❌ " + JSON.stringify(r)) +
         (problems.length ? "\n⚠️ " + problems.join("\n⚠️ ") : ""));
     }

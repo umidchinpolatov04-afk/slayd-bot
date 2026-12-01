@@ -48,6 +48,21 @@ export const COMMANDS = [
   { command: "support", description: "Aloqa" },
 ];
 
+export const BOT_SHORT = "🎒 O'qituvchilar uchun AI: prezentatsiya, dars ishlanmasi, test, sinf o'yinlari — 2 daqiqada. 5 kredit sovg'a!";
+export const BOT_DESCRIPTION = `👩‍🏫 O'qituvchi va talabalar uchun AI yordamchi
+
+Mavzuni yozing — 1–5 daqiqada tayyor fayl:
+📊 Rasmli, sxemali prezentatsiya
+📋 Dars ishlanmasi
+🧪 Test: variantlar, javoblar varaqasi
+🎮 7 xil sinf o'yini + g'olibga diplom
+🗂 Tarqatma · 📒 Konspekt
+📝 Mustaqil ish · 📚 Kurs ishi · 📄 Referat
+🎒 Dars to'plami — 5 ta material birdan
+
+🎁 Yangi foydalanuvchiga 5 kredit sovg'a!
+«Boshlash» tugmasini bosing 👇`;
+
 export async function setWebhook(env, origin) {
   const secret = await secretOf(env.BOT_TOKEN);
   return tg(env, "setWebhook", { url: `${origin}/webhook`, secret_token: secret, allowed_updates: ALLOWED_UPDATES });
@@ -62,4 +77,8 @@ export async function ensureWebhook(env, origin) {
   const au = info?.result?.allowed_updates || [];
   if (!ALLOWED_UPDATES.every(u => au.includes(u))) await setWebhook(env, origin);
   await tg(env, "setMyCommands", { commands: COMMANDS });
+  await tg(env, "setMyDescription", { description: BOT_DESCRIPTION });
+  await tg(env, "setMyShortDescription", { short_description: BOT_SHORT });
+  const me = await tg(env, "getMe", {});
+  if (me?.result?.username && env.DB) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('bot:username', ?)").bind(me.result.username).run();
 }
