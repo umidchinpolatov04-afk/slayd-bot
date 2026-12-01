@@ -90,6 +90,56 @@ export function estimatePages(blocks) {
   return at;
 }
 
+
+// ---------------- Word infografikalari (jadval asosida — Word, WPS, LibreOffice'da bir xil ko'rinadi) ----------------
+const NOB = '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>';
+const cellXml = (w, inner, { fill, border, valign = "center" } = {}) =>
+  `<w:tc><w:tcPr><w:tcW w:w="${Math.round(w)}" w:type="dxa"/>${border ? `<w:tcBorders>${["top", "left", "bottom", "right"].map(x => `<w:${x} w:val="single" w:sz="8" w:space="0" w:color="${border}"/>`).join("")}</w:tcBorders>` : ""}${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ""}<w:vAlign w:val="${valign}"/></w:tcPr>${inner || para("", { indent: false, line: 240 })}</w:tc>`;
+const gridTbl = (widths, rowsXml, { gap = true, mar = 80 } = {}) =>
+  `<w:tbl><w:tblPr><w:tblW w:w="9354" w:type="dxa"/><w:jc w:val="center"/>${NOB}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${mar}" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="${mar}" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w => `<w:gridCol w:w="${Math.round(w)}"/>`).join("")}</w:tblGrid>${rowsXml}</w:tbl>` + (gap ? empty() : "");
+const cText = (t, o = {}) => String(t ?? "").split(/\n+/).map(x => para(x, { align: "center", indent: false, sz: o.sz || 22, b: o.b, color: o.color, line: 260 })).join("");
+const pal = () => { const c = TH || { main: "1F3A5F", accent: "C9A227", soft: "F1F4F8", line: "9DB2C9" }; return c; };
+
+// Oqim: [katak, ➜, katak, ➜, ...] — jarayon yoki sabab → voqea → oqibat
+function flow(bl) {
+  const c = pal(), cells = bl.cells || [], arrows = cells.filter(x => x.arrow).length, boxes = cells.length - arrows;
+  const aw = 520, bw = (9354 - arrows * aw) / Math.max(boxes, 1);
+  const tds = cells.map(x => x.arrow
+    ? cellXml(aw, cText("➜", { sz: 36, b: true, color: c.accent }))
+    : cellXml(bw, (x.title ? cText(x.title, { sz: 20, b: true, color: x.main ? "FFFFFF" : c.main }) : "") + cText(x.text, { sz: x.main ? 24 : 21, b: x.main, color: x.main ? "FFFFFF" : undefined }),
+      { fill: x.main ? c.main : (x.blank ? "FFFFFF" : c.soft), border: x.main ? c.main : c.line })).join("");
+  return gridTbl(cells.map(x => (x.arrow ? aw : bw)), `<w:tr><w:trPr><w:trHeight w:val="900"/></w:trPr>${tds}</w:tr>`);
+}
+
+// Ustunli diagramma: har bir qator — nomi, rangli ustun, qiymati
+function barchart(bl) {
+  const c = pal(), items = (bl.items || []).filter(x => isFinite(Number(x.value))).slice(0, 8);
+  if (!items.length) return "";
+  const max = Math.max(...items.map(x => Number(x.value)), 1), LW = 2600, VW = 1300, BW = 9354 - LW - VW;
+  const cols = [c.main, c.accent, c.line];
+  return items.map((x, i) => {
+    const v = Number(x.value), fw = Math.max(120, Math.round(BW * v / max)), rw = BW - fw;
+    const widths = rw > 60 ? [LW, fw, rw, VW] : [LW, BW, VW];
+    const tds = cellXml(LW, para(x.label || "", { align: "right", indent: false, sz: 22, b: true, line: 240 })) +
+      cellXml(rw > 60 ? fw : BW, "", { fill: cols[i % 3] }) + (rw > 60 ? cellXml(rw, "", { fill: c.soft }) : "") +
+      cellXml(VW, para(`${String(Math.round(v * 10) / 10).replace(/\B(?=(\d{3})+(?!\d))/g, " ")}${bl.unit ? (bl.unit === "%" ? "%" : " " + bl.unit) : ""}`, { align: "left", indent: false, sz: 22, b: true, color: c.main, line: 240 }));
+    return gridTbl(widths, `<w:tr><w:trPr><w:trHeight w:val="380"/></w:trPr>${tds}</w:tr>`, { gap: false, mar: 30 }) +
+      `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/></w:pPr></w:p>`;
+  }).join("") + empty();
+}
+
+// Klaster: markazda tushuncha, atrofida 4-8 ta shox (3×3 panjara)
+function cluster(bl) {
+  const c = pal(), br = (bl.branches || []).slice(0, 8), w = 9354 / 3;
+  const pos = [[0, 1], [1, 0], [1, 2], [2, 1], [0, 0], [0, 2], [2, 0], [2, 2]], grid = [[null, null, null], [null, "C", null], [null, null, null]];
+  br.forEach((b, i) => { const [r, k] = pos[i]; grid[r][k] = b; });
+  const rows = grid.map((row, r) => `<w:tr><w:trPr><w:trHeight w:val="800"/></w:trPr>${row.map(x => x === "C"
+    ? cellXml(w, cText(bl.center, { sz: 26, b: true, color: "FFFFFF" }), { fill: c.main, border: c.accent })
+    : x == null ? cellXml(w, "")
+    : cellXml(w, typeof x === "string" ? cText(x, { sz: 22 }) : cText(x.name, { sz: 22, b: true, color: c.main }) + (x.text ? cText(x.text, { sz: 19 }) : ""), { fill: x.blank ? "FFFFFF" : c.soft, border: c.line })).join("")}</w:tr>`).join("");
+  return gridTbl([w, w, w], rows);
+}
+
 // Rangli sarlavha lavhasi (butun kenglikdagi bitta katak)
 function banner(bl) {
   const c = TH || { main: "1F3A5F", accent: "C9A227" };
@@ -144,6 +194,9 @@ function render(blocks) {
       case "banner": return banner(bl);
       case "callout": return callout(bl);
       case "image": return image(bl);
+      case "flow": return flow(bl);
+      case "barchart": return barchart(bl);
+      case "cluster": return cluster(bl);
       case "text": return String(bl.text || "").split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean)
         .map(s => /^[•\-–]\s+/.test(s) ? para("– " + s.replace(/^[•\-–]\s+/, ""), {}) : para(s, {})).join("");
       default: return para(bl.text || "", {});

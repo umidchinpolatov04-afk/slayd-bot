@@ -7,7 +7,7 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v7"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v8"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -301,7 +301,8 @@ const DARS = {
   baholash_mezonlari: [{ baho: "5 (a’lo)", mezon: "Sanalar va voqealarni aniq biladi, sabab-oqibatni tushuntira oladi" }, { baho: "4 (yaxshi)", mezon: "Asosiy faktlarni biladi, 1-2 xatoga yo‘l qo‘yadi" }, { baho: "3 (qoniqarli)", mezon: "Mavzu haqida umumiy tasavvurga ega" }, { baho: "2", mezon: "Asosiy faktlarni bilmaydi" }],
   reflektsiya: ["Bugun nimani bilib oldim?", "Qaysi fakt eng qiziq bo‘ldi?", "Qaysi savol menga hali tushunarsiz?"],
   muhim: ["1370-yil — Balx qurultoyi", "Poytaxt — Samarqand", "«Temur tuzuklari» — davlat boshqaruvi qoidalari"],
-  image_query: "Timur"
+  image_query: "Timur",
+  infographics: [{ type: "cause_effect", title: "Markazlashgan davlat tuzilishi", causes: ["Mo‘g‘ul xonlarining o‘zaro urushlari", "Bekliklarning tarqoqligi", "Xalqning tinchlikka intilishi"], event: "1370-yil: Amir Temur davlati", effects: ["Yagona davlat barpo bo‘ldi", "Savdo va hunarmandchilik rivojlandi", "Samarqand poytaxtga aylandi"] }, { type: "process", title: "Hokimiyatga yo‘l", steps: ["Kesh hokimi", "Samarqandni egallash", "Balx qurultoyi", "Saltanat barpo etish"] }, { type: "compare", title: "Ikki buyuk jang", columns: ["Mezon", "Terek jangi", "Anqara jangi"], rows: [["Yili", "1395", "1402"], ["Raqib", "To‘xtamishxon", "Boyazid Yildirim"], ["Natijasi", "Oltin O‘rda zaiflashdi", "Usmoniylar mag‘lub bo‘ldi"]] }]
 };
 
 const NOTE = "(Namunada qisqartirilgan. Haqiqiy ishda bu bo‘lim bir necha betdan iborat bo‘ladi.)";
@@ -441,7 +442,10 @@ const TEST = { title: "Amir Temur davlati", subject: "O‘zbekiston tarixi, 7-si
   { q: "Shahrisabzdagi Amir Temur saroyi qanday ataladi?", options: ["Ko‘ksaroy", "Registon", "Go‘ri Amir", "Oqsaroy"], answer: 3 },
   { q: "Qo‘shindagi 10 ming kishilik bo‘linma qanday atalgan?", options: ["Tuman", "Ming", "Yuz", "O‘nlik"], answer: 0 },
   { q: "Amir Temur dafn etilgan maqbara qaysi?", options: ["Shohizinda", "Go‘ri Amir", "Bibixonim", "Oqsaroy"], answer: 1 },
-] };
+  { type: "moslash", q: "Sana va voqeani moslashtiring.", match: { left: ["1) 1370", "2) 1395", "3) 1402"], right: ["a) Anqara jangi", "b) Balx qurultoyi", "c) Terek jangi"] }, options: ["1-a, 2-b, 3-c", "1-b, 2-c, 3-a", "1-c, 2-a, 3-b", "1-b, 2-a, 3-c"], answer: 1 },
+  { type: "sabab", q: "XIV asr o‘rtalarida markazlashgan davlatga ehtiyoj tug‘ilishining asosiy sababi nima edi?", options: ["Tashqi savdoning to‘xtashi", "Bekliklarning tarqoqligi va o‘zaro urushlar", "Aholining ko‘chib ketishi", "Diniy nizolar"], answer: 1 },
+  { type: "diagramma", q: "Diagrammaga ko‘ra Temuriylar davrining eng yirik shahri qaysi?", chart: { unit: "ming", items: [{ label: "Samarqand", value: 150 }, { label: "Hirot", value: 120 }, { label: "Buxoro", value: 80 }] }, options: ["Hirot", "Buxoro", "Samarqand", "Termiz"], answer: 2 },
+  { type: "qiyos", q: "Terek va Anqara janglari uchun qaysi jihat umumiy?", options: ["Ikkalasi ham Samarqandda bo‘lgan", "Ikkalasida ham Amir Temur g‘alaba qozongan", "Ikkalasi ham 1402-yilda bo‘lgan", "Ikkalasida ham raqib To‘xtamish bo‘lgan"], answer: 1 }] };
 const TARQATMA = { title: "Amir Temur davlatining tashkil topishi",
   blanks: [{ text: "Amir Temur ______ yilda Kesh yaqinida tug‘ilgan.", answer: "1336" }, { text: "1370-yilda ______ shahrida qurultoy o‘tkazilgan.", answer: "Balx" }, { text: "Davlat poytaxti ______ shahri bo‘lgan.", answer: "Samarqand" }],
   match: [{ a: "1336", b: "Amir Temur tug‘ildi" }, { a: "1370", b: "Balx qurultoyi" }, { a: "1402", b: "Anqara jangi" }, { a: "1405", b: "O‘trorda vafot etdi" }],
@@ -449,7 +453,8 @@ const TARQATMA = { title: "Amir Temur davlatining tashkil topishi",
   questions: [{ q: "Nima uchun XIV asrda markazlashgan davlatga ehtiyoj tug‘ildi?", answer: "Tarqoqlik va o‘zaro urushlar xalq ahvolini og‘irlashtirgan, savdo tanazzulga uchragan edi." }, { q: "Amir Temurning bunyodkorlik faoliyatiga misollar keltiring.", answer: "Bibixonim masjidi, Oqsaroy, Go‘ri Amir maqbarasi." }],
   chronology: [{ event: "Balx qurultoyi", year: "1370" }, { event: "Anqara jangi", year: "1402" }, { event: "Amir Temur tug‘ildi", year: "1336" }, { event: "Terek bo‘yidagi jang", year: "1395" }],
   cluster: { center: "Davlat boshqaruvi", items: ["Devon", "Vazirlar", "Qo‘shin", "Qurultoy"] },
-  image_question: "Rasmda qaysi tarixiy obida tasvirlangan va u qaysi shaharda joylashgan?", image_answer: "Go‘ri Amir maqbarasi, Samarqand.", image_query: "Gur-e-Amir" };
+  image_question: "Rasmda qaysi tarixiy obida tasvirlangan va u qaysi shaharda joylashgan?", image_answer: "Go‘ri Amir maqbarasi, Samarqand.", image_query: "Gur-e-Amir" ,
+  schemes: [{ type: "cause_effect", title: "Markazlashgan davlat tuzilishi", causes: ["Mo‘g‘ul xonlarining o‘zaro urushlari", "Bekliklarning tarqoqligi", "Xalqning tinchlikka intilishi"], event: "1370-yil: Amir Temur davlati", effects: ["Yagona davlat barpo bo‘ldi", "Savdo va hunarmandchilik rivojlandi", "Samarqand poytaxtga aylandi"] }, { type: "compare", title: "Ikki buyuk jang", columns: ["Mezon", "Terek jangi", "Anqara jangi"], rows: [["Yili", "1395", "1402"], ["Raqib", "To‘xtamishxon", "Boyazid Yildirim"], ["Natijasi", "Oltin O‘rda zaiflashdi", "Usmoniylar mag‘lub bo‘ldi"]] }], chart: { title: "Shaharlar aholisi (taxminan, ming kishi)", unit: "ming", items: [{ label: "Samarqand", value: 150 }, { label: "Hirot", value: 120 }, { label: "Buxoro", value: 80 }] }, chart_question: "Diagrammaga ko‘ra qaysi shahar eng katta bo‘lgan va nima uchun?", chart_answer: "Samarqand — poytaxt va savdo markazi bo‘lgani uchun." };
 const REFERAT = { plan: { ...MUSTAQIL.plan, title: "Mirzo Ulug‘bekning ilmiy merosi", subject: "O‘zbekiston tarixi",
     items: [{ title: "Mirzo Ulug‘bekning hayoti va davlat faoliyati" }, { title: "Samarqand rasadxonasi" }, { title: "«Ziji jadidi Ko‘ragoniy» va uning ahamiyati" }] },
   texts: {
@@ -470,7 +475,8 @@ const KONSPEKT = { title: "Amir Temur davlatining tashkil topishi", subject: "O�
   questions: ["Amir Temur qachon oliy hukmdor etib saylangan?", "Davlat boshqaruvi qanday tuzilgan edi?", "«Temur tuzuklari» qanday asar?"] ,
   cluster: { center: "Davlat qudrati", branches: [{ name: "Qo‘shin", text: "o‘nlik tizimidagi intizomli armiya" }, { name: "Qonunlar", text: "«Temur tuzuklari»" }, { name: "Savdo", text: "Buyuk ipak yo‘li orqali aloqalar" }, { name: "Madaniyat", text: "olim va me’morlarga homiylik" }] },
   remember: ["1370-yil — Amir Temur oliy hukmdor etib saylandi.", "Poytaxt — Samarqand.", "Boshqaruv qoidalari «Temur tuzuklari»da bayon etilgan."],
-  fact: "Amir Temur o‘z saltanatida 27 ta mamlakatni birlashtirgani an’anaviy manbalarda qayd etiladi.", image_query: "Timur" };
+  fact: "Amir Temur o‘z saltanatida 27 ta mamlakatni birlashtirgani an’anaviy manbalarda qayd etiladi.", image_query: "Timur" ,
+  infographics: [{ type: "cause_effect", title: "Markazlashgan davlat tuzilishi", causes: ["Mo‘g‘ul xonlarining o‘zaro urushlari", "Bekliklarning tarqoqligi", "Xalqning tinchlikka intilishi"], event: "1370-yil: Amir Temur davlati", effects: ["Yagona davlat barpo bo‘ldi", "Savdo va hunarmandchilik rivojlandi", "Samarqand poytaxtga aylandi"] }, { type: "timeline", title: "Muhim sanalar", events: [{ year: "1336", text: "Amir Temur tug‘ildi" }, { year: "1370", text: "Balx qurultoyi" }, { year: "1395", text: "To‘xtamish ustidan g‘alaba" }, { year: "1402", text: "Anqara jangi" }, { year: "1405", text: "Vafoti" }] }, { type: "compare", title: "Ikki buyuk jang", columns: ["Mezon", "Terek jangi", "Anqara jangi"], rows: [["Yili", "1395", "1402"], ["Raqib", "To‘xtamishxon", "Boyazid Yildirim"], ["Natijasi", "Oltin O‘rda zaiflashdi", "Usmoniylar mag‘lub bo‘ldi"]] }] };
 
 // ---------------- Namunani yuborish ----------------
 async function buildSample(env, kind, game) {
