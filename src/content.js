@@ -40,7 +40,14 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "comparison": ikki ustunli taqqoslash (left/right, har birida title va 2-4 punkt).
 - "table": jadval — 2-4 ustun ("columns" — ustun nomlari), 3-6 qator ("rows"; katakchalar qisqa, 1-8 so'z). Masalan: hukmdor — hukmronlik yillari — asosiy ishlari; atama — ta'rif.
 - "quote": mashhur, haqiqiy iqtibos va muallifi.
-Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) kamida 40%, qolganlari grafik/sxemali bo'lsin — process, cause_effect, structure, timeline, stats, comparison, table dan kamida 4 xilini ishlat (1 ta "table" bo'lsa yaxshi). Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
+INFOGRAFIKA va SXEMALAR (ko'rgazmalilik uchun eng muhimi):
+- "cluster": klaster / aqliy xarita — "center" (markaziy tushuncha, 1-4 so'z) va "branches": 4-6 ta {name — 1-3 so'z, text — 5-12 so'z}. Tushunchaning tarkibiy qismlari, xususiyatlari uchun.
+- "cycle": aylanma jarayon — "center" (1-3 so'z) va "steps": 3-6 ta {name, text — 6-14 so'z}. Takrorlanuvchi jarayonlar (suv aylanishi, iqtisodiy sikl, hayot sikli).
+- "pyramid": piramida — "levels": 3-5 ta {name — 1-3 so'z, text — 8-16 so'z}, tepadan (eng yuqori/eng kichik) pastga. Ijtimoiy tabaqalar, boshqaruv ierarxiyasi, ehtiyojlar.
+- "venn": Venn diagrammasi — "left" va "right" {title, bullets: 2-3 ta qisqa (3-7 so'z)}, "common": 2-3 ta umumiy jihat (2-5 so'z). Ikki narsani taqqoslash.
+- "donut": halqa diagramma — "items": 2-6 ta {label, value — son}, "unit" ("%" yoki birlik), "center_value" va "center_label" (ixtiyoriy). Ulushlar, foizlar, tarkib. Faqat ishonchli sonlar bilan.
+- "hbar": gorizontal ustunlar — "items": 3-6 ta {label, value — son}, "unit". Reyting, taqqoslash (aholi, maydon, yillar). Faqat ishonchli sonlar bilan.
+Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla. Har bir prezentatsiyada kamida 1 ta "cluster" yoki "venn" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
 
 Matn: punktlar mavzuni ANIQ TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (12-25 so'z): nima, qachon, nima uchun muhim.
@@ -68,13 +75,61 @@ Faqat JSON qaytar:
   {"layout":"chart","title":"...","unit":"...","items":[{"label":"...","value":0}]},
   {"layout":"comparison","title":"...","left":{"title":"...","bullets":["..."]},"right":{"title":"...","bullets":["..."]}},
   {"layout":"table","title":"...","columns":["...","..."],"rows":[["...","..."]]},
+  {"layout":"cluster","title":"...","center":"...","branches":[{"name":"...","text":"..."}]},
+  {"layout":"cycle","title":"...","center":"...","steps":[{"name":"...","text":"..."}]},
+  {"layout":"pyramid","title":"...","levels":[{"name":"...","text":"..."}]},
+  {"layout":"venn","title":"...","left":{"title":"...","bullets":["..."]},"right":{"title":"...","bullets":["..."]},"common":["..."]},
+  {"layout":"donut","title":"...","unit":"%","center_value":"...","center_label":"...","items":[{"label":"...","value":0}]},
+  {"layout":"hbar","title":"...","unit":"...","items":[{"label":"...","value":0}]},
   {"layout":"quote","title":"...","quote":"...","author":"...","image_query":"...","image_prompt":"..."}
  ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}}`;
 }
 
-export async function makePresentationData(env, { topic, count, lang, notes, quiz, parts, key }) {
-  const data = await llmJson(env, { prompt: presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz }), parts, key, maxTokens: 16000 });
+export async function makePresentationData(env, { topic, count, lang, notes, quiz, parts, key, wiki }) {
+  const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
+  const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz }) +
+    (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "");
+  const data = await llmJson(env, { prompt: p, parts: [...parts, ...ref], key, maxTokens: 16000 });
   if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
+  return data;
+}
+
+// Wikipedia'dan mavzu bo'yicha ma'lumot (o'zbek, keyin ingliz) — AI faktlarni shu bilan tekshiradi
+export async function wikiFacts(topic) {
+  const q = String(topic || "").replace(/\d+\s*-?\s*sinf\.?/gi, "").replace(/mavzusi(da)?|haqida|prezentatsiya/gi, "").replace(/[«»"“”]/g, "").trim().slice(0, 120);
+  if (q.length < 3) return "";
+  const UA = { "User-Agent": "SlaydCoreBot/1.0 (Telegram education bot)" };
+  const one = async host => {
+    try {
+      const s = await (await fetch(`https://${host}/w/api.php?action=query&format=json&list=search&srlimit=1&srsearch=${encodeURIComponent(q)}`, { headers: UA })).json();
+      const title = s?.query?.search?.[0]?.title;
+      if (!title) return "";
+      const e = await (await fetch(`https://${host}/w/api.php?action=query&format=json&prop=extracts&explaintext=1&redirects=1&titles=${encodeURIComponent(title)}`, { headers: UA })).json();
+      const pg = Object.values(e?.query?.pages || {})[0];
+      return pg?.extract ? `[${host}: ${title}]\n${pg.extract.replace(/\n{2,}/g, "\n").slice(0, 12000)}` : "";
+    } catch { return ""; }
+  };
+  const [uz, en] = await Promise.all([one("uz.wikipedia.org"), one("en.wikipedia.org")]);
+  return [uz, en].filter(Boolean).join("\n\n");
+}
+
+// Ikkinchi bosqich: AI muharrir prezentatsiyani tekshiradi va tuzatadi
+export async function reviewPresentation(env, data, { lang, parts = [], key, wiki }) {
+  const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia) ---\n${wiki}` }] : [];
+  const prompt = `Sen tajribali muharrir, tarix/fan o'qituvchisi va prezentatsiya dizaynerisan. Quyidagi JSON — o'quv prezentatsiyasi. Uni sinchiklab tekshir va TUZAT:
+1. Faktlar: sanalar, ismlar, joylar, raqamlar to'g'rimi? ${parts.length || ref.length ? "Yuqoridagi manbalar bilan solishtir." : ""} Shubhali raqamni olib tashla yoki to'g'risiga almashtir. "chart", "donut", "hbar" dagi sonlar ishonchli bo'lsin, aks holda shu slaydni boshqa layoutga (process, cluster, comparison) almashtir.
+2. Matn: imlo va grammatika (${(LANGS[lang] || LANGS.uz).label}), bir xil fikr takrorlanmasin, punktlar aniq va to'liq bo'lsin; juda uzun matnni qisqartir (punkt 25 so'zdan oshmasin, sxema kataklarida 12 so'zdan oshmasin).
+3. Tuzilma: layoutlar xilma-xil bo'lsin, bir xil layout ketma-ket 2 martadan ortiq kelmasin; har layout talab qilgan maydonlar to'liq bo'lsin (masalan venn — ikkala doira va umumiy qism, cycle — 4-6 bosqich).
+4. Test savollari (bo'lsa) to'g'ri javobi aniq to'g'ri bo'lsin.
+${langRule(lang)}
+Maydon nomlari, image_query va image_prompt ni o'zgartirma. Faqat to'liq tuzatilgan JSON qaytar.
+
+JSON:
+${JSON.stringify(data)}`;
+  try {
+    const nd = await llmJson(env, { prompt, parts: [...parts, ...ref], key, maxTokens: 16000 });
+    if (nd?.slides?.length >= Math.max(3, data.slides.length - 2)) return nd;
+  } catch (e) { /* muharrir ishlamasa — asl variant qoladi */ }
   return data;
 }
 

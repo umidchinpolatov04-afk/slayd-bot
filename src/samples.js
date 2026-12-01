@@ -7,7 +7,7 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v5"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v6"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -240,6 +240,10 @@ const PRES = {
       { name: "Registon", text: "Samarqanddagi uchta madrasadan iborat mashhur maydon", image_query: "Registan", image_prompt: "Registan square Samarkand madrasas" },
       { name: "Bibixonim", text: "Amir Temur qurdirgan ulkan jome masjidi", image_query: "Bibi-Khanym Mosque", image_prompt: "Bibi-Khanym Mosque Samarkand blue dome" },
       { name: "Go‘ri Amir", text: "Amir Temur va temuriylar dafn etilgan maqbara", image_query: "Gur-e-Amir", image_prompt: "Gur-e-Amir mausoleum Samarkand ribbed blue dome" }] },
+    { layout: "cluster", title: "Davlat qudratining manbalari", center: "Amir Temur davlati", branches: [
+      { name: "Qo‘shin", text: "O‘nlik tizimidagi intizomli, kuchli armiya" }, { name: "Qonunlar", text: "«Temur tuzuklari» asosidagi boshqaruv" },
+      { name: "Savdo", text: "Buyuk ipak yo‘li orqali boy savdo aloqalari" }, { name: "Madaniyat", text: "Olim, me’mor va hunarmandlarga homiylik" },
+      { name: "Diplomatiya", text: "Yevropa davlatlari bilan elchilik aloqalari" }, { name: "Markazlashuv", text: "Yagona hokimiyat va soliq tizimi" }] },
     { layout: "table", title: "Temuriy hukmdorlar", columns: ["Hukmdor", "Yillar", "Asosiy ishlari"], rows: [
       ["Amir Temur", "1370–1405", "Markazlashgan davlat barpo etdi"], ["Shohruh Mirzo", "1409–1447", "Hirotni madaniyat markaziga aylantirdi"],
       ["Mirzo Ulug‘bek", "1409–1449", "Samarqandda rasadxona qurdirdi"], ["Husayn Boyqaro", "1469–1506", "Navoiy bilan ilm-fanga homiylik qildi"]] },

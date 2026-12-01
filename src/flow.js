@@ -6,7 +6,7 @@ import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
-  makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, TEST_LEVELS, editData } from "./content.js";
+  makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, TEST_LEVELS, editData, wikiFacts, reviewPresentation } from "./content.js";
 import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf } from "./db.js";
 
 const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "6 minutes" };
@@ -34,10 +34,20 @@ async function progress(env, p, text) {
 // ---------------- Har bir xizmat: make — AI matn tuzadi, file — tayyor faylni yig'adi ----------------
 const GEN = {
   pres: {
-    make: (step, env, p, ctx, o, tag) => step.do(`${tag}matn`, AI_STEP, async () => {
-      await progress(env, p, "📊 Slaydlar matni yozilmoqda...");
-      return makePresentationData(env, { ...ctx, count: o.count || 10, notes: false, quiz: !!o.quiz });
-    }),
+    async make(step, env, p, ctx, o, tag) {
+      const wiki = ctx.parts.length ? "" : await step.do(`${tag}wikipedia`, ONCE, async () => {
+        await progress(env, p, "📚 Mavzu bo'yicha ma'lumotlar yig'ilmoqda...");
+        return wikiFacts(ctx.topic);
+      });
+      const draft = await step.do(`${tag}matn`, AI_STEP, async () => {
+        await progress(env, p, "📊 Slaydlar matni yozilmoqda...");
+        return makePresentationData(env, { ...ctx, wiki, count: o.count || 10, notes: false, quiz: !!o.quiz });
+      });
+      return step.do(`${tag}muharrir`, { ...AI_STEP, retries: { limit: 1, delay: "5 seconds", backoff: "linear" } }, async () => {
+        await progress(env, p, "🔎 Muharrir faktlar va matnni tekshirmoqda...");
+        return reviewPresentation(env, draft, { lang: ctx.lang, parts: ctx.parts, key: ctx.key, wiki });
+      });
+    },
     async file(env, p, d, o, lang) {
       await progress(env, p, "🖼 Matn tayyor. Rasmlar va sxemalar chizilmoqda...");
       await attachImages(env, d);

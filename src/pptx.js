@@ -105,13 +105,34 @@ const GRP = `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:n
 const R = Math.round;
 
 class Slide {
-  constructor(bg) { this.bg = bg; this.shapes = []; this.images = []; this.id = 2; }
+  constructor(bg) { this.bg = bg; this.shapes = []; this.images = []; this.id = 2; this.anims = []; }
+  mark() { return this.id; }
+  // shu oraliqdagi shakllar bitta element bo'lib ketma-ket paydo bo'ladi
+  anim(from) { if (this.id > from) this.anims.push([from, this.id - 1]); }
+  timing() {
+    if (!this.anims.length) return "";
+    let id = 3;
+    const items = this.anims.map(([a, b], k) => {
+      const ids = []; for (let i = a; i <= b; i++) ids.push(i);
+      const effects = ids.map((spid, j) => `<p:par><p:cTn id="${id++}" presetID="10" presetClass="entr" presetSubtype="0" fill="hold" nodeType="${k === 0 && j === 0 ? "afterEffect" : "withEffect"}"><p:stCondLst><p:cond delay="${k * 350}"/></p:stCondLst><p:childTnLst>` +
+        `<p:set><p:cBhvr><p:cTn id="${id++}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>` +
+        `<p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="${id++}" dur="450"/><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>`).join("");
+      return effects;
+    }).join("");
+    return `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>` +
+      `<p:par><p:cTn id="${id++}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst><p:par><p:cTn id="${id++}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${items}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>` +
+      `</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`;
+  }
   fill(color, alpha) {
     return color ? `<a:solidFill><a:srgbClr val="${color}">${alpha != null ? `<a:alpha val="${alpha * 1000}"/>` : ""}</a:srgbClr></a:solidFill>` : "<a:noFill/>";
   }
   shape(x, y, w, h, { geom = "rect", color, alpha, line, lineW = 12700, adj = "" } = {}) {
     const ln = line ? `<a:ln w="${lineW}"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>` : `<a:ln><a:noFill/></a:ln>`;
     this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="S"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="${geom}"><a:avLst>${adj}</a:avLst></a:prstGeom>${this.fill(color, alpha)}${ln}</p:spPr></p:sp>`);
+  }
+  shapeRot(x, y, w, h, o, deg) {
+    this.shape(x, y, w, h, o);
+    this.shapes[this.shapes.length - 1] = this.shapes[this.shapes.length - 1].replace("<a:xfrm>", `<a:xfrm rot="${Math.round((((deg % 360) + 360) % 360) * 60000)}">`);
   }
   line(x1, y1, x2, y2, color, w = 28575) {
     this.shapes.push(`<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${this.id++}" name="L"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="${R(x1)}" y="${R(y1)}"/><a:ext cx="${R(x2 - x1)}" cy="${R(y2 - y1)}"/></a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="${w}"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:ln></p:spPr></p:cxnSp>`);
@@ -143,7 +164,7 @@ class Slide {
       : `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`}</p:spPr></p:pic>`);
   }
   xml() {
-    return HDR + `<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${this.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GRP}${this.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+    return HDR + `<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${this.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GRP}${this.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr><p:transition spd="med"><p:fade/></p:transition>${this.timing()}</p:sld>`;
   }
 }
 
@@ -206,6 +227,7 @@ function gallerySlide(t, d, n, total) {
   header(s, t, d.title, n, total);
   const k = items.length, gap = 0.4 * IN, x0 = 0.75 * IN, cw = (W - 2 * x0 - gap * (k - 1)) / k, y = 1.75 * IN, ih = 3.0 * IN;
   items.forEach((it, i) => {
+    const _a = s.mark();
     const cx = x0 + i * (cw + gap);
     s.shape(cx, y, cw, 4.75 * IN, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 5000"/>' });
     if (it._img) s.image(it._img, cx + 0.12 * IN, y + 0.12 * IN, cw - 0.24 * IN, ih, { r: 5000, lineW: 0 });
@@ -216,6 +238,7 @@ function gallerySlide(t, d, n, total) {
     s.text(cx + 0.2 * IN, y + ih + 0.2 * IN, cw - 0.4 * IN, 0.55 * IN, [{ t: it.name, sz: 2200, b: true, color: t.dark, align: "ctr" }], { anchor: "ctr" });
     s.shape(cx + cw / 2 - 0.35 * IN, y + ih + 0.8 * IN, 0.7 * IN, 0.05 * IN, { color: t.accent });
     s.text(cx + 0.2 * IN, y + ih + 0.9 * IN, cw - 0.4 * IN, 1.0 * IN, [{ t: it.text || "", sz: 1700, color: t.text, align: "ctr" }]);
+    s.anim(_a);
   });
   if (items.some(it => it._img?.src === "wiki")) credit(s, { src: "wiki" }, W - 3.4 * IN, H - 0.55 * IN, 1.4 * IN + 0.6 * IN);
   return s;
@@ -231,7 +254,9 @@ function imageSlide(t, d, n, total) {
     s.shape(right ? ix + 0.25 * IN : ix - 0.25 * IN, iy + 0.25 * IN, iw, ih, { geom: "roundRect", color: t.accent, alpha: 35, adj: '<a:gd name="adj" fmla="val 6000"/>' });
     s.image(d._img, ix, iy, iw, ih, {});
     const tx = right ? 0.8 * IN : ix + iw + 0.6 * IN, tw = W - iw - 2.1 * IN;
+    { const _a = s.mark();
     s.text(tx, 1.75 * IN, tw, 4.9 * IN, bullets.map(b => ({ t: b, sz, color: t.text, bullet: t.accent, space: 1400 })));
+    s.anim(_a); }
     credit(s, d._img, ix, iy + ih + 0.05 * IN, iw);
   } else if (d._img) {
     const right = n % 2 === 1, iw = W * 0.42;
@@ -240,14 +265,18 @@ function imageSlide(t, d, n, total) {
     s.shape(right ? ix : ix + iw - 0.1 * IN, 0, 0.1 * IN, H, { color: t.accent });
     s.shape(tx, 0.75 * IN, 0.12 * IN, 0.75 * IN, { color: t.accent });
     s.text(tx + 0.25 * IN, 0.55 * IN, tw - 0.25 * IN, 1.15 * IN, [{ t: d.title, sz: 3000, b: true, color: t.dark, font: "Georgia" }], { anchor: "ctr" });
+    { const _a = s.mark();
     s.text(tx, 1.95 * IN, tw, 4.9 * IN, bullets.map(b => ({ t: b, sz, color: t.text, bullet: t.accent, space: 1400 })));
+    s.anim(_a); }
     s.text(right ? tx : W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: t.muted, align: right ? "l" : "r" }], { anchor: "ctr" });
     credit(s, d._img, ix + iw - 3.1 * IN, H - 0.45 * IN, 2.95 * IN, true);
   } else {
     header(s, t, d.title, n, total);
     s.shape(0.8 * IN, 1.75 * IN, W - 1.6 * IN, 4.75 * IN, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 4000"/>' });
     s.shape(0.8 * IN, 1.75 * IN, 0.12 * IN, 4.75 * IN, { color: t.accent });
+    { const _a = s.mark();
     s.text(1.3 * IN, 1.95 * IN, W - 2.6 * IN, 4.4 * IN, bullets.map(b => ({ t: b, sz: sz + 200, color: t.text, bullet: t.accent, space: 1600 })));
+    s.anim(_a); }
   }
   return s;
 }
@@ -260,6 +289,7 @@ function timelineSlide(t, d, n, total) {
   const step = (x1 - x0) / k;
   s.shape(x0, ly - 0.04 * IN, x1 - x0, 0.08 * IN, { color: t.soft });
   ev.forEach((e, i) => {
+    const _a = s.mark();
     const cx = x0 + step * (i + 0.5), r = 0.22 * IN;
     const up = i % 2 === 0;
     s.shape(cx - r, ly - r, 2 * r, 2 * r, { geom: "ellipse", color: i % 2 ? t.dark : t.accent, line: "FFFFFF", lineW: 38100 });
@@ -267,6 +297,7 @@ function timelineSlide(t, d, n, total) {
     const bw = step - 0.15 * IN;
     s.text(cx - bw / 2, up ? 1.75 * IN : ly + 1.2 * IN, bw, 0.6 * IN, [{ t: e.year, sz: 2800, b: true, color: i % 2 ? t.dark : t.accent, align: "ctr" }], { anchor: up ? "b" : "t" });
     s.text(cx - bw / 2, up ? ly + 0.4 * IN : ly + 1.8 * IN, bw, 1.4 * IN, [{ t: e.text, sz: k > 4 ? 1700 : 1900, color: t.text, align: "ctr" }]);
+    s.anim(_a);
   });
   return s;
 }
@@ -277,11 +308,13 @@ function statsSlide(t, d, n, total) {
   const st = (d.stats || []).slice(0, 4), k = Math.max(st.length, 1);
   const gap = 0.35 * IN, x0 = 0.8 * IN, cw = (W - 2 * x0 - gap * (k - 1)) / k, y = 2.1 * IN, ch = 3.9 * IN;
   st.forEach((x, i) => {
+    const _a = s.mark();
     const cx = x0 + i * (cw + gap), dark = i % 2 === 0;
     s.shape(cx, y, cw, ch, { geom: "roundRect", color: dark ? t.dark : "FFFFFF", line: dark ? null : t.soft, adj: '<a:gd name="adj" fmla="val 6000"/>' });
     s.shape(cx + cw * 0.3, y + 0.45 * IN, cw * 0.4, 0.07 * IN, { color: t.accent });
     s.text(cx + 0.1 * IN, y + 0.75 * IN, cw - 0.2 * IN, 1.5 * IN, [{ t: x.value, sz: k > 3 ? 4000 : 4800, b: true, color: dark ? "FFFFFF" : t.dark, align: "ctr", font: "Georgia" }], { anchor: "ctr" });
     s.text(cx + 0.15 * IN, y + 2.3 * IN, cw - 0.3 * IN, 1.4 * IN, [{ t: x.label, sz: 2000, color: dark ? t.sub : t.muted, align: "ctr" }]);
+    s.anim(_a);
   });
   return s;
 }
@@ -298,11 +331,13 @@ function chartSlide(t, d, n, total) {
   s.line(x0, base, x1, base, t.muted, 19050);
   if (d.unit) s.text(x0, 1.6 * IN, 5 * IN, 0.45 * IN, [{ t: d.unit, sz: 1400, i: true, color: t.muted }]);
   items.forEach((it, i) => {
+    const _a = s.mark();
     const v = Number(it.value), h = Math.max((base - top) * v / max, 0.05 * IN);
     const cx = x0 + slot * (i + 0.5);
     s.shape(cx - bw / 2, base - h, bw, h, { color: v === max ? t.accent : t.dark });
     s.text(cx - slot / 2, base - h - 0.5 * IN, slot, 0.45 * IN, [{ t: v.toLocaleString("en-US").replace(/,/g, " "), sz: 2000, b: true, color: t.text, align: "ctr" }], { anchor: "b" });
     s.text(cx - slot / 2, base + 0.08 * IN, slot, 0.65 * IN, [{ t: it.label, sz: items.length > 5 ? 1400 : 1700, color: t.text, align: "ctr" }]);
+    s.anim(_a);
   });
   return s;
 }
@@ -312,11 +347,13 @@ function comparisonSlide(t, d, n, total) {
   header(s, t, d.title, n, total);
   const cols = [d.left || {}, d.right || {}], gap = 0.5 * IN, x0 = 0.8 * IN, cw = (W - 2 * x0 - gap) / 2;
   cols.forEach((c, i) => {
+    const _a = s.mark();
     const cx = x0 + i * (cw + gap), col = i ? t.accent : t.dark;
     s.shape(cx, 1.8 * IN, cw, 4.7 * IN, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 4000"/>' });
     s.shape(cx, 1.8 * IN, cw, 0.85 * IN, { geom: "round2SameRect", color: col, adj: '<a:gd name="adj1" fmla="val 30000"/><a:gd name="adj2" fmla="val 0"/>' });
     s.text(cx + 0.2 * IN, 1.8 * IN, cw - 0.4 * IN, 0.85 * IN, [{ t: c.title || "", sz: 2200, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr" });
     s.text(cx + 0.3 * IN, 2.8 * IN, cw - 0.6 * IN, 3.6 * IN, (c.bullets || []).slice(0, 4).map(b => ({ t: b, sz: 2000, color: t.text, bullet: col, space: 1400 })));
+    s.anim(_a);
   });
   s.shape(W / 2 - 0.35 * IN, 3.8 * IN, 0.7 * IN, 0.7 * IN, { geom: "ellipse", color: t.light, line: t.soft, lineW: 19050 });
   s.text(W / 2 - 0.35 * IN, 3.8 * IN, 0.7 * IN, 0.7 * IN, [{ t: "VS", sz: 1600, b: true, color: t.muted, align: "ctr" }], { anchor: "ctr", inset: 0 });
@@ -386,6 +423,7 @@ function processSlide(t, d, n, total) {
   const st = (d.steps || []).slice(0, 5), k = Math.max(st.length, 1);
   const x0 = 0.7 * IN, gap = 0.12 * IN, cw = (W - 2 * x0 - gap * (k - 1)) / k, y = 1.95 * IN, ch = 1.15 * IN;
   st.forEach((x, i) => {
+    const _a = s.mark();
     const cx = x0 + i * (cw + gap), col = i % 2 ? t.accent : t.dark;
     s.shape(cx, y, cw, ch, { geom: i === 0 ? "homePlate" : "chevron", color: col, adj: '<a:gd name="adj" fmla="val 30000"/>' });
     s.text(cx + (i === 0 ? 0.15 : 0.45) * IN, y, cw - 0.75 * IN, ch, [{ t: x.name || "", sz: k > 4 ? 1600 : 1800, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
@@ -393,6 +431,7 @@ function processSlide(t, d, n, total) {
     s.shape(cx + cw / 2 - r, y + ch + 0.3 * IN, 2 * r, 2 * r, { geom: "ellipse", color: "FFFFFF", line: col, lineW: 28575 });
     s.text(cx + cw / 2 - r, y + ch + 0.3 * IN, 2 * r, 2 * r, [{ t: String(i + 1), sz: 1800, b: true, color: col, align: "ctr" }], { anchor: "ctr", inset: 0 });
     s.text(cx + 0.05 * IN, y + ch + 1.05 * IN, cw - 0.1 * IN, 2.6 * IN, [{ t: x.text || "", sz: k > 4 ? 1500 : 1700, color: t.text, align: "ctr" }]);
+    s.anim(_a);
   });
   return s;
 }
@@ -407,10 +446,12 @@ function causeEffectSlide(t, d, n, total) {
     const it = items.slice(0, 3), k = Math.max(it.length, 1), gap = 0.18 * IN;
     const bh = (bottom - (top + 0.5 * IN) - gap * (k - 1)) / k;
     it.forEach((c, i) => {
+      const _a = s.mark();
       const by = top + 0.5 * IN + i * (bh + gap);
       s.shape(x, by, colW, bh, { geom: "roundRect", color: "FFFFFF", line: col, lineW: 19050, adj: '<a:gd name="adj" fmla="val 10000"/>' });
       s.shape(x, by, 0.1 * IN, bh, { color: col });
       s.text(x + 0.2 * IN, by, colW - 0.3 * IN, bh, [{ t: c, sz: 1600, color: t.text }], { anchor: "ctr" });
+      s.anim(_a);
     });
   }
   const cw = 3.0 * IN, cx = W / 2 - cw / 2, cy = 3.0 * IN, ch = 2.5 * IN;
@@ -432,6 +473,7 @@ function structureSlide(t, d, n, total) {
   s.line(W / 2, ry + rh, W / 2, busY, t.muted, 19050);
   if (k > 1) s.line(x0 + cw / 2, busY, x0 + (k - 1) * (cw + gap) + cw / 2, busY, t.muted, 19050);
   ch.forEach((c, i) => {
+    const _a = s.mark();
     const cx = x0 + i * (cw + gap);
     s.line(cx + cw / 2, busY, cx + cw / 2, cy, t.muted, 19050);
     s.shape(cx, cy, cw, 0.75 * IN, { geom: "round2SameRect", color: t.accent, adj: '<a:gd name="adj1" fmla="val 25000"/><a:gd name="adj2" fmla="val 0"/>' });
@@ -439,6 +481,7 @@ function structureSlide(t, d, n, total) {
     const bh = Math.min(2.6 * IN, 6.65 * IN - cy - 0.75 * IN);
     s.shape(cx, cy + 0.75 * IN, cw, bh, { color: "FFFFFF", line: t.soft });
     s.text(cx + 0.08 * IN, cy + 0.8 * IN, cw - 0.16 * IN, bh - 0.1 * IN, [{ t: c.text || "", sz: k > 4 ? 1500 : 1700, color: t.text, align: "ctr" }]);
+    s.anim(_a);
   });
   return s;
 }
@@ -459,6 +502,7 @@ function quizSlide(t, qs, startNo, n, total) {
   header(s, t, STR.quiz, n, total);
   const k = qs.length, top = 1.7 * IN, gap = 0.15 * IN, bh = (H - top - 0.75 * IN - gap * (k - 1)) / k;
   qs.forEach((q, i) => {
+    const _a = s.mark();
     const y = top + i * (bh + gap), x = 0.7 * IN, w = W - 1.4 * IN;
     s.shape(x, y, w, bh, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 6000"/>' });
     s.shape(x, y, 0.6 * IN, bh, { geom: "rect", color: i % 2 ? t.accent : t.dark });
@@ -469,6 +513,7 @@ function quizSlide(t, qs, startNo, n, total) {
       const ox = x + 0.75 * IN + (j % 2) * ow, oy = y + bh * 0.44 + Math.floor(j / 2) * (bh * 0.27);
       s.text(ox, oy, ow - 0.1 * IN, bh * 0.27, [{ t: `${LETTERS[j]}) ${o}`, sz: k > 2 ? 1500 : 1700, color: t.text }], { anchor: "ctr" });
     });
+    s.anim(_a);
   });
   return s;
 }
@@ -488,7 +533,164 @@ function answersSlide(t, quiz, n, total) {
   return s;
 }
 
-const LAYOUTS = { process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide };
+
+// ---------------- Infografikalar ----------------
+const mixHex = (a, b, k) => [0, 2, 4].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("").toUpperCase();
+const palette = t => [t.dark, t.accent, mixHex(t.dark, t.accent, 0.5), t.muted, mixHex(t.accent, "FFFFFF", 0.45), mixHex(t.dark, "FFFFFF", 0.45)];
+const num = v => Number(String(v).replace(/[^\d.,-]/g, "").replace(",", ".")) || 0;
+const fmtNum = v => (Math.round(v * 10) / 10).toLocaleString("en-US").replace(/,/g, " ");
+
+// Halqa diagramma (ulushlar, foizlar)
+function donutSlide(t, d, n, total) {
+  const items = (d.items || []).filter(x => num(x.value) > 0).slice(0, 6);
+  if (items.length < 2) return chartSlide(t, d, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const sum = items.reduce((a, x) => a + num(x.value), 0), pal = palette(t);
+  const cx = 3.75 * IN, cy = 4.15 * IN, r = 2.25 * IN;
+  let ang = 270;
+  { const _a = s.mark();
+  items.forEach((x, i) => {
+    const sweep = num(x.value) / sum * 360, end = ang + sweep;
+    s.shape(cx - r, cy - r, 2 * r, 2 * r, { geom: "pie", color: pal[i % pal.length], line: t.light, lineW: 28575,
+      adj: `<a:gd name="adj1" fmla="val ${Math.round((ang % 360) * 60000)}"/><a:gd name="adj2" fmla="val ${Math.round((end % 360) * 60000)}"/>` });
+    ang = end;
+  });
+  const ir = r * 0.58;
+  s.shape(cx - ir, cy - ir, 2 * ir, 2 * ir, { geom: "ellipse", color: t.light });
+  s.text(cx - ir, cy - 0.65 * IN, 2 * ir, 0.8 * IN, [{ t: d.center_value || `${fmtNum(sum)}${d.unit === "%" ? "%" : ""}`, sz: 3200, b: true, color: t.dark, align: "ctr", font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.text(cx - ir, cy + 0.15 * IN, 2 * ir, 0.7 * IN, [{ t: d.center_label || d.unit || "", sz: 1400, color: t.muted, align: "ctr" }], { anchor: "t", inset: 0 });
+  s.anim(_a); }
+  const lx = 7.0 * IN, lw = W - lx - 0.7 * IN, rh = Math.min(0.85 * IN, 4.6 * IN / items.length), ly = cy - rh * items.length / 2;
+  items.forEach((x, i) => {
+    const _a = s.mark(), y = ly + i * rh, pct = Math.round(num(x.value) / sum * 100);
+    s.shape(lx, y + rh / 2 - 0.17 * IN, 0.34 * IN, 0.34 * IN, { geom: "roundRect", color: pal[i % pal.length] });
+    s.text(lx + 0.5 * IN, y, lw - 1.9 * IN, rh, [{ t: x.label || "", sz: 1800, color: t.text }], { anchor: "ctr" });
+    s.text(lx + lw - 1.4 * IN, y, 1.4 * IN, rh, [{ t: d.unit === "%" || !d.unit ? `${pct}%` : `${fmtNum(num(x.value))} ${d.unit}`, sz: 2200, b: true, color: t.dark, align: "r" }], { anchor: "ctr" });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Gorizontal ustunlar (taqqoslash, reyting)
+function hbarSlide(t, d, n, total) {
+  const items = (d.items || []).filter(x => isFinite(num(x.value))).slice(0, 6);
+  if (!items.length) return chartSlide(t, d, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const max = Math.max(...items.map(x => num(x.value)), 1), pal = palette(t);
+  const x0 = 0.8 * IN, lw = 3.4 * IN, bx = x0 + lw + 0.2 * IN, bwMax = W - bx - 2.0 * IN;
+  const rh = Math.min(0.95 * IN, 4.8 * IN / items.length), y0 = 1.8 * IN + (4.8 * IN - rh * items.length) / 2;
+  items.forEach((x, i) => {
+    const _a = s.mark(), y = y0 + i * rh, bh = rh * 0.56, v = num(x.value);
+    s.text(x0, y, lw, rh, [{ t: x.label || "", sz: 1800, b: true, color: t.text, align: "r" }], { anchor: "ctr" });
+    s.shape(bx, y + (rh - bh) / 2, bwMax, bh, { geom: "roundRect", color: t.soft, adj: '<a:gd name="adj" fmla="val 50000"/>' });
+    s.shape(bx, y + (rh - bh) / 2, Math.max(bh, bwMax * v / max), bh, { geom: "roundRect", color: pal[i % 3], adj: '<a:gd name="adj" fmla="val 50000"/>' });
+    s.text(bx + bwMax + 0.15 * IN, y, 1.8 * IN, rh, [{ t: `${fmtNum(v)}${d.unit ? (d.unit === "%" ? "%" : " " + d.unit) : ""}`, sz: 2000, b: true, color: t.dark }], { anchor: "ctr" });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Aylanma jarayon (sikl): chapda halqa, o'ngda izohlar
+function cycleSlide(t, d, n, total) {
+  const st = (d.steps || []).filter(x => x?.name).slice(0, 6), k = st.length;
+  if (k < 3) return processSlide(t, d, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const cx = 3.55 * IN, cy = 4.15 * IN, R = 1.85 * IN, nr = 0.62 * IN, pal = palette(t);
+  s.shape(cx - R, cy - R, 2 * R, 2 * R, { geom: "ellipse", line: t.soft, lineW: 76200 });
+  s.shape(cx - 0.95 * IN, cy - 0.95 * IN, 1.9 * IN, 1.9 * IN, { geom: "ellipse", color: "FFFFFF", line: t.soft });
+  s.text(cx - 0.9 * IN, cy - 0.9 * IN, 1.8 * IN, 1.8 * IN, [{ t: d.center || d.title, sz: 1500, b: true, color: t.dark, align: "ctr" }], { anchor: "ctr", inset: 45720 });
+  st.forEach((x, i) => {
+    const _a = s.mark(), a = (-90 + i * 360 / k) * Math.PI / 180, col = pal[i % 3];
+    const nx = cx + R * Math.cos(a), ny = cy + R * Math.sin(a);
+    // yo'nalish o'qi — keyingi bosqich tomon
+    const am = (-90 + (i + 0.5) * 360 / k) * Math.PI / 180, ax = cx + R * Math.cos(am), ay = cy + R * Math.sin(am);
+    s.shapeRot(ax - 0.16 * IN, ay - 0.16 * IN, 0.32 * IN, 0.32 * IN, { geom: "triangle", color: t.accent }, (-90 + (i + 0.5) * 360 / k) + 180);
+    s.shape(nx - nr, ny - nr, 2 * nr, 2 * nr, { geom: "ellipse", color: col, line: "FFFFFF", lineW: 38100 });
+    s.text(nx - nr, ny - nr, 2 * nr, 2 * nr, [{ t: String(i + 1), sz: 2600, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+    const ly = 1.75 * IN + i * (4.85 * IN / k), lh = 4.85 * IN / k;
+    s.shape(6.6 * IN, ly + 0.08 * IN, 0.08 * IN, lh - 0.16 * IN, { color: col });
+    s.text(6.8 * IN, ly, W - 7.4 * IN, lh, [{ t: `${i + 1}. ${x.name}`, sz: k > 4 ? 1600 : 1800, b: true, color: t.dark }, { t: x.text || "", sz: k > 4 ? 1300 : 1500, color: t.text, space: 200 }], { anchor: "ctr" });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Piramida (ierarxiya: tepadan pastga)
+function pyramidSlide(t, d, n, total) {
+  const lv = (d.levels || []).filter(x => x?.name).slice(0, 5), k = lv.length;
+  if (k < 2) return structureSlide(t, { ...d, root: d.title, children: lv }, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const Ht = 4.9 * IN, Wb = 6.2 * IN, cx = 3.75 * IN, top = 1.7 * IN, gap = 0.07 * IN, h = (Ht - gap * (k - 1)) / k, pal = palette(t);
+  lv.forEach((x, i) => {
+    const _a = s.mark();
+    const y0 = top + i * (h + gap), wTop = Wb * (i * (h + gap)) / Ht, wBot = Wb * (i * (h + gap) + h) / Ht;
+    const col = pal[i % pal.length];
+    if (i === 0) s.shape(cx - wBot / 2, y0, wBot, h, { geom: "triangle", color: col });
+    else {
+      const inset = (wBot - wTop) / 2, adj = Math.round(inset / Math.min(wBot, h) * 100000);
+      s.shape(cx - wBot / 2, y0, wBot, h, { geom: "trapezoid", color: col, adj: `<a:gd name="adj" fmla="val ${adj}"/>` });
+    }
+    s.text(cx - wBot / 2 + (i === 0 ? wBot * 0.15 : 0), y0 + (i === 0 ? h * 0.4 : 0), i === 0 ? wBot * 0.7 : wBot, i === 0 ? h * 0.6 : h,
+      [{ t: x.name, sz: i === 0 ? 1200 : k > 4 ? 1400 : 1600, b: true, color: i % pal.length === 4 || i % pal.length === 5 ? t.dark : "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+    const ty = y0 + h / 2;
+    s.line(cx + wBot / 2 - (wBot - wTop) / 4 + 0.1 * IN, ty, 7.0 * IN, ty, t.soft, 12700);
+    s.shape(7.0 * IN - 0.07 * IN, ty - 0.07 * IN, 0.14 * IN, 0.14 * IN, { geom: "ellipse", color: col });
+    s.text(7.2 * IN, y0 - 0.1 * IN, W - 7.8 * IN, h + 0.2 * IN, [{ t: x.text || "", sz: k > 4 ? 1400 : 1600, color: t.text }], { anchor: "ctr" });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Venn diagramma: ikki tushuncha va umumiy jihatlar
+function vennSlide(t, d, n, total) {
+  const L = d.left || {}, Rr = d.right || {}, common = (d.common || []).slice(0, 3);
+  if (!L.title || !Rr.title) return comparisonSlide(t, d, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const r = 2.35 * IN, cy = 4.2 * IN, cxl = W / 2 - 1.65 * IN, cxr = W / 2 + 1.65 * IN;
+  let _a = s.mark();
+  s.shape(cxl - r, cy - r, 2 * r, 2 * r, { geom: "ellipse", color: t.dark, alpha: 78 });
+  s.text(cxl - r + 0.3 * IN, cy - r + 0.35 * IN, 2.9 * IN, 0.6 * IN, [{ t: L.title, sz: 2400, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr" });
+  s.text(cxl - r + 0.45 * IN, cy - 1.1 * IN, 2.45 * IN, 2.4 * IN, (L.bullets || []).slice(0, 3).map(b => ({ t: b, sz: 1600, color: "FFFFFF", bullet: t.accent, space: 600 })), { anchor: "ctr" });
+  s.anim(_a); _a = s.mark();
+  s.shape(cxr - r, cy - r, 2 * r, 2 * r, { geom: "ellipse", color: t.accent, alpha: 78 });
+  s.text(cxr + r - 3.2 * IN, cy - r + 0.35 * IN, 2.9 * IN, 0.6 * IN, [{ t: Rr.title, sz: 2400, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr" });
+  s.text(cxr + r - 2.9 * IN, cy - 1.1 * IN, 2.45 * IN, 2.4 * IN, (Rr.bullets || []).slice(0, 3).map(b => ({ t: b, sz: 1600, color: "FFFFFF", bullet: t.dark, space: 600 })), { anchor: "ctr" });
+  s.anim(_a); _a = s.mark();
+  s.text(W / 2 - 0.85 * IN, cy - 1.25 * IN, 1.7 * IN, 0.45 * IN, [{ t: d.common_title || "Umumiy", sz: 1700, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+  s.text(W / 2 - 0.85 * IN, cy - 0.8 * IN, 1.7 * IN, 2.0 * IN, common.map(b => ({ t: b, sz: 1400, color: "FFFFFF", align: "ctr", space: 500 })), { anchor: "t", inset: 0 });
+  s.anim(_a);
+  return s;
+}
+
+// Klaster (aqliy xarita): markazda tushuncha, atrofida shoxlar
+function clusterSlide(t, d, n, total) {
+  const br = (d.branches || []).filter(x => x?.name).slice(0, 6), k = br.length;
+  if (k < 3) return structureSlide(t, { ...d, root: d.center, children: br }, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const cx = W / 2, cy = 4.15 * IN, rx = 4.25 * IN, ry = 1.9 * IN, bw = 3.0 * IN, bh = 1.25 * IN, pal = palette(t);
+  const pos = br.map((_, i) => { const a = (-90 + i * 360 / k + (k % 2 ? 0 : 180 / k)) * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+  pos.forEach(([x, y]) => s.line(cx, cy, x, y, t.soft, 28575));
+  s.shape(cx - 1.6 * IN, cy - 0.72 * IN, 3.2 * IN, 1.44 * IN, { geom: "ellipse", color: t.dark, line: t.accent, lineW: 38100 });
+  s.text(cx - 1.45 * IN, cy - 0.65 * IN, 2.9 * IN, 1.3 * IN, [{ t: d.center || d.title, sz: 1900, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+  br.forEach((x, i) => {
+    const _a = s.mark(), [px, py] = pos[i], col = pal[i % pal.length];
+    s.shape(px - bw / 2, py - bh / 2, bw, bh, { geom: "roundRect", color: "FFFFFF", line: col, lineW: 28575, adj: '<a:gd name="adj" fmla="val 14000"/>' });
+    s.shape(px - bw / 2, py - bh / 2, bw, 0.42 * IN, { geom: "round2SameRect", color: col, adj: '<a:gd name="adj1" fmla="val 35000"/><a:gd name="adj2" fmla="val 0"/>' });
+    s.text(px - bw / 2, py - bh / 2, bw, 0.42 * IN, [{ t: x.name, sz: 1500, b: true, color: i % pal.length >= 4 ? t.dark : "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 45720 });
+    s.text(px - bw / 2 + 0.08 * IN, py - bh / 2 + 0.44 * IN, bw - 0.16 * IN, bh - 0.48 * IN, [{ t: x.text || "", sz: 1300, color: t.text, align: "ctr" }], { anchor: "ctr", inset: 27432 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+const LAYOUTS = { process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+  donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide };
 
 // ---------------- PPTX paketi ----------------
 const THEME_XML = HDR + `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Bot"><a:themeElements><a:clrScheme name="Bot"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F3A5F"/></a:dk2><a:lt2><a:srgbClr val="EEECE1"/></a:lt2><a:accent1><a:srgbClr val="1F3A5F"/></a:accent1><a:accent2><a:srgbClr val="C9A227"/></a:accent2><a:accent3><a:srgbClr val="0F4C5C"/></a:accent3><a:accent4><a:srgbClr val="6B1D1D"/></a:accent4><a:accent5><a:srgbClr val="5B6472"/></a:accent5><a:accent6><a:srgbClr val="F59E0B"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Bot"><a:majorFont><a:latin typeface="Georgia"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Bot"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>`;
