@@ -500,7 +500,7 @@ const KONSPEKT = { title: "Amir Temur davlatining tashkil topishi", subject: "O�
   infographics: [{ type: "cause_effect", title: "Markazlashgan davlat tuzilishi", causes: ["Mo‘g‘ul xonlarining o‘zaro urushlari", "Bekliklarning tarqoqligi", "Xalqning tinchlikka intilishi"], event: "1370-yil: Amir Temur davlati", effects: ["Yagona davlat barpo bo‘ldi", "Savdo va hunarmandchilik rivojlandi", "Samarqand poytaxtga aylandi"] }, { type: "timeline", title: "Muhim sanalar", events: [{ year: "1336", text: "Amir Temur tug‘ildi" }, { year: "1370", text: "Balx qurultoyi" }, { year: "1395", text: "To‘xtamish ustidan g‘alaba" }, { year: "1402", text: "Anqara jangi" }, { year: "1405", text: "Vafoti" }] }, { type: "compare", title: "Ikki buyuk jang", columns: ["Mezon", "Terek jangi", "Anqara jangi"], rows: [["Yili", "1395", "1402"], ["Raqib", "To‘xtamishxon", "Boyazid Yildirim"], ["Natijasi", "Oltin O‘rda zaiflashdi", "Usmoniylar mag‘lub bo‘ldi"]] }] };
 
 // ---------------- Namunani yuborish ----------------
-async function buildSample(env, kind, game) {
+async function buildSample(env, kind, game, full = null) {
   if (kind === "pres") {
     const data = structuredClone(PRES);
     try { await attachImages(env, data); } catch {}
@@ -510,8 +510,8 @@ async function buildSample(env, kind, game) {
   const withImg = async d => { const c = structuredClone(d); try { c._img = await getImage(env, d.image_query, null); } catch {} return c; };
   if (kind === "dars") return { bytes: await assembleLessonPlan(await withImg(DARS), { lang: "uz", minutes: 45, info: { name: "Aliyeva Mohinur" }, watermark: MARK }), name: "NAMUNA - Dars ishlanmasi.docx", mime: DOCX_MIME };
   const info = { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" };
-  if (kind === "mustaqil") return { bytes: await assembleDoc({ kind, ...MUSTAQIL, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Mustaqil ish.docx", mime: DOCX_MIME };
-  if (kind === "kurs") return { bytes: await assembleDoc({ kind, ...KURS, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Kurs ishi.docx", mime: DOCX_MIME };
+  if (kind === "mustaqil") return { bytes: await assembleDoc({ kind, ...(full || MUSTAQIL), info, lang: "uz", watermark: MARK }), name: "NAMUNA - Mustaqil ish.docx", mime: DOCX_MIME };
+  if (kind === "kurs") return { bytes: await assembleDoc({ kind, ...(full || KURS), info, lang: "uz", watermark: MARK }), name: "NAMUNA - Kurs ishi.docx", mime: DOCX_MIME };
   if (kind === "test") return { bytes: await assembleTest(structuredClone(TEST), { lang: "uz", watermark: MARK, variants: 2 }), name: "NAMUNA - Test toplami.docx", mime: DOCX_MIME };
   if (kind === "tarqatma") {
     const k = structuredClone(KARTOCHKA);
@@ -519,7 +519,7 @@ async function buildSample(env, kind, game) {
     return { bytes: await assembleKartochka(k, { watermark: MARK, design: 0 }), name: "NAMUNA - Tarqatma kartochkalar.docx", mime: DOCX_MIME };
   }
   if (kind === "ishvaragi") return { bytes: await assembleTarqatma(await withImg(TARQATMA), { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
-  if (kind === "referat") return { bytes: await assembleDoc({ kind, ...REFERAT, info: { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" }, lang: "uz", watermark: MARK }), name: "NAMUNA - Referat.docx", mime: DOCX_MIME };
+  if (kind === "referat") return { bytes: await assembleDoc({ kind, ...(full || REFERAT), info: { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" }, lang: "uz", watermark: MARK }), name: "NAMUNA - Referat.docx", mime: DOCX_MIME };
   if (kind === "esse") return { bytes: await assembleEsse(ESSE, { info: { name: "Karimova Dilnoza", group: "21-01" }, watermark: MARK }), name: "NAMUNA - Esse.docx", mime: DOCX_MIME };
   if (kind === "konspekt") return { bytes: await assembleKonspekt(await withImg(KONSPEKT), { watermark: MARK }), name: "NAMUNA - Konspekt.docx", mime: DOCX_MIME };
   if (kind === "oyin") {
@@ -528,6 +528,31 @@ async function buildSample(env, kind, game) {
     return { bytes: new TextEncoder().encode(html), name: `NAMUNA - ${GAMES[g].label.replace(/[?']/g, "")}.html`, mime: "text/html" };
   }
   throw new Error("Namuna topilmadi");
+}
+
+// Referat, mustaqil ish va kurs ishi namunasi — haqiqiy to'liq hajmda (AI bir marta yozadi, bazada saqlanadi)
+const FULL = { mustaqil: () => MUSTAQIL, kurs: () => KURS, referat: () => REFERAT };
+async function fullSample(env, kind) {
+  if (!FULL[kind]) return null;
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k = ?").bind(`samplefull:${kind}`).first();
+  try { return r?.v ? JSON.parse(r.v) : null; } catch { return null; }
+}
+let samplesReady = false;
+export async function ensureFullSamples(env, force = false) {
+  if (samplesReady && !force) return;
+  if (!env.JOBS) return;
+  const rows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE 'samplefull:%' OR k LIKE 'samplegen:%'").all()).results || [];
+  const has = k => rows.find(r => r.k === k);
+  let missing = 0;
+  for (const kind of Object.keys(FULL)) {
+    if (has(`samplefull:${kind}`) && !force) continue;
+    missing++;
+    const lock = has(`samplegen:${kind}`);
+    if (lock && Date.now() - Number(lock.v) < 40 * 60 * 1000) continue; // hozir yasalmoqda
+    await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(`samplegen:${kind}`, String(Date.now())).run();
+    await env.JOBS.create({ params: { sample: true, kind, topic: FULL[kind]().plan.title, opts: { size: "std" } } });
+  }
+  if (!missing) samplesReady = true;
 }
 
 export async function sendSample(env, chatId, kind, cost, game = "kim") {
@@ -542,14 +567,15 @@ export async function sendSample(env, chatId, kind, cost, game = "kim") {
   }
   await tg(env, "sendMessage", { chat_id: chatId, text: guide });
   await tg(env, "sendChatAction", { chat_id: chatId, action: "upload_document" });
-  const key = `sample:${kind}${kind === "oyin" ? ":" + game : ""}:${VERSION}`;
+  const full = await fullSample(env, kind);
+  const key = `sample:${kind}${kind === "oyin" ? ":" + game : ""}:${VERSION}${full ? ":full" : ""}`;
   const cached = await env.DB.prepare("SELECT v FROM kv WHERE k = ?").bind(key).first();
   const caption = `👀 NAMUNA — shunday ko'rinishda tayyorlanadi.\nO'zingiznikini yasash uchun mavzuni yozing.`;
   if (cached?.v) {
     const r = await tg(env, "sendDocument", { chat_id: chatId, document: cached.v, caption });
     if (r.ok) return;
   }
-  const f = await buildSample(env, kind, game);
+  const f = await buildSample(env, kind, game, full);
   const r = await sendFile(env, chatId, f.bytes, f.name, caption, f.mime);
   const fid = r?.result?.document?.file_id;
   if (fid) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(key, fid).run();

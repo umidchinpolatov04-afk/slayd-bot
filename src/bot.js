@@ -4,7 +4,7 @@ import { num } from "./util.js";
 import { THEMES } from "./pptx.js";
 import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo, CARD_DESIGNS } from "./content.js";
 import { statsPanel } from "./panel.js";
-import { sendSample, sendGameSampleMenu } from "./samples.js";
+import { sendSample, sendGameSampleMenu, ensureFullSamples } from "./samples.js";
 import { GAMES } from "./game.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
@@ -460,6 +460,11 @@ ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
     await env.DB.prepare("INSERT INTO promos (code, credits, uses_left, used, created) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO UPDATE SET credits = excluded.credits, uses_left = excluded.uses_left")
       .bind(c, Number(cr) || 0, Number(uses ?? 100) || 0, new Date().toISOString().slice(0, 16)).run();
     return say(env, chatId, Number(uses) === 0 ? `🗑 ${c} o'chirildi.` : `✅ Promokod ${c}: ${Number(cr) || 0} kredit, ${Number(uses ?? 100)} marta ishlatish mumkin.\nFoydalanuvchilar «💎 Kredit olish» → «🎟 Promokod kiritish» orqali kiritadi.`);
+  }
+  if (cmd === "/namunalar") { // referat, mustaqil, kurs namunalarini qaytadan to'liq yasash
+    await env.DB.prepare("DELETE FROM kv WHERE k LIKE 'samplefull:%' OR k LIKE 'samplegen:%'").run();
+    await ensureFullSamples(env, true);
+    return say(env, chatId, "🔄 Referat, mustaqil ish va kurs ishi namunalari to'liq hajmda qaytadan yozilmoqda (5–10 daqiqa). Tayyor bo'lgach, «Namuna ko'rish» yangisini yuboradi.");
   }
   if (cmd === "/murojaatlar") {
     const rows = (await env.DB.prepare("SELECT s.id, s.user_id, s.text, s.created, u.name FROM support s LEFT JOIN users u ON u.id = s.user_id WHERE s.status = 'open' ORDER BY s.id DESC LIMIT 10").all()).results;

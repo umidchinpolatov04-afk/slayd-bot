@@ -185,6 +185,7 @@ export class JobFlow extends WorkflowEntrypoint {
   async run(event, step) {
     const env = this.env, p = event.payload;
     const k = KINDS[p.kind] || { label: "Tahrirlash", icon: "✏️" };
+    if (p.sample) return this.sample(step, env, p);
     try {
       let sent, cost = p.cost;
       if (p.kind === "edit") {
@@ -243,6 +244,26 @@ export class JobFlow extends WorkflowEntrypoint {
         if (p.waitMsgId) await tg(env, "editMessageText", { chat_id: p.chatId, message_id: p.waitMsgId, text });
         else await say(env, p.chatId, text);
         if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `⚠️ Xatolik (${p.userId}, ${p.kind}, "${String(p.topic).slice(0, 60)}"):\n${msg.slice(0, 600)}`);
+        return true;
+      });
+    }
+  }
+
+  // Namuna uchun to'liq hajmli ish (referat, mustaqil, kurs): bir marta yasaladi va bazada saqlanadi
+  async sample(step, env, p) {
+    try {
+      const wiki = await step.do("wikipedia", ONCE, () => wikiFacts(p.topic, "uz").catch(() => ""));
+      const ctx = { topic: p.topic, lang: "uz", parts: [], key: null, wiki };
+      const d = await GEN.doc.make(step, env, p, ctx, { size: p.opts?.size || "std" }, "", p.kind);
+      await step.do("namunani saqlash", ONCE, async () => {
+        await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(`samplefull:${p.kind}`, JSON.stringify({ plan: d.plan, texts: d.texts })).run();
+        await env.DB.prepare("DELETE FROM kv WHERE k = ?").bind(`samplegen:${p.kind}`).run();
+        return true;
+      });
+    } catch (e) {
+      await step.do("namuna xato", ONCE, async () => {
+        await env.DB.prepare("DELETE FROM kv WHERE k = ?").bind(`samplegen:${p.kind}`).run();
+        if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `⚠️ Namuna (${p.kind}) yasalmadi: ${String(e?.message || e).slice(0, 300)}`);
         return true;
       });
     }
