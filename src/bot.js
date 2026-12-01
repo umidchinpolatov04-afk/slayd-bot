@@ -249,7 +249,7 @@ Sozlamalar (Cloudflare → Variables, ixtiyoriy):
 WELCOME_CREDITS — yangi foydalanuvchiga bir martalik kredit (hozir ${welcomeCredits(env)})
 DAILY_FREE — kunlik bepul kredit (hozir ${dailyFree(env)})
 PACKAGES — paketlar, masalan [{"id":"p10","credits":10,"stars":75,"som":15000}]
-COSTS — narxlar, masalan {"pres":3,"dars":1,"mustaqil":7,"kurs":7,"oyin":10}
+COSTS — narxlar, masalan {"pres":3,"dars":5,"mustaqil":7,"kurs":7,"oyin":10}
 CARD_INFO — karta raqami va egasi (karta orqali to'lov uchun)`);
   }
   return null;

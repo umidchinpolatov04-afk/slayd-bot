@@ -41,7 +41,7 @@ export async function ensureSchema(env) {
 // ---------------- Narxlar (kreditlarda) ----------------
 export const KINDS = {
   pres:     { label: "Prezentatsiya",    icon: "📊", cost: 3 },
-  dars:     { label: "Dars ishlanmasi",  icon: "📋", cost: 1 },
+  dars:     { label: "Dars ishlanmasi",  icon: "📋", cost: 5 },
   mustaqil: { label: "Mustaqil ish",     icon: "📝", cost: 7 },
   kurs:     { label: "Kurs ishi",        icon: "📚", cost: 7 },
   oyin:     { label: "Sinf o'yini",      icon: "🎮", cost: 10 },
