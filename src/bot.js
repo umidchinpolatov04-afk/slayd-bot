@@ -2,13 +2,13 @@
 import { tg, say, DOCX_MIME } from "./tg.js";
 import { num } from "./util.js";
 import { THEMES } from "./pptx.js";
-import { LANGS, DOC_SIZES, ESSE_SIZES, parseTitleInfo } from "./content.js";
+import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo } from "./content.js";
 import { statsPanel } from "./panel.js";
 import { sendSample, sendGameSampleMenu } from "./samples.js";
 import { GAMES } from "./game.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
-  getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som, refBonus, refFriendBonus,
+  getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som, refBonus, refFriendBonus, EDIT_COST,
 } from "./db.js";
 
 // ---------------- Klaviatura va matnlar ----------------
@@ -24,16 +24,18 @@ export const MAIN_KB = {
 };
 
 // Xizmatlar tanlash oynasi (tartib: o'qituvchilar uchun, keyin talabalar uchun)
-const SERVICE_ROWS = [["pres", "oyin"], ["dars", "test"], ["tarqatma", "konspekt"], ["mustaqil", "referat"], ["kurs", "esse"]];
+const SERVICE_ROWS = [["toplam"], ["pres", "oyin"], ["dars", "test"], ["tarqatma", "konspekt"], ["mustaqil", "referat"], ["kurs", "esse"]];
 const DESC = {
-  pres: "rasmli, sxemali PowerPoint", oyin: "7 xil interaktiv o'yin", dars: "maqsadlar, bosqichlar jadvali",
-  test: "savollar + javoblar kaliti", tarqatma: "o'quvchilar uchun ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
+  toplam: "ishlanma + prezentatsiya + test + tarqatma + o'yin, 8 kredit tejaladi",
+  pres: "rasmli, sxemali, jadvalli PowerPoint", oyin: "7 xil interaktiv o'yin, g'olibga diplom", dars: "maqsadlar, bosqichlar jadvali",
+  test: "variantlar, javoblar varaqasi va kaliti", tarqatma: "o'quvchilar uchun ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
   mustaqil: "titul, reja, 10–15 bet", referat: "titul, reja, 10–15 bet", kurs: "titul, mundarija, 25–35 bet", esse: "1–5 betlik fikr-mulohaza",
 };
-const pickerKb = () => ({ inline_keyboard: SERVICE_ROWS.map(r => r.map(k => ({ text: `${KINDS[k].icon} ${KINDS[k].label}`, callback_data: `k:${k}` }))) });
+const pickerKb = () => ({ inline_keyboard: SERVICE_ROWS.map(r => r.map(k => ({ text: k === "toplam" ? `${KINDS[k].icon} ${KINDS[k].label} — 5 ta material birdan` : `${KINDS[k].icon} ${KINDS[k].label}`, callback_data: `k:${k}` }))) });
 const pickerText = topic => `${topic ? `📝 «${topic}»\n\n` : ""}Nima tayyorlaymiz? 👇
 
-👩‍🏫 O'qituvchilar uchun — yuqoridagi 3 qator
+🎒 Dars to'plami — bitta mavzuga hamma narsa birdan
+👩‍🏫 O'qituvchilar uchun — keyingi 3 qator
 🎓 Talabalar uchun — pastdagi 2 qator`;
 
 const KIND_BY_TEXT = {
@@ -41,7 +43,7 @@ const KIND_BY_TEXT = {
   "🧪 Test to'plami": "test", "🗂 Tarqatma": "tarqatma", "📄 Referat": "referat", "✍️ Esse": "esse", "📒 Konspekt": "konspekt",
 };
 const OLD_BUTTONS = new Set([...Object.keys(KIND_BY_TEXT), "💎 Paketlar", "📊 Limitim", "ℹ️ Yordam", "💬 Aloqa"]);
-const NEEDS_TITUL = new Set(["kurs", "mustaqil", "referat", "esse", "dars"]);
+const NEEDS_TITUL = new Set(["kurs", "mustaqil", "referat", "esse", "dars", "toplam"]);
 
 const help = (env, u) => `👋 Assalomu alaykum! Men o'qituvchi va talabalar uchun AI yordamchiman.
 
@@ -51,6 +53,8 @@ Qanday ishlaydi — 3 qadam:
 3️⃣ «🚀 Yasash» ni bosing — 1–5 daqiqada tayyor fayl keladi
 
 💡 Mavzuni shunchaki yozib yuborsangiz ham bo'ladi — bot nima tayyorlashni so'raydi.
+📋 O'z savollaringiz yoki darslik matnini to'g'ridan-to'g'ri chatga yozib (nusxalab) yuborishingiz mumkin.
+✏️ Tayyor faylni «Tahrirlash» tugmasi bilan o'zgartirasiz: «3-slaydni qisqartir», «yana 5 ta savol qo'sh».
 👀 Har bir xizmatda «Namuna ko'rish» tugmasi bor.
 ${u ? `\n💎 Balansingiz: ${quota(env, u).total} kredit` : ""}`;
 
@@ -85,7 +89,8 @@ const ASK_TOPIC = {
   referat: "📄 Referat mavzusini yozing.\nMasalan: Mirzo Ulug'bekning ilmiy merosi",
   esse: "✍️ Esse mavzusini yozing.\nMasalan: Tarixni bilmagan kelajakni qura olmaydi",
   konspekt: "📒 Konspekt mavzusini yozing yoki darslik paragrafini yuboring.\nMasalan: Amir Temur davlatining tashkil topishi",
-  oyin: "🎮 O'yin mavzusini yozing.\nMasalan: Amir Temurning harbiy yurishlari\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring — savollar faqat shu matndan tuziladi.\n\nKeyingi qadamda 7 xil o'yindan birini tanlaysiz.",
+  toplam: "🎒 Dars to'plami — bitta mavzu bo'yicha 5 ta material birdan:\n📋 dars ishlanmasi · 📊 prezentatsiya · 🧪 test (2 variant) · 🗂 tarqatma · 🎮 sinf o'yini\n\nDars mavzusini yozing, sinfni ham qo'shsangiz yaxshi.\nMasalan: 7-sinf. Amir Temur davlatining tashkil topishi\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring.",
+  oyin: "🎮 O'yin mavzusini yozing.\nMasalan: Amir Temurning harbiy yurishlari\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring — savollar faqat shu matndan tuziladi.\n\nKeyingi qadamda 7 xil o'yindan birini tanlaysiz.\n\n📋 O'z savollaringiz bo'lsa — ularni shu yerga yozib (nusxalab) yuboring, o'yin aynan shulardan tuziladi.",
 };
 
 const DEFAULTS = {
@@ -94,7 +99,8 @@ const DEFAULTS = {
   mustaqil: { size: "std", lang: "uz" },
   kurs: { size: "std", lang: "uz" },
   oyin: { game: "kim", players: 7, teams: 3, mp: 3, lang: "uz" },
-  test: { count: 20, lang: "uz" },
+  test: { count: 20, variants: 1, level: "mix", lang: "uz" },
+  toplam: { game: "bellashuv", theme: 0, minutes: 45, lang: "uz" },
   tarqatma: { lang: "uz" },
   referat: { size: "std", lang: "uz" },
   esse: { size: "m", lang: "uz" },
@@ -121,7 +127,8 @@ function summaryOf(d) {
   if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz");
   if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (o.game === "bellashuv") parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
   if (d.kind === "dars") parts.push(`${o.minutes} daqiqa`);
-  if (d.kind === "test") parts.push(`${o.count} ta savol`);
+  if (d.kind === "test") parts.push(`${o.count} ta savol`, `${o.variants || 1} variant`, `${TEST_LEVELS[o.level]?.label || "Aralash"} daraja`);
+  if (d.kind === "toplam") { const g = GAMES[o.game] || GAMES.bellashuv; parts.push(`5 ta material`, `o'yin: ${g.icon} ${g.label}`, `${THEMES[(o.theme || 0) % THEMES.length].name} dizayn`); }
   if (d.kind === "esse") parts.push(ESSE_SIZES[o.size]?.label || "");
   if (DOC_SIZES[d.kind]) parts.push(DOC_SIZES[d.kind][o.size]?.label || "");
   parts.push(lang);
@@ -132,18 +139,18 @@ function optionsView(env, d, nSources, info) {
   const k = KINDS[d.kind], o = d.opts;
   const hasInfo = info && Object.keys(info).length;
   const head = `${k.icon} ${k.label}
-📝 Mavzu: ${d.topic || "darslik faylidan aniqlanadi"}${nSources ? `\n📎 Manba: ${nSources} ta fayl` : ""}
-⚙️ ${summaryOf(d)}${NEEDS_TITUL.has(d.kind) ? `\n🧾 ${d.kind === "dars" ? "O'qituvchi" : "Titul"}: ${hasInfo ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan"}` : ""}
+📝 Mavzu: ${d.topic || "darslik faylidan aniqlanadi"}${nSources ? `\n📎 Manba: ${nSources} ta (fayl yoki matn)` : ""}
+⚙️ ${summaryOf(d)}${NEEDS_TITUL.has(d.kind) ? `\n🧾 ${d.kind === "dars" || d.kind === "toplam" ? "O'qituvchi" : "Titul"}: ${hasInfo ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan"}` : ""}
 💳 Narxi: ${costOf(env, d.kind)} kredit`;
   if (!o._adv) {
     const rows = [];
-    if (d.kind === "oyin") { // o'yin turi — asosiy tanlov, shuning uchun doim ko'rinadi
+    if (d.kind === "oyin" || d.kind === "toplam") { // o'yin turi — asosiy tanlov, shuning uchun doim ko'rinadi
       const ids = Object.keys(GAMES);
       for (let i = 0; i < ids.length; i += 2)
         rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
     }
     rows.push([{ text: "🚀 Yasash", callback_data: "go" }], [{ text: "⚙️ Sozlamalarni o'zgartirish", callback_data: "adv" }]);
-    if (NEEDS_TITUL.has(d.kind) && !hasInfo) rows.push([{ text: d.kind === "dars" ? "🧾 Ismingiz va fan (ixtiyoriy)" : d.kind === "esse" ? "🧾 Ism va guruh (ixtiyoriy)" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
+    if (NEEDS_TITUL.has(d.kind) && !hasInfo) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 Ismingiz va fan (ixtiyoriy)" : d.kind === "esse" ? "🧾 Ism va guruh (ixtiyoriy)" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
     rows.push([{ text: "❌ Bekor qilish", callback_data: "cancel" }]);
     return { text: `${head}\n\nHammasi to'g'ri bo'lsa — «🚀 Yasash» ni bosing.`, reply_markup: { inline_keyboard: rows } };
   }
@@ -154,8 +161,8 @@ function fullOptions(env, d, head, info) {
   const k = KINDS[d.kind], o = d.opts, rows = [];
   if (d.kind === "pres") {
     rows.push([8, 10, 12, 15].map(n => ({ text: mark(o.count === n, `${n} slayd`), callback_data: `c:count:${n}` })));
-    rows.push(THEMES.slice(0, 3).map((t, i) => ({ text: mark(o.theme === i, t.name), callback_data: `c:theme:${i}` })));
-    rows.push(THEMES.slice(3).map((t, i) => ({ text: mark(o.theme === i + 3, t.name), callback_data: `c:theme:${i + 3}` })));
+    for (let i = 0; i < THEMES.length; i += 4)
+      rows.push(THEMES.slice(i, i + 4).map((t, j) => ({ text: mark(o.theme === i + j, t.name), callback_data: `c:theme:${i + j}` })));
   } else if (d.kind === "oyin") {
     const ids = Object.keys(GAMES);
     for (let i = 0; i < ids.length; i += 2)
@@ -163,10 +170,19 @@ function fullOptions(env, d, head, info) {
     if (o.game === "kim") rows.push([5, 7, 10].map(n => ({ text: mark(o.players === n, `${n} o'quvchi`), callback_data: `c:players:${n}` })));
     if (o.game === "bellashuv") rows.push([2, 3, 4].map(n => ({ text: mark(o.teams === n, `${n} jamoa`), callback_data: `c:teams:${n}` })));
     if (o.game === "mojiza") rows.push([2, 3, 4].map(n => ({ text: mark(o.mp === n, `${n} o'yinchi`), callback_data: `c:mp:${n}` })));
+  } else if (d.kind === "toplam") {
+    const ids = Object.keys(GAMES);
+    for (let i = 0; i < ids.length; i += 2)
+      rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
+    for (let i = 0; i < THEMES.length; i += 4)
+      rows.push(THEMES.slice(i, i + 4).map((t, j) => ({ text: mark(o.theme === i + j, t.name), callback_data: `c:theme:${i + j}` })));
+    rows.push([45, 80].map(m => ({ text: mark(o.minutes === m, m === 80 ? "80 daqiqa" : `${m} daqiqa`), callback_data: `c:minutes:${m}` })));
   } else if (d.kind === "dars") {
     rows.push([45, 80].map(m => ({ text: mark(o.minutes === m, m === 80 ? "80 daqiqa (juftlik)" : `${m} daqiqa`), callback_data: `c:minutes:${m}` })));
   } else if (d.kind === "test") {
     rows.push([10, 20, 30].map(n => ({ text: mark(o.count === n, `${n} ta savol`), callback_data: `c:count:${n}` })));
+    rows.push([1, 2, 4].map(n => ({ text: mark((o.variants || 1) === n, `${n} variant`), callback_data: `c:variants:${n}` })));
+    rows.push(Object.entries(TEST_LEVELS).map(([key, l]) => ({ text: mark((o.level || "mix") === key, l.label), callback_data: `c:level:${key}` })));
   } else if (d.kind === "esse") {
     rows.push(Object.entries(ESSE_SIZES).map(([key, s]) => ({ text: mark(o.size === key, s.label), callback_data: `c:size:${key}` })));
   } else if (DOC_SIZES[d.kind]) {
@@ -174,7 +190,7 @@ function fullOptions(env, d, head, info) {
   }
   rows.push(Object.entries(LANGS).map(([key, l]) => ({ text: mark(o.lang === key, l.label), callback_data: `c:lang:${key}` })));
   if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }]);
-  if (NEEDS_TITUL.has(d.kind)) rows.push([{ text: d.kind === "dars" ? "🧾 O'qituvchi, fan, sinf" : d.kind === "esse" ? "🧾 Ism va guruh" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
+  if (NEEDS_TITUL.has(d.kind)) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 O'qituvchi, fan, sinf" : d.kind === "esse" ? "🧾 Ism va guruh" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
   rows.push([{ text: "✅ Tayyor", callback_data: "adv" }]);
   return { text: `${head}\n\nKerakli sozlamalarni tanlang, so'ng «✅ Tayyor» ni bosing.`, reply_markup: { inline_keyboard: rows } };
 }
@@ -436,11 +452,40 @@ function sourceOf(msg) {
 // Eski uslub: "Mavzu, 10 #2" — slayd soni va dizayn
 function parseLegacy(text, opts) {
   let topic = text;
-  const th = topic.match(/#([1-5])\s*$/);
+  const th = topic.match(/#([1-8])\s*$/);
   if (th) { opts.theme = Number(th[1]) - 1; topic = topic.slice(0, th.index).trim(); }
   const cm = topic.match(/[,;]\s*(\d{1,2})\s*$/);
   if (cm) { opts.count = Math.min(15, Math.max(4, Number(cm[1]))); topic = topic.slice(0, cm.index).trim(); }
   return topic;
+}
+
+const LONG_TEXT = 350;
+const EDIT_HINTS = {
+  pres: "• «3-slaydni qisqartir»\n• «Xulosadan oldin Ulug'bek haqida slayd qo'sh»\n• «Test savollarini osonroq qil»",
+  test: "• «Yana 5 ta savol qo'sh»\n• «7-savolni almashtir»\n• «Savollarni osonroq qil»",
+  oyin: "• «Savollarni osonroq qil»\n• «Sanalarga oid savollarni ko'paytir»",
+  dars: "• «Uyga vazifani o'zgartir»\n• «Guruhlarda ishlash bosqichini qo'sh»",
+  tarqatma: "• «Moslashtirish topshirig'ini kengaytir»\n• «Savollarni 5-sinf darajasiga moslashtir»",
+  konspekt: "• «Sanalar jadvalini kengaytir»\n• «Xulosani qisqartir»",
+  esse: "• «Kirish qismini qiziqarliroq qil»\n• «Shaxsiy fikrni ko'paytir»",
+  doc: "• «2-bo'limni kengaytir»\n• «Kirishga dolzarblikni qo'sh»\n• «Adabiyotlarga 2019 yildan keyingi kitoblar qo'sh»",
+};
+
+async function startEdit(env, chatId, u, d, instruction) {
+  const cost = EDIT_COST(env);
+  if (quota(env, u).total < cost)
+    return say(env, chatId, `⏳ Tahrirlash uchun ${cost} kredit kerak, sizda ${quota(env, u).total} ta.`, { reply_markup: { inline_keyboard: [[{ text: "💎 Kredit olish", callback_data: "pkgs" }]] } });
+  if (!(await lockUser(env, u.id)))
+    return say(env, chatId, "⏳ Oldingi so'rovingiz hali tayyorlanmoqda. U tugagach, qayta yozing.");
+  const wait = await say(env, chatId, `✏️ O'zgartirilmoqda...\n«${instruction.slice(0, 120)}»\n\nBu 30–90 soniya davom etadi.`);
+  try {
+    if (!env.JOBS) throw new Error("Workflows (JOBS) ulanmagan");
+    await env.JOBS.create({ params: { kind: "edit", chatId, userId: u.id, topic: instruction.slice(0, 1500), workId: d.opts.workId, opts: {}, cost, waitMsgId: wait?.result?.message_id || null, info: titleInfoOf(u) } });
+    await clearDraft(env, u.id);
+  } catch (e) {
+    await unlockUser(env, u.id);
+    await say(env, chatId, `❌ Tahrirlashni boshlab bo'lmadi: ${String(e?.message || e).slice(0, 200)}`);
+  }
 }
 
 // ---------------- Ishni boshlash ----------------
@@ -471,7 +516,7 @@ async function startJob(env, chatId, u, d) {
   if (!(await lockUser(env, u.id)))
     return say(env, chatId, "⏳ Oldingi so'rovingiz hali tayyorlanmoqda. U tugagach, «🚀 Yasash» tugmasini qayta bosing.");
 
-  const long = d.kind === "kurs" || d.kind === "mustaqil";
+  const long = d.kind === "kurs" || d.kind === "mustaqil" || d.kind === "toplam";
   const wait = await editOr(`⏳ ${k.icon} ${k.label} tayyorlanmoqda...\n📝 ${topic || "manba asosida"}\n\n${long ? "Bu 3–6 daqiqa davom etadi." : "Bu 30–90 soniya davom etadi."} Tayyor bo'lgach, fayl shu yerga keladi.`);
   const waitMsgId = d.msg_id || wait?.result?.message_id || null;
   try {
@@ -605,6 +650,25 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
     await say(env, chatId, "✅ Saqlandi.");
     return showOptions(env, chatId, u, d);
   }
+  if (d?.step === "edit") {
+    if (text.length < 4) return say(env, chatId, "Nimani o'zgartirish kerakligini to'liqroq yozing 🙂");
+    return startEdit(env, chatId, u, d, text);
+  }
+  // Uzun matn (o'qituvchining savollari, darslik paragrafi) — manba sifatida saqlanadi
+  if (text.length > LONG_TEXT) {
+    const rows = (await pendingSources(env, u.id)).filter(r => r.mime !== "note");
+    if (rows.length >= MAX_SOURCES)
+      return say(env, chatId, `⚠️ Bitta ish uchun ko'pi bilan ${MAX_SOURCES} ta manba. Endi «🚀 Yasash» ni bosing yoki /bekor bilan qaytadan boshlang.`);
+    await env.DB.prepare("INSERT INTO sources (user_id, file_id, mime, name, size, group_id, created) VALUES (?, ?, 'text/inline', ?, ?, NULL, ?)")
+      .bind(u.id, text.slice(0, 40000), "matn", text.length, Date.now()).run();
+    if (!d || !d.kind) {
+      await saveDraft(env, u.id, { kind: null, step: "pick", topic: "", opts: {} });
+      return say(env, chatId, `📋 Matningiz qabul qilindi (${rows.length + 1}/${MAX_SOURCES}) — material aynan shu matn asosida tuziladi.\n\nNima tayyorlaymiz? 👇`, { reply_markup: pickerKb() });
+    }
+    d.step = "options";
+    await say(env, chatId, `📋 Matningiz qabul qilindi — ${KINDS[d.kind].label} aynan shu matn asosida tuziladi.`);
+    return showOptions(env, chatId, u, d);
+  }
   const ready = /^(tayyor|boshla|ok|ha)$/i.test(text);
   // Xizmat hali tanlanmagan — mavzuni eslab qolib, nima tayyorlashni so'raymiz
   if (!d || !d.kind) {
@@ -651,12 +715,26 @@ export async function handleCallback(env, cq) {
   if (data === "new") { await ack(); await clearDraft(env, u.id); return tg(env, "editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: pickerText(), reply_markup: pickerKb() }).then(r => r.ok ? r : say(env, chatId, pickerText(), { reply_markup: pickerKb() })); }
   if (data === "svc") { await ack(); return say(env, chatId, servicesText(env), { reply_markup: { inline_keyboard: [[{ text: "✨ Yangi ish yaratish", callback_data: "new" }]] } }); }
   if (data.startsWith("k:")) { const kind = data.slice(2); await ack(); if (!KINDS[kind]) return; return chooseKind(env, chatId, u, kind, cq.message.message_id); }
+  if (data.startsWith("ed:")) {
+    const w = await env.DB.prepare("SELECT id, kind, title, data IS NOT NULL AS ok FROM works WHERE id = ? AND user_id = ?").bind(Number(data.slice(3)), u.id).first();
+    if (!w?.ok) return ack("Bu faylni tahrirlab bo'lmaydi");
+    await ack();
+    await saveDraft(env, u.id, { kind: "edit", step: "edit", topic: "", opts: { workId: w.id, of: w.kind } });
+    return say(env, chatId, `✏️ «${w.title}» — nimani o'zgartiramiz?
+
+Iltimosingizni oddiy so'z bilan yozing. Masalan:
+${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
+
+💳 Narxi: ${EDIT_COST(env)} kredit. Yangi fayl alohida keladi, eskisi ham saqlanib qoladi.`, { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "edcancel" }]] } });
+  }
+  if (data === "edcancel") { await clearDraft(env, u.id); await ack("Bekor qilindi"); return tg(env, "editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: "❌ Tahrirlash bekor qilindi." }); }
   if (data.startsWith("wp:")) { await ack(); return showWorks(env, chatId, u, Number(data.slice(3)) || 0, cq.message.message_id); }
   if (data.startsWith("w:")) {
     const w = await env.DB.prepare("SELECT * FROM works WHERE id = ? AND user_id = ?").bind(Number(data.slice(2)), u.id).first();
     if (!w) return ack("Fayl topilmadi");
     await ack();
-    const r = await tg(env, "sendDocument", { chat_id: chatId, document: w.file_id, caption: `📂 ${w.title}\n🕓 ${w.created}` });
+    const r = await tg(env, "sendDocument", { chat_id: chatId, document: w.file_id, caption: `📂 ${w.title}\n🕓 ${w.created}`,
+      ...(w.data ? { reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${EDIT_COST(env)} kredit)`, callback_data: `ed:${w.id}` }]] } } : {}) });
     if (!r.ok) return say(env, chatId, "❌ Faylni qayta yuborib bo'lmadi. Uni qaytadan yasashingiz kerak bo'ladi.");
     return;
   }
@@ -698,7 +776,7 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
   }
 
   const d = await getDraft(env, u.id);
-  if (!d || !d.kind || d.step === "topic") { await ack("Bu so'rov eskirgan"); return say(env, chatId, "Menyudan qaytadan tanlang 🙂", { reply_markup: MAIN_KB }); }
+  if (!d || !d.kind || d.kind === "edit" || d.step === "topic") { await ack("Bu so'rov eskirgan"); return say(env, chatId, "Menyudan qaytadan tanlang 🙂", { reply_markup: MAIN_KB }); }
   d.msg_id = cq.message.message_id;
 
   if (data === "cancel") {
@@ -717,7 +795,7 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
   if (data.startsWith("c:")) {
     const [, key, val] = data.split(":");
     if (key === "quiz") d.opts[key] = !d.opts[key];
-    else if (key === "lang" || key === "size" || key === "game") d.opts[key] = val;
+    else if (key === "lang" || key === "size" || key === "game" || key === "level") d.opts[key] = val;
     else d.opts[key] = Number(val);
     d.step = "options";
     await saveDraft(env, u.id, d);

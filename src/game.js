@@ -106,6 +106,29 @@ JSON: {"title":"...","subtitle":"...","cards":[{"front":"...","back":"..."}]}`,
 };
 
 // AI javobidan tayyor HTML yasash. opts: { players, teams, mp, watermark }
+// G'olib uchun diplom: natijalar oynasi chiqqanda «🎖 Diplom» tugmasi qo'shiladi (barcha o'yinlarda umumiy)
+const DIPLOMA = `<style>
+#dpl{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:9999;padding:12px}
+#dpl .card{background:#fffdf6;color:#3a2a10;width:min(900px,100%);aspect-ratio:1.414;border:14px double #c9a227;border-radius:10px;padding:4% 6%;text-align:center;font-family:Georgia,serif;display:flex;flex-direction:column;justify-content:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#dpl h1{font-size:clamp(28px,6vw,64px);letter-spacing:.2em;color:#9a7b12;margin:0}
+#dpl .who{font-size:clamp(22px,4.4vw,46px);font-weight:bold;border-bottom:2px solid #c9a227;margin:3% auto;padding:0 4%;min-width:50%;outline:none;color:#1f3a5f}
+#dpl p{font-size:clamp(13px,2.2vw,22px);margin:.5% 0}
+#dpl .sig{display:flex;justify-content:space-between;margin-top:5%;font-size:clamp(11px,1.8vw,18px)}
+#dpl .bar{position:fixed;bottom:14px;left:0;right:0;display:flex;gap:10px;justify-content:center}
+#dpl .bar button{font-size:16px;padding:10px 18px;border-radius:10px;border:0;cursor:pointer;background:#c9a227;color:#222;font-weight:bold}
+@media print{body>*:not(#dpl){display:none!important}#dpl{position:static;background:none;display:flex!important;padding:0}#dpl .bar{display:none}#dpl .card{box-shadow:none;width:100%}@page{size:A4 landscape;margin:8mm}}
+</style>
+<div id="dpl"><div class="card"><div style="font-size:clamp(30px,6vw,60px)">🏆</div><h1>DIPLOM</h1><p>ushbu diplom bilan</p>
+<div class="who" id="dplName" contenteditable="true">G'olib</div>
+<p>«<b>__GAME__</b>» o'yinida</p><p>«<b>__TOPIC__</b>» mavzusi bo'yicha</p><p><b>G'OLIB</b> bo'lgani uchun taqdirlanadi!</p>
+<div class="sig"><span id="dplDate"></span><span>O'qituvchi: ____________</span></div></div>
+<div class="bar"><button onclick="window.print()">🖨 Chop etish</button><button onclick="document.getElementById('dpl').style.display='none'">✖ Yopish</button></div></div>
+<script>(function(){
+function winner(r){var els=r.querySelectorAll("h2,p");for(var i=0;i<els.length;i++){var e=els[i],t=e.textContent||"";if(/G['’‘]olib:/.test(t)){var b=e.querySelector("b");return (b?b.textContent:t.split(/G['’‘]olib:/)[1]).trim()}}var tb=r.querySelector("table.tbl");if(tb&&/O['’‘]rin/.test(tb.textContent)){var c=tb.querySelector("tr:nth-child(2) td:nth-child(2)");return c?c.textContent.trim():null}return null}
+function add(r){if(r.dataset.dpl)return;var w=winner(r);if(!w)return;r.dataset.dpl=1;var row=r.querySelector(".row")||r;var b=document.createElement("button");b.className="btn";b.textContent="🎖 G'olibga diplom";b.onclick=function(){document.getElementById("dplName").textContent=w;document.getElementById("dplDate").textContent=(function(d){return ("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear()+"-yil"})(new Date());document.getElementById("dpl").style.display="flex"};row.appendChild(b)}
+new MutationObserver(function(){document.querySelectorAll(".res").forEach(add)}).observe(document.body,{childList:true,subtree:true});
+})();</script>`;
+
 export function buildGame(gameId, d, opts = {}) {
   const g = GAMES[gameId] || GAMES.kim;
   const { data, n } = g.check(d);
@@ -115,6 +138,7 @@ export function buildGame(gameId, d, opts = {}) {
   const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
   const wm = opts.watermark;
   const html = g.tpl
+    .replace("</body>", () => DIPLOMA.replace("__GAME__", escHtml(g.label)).replace("__TOPIC__", escHtml(d.title || "")) + "</body>")
     .replace("__DATA__", () => json)
     .replace("__TITLE__", () => escHtml((wm ? wm + ": " : "") + d.title))
     .replace("__SUB__", () => (wm ? `<b style="color:#ff8a80">${escHtml(wm)}</b> · ` : "") + escHtml(d.subtitle || d.title))

@@ -6,173 +6,204 @@ import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
-  makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma } from "./content.js";
-import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork } from "./db.js";
+  makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, TEST_LEVELS, editData } from "./content.js";
+import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf } from "./db.js";
 
 const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "6 minutes" };
 const ONCE = { retries: { limit: 0, delay: "1 second" }, timeout: "10 minutes" };
 
 const safeName = s => String(s || "hujjat").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || "hujjat";
+const DOC_KINDS = new Set(["kurs", "mustaqil", "referat"]);
 
-// Faylni yuborish va «Mening ishlarim»ga saqlash
-async function deliver(env, p, bytes, name, caption, mime) {
-  const r = await sendFile(env, p.chatId, bytes, name, caption, mime);
-  if (r.ok) await addWork(env, p.userId, p.kind, String(caption).split("\n")[0].replace(/^\S+\s/, ""), r.result?.document?.file_id, name);
-  return r;
+// Faylni yuborish, «Mening ishlarim»ga saqlash va «✏️ Tahrirlash» tugmasini qo'shish
+async function deliver(env, p, kind, f, store) {
+  const r = await sendFile(env, p.chatId, f.bytes, f.name, f.caption, f.mime);
+  if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
+  const fileId = r.result?.document?.file_id;
+  const id = await addWork(env, p.userId, kind, f.title, fileId, f.name, store);
+  if (id && store) await tg(env, "editMessageReplyMarkup", { chat_id: p.chatId, message_id: r.result.message_id,
+    reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${EDIT_COST(env)} kredit)`, callback_data: `ed:${id}` }]] } });
+  return { title: f.title, n: f.n, workId: id };
 }
 
 async function progress(env, p, text) {
   if (!p.waitMsgId) return;
-  await tg(env, "editMessageText", { chat_id: p.chatId, message_id: p.waitMsgId, text });
+  await tg(env, "editMessageText", { chat_id: p.chatId, message_id: p.waitMsgId, text: (p._pre || "") + text });
 }
+
+// ---------------- Har bir xizmat: make — AI matn tuzadi, file — tayyor faylni yig'adi ----------------
+const GEN = {
+  pres: {
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}matn`, AI_STEP, async () => {
+      await progress(env, p, "📊 Slaydlar matni yozilmoqda...");
+      return makePresentationData(env, { ...ctx, count: o.count || 10, notes: false, quiz: !!o.quiz });
+    }),
+    async file(env, p, d, o, lang) {
+      await progress(env, p, "🖼 Matn tayyor. Rasmlar va sxemalar chizilmoqda...");
+      await attachImages(env, d);
+      const { bytes, count } = await buildPptx(d, { theme: o.theme || 0, lang, notes: false, quiz: !!o.quiz && d.quiz?.length });
+      return { bytes, mime: PPTX_MIME, name: `${safeName(d.title || p.topic)}.pptx`, title: d.title || p.topic, n: count,
+        caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.quiz && d.quiz?.length ? " · test bilan" : ""}` };
+    },
+  },
+  doc: {
+    async make(step, env, p, ctx, o, tag, kind) {
+      const k = KINDS[kind];
+      const plan = await step.do(`${tag}reja`, AI_STEP, async () => {
+        await progress(env, p, `📑 ${k.label}: reja tuzilmoqda...`);
+        return makePlan(env, { kind, ...ctx, size: o.size || "std" });
+      });
+      const jobs = sectionJobs(kind, plan), texts = {};
+      for (let i = 0; i < jobs.length; i++) {
+        texts[jobs[i].id] = await step.do(`${tag}bo'lim ${jobs[i].id}`, AI_STEP, async () => {
+          await progress(env, p, `✍️ ${k.label} yozilmoqda: ${bar(i + 1, jobs.length)} ${i + 1}/${jobs.length} bo'lim\n\nBu 3–6 daqiqa davom etadi, kuting.`);
+          return writeSection(env, { kind, plan, job: jobs[i], ...ctx, size: o.size || "std" });
+        });
+      }
+      return { plan, texts };
+    },
+    async file(env, p, d, o, lang, info, kind) {
+      const k = KINDS[kind];
+      const bytes = await assembleDoc({ kind, plan: d.plan, texts: d.texts, info, lang });
+      const words = Object.values(d.texts).join(" ").split(/\s+/).length;
+      return { bytes, mime: DOCX_MIME, name: `${safeName(d.plan.title)}.docx`, title: d.plan.title, n: Math.round(words / 280),
+        caption: `✅ ${k.label}: ${d.plan.title}\n≈${Math.round(words / 280)} bet · ${LANGS[lang]?.label || ""}\n\n⚠️ Topshirishdan oldin o'qib chiqing: faktlar, adabiyotlar ro'yxati va titul varaqni tekshiring.${kind === "kurs" ? " Mundarijadagi sahifa raqamlari taxminiy — Word’da mundarijani bosib «Обновить поле» qilsangiz, aniq bo‘ladi." : ""}` };
+    },
+  },
+  dars: {
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}ishlanma`, AI_STEP, async () => {
+      await progress(env, p, "📋 Dars ishlanmasi tuzilmoqda...");
+      return makeLessonPlan(env, { ...ctx, minutes: o.minutes || 45, info: p.info || {} });
+    }),
+    async file(env, p, d, o, lang, info) {
+      const minutes = o.minutes || 45;
+      const bytes = await assembleLessonPlan(d, { lang, minutes, info });
+      return { bytes, mime: DOCX_MIME, name: `${safeName(d.mavzu || p.topic)} - dars ishlanmasi.docx`, title: d.mavzu || p.topic, n: 1,
+        caption: `✅ Dars ishlanmasi: ${d.mavzu || p.topic}\n${minutes} daqiqalik dars · ${(d.bosqichlar || []).length} bosqich` };
+    },
+  },
+  oyin: {
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}savollar`, AI_STEP, async () => {
+      const g = GAMES[o.game] || GAMES.kim;
+      await progress(env, p, `${g.icon} «${g.label}» o'yini tuzilmoqda...`);
+      return makeGameData(env, { ...ctx, game: GAMES[o.game] ? o.game : "kim" });
+    }),
+    async file(env, p, d, o) {
+      const gid = GAMES[o.game] ? o.game : "kim", g = GAMES[gid];
+      const { html, n } = buildGame(gid, d, o);
+      return { bytes: new TextEncoder().encode(html), mime: "text/html", name: `${safeName(d.title || p.topic)} - ${safeName(g.label)}.html`,
+        title: `${g.label}: ${d.title || p.topic}`, n,
+        caption: `${g.icon} «${g.label}» — ${d.title}\n${g.about}\n\n📲 Faylni oching va Chrome brauzerida ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet shart emas. Oxirida g'olibga diplom chop etish mumkin.` };
+    },
+  },
+  test: {
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}savollar`, AI_STEP, async () => {
+      await progress(env, p, "🧪 Test savollari tuzilmoqda...");
+      return makeTest(env, { ...ctx, count: o.count || 20, level: o.level || "mix" });
+    }),
+    async file(env, p, d, o, lang, info) {
+      const bytes = await assembleTest(d, { lang, info, variants: o.variants || 1 });
+      const v = d.variants?.length || 1;
+      return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - test.docx`, title: d.title || p.topic, n: d.questions.length,
+        caption: `🧪 Test: ${d.title}\n${d.questions.length} ta savol${v > 1 ? ` · ${v} variant` : ""} · ${TEST_LEVELS[o.level]?.label || "Aralash"} daraja\n📄 Javoblar varaqasi, javoblar kaliti va baholash mezoni bilan` };
+    },
+  },
+  esse: {
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}matn`, AI_STEP, async () => {
+      await progress(env, p, "✍️ Esse yozilmoqda...");
+      return makeEsse(env, { ...ctx, size: o.size || "m" });
+    }),
+    async file(env, p, d, o, lang, info) {
+      const bytes = await assembleEsse(d, { info });
+      const words = d.body.split(/\s+/).length;
+      return { bytes, mime: DOCX_MIME, name: `${safeName(d.title)} - esse.docx`, title: d.title, n: words, caption: `✍️ Esse: ${d.title}\n≈${words} so'z` };
+    },
+  },
+  konspekt: {
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}konspekt`, AI_STEP, async () => {
+      await progress(env, p, "📒 Konspekt tuzilmoqda...");
+      return makeKonspekt(env, ctx);
+    }),
+    async file(env, p, d) {
+      const bytes = await assembleKonspekt(d, {});
+      return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - konspekt.docx`, title: d.title || p.topic, n: d.sections.length,
+        caption: `📒 Konspekt: ${d.title}\nreja, asosiy fikrlar, sanalar, tushunchalar, savollar` };
+    },
+  },
+  tarqatma: {
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}topshiriqlar`, AI_STEP, async () => {
+      await progress(env, p, "🗂 Tarqatma material tuzilmoqda...");
+      return makeTarqatma(env, ctx);
+    }),
+    async file(env, p, d) {
+      const bytes = await assembleTarqatma(d, {});
+      return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - ish varagi.docx`, title: d.title || p.topic, n: 4,
+        caption: `🗂 Tarqatma material: ${d.title}\n4 xil topshiriq · oxirida o'qituvchi uchun javoblar` };
+    },
+  },
+};
+const genOf = kind => (DOC_KINDS.has(kind) ? GEN.doc : GEN[kind]);
+const bar = (i, n) => "▰".repeat(Math.round((i / n) * 8)) + "▱".repeat(8 - Math.round((i / n) * 8));
+
+// Bitta material: AI matn → fayl → yuborish
+async function runOne(step, env, p, kind, ctx, o, tag = "") {
+  const g = genOf(kind);
+  const d = await g.make(step, env, p, ctx, o, tag, kind);
+  return step.do(`${tag}fayl`, ONCE, async () => {
+    const f = await g.file(env, p, d, o, ctx.lang, p.info || {}, kind);
+    return deliver(env, p, kind, f, { d, opts: o, lang: ctx.lang, info: p.info || {} });
+  });
+}
+
+// To'plam ichidagi har bir material uchun sozlamalar
+const bundleOpts = (sub, o) => ({
+  pres: { count: 10, theme: o.theme || 0, quiz: true }, dars: { minutes: o.minutes || 45 }, test: { count: 20, level: "mix", variants: 2 },
+  tarqatma: {}, oyin: { game: o.game || "bellashuv", players: 7, teams: 3, mp: 3 },
+}[sub]);
 
 export class JobFlow extends WorkflowEntrypoint {
   async run(event, step) {
     const env = this.env, p = event.payload;
-    const k = KINDS[p.kind] || KINDS.pres;
+    const k = KINDS[p.kind] || { label: "Tahrirlash", icon: "✏️" };
     try {
-      const src = p.rows?.length
-        ? await step.do("manbalarni o'qish", AI_STEP, () => buildSourceParts(env, p.rows))
-        : { parts: [], key: null };
-      const ctx = { topic: p.topic, lang: p.opts.lang || "uz", parts: src.parts, key: src.key };
-      let sent;
-
-      if (p.kind === "pres") {
-        const data = await step.do("matn", AI_STEP, () => makePresentationData(env, {
-          ...ctx, count: p.opts.count || 10, notes: false, quiz: !!p.opts.quiz,
-        }));
-        sent = await step.do("fayl", ONCE, async () => {
-          await progress(env, p, "🖼 Matn tayyor. Rasmlar va sxemalar chizilmoqda...");
-          await attachImages(env, data);
-          const { bytes, count } = await buildPptx(data, { theme: p.opts.theme || 0, lang: ctx.lang, notes: false, quiz: !!p.opts.quiz });
-          const extras = p.opts.quiz ? "test bilan" : "";
-          const r = await deliver(env, p, bytes, `${safeName(data.title || p.topic)}.pptx`,
-            `✅ ${data.title}\n${count} ta slayd · ${THEMES[(p.opts.theme || 0) % THEMES.length].name} dizayn${extras ? ` · ${extras}` : ""}`, PPTX_MIME);
-          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: data.title || p.topic, n: count };
-        });
-      }
-
-      else if (p.kind === "kurs" || p.kind === "mustaqil" || p.kind === "referat") {
-        const plan = await step.do("reja", AI_STEP, async () => {
-          await progress(env, p, `📑 ${k.label}: reja tuzilmoqda...`);
-          return makePlan(env, { kind: p.kind, ...ctx, size: p.opts.size || "std" });
-        });
-        const jobs = sectionJobs(p.kind, plan);
-        const texts = {};
-        for (let i = 0; i < jobs.length; i++) {
-          const job = jobs[i];
-          texts[job.id] = await step.do(`bo'lim ${job.id}`, AI_STEP, async () => {
-            await progress(env, p, `✍️ ${k.label} yozilmoqda: ${i + 1}/${jobs.length} bo'lim...\n\nBu 3–6 daqiqa davom etadi, kuting.`);
-            return writeSection(env, { kind: p.kind, plan, job, ...ctx, size: p.opts.size || "std" });
-          });
+      let sent, cost = p.cost;
+      if (p.kind === "edit") {
+        sent = await this.edit(step, env, p);
+      } else {
+        const src = p.rows?.length
+          ? await step.do("manbalarni o'qish", AI_STEP, () => buildSourceParts(env, p.rows))
+          : { parts: [], key: null };
+        const ctx = { topic: p.topic, lang: p.opts.lang || "uz", parts: src.parts, key: src.key };
+        if (p.kind === "toplam") {
+          const done = [], failed = [];
+          for (let i = 0; i < BUNDLE.length; i++) {
+            const sub = BUNDLE[i];
+            p._pre = `🎒 Dars to'plami ${bar(i, BUNDLE.length)} ${i + 1}/${BUNDLE.length}\n`;
+            try { done.push({ sub, r: await runOne(step, env, p, sub, ctx, { ...bundleOpts(sub, p.opts), lang: ctx.lang }, `${sub}:`) }); }
+            catch (e) { failed.push(sub); }
+          }
+          if (!done.length) throw new Error("To'plam materiallarini yasab bo'lmadi");
+          if (failed.length) { // yasalmagan qism uchun haq olinmaydi
+            cost = Math.min(p.cost, done.reduce((a, x) => a + costOf(env, x.sub), 0));
+            await step.do("to'plam ogohlantirish", ONCE, () => say(env, p.chatId, `⚠️ To'plamdan ${failed.map(f => KINDS[f].label).join(", ")} yasab bo'lmadi — buning uchun kredit yechilmaydi. Uni alohida qayta yasab olishingiz mumkin.`).then(() => true));
+          }
+          sent = { title: done[0].r.title, n: done.length };
+        } else {
+          sent = await runOne(step, env, p, p.kind, ctx, p.opts);
         }
-        sent = await step.do("fayl", ONCE, async () => {
-          const bytes = await assembleDoc({ kind: p.kind, plan, texts, info: p.info || {}, lang: ctx.lang });
-          const words = Object.values(texts).join(" ").split(/\s+/).length;
-          const r = await deliver(env, p, bytes, `${safeName(plan.title)}.docx`,
-            `✅ ${k.label}: ${plan.title}\n≈${Math.round(words / 280)} bet · ${LANGS[ctx.lang]?.label || ""}\n\n⚠️ Topshirishdan oldin o'qib chiqing: faktlar, adabiyotlar ro'yxati va titul varaqni tekshiring.${p.kind === "kurs" ? " Mundarijaga sahifa raqamlarini Word'da qo'shasiz." : ""}`, DOCX_MIME);
-          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: plan.title, n: Math.round(words / 280) };
-        });
-      }
-
-      else if (p.kind === "dars") {
-        const minutes = p.opts.minutes || 45;
-        const d = await step.do("ishlanma", AI_STEP, async () => {
-          await progress(env, p, "📋 Dars ishlanmasi tuzilmoqda...");
-          return makeLessonPlan(env, { ...ctx, minutes, info: p.info || {} });
-        });
-        sent = await step.do("fayl", ONCE, async () => {
-          const bytes = await assembleLessonPlan(d, { lang: ctx.lang, minutes, info: p.info || {} });
-          const r = await deliver(env, p, bytes, `${safeName(d.mavzu || p.topic)} - dars ishlanmasi.docx`,
-            `✅ Dars ishlanmasi: ${d.mavzu || p.topic}\n${minutes} daqiqalik dars · ${(d.bosqichlar || []).length} bosqich`, DOCX_MIME);
-          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: d.mavzu || p.topic, n: 1 };
-        });
-      }
-
-      else if (p.kind === "oyin") {
-        const gid = GAMES[p.opts.game] ? p.opts.game : "kim", g = GAMES[gid];
-        const d = await step.do("savollar", AI_STEP, async () => {
-          await progress(env, p, `${g.icon} «${g.label}» o'yini tuzilmoqda...`);
-          return makeGameData(env, { ...ctx, game: gid });
-        });
-        sent = await step.do("fayl", ONCE, async () => {
-          const { html, n } = buildGame(gid, d, p.opts);
-          const r = await deliver(env, p, new TextEncoder().encode(html), `${safeName(d.title || p.topic)} - ${safeName(g.label)}.html`,
-            `${g.icon} «${g.label}» — ${d.title}\n${g.about}\n\n📲 Faylni oching va Chrome brauzerida ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet shart emas.`, "text/html");
-          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: `${g.label}: ${d.title || p.topic}`, n };
-        });
-      }
-
-      else if (p.kind === "test") {
-        const d = await step.do("savollar", AI_STEP, async () => {
-          await progress(env, p, "🧪 Test savollari tuzilmoqda...");
-          return makeTest(env, { ...ctx, count: p.opts.count || 20 });
-        });
-        sent = await step.do("fayl", ONCE, async () => {
-          const bytes = await assembleTest(d, { lang: ctx.lang, info: p.info || {} });
-          const r = await deliver(env, p, bytes, `${safeName(d.title || p.topic)} - test.docx`,
-            `🧪 Test: ${d.title}\n${d.questions.length} ta savol · oxirida javoblar kaliti`, DOCX_MIME);
-          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: d.title || p.topic, n: d.questions.length };
-        });
-      }
-
-      else if (p.kind === "esse") {
-        const d = await step.do("matn", AI_STEP, async () => {
-          await progress(env, p, "✍️ Esse yozilmoqda...");
-          return makeEsse(env, { ...ctx, size: p.opts.size || "m" });
-        });
-        sent = await step.do("fayl", ONCE, async () => {
-          const bytes = await assembleEsse(d, { info: p.info || {} });
-          const words = d.body.split(/\s+/).length;
-          const r = await deliver(env, p, bytes, `${safeName(d.title)} - esse.docx`, `✍️ Esse: ${d.title}\n≈${words} so'z`, DOCX_MIME);
-          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: d.title, n: words };
-        });
-      }
-
-      else if (p.kind === "konspekt") {
-        const d = await step.do("konspekt", AI_STEP, async () => {
-          await progress(env, p, "📒 Konspekt tuzilmoqda...");
-          return makeKonspekt(env, ctx);
-        });
-        sent = await step.do("fayl", ONCE, async () => {
-          const bytes = await assembleKonspekt(d, {});
-          const r = await deliver(env, p, bytes, `${safeName(d.title || p.topic)} - konspekt.docx`,
-            `📒 Konspekt: ${d.title}\nreja, asosiy fikrlar, sanalar, tushunchalar, savollar`, DOCX_MIME);
-          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: d.title || p.topic, n: d.sections.length };
-        });
-      }
-
-      else if (p.kind === "tarqatma") {
-        const d = await step.do("topshiriqlar", AI_STEP, async () => {
-          await progress(env, p, "🗂 Tarqatma material tuzilmoqda...");
-          return makeTarqatma(env, ctx);
-        });
-        sent = await step.do("fayl", ONCE, async () => {
-          const bytes = await assembleTarqatma(d, {});
-          const r = await deliver(env, p, bytes, `${safeName(d.title || p.topic)} - ish varagi.docx`,
-            `🗂 Tarqatma material: ${d.title}\n4 xil topshiriq · oxirida o'qituvchi uchun javoblar`, DOCX_MIME);
-          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: d.title || p.topic, n: 4 };
-        });
       }
 
       await step.do("yakun", ONCE, async () => {
-        const sp = await spend(env, p.userId, p.kind, sent.title || p.topic, sent.n || 0, p.cost);
+        const sp = await spend(env, p.userId, p.kind, sent.title || p.topic, sent.n || 0, cost);
         if (sp?.refReward) await say(env, sp.refReward.to, `🎁 Siz taklif qilgan do'stingiz (${sp.refReward.friend || "yangi foydalanuvchi"}) birinchi ishini yasadi! Hisobingizga ${sp.refReward.bonus} kredit qo'shildi.`);
         if (p.rows?.length) await clearSources(env, p.userId);
         await unlockUser(env, p.userId);
         if (p.waitMsgId) await tg(env, "deleteMessage", { chat_id: p.chatId, message_id: p.waitMsgId });
         const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(p.userId).first();
         const q = quota(env, u);
-        await say(env, p.chatId, `💳 ${p.cost} kredit sarflandi. Qoldi: ${q.daily ? `bugungi bepul ${q.free} ta + ` : ""}balans ${q.credits} kredit.` +
-          (q.total < 1 ? "\n\n💎 Davom etish uchun «💎 Paketlar» bo'limidan kredit oling." : ""));
+        await say(env, p.chatId, `💳 ${cost} kredit sarflandi. Qoldi: ${q.daily ? `bugungi bepul ${q.free} ta + ` : ""}balans ${q.credits} kredit.` +
+          `\n\n✏️ Biror joyini o'zgartirmoqchi bo'lsangiz — fayl ostidagi «Tahrirlash» tugmasini bosing.` +
+          (q.total < 1 ? "\n\n💎 Davom etish uchun «💎 Kredit olish» bo'limidan kredit oling." : ""));
         return true;
       });
     } catch (e) {
@@ -183,13 +214,32 @@ export class JobFlow extends WorkflowEntrypoint {
         const busy = /high demand|overloaded|quota|exhausted|rate|band/i.test(msg);
         const text = busy
           ? "❌ Sun'iy intellekt hozir juda band. Kreditingiz yechilmadi.\nBir necha daqiqadan keyin qayta urinib ko'ring."
-          : `❌ ${k.label} yasab bo'lmadi. Kreditingiz yechilmadi.\nSabab: ${msg.slice(0, 250)}\n\nQayta urinib ko'ring yoki mavzuni boshqacharoq yozing.`;
+          : `❌ ${k.label} yasab bo'lmadi. Kreditingiz yechilmadi.\nSabab: ${msg.slice(0, 250)}\n\nQayta urinib ko'ring yoki ${p.kind === "edit" ? "iltimosni boshqacharoq yozing" : "mavzuni boshqacharoq yozing"}.`;
         if (p.waitMsgId) await tg(env, "editMessageText", { chat_id: p.chatId, message_id: p.waitMsgId, text });
         else await say(env, p.chatId, text);
         if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `⚠️ Xatolik (${p.userId}, ${p.kind}, "${String(p.topic).slice(0, 60)}"):\n${msg.slice(0, 600)}`);
         return true;
       });
     }
+  }
+
+  // Tayyor ishni o'qituvchi iltimosi bo'yicha o'zgartirish
+  async edit(step, env, p) {
+    const w = await step.do("ishni olish", ONCE, async () => {
+      const r = await env.DB.prepare("SELECT kind, data FROM works WHERE id = ? AND user_id = ?").bind(p.workId, p.userId).first();
+      if (!r?.data) throw new Error("Bu ishni tahrirlab bo'lmaydi (eski ish)");
+      return { kind: r.kind, ...JSON.parse(r.data) };
+    });
+    const nd = await step.do("tahrir", AI_STEP, async () => {
+      await progress(env, p, `✏️ O'zgartirilmoqda: «${String(p.topic).slice(0, 80)}»...`);
+      return editData(env, w.kind, w.d, p.topic, w.lang);
+    });
+    return step.do("fayl", ONCE, async () => {
+      if (w.kind === "test") delete nd.variants;
+      const f = await genOf(w.kind).file(env, p, nd, w.opts || {}, w.lang || "uz", w.info || {}, w.kind);
+      f.caption = `✏️ Tahrirlandi\n${f.caption}`;
+      return deliver(env, p, w.kind, f, { d: nd, opts: w.opts, lang: w.lang, info: w.info });
+    });
   }
 }
 

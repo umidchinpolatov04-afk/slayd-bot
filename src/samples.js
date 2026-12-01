@@ -7,10 +7,29 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v3"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v4"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
+  toplam: `🎒 DARS TO'PLAMI
+
+Bitta mavzu bo'yicha darsga kerakli hamma narsa birdan keladi:
+📋 Dars ishlanmasi (metodlar va vaqtlar bilan)
+📊 Prezentatsiya (rasm, sxema, jadval, test slaydi)
+🧪 Test — 2 variant, javoblar varaqasi va kaliti
+🗂 Tarqatma material (ish varag'i)
+🎮 Sinf o'yini (o'zingiz tanlaysiz)
+
+Qanday yasaladi:
+1️⃣ «✨ Yangi ish yaratish» → «🎒 Dars to'plami».
+2️⃣ Mavzuni sinf bilan yozing yoki darslik paragrafini yuboring.
+3️⃣ O'yin turini tanlang → «🚀 Yasash». 5–8 daqiqada 5 ta fayl ketma-ket keladi.
+
+💰 Alohida olinsa 26 kredit, to'plamda — {cost} kredit.
+Biror material yasalmay qolsa, uning uchun kredit yechilmaydi.
+
+Har bir material namunasini quyidagi tugmalar orqali ko'ring 👇`,
+
   pres: `📊 PREZENTATSIYA — NAMUNA
 
 Qanday yasaladi:
@@ -66,7 +85,7 @@ Nimalarga e'tibor bering:
 
 Qanday yasaladi:
 1️⃣ «✨ Yangi ish yaratish» → «📚 Kurs ishi» ni tanlang va mavzuni rahbaringiz tasdiqlagan nom bilan yozing.
-2️⃣ Hajmni tanlang: ≈25 bet (2 bob, 4 paragraf) yoki ≈35 bet (2 bob, 6 paragraf).
+2️⃣ Hajmni tanlang: ≈25 bet (2 bob, 4 paragraf), ≈35 bet (2 bob, 6 paragraf) yoki ≈45 bet (3 bob, 9 paragraf).
 3️⃣ «🧾 Titul varaq ma'lumotlari»: FIO, guruh, muassasa, ilmiy rahbar, shahar.
 4️⃣ Darslik yoki maqolalaringiz bo'lsa, faylini yuboring — ish ular asosida yoziladi.
 5️⃣ «🚀 Yasash» → 4–6 daqiqada Word fayl keladi.
@@ -75,7 +94,7 @@ Ishda nimalar bor: titul varaq, mundarija, kirish (dolzarblik, maqsad, vazifalar
 
 Nimalarga e'tibor bering:
 • ⚠️ Adabiyotlar ro'yxatini kutubxona yoki internet orqali tekshiring.
-• Mundarijaga sahifa raqamlarini Word'da qo'ying.
+• Mundarijadagi sahifa raqamlari taxminiy: Word'da mundarijani bosib «Обновить поле» qilsangiz, aniq raqamlar qo'yiladi.
 • Ilmiy rahbaringiz talablarini (bet soni, adabiyotlar soni, ilovalar) solishtiring.
 • Himoyaga tayyorlanish uchun ishni to'liq o'qib chiqing va kirishdagi maqsad va vazifalarni yodlang.
 
@@ -85,12 +104,14 @@ Nimalarga e'tibor bering:
 
 Qanday yasaladi:
 1️⃣ «✨ Yangi ish yaratish» → «🧪 Test to'plami» ni tanlang va mavzuni sinf/fan bilan yozing yoki darslik paragrafini yuboring.
-2️⃣ Savollar sonini tanlang: 10, 20 yoki 30 → «🚀 Yasash».
-3️⃣ Word fayl keladi: sarlavha, F.I.Sh qatori, savollar va oxirgi sahifada javoblar kaliti.
+2️⃣ Savollar sonini (10, 20, 30), variantlar sonini (1, 2, 4) va darajani (aralash, oson, sertifikat) tanlang → «🚀 Yasash».
+3️⃣ Word fayl keladi: har bir variant alohida sahifadan, keyin o'quvchilar uchun javoblar varaqasi, oxirida javoblar kaliti va baholash mezoni.
+📋 O'z savollaringiz bo'lsa — matnini chatga yuboring, test aynan shulardan tuziladi.
 
 Nimalarga e'tibor bering:
 • Savollar oson, o'rta va qiyin darajada aralash, to'g'ri javoblar A–D bo'yicha teng taqsimlangan.
-• Javoblar kalitini o'quvchilarga chop etishdan oldin oxirgi sahifani olib tashlang.
+• Variantlarda savollar va javoblar tartibi aralashtirilgan — yonma-yon o'tirganlar ko'chira olmaydi.
+• Javoblar kaliti va baholash mezoni oxirgi sahifada — o'quvchilarga chop etishda uni qo'shmang.
 • Darslik paragrafidan yasasangiz, savollar faqat o'tilgan mavzu bo'yicha bo'ladi.
 • Har bir savolni bir ko'zdan kechiring — AI ba'zan adashishi mumkin.
 
@@ -178,6 +199,8 @@ Nimalarga e'tibor bering:
 • O'yinni proyektor yoki doskaga chiqarib o'tkazing — butun sinf qiziqib kuzatadi.
 • O'yin oldidan bir-ikki savolni o'qib, to'g'riligini tekshirib qo'ying.
 • Darslik paragrafidan yasasangiz, savollar aynan o'tilgan mavzu bo'yicha bo'ladi.
+• O'z savollaringiz bo'lsa — matnini chatga yuboring, o'yin aynan shulardan tuziladi.
+• O'yin oxirida «🎖 G'olibga diplom» tugmasi chiqadi: ismni yozib, chop etasiz.
 
 💳 Narxi: {cost} kredit`,
 };
@@ -211,6 +234,9 @@ const PRES = {
       { year: "1405", text: "O‘trorda vafot etdi" }] },
     { layout: "cause_effect", title: "Markazlashgan davlat tuzilishi", causes: ["Mo‘g‘ul xonlarining o‘zaro urushlari", "Mahalliy beklarning tarqoqligi", "Xalqning tinchlik va barqarorlikka intilishi"],
       event: "1370-yil: Amir Temur davlati", effects: ["Movarounnahr yagona davlatga birlashdi", "Savdo va hunarmandchilik rivojlandi", "Samarqand poytaxtga aylandi"] },
+    { layout: "table", title: "Temuriy hukmdorlar", columns: ["Hukmdor", "Yillar", "Asosiy ishlari"], rows: [
+      ["Amir Temur", "1370–1405", "Markazlashgan davlat barpo etdi"], ["Shohruh Mirzo", "1409–1447", "Hirotni madaniyat markaziga aylantirdi"],
+      ["Mirzo Ulug‘bek", "1409–1449", "Samarqandda rasadxona qurdirdi"], ["Husayn Boyqaro", "1469–1506", "Navoiy bilan ilm-fanga homiylik qildi"]] },
     { layout: "structure", title: "Davlat boshqaruvi", root: "Amir Temur — oliy hukmdor", children: [
       { name: "Devon", text: "Davlat ishlarini yurituvchi oliy idora" }, { name: "Vazirlar", text: "Moliya, qo‘shin, mulk ishlari" },
       { name: "Qo‘shin", text: "O‘nlik, yuzlik, minglik, tuman tizimi" }, { name: "Viloyatlar", text: "Shahzodalar va beklar boshqaruvi" }] },
@@ -250,11 +276,11 @@ const DARS = {
   jihozlar: ["Tarixiy xarita", "Proyektor va prezentatsiya", "Tarqatma materiallar", "Darslik"],
   tayanch_tushunchalar: ["Qurultoy", "Sohibqiron", "Devon", "Tuzuklar"],
   bosqichlar: [
-    { nomi: "Tashkiliy qism", vaqt: "2 daqiqa", oqituvchi: "Salomlashadi, davomatni aniqlaydi, darsga tayyorgarlikni tekshiradi", oquvchi: "Darsga tayyorlanadi" },
-    { nomi: "O‘tilgan mavzuni takrorlash", vaqt: "8 daqiqa", oqituvchi: "Aqliy hujum: «XIV asr o‘rtalarida Movarounnahrdagi siyosiy vaziyat qanday edi?»", oquvchi: "Savollarga javob beradi, fikr bildiradi" },
-    { nomi: "Yangi mavzu bayoni", vaqt: "20 daqiqa", oqituvchi: "Prezentatsiya va xarita asosida yangi mavzuni tushuntiradi", oquvchi: "Tinglaydi, «Klaster» tuzadi, daftarga yozadi" },
-    { nomi: "Mustahkamlash", vaqt: "10 daqiqa", oqituvchi: "Guruhlarga topshiriq beradi: boshqaruv tizimi sxemasini tuzish", oquvchi: "Guruhda ishlaydi, natijani taqdim etadi" },
-    { nomi: "Baholash va uyga vazifa", vaqt: "5 daqiqa", oqituvchi: "Faol o‘quvchilarni baholaydi, uyga vazifa beradi", oquvchi: "Uyga vazifani yozib oladi" },
+    { nomi: "Tashkiliy qism", vaqt: "2 daqiqa", metod: "Suhbat", oqituvchi: "Salomlashadi, davomatni aniqlaydi, darsga tayyorgarlikni tekshiradi", oquvchi: "Darsga tayyorlanadi" },
+    { nomi: "O‘tilgan mavzuni takrorlash", vaqt: "8 daqiqa", metod: "Aqliy hujum", oqituvchi: "Aqliy hujum: «XIV asr o‘rtalarida Movarounnahrdagi siyosiy vaziyat qanday edi?»", oquvchi: "Savollarga javob beradi, fikr bildiradi" },
+    { nomi: "Yangi mavzu bayoni", vaqt: "20 daqiqa", metod: "Klaster, taqdimot", oqituvchi: "Prezentatsiya va xarita asosida yangi mavzuni tushuntiradi", oquvchi: "Tinglaydi, «Klaster» tuzadi, daftarga yozadi" },
+    { nomi: "Mustahkamlash", vaqt: "10 daqiqa", metod: "Guruhlarda ishlash", oqituvchi: "Guruhlarga topshiriq beradi: boshqaruv tizimi sxemasini tuzish", oquvchi: "Guruhda ishlaydi, natijani taqdim etadi" },
+    { nomi: "Baholash va uyga vazifa", vaqt: "5 daqiqa", metod: "Rag‘batlantirish", oqituvchi: "Faol o‘quvchilarni baholaydi, uyga vazifa beradi", oquvchi: "Uyga vazifani yozib oladi" },
   ],
   yangi_mavzu: "XIV asrning o‘rtalarida Movarounnahr tarqoq bekliklarga bo‘linib ketgan edi. Mo‘g‘ul xonlarining o‘zaro kurashlari xalqning ahvolini og‘irlashtirgan, savdo va hunarmandchilik tanazzulga yuz tutgan edi.\n\nAna shunday sharoitda tarix maydoniga Amir Temur chiqdi. U 1336-yilda Kesh yaqinidagi Xo‘ja Ilg‘or qishlog‘ida tug‘ilgan. Yoshligidan harbiy ishni puxta egallagan Temur mo‘g‘ullarga qarshi kurashda tez orada mashhur bo‘ldi.\n\n1370-yilda Balxda o‘tkazilgan qurultoyda Amir Temur Movarounnahrning oliy hukmdori etib saylandi. Samarqand davlat poytaxtiga aylandi.\n\n(Namunada qisqartirilgan. Haqiqiy ishlanmada bu qism 5–8 xatboshidan iborat bo‘ladi.)",
   mustahkamlash: ["Amir Temur qachon va qayerda oliy hukmdor etib saylangan?", "Markazlashgan davlat tuzilishining sabablarini ayting.", "Davlat boshqaruvi tizimini sxema shaklida chizing."],
@@ -435,7 +461,7 @@ async function buildSample(env, kind, game) {
   const info = { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" };
   if (kind === "mustaqil") return { bytes: await assembleDoc({ kind, ...MUSTAQIL, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Mustaqil ish.docx", mime: DOCX_MIME };
   if (kind === "kurs") return { bytes: await assembleDoc({ kind, ...KURS, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Kurs ishi.docx", mime: DOCX_MIME };
-  if (kind === "test") return { bytes: await assembleTest(TEST, { lang: "uz", watermark: MARK }), name: "NAMUNA - Test toplami.docx", mime: DOCX_MIME };
+  if (kind === "test") return { bytes: await assembleTest(structuredClone(TEST), { lang: "uz", watermark: MARK, variants: 2 }), name: "NAMUNA - Test toplami.docx", mime: DOCX_MIME };
   if (kind === "tarqatma") return { bytes: await assembleTarqatma(TARQATMA, { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
   if (kind === "referat") return { bytes: await assembleDoc({ kind, ...REFERAT, info: { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" }, lang: "uz", watermark: MARK }), name: "NAMUNA - Referat.docx", mime: DOCX_MIME };
   if (kind === "esse") return { bytes: await assembleEsse(ESSE, { info: { name: "Karimova Dilnoza", group: "21-01" }, watermark: MARK }), name: "NAMUNA - Esse.docx", mime: DOCX_MIME };
@@ -450,6 +476,10 @@ async function buildSample(env, kind, game) {
 
 export async function sendSample(env, chatId, kind, cost, game = "kim") {
   let guide = (GUIDES[kind] || "").replace("{cost}", cost);
+  if (kind === "toplam") return tg(env, "sendMessage", { chat_id: chatId, text: guide, reply_markup: { inline_keyboard: [
+    [{ text: "📋 Dars ishlanmasi", callback_data: "sample:dars" }, { text: "📊 Prezentatsiya", callback_data: "sample:pres" }],
+    [{ text: "🧪 Test", callback_data: "sample:test" }, { text: "🗂 Tarqatma", callback_data: "sample:tarqatma" }],
+    [{ text: "🎮 O'yinlar", callback_data: "sample:oyin" }]] } });
   if (kind === "oyin") {
     const g = GAMES[game] ? game : "kim";
     guide = guide.replace("«KIM A'LOCHI BO'LADI?»", `«${GAMES[g].label.toUpperCase()}»`).replace(/O'yin qoidalari:\n[\s\S]*?\n\nNimalarga/, `O'yin qoidalari:\n${GAME_RULES[g]}\n\nNimalarga`);

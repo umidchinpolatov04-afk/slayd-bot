@@ -9,6 +9,9 @@ export const THEMES = [
   { name: "Klassik",   dark: "6B1D1D", accent: "D4A373", light: "FFFBF5", text: "292524", muted: "78716C", soft: "F3E3D3", sub: "FDE7D0" },
   { name: "Tabiat",    dark: "1B4332", accent: "74C69D", light: "F4FAF6", text: "1B2420", muted: "5F6F66", soft: "D8EFE2", sub: "C7EBD6" },
   { name: "Ilmiy",     dark: "2E1A47", accent: "E76F51", light: "F8F6FB", text: "201A2B", muted: "6B6478", soft: "E6DFF0", sub: "F6C9BC" },
+  { name: "Okean",     dark: "0B3954", accent: "08A4BD", light: "F3FAFC", text: "102A36", muted: "5A7482", soft: "D3EEF4", sub: "B5E6F0" },
+  { name: "Quyosh",    dark: "7C2D12", accent: "F59E0B", light: "FFF9F0", text: "2B1A10", muted: "7A6355", soft: "FBE6CC", sub: "FDE2B0" },
+  { name: "Minimal",   dark: "1F2937", accent: "2563EB", light: "FFFFFF", text: "111827", muted: "6B7280", soft: "E5E7EB", sub: "BFDBFE" },
 ];
 const PALETTE = ["accent", "dark", "muted"];
 
@@ -236,6 +239,33 @@ function comparisonSlide(t, d, n, total) {
   return s;
 }
 
+function tableSlide(t, d, n, total) {
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const cols = (d.columns || []).slice(0, 4).map(String);
+  const nc = Math.max(cols.length, ...(d.rows || []).map(r => (r || []).length), 1);
+  const rows = (d.rows || []).filter(Array.isArray).slice(0, 6);
+  const x0 = 0.7 * IN, tw = W - 2 * x0, y0 = 1.75 * IN, hh = 0.7 * IN;
+  const rh = Math.min(0.95 * IN, (6.75 * IN - y0 - hh) / Math.max(rows.length, 1));
+  const lens = Array.from({ length: nc }, (_, c) => Math.max(4, ...[cols[c] || "", ...rows.map(r => String(r[c] ?? ""))].map(x => Math.min(60, x.length))));
+  const sum = lens.reduce((a, b) => a + b, 0), cw = lens.map(l => tw * Math.max(0.14, l / sum));
+  const k = tw / cw.reduce((a, b) => a + b, 0); for (let i = 0; i < nc; i++) cw[i] *= k;
+  const longest = Math.max(...rows.flat().map(x => String(x ?? "").length), 1);
+  const fs = longest > 70 ? 1300 : longest > 45 ? 1500 : 1700;
+  let x = x0;
+  for (let c = 0; c < nc; c++) {
+    s.shape(x, y0, cw[c], hh, { color: c % 2 ? t.accent : t.dark, line: "FFFFFF", lineW: 19050 });
+    s.text(x, y0, cw[c], hh, [{ t: cols[c] || "", sz: 1600, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 45720 });
+    rows.forEach((r, ri) => {
+      const y = y0 + hh + ri * rh;
+      s.shape(x, y, cw[c], rh, { color: ri % 2 ? t.soft : "FFFFFF", line: "FFFFFF", lineW: 19050 });
+      s.text(x, y, cw[c], rh, [{ t: String(r[c] ?? ""), sz: fs, b: c === 0, color: c === 0 ? t.dark : t.text, align: c === 0 ? "l" : "ctr" }], { anchor: "ctr", inset: 64008 });
+    });
+    x += cw[c];
+  }
+  return s;
+}
+
 function quoteSlide(t, d, n, total) {
   const s = new Slide(t.dark);
   let tx = 1.2 * IN, tw = W - 2.4 * IN;
@@ -374,7 +404,7 @@ function answersSlide(t, quiz, n, total) {
   return s;
 }
 
-const LAYOUTS = { process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide };
+const LAYOUTS = { process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide };
 
 // ---------------- PPTX paketi ----------------
 const THEME_XML = HDR + `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Bot"><a:themeElements><a:clrScheme name="Bot"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F3A5F"/></a:dk2><a:lt2><a:srgbClr val="EEECE1"/></a:lt2><a:accent1><a:srgbClr val="1F3A5F"/></a:accent1><a:accent2><a:srgbClr val="C9A227"/></a:accent2><a:accent3><a:srgbClr val="0F4C5C"/></a:accent3><a:accent4><a:srgbClr val="6B1D1D"/></a:accent4><a:accent5><a:srgbClr val="5B6472"/></a:accent5><a:accent6><a:srgbClr val="F59E0B"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Bot"><a:majorFont><a:latin typeface="Georgia"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Bot"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>`;

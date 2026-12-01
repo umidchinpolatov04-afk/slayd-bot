@@ -29,6 +29,7 @@ const COLUMNS = {
   payments: { som: "INTEGER DEFAULT 0", method: "TEXT" },
   sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
   checks: { file_uid: "TEXT" },
+  works: { data: "TEXT" },
 };
 let schemaReady = false;
 export async function ensureSchema(env) {
@@ -56,7 +57,11 @@ export const KINDS = {
   referat:  { label: "Referat",          icon: "📄", cost: 5 },
   esse:     { label: "Esse",             icon: "✍️", cost: 3 },
   konspekt: { label: "Konspekt",         icon: "📒", cost: 3 },
+  toplam:   { label: "Dars to'plami",     icon: "🎒", cost: 18 },
 };
+// To'plam tarkibi: bitta mavzu bo'yicha 5 ta material (alohida olinsa 26 kredit)
+export const BUNDLE = ["dars", "pres", "test", "tarqatma", "oyin"];
+export const EDIT_COST = env => num(env.EDIT_COST, 1);
 // Narxlar ro'yxati: "📊 Prezentatsiya — 3 kredit" ...
 export const priceList = env => Object.entries(KINDS).map(([k, v]) => `${v.icon} ${v.label} — ${costOf(env, k)} kredit`).join("\n");
 
@@ -126,10 +131,14 @@ export const refBonus = env => num(env.REF_BONUS, 3);       // taklif qilganga
 export const refFriendBonus = env => num(env.REF_FRIEND, 2); // taklif qilinganga qo'shimcha sovg'a
 
 // ---------------- Mening ishlarim ----------------
-export async function addWork(env, userId, kind, title, fileId, fileName) {
-  if (!fileId) return;
-  await env.DB.prepare("INSERT INTO works (user_id, kind, title, file_id, file_name, created) VALUES (?, ?, ?, ?, ?, ?)")
-    .bind(userId, kind, String(title || "").slice(0, 200), fileId, String(fileName || "").slice(0, 120), nowLocal()).run();
+// data — qayta tahrirlash uchun ishning tuzilmasi (JSON). "_" bilan boshlanuvchi maydonlar (rasmlar) saqlanmaydi.
+export async function addWork(env, userId, kind, title, fileId, fileName, data) {
+  if (!fileId) return null;
+  let json = data ? JSON.stringify(data, (k, v) => (k.startsWith("_") ? undefined : v)) : null;
+  if (json && json.length > 900_000) json = null;
+  const r = await env.DB.prepare("INSERT INTO works (user_id, kind, title, file_id, file_name, created, data) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(userId, kind, String(title || "").slice(0, 200), fileId, String(fileName || "").slice(0, 120), nowLocal(), json).run();
+  return r.meta?.last_row_id || null;
 }
 
 export const logFail = (env, userId, kind, topic, err) =>

@@ -142,6 +142,10 @@ export async function buildSourceParts(env, rows) {
   const parts = [];
   let key = null;
   for (const r of rows) {
+    if (r.mime === "text/inline") { // foydalanuvchi chatga yozgan uzun matn (savollar, paragraf)
+      parts.push({ text: `--- MANBA: o'qituvchi yuborgan matn ---` }, { text: String(r.file_id || "").slice(0, 40000) });
+      continue;
+    }
     const info = await tg(env, "getFile", { file_id: r.file_id });
     if (!info.ok) throw new Error(`"${r.name}" faylini olib bo'lmadi (20 MB dan katta bo'lishi mumkin)`);
     const bytes = new Uint8Array(await (await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${info.result.file_path}`)).arrayBuffer());

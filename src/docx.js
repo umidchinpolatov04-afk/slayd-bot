@@ -30,7 +30,7 @@ function para(text, { align = "both", indent = true, left = 0, b, i, sz, caps, c
 
 const empty = (n = 1) => Array(n).fill('<w:p><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/></w:pPr></w:p>').join("");
 
-function table(rows, { widths, header = true } = {}) {
+function table(rows, { widths, header = true, center = false } = {}) {
   const cols = Math.max(...rows.map(r => r.length));
   const total = 9354; // matn kengligi (twips)
   const ws = widths && widths.length === cols ? widths.map(w => Math.round(total * w)) : Array(cols).fill(Math.round(total / cols));
@@ -40,10 +40,51 @@ function table(rows, { widths, header = true } = {}) {
     Array.from({ length: cols }, (_, ci) => {
       const cell = r[ci] ?? "";
       const shade = ri === 0 && header ? '<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>' : "";
-      const ps = String(cell).split(/\n+/).map(line => para(line, { align: ri === 0 && header ? "center" : "left", indent: false, b: ri === 0 && header, sz: 24, line: 276 })).join("");
+      const ps = String(cell).split(/\n+/).map(line => para(line, { align: (ri === 0 && header) || center ? "center" : "left", indent: false, b: ri === 0 && header, sz: 24, line: 276 })).join("");
       return `<w:tc><w:tcPr><w:tcW w:w="${ws[ci]}" w:type="dxa"/>${shade}</w:tcPr>${ps || para("", { indent: false })}</w:tc>`;
     }).join("") + `</w:tr>`).join("");
   return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/>${border}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>${grid}${trs}</w:tbl>` + empty();
+}
+
+// Mundarija: Word'ning TOC maydoni (Word'da «Обновить поле» bilan aniq raqamlar), ichida taxminiy sahifa raqamlari
+function toc(items) {
+  const tabs = '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9354"/></w:tabs>';
+  const line = (it, k) => {
+    const first = k === 0 ? '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-2" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>' : "";
+    const last = k === items.length - 1 ? '<w:r><w:fldChar w:fldCharType="end"/></w:r>' : "";
+    const rpr = `<w:rPr>${it.level ? "" : "<w:b/>"}<w:sz w:val="28"/></w:rPr>`;
+    return `<w:p><w:pPr>${tabs}<w:spacing w:before="0" w:after="60" w:line="300" w:lineRule="auto"/>${it.level ? '<w:ind w:left="567"/>' : ""}<w:jc w:val="left"/></w:pPr>${first}` +
+      `<w:r>${rpr}<w:t xml:space="preserve">${esc(it.text)}</w:t></w:r><w:r>${rpr}<w:tab/></w:r><w:r>${rpr}<w:t>${it.page ?? ""}</w:t></w:r>${last}</w:p>`;
+  };
+  return items.map(line).join("");
+}
+
+// Sahifalarni taxminiy hisoblash (Times New Roman 14, 1.5 interval, A4, maydonlar 3/1.5/2/2 sm)
+const CPL = 80, LPP = 31;
+export function estimatePages(blocks) {
+  let page = 1, line = 0;
+  const at = [];
+  const add = n => { line += n; while (line > LPP) { page++; line -= LPP; } };
+  const newPage = () => { if (line > 0) { page++; line = 0; } };
+  const lines = (txt, ind = 4) => String(txt || "").split(/\n\s*\n|\n/).map(x => x.trim()).filter(Boolean)
+    .reduce((a, x) => a + Math.ceil((x.length + ind) / CPL), 0);
+  blocks.forEach((bl, i) => {
+    if (bl.t === "break" || (bl.t === "h1" && bl.newPage !== false)) newPage();
+    if ((bl.t === "h1" || bl.t === "h2") && line > LPP - 4) newPage();
+    at[i] = page;
+    switch (bl.t) {
+      case "h1": add(Math.ceil(String(bl.text).length / 40) + 1); break;
+      case "h2": add(Math.ceil(String(bl.text).length / 50) + 1); break;
+      case "text": add(lines(bl.text)); break;
+      case "list": add((bl.items || []).reduce((a, x) => a + Math.ceil((String(x).length + 8) / CPL), 0)); break;
+      case "toc": add((bl.items || []).length * 1.1); break;
+      case "space": add(bl.n || 1); break;
+      case "table": add((bl.rows || []).length * 1.6 + 1); break;
+      case "break": break;
+      default: add(Math.max(1, lines(bl.text, 0)) * ((bl.sz || 28) > 30 ? 1.4 : 1));
+    }
+  });
+  return at;
 }
 
 // blocks: [{t:"title"|"h1"|"h2"|"p"|"list"|"table"|"center"|"break"|"space"|"right", ...}]
@@ -62,6 +103,7 @@ function render(blocks) {
       case "break": return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
       case "list": return (bl.items || []).map((it, k) => para(`${bl.numbered ? `${k + 1}. ` : "– "}${it}`, { indent: true })).join("");
       case "table": return table(bl.rows || [], bl);
+      case "toc": return toc(bl.items || []);
       case "text": return String(bl.text || "").split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean)
         .map(s => /^[•\-–]\s+/.test(s) ? para("– " + s.replace(/^[•\-–]\s+/, ""), {}) : para(s, {})).join("");
       default: return para(bl.text || "", {});
