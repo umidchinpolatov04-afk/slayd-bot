@@ -28,6 +28,7 @@ const COLUMNS = {
   logs: { user_id: "INTEGER", topic: "TEXT", slides: "INTEGER", ok: "INTEGER", created: "TEXT", err: "TEXT", kind: "TEXT", cost: "INTEGER" },
   payments: { som: "INTEGER DEFAULT 0", method: "TEXT" },
   sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
+  checks: { file_uid: "TEXT" },
 };
 let schemaReady = false;
 export async function ensureSchema(env) {

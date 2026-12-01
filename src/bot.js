@@ -242,18 +242,29 @@ function cardPackagesView(env) {
 
 async function onCheck(env, msg, u, src) {
   const pkg = packages(env).find(p => p.id === u.pending_pkg);
+  if (!pkg) {
+    await env.DB.prepare("UPDATE users SET pending_pkg = NULL, pending_at = 0 WHERE id = ?").bind(u.id).run();
+    return say(env, msg.chat.id, "Paket topilmadi, «💎 Kredit olish» dan qayta tanlang.");
+  }
+  if (!/^image\//.test(src.mime) && src.mime !== "application/pdf")
+    return say(env, msg.chat.id, "🧾 Chekni rasm (skrinshot) yoki PDF ko'rinishida yuboring.");
+  // Bir xil chekni qayta yuborishni to'xtatish
+  const key = src.uid || src.file_id;
+  const dup = await env.DB.prepare("SELECT id, status FROM checks WHERE file_uid = ? OR file_id = ? LIMIT 1").bind(key, src.file_id).first();
+  if (dup) return say(env, msg.chat.id, `⚠️ Bu chek avval yuborilgan (#${dup.id}). Bitta chek faqat bir marta qabul qilinadi.\n\nYangi to'lov qilgan bo'lsangiz, o'sha to'lovning chekini yuboring.`);
   await env.DB.prepare("UPDATE users SET pending_pkg = NULL, pending_at = 0 WHERE id = ?").bind(u.id).run();
-  if (!pkg) return say(env, msg.chat.id, "Paket topilmadi, «💎 Paketlar» dan qayta tanlang.");
-  const r = await env.DB.prepare("INSERT INTO checks (user_id, pkg, credits, som, file_id, status, created) VALUES (?, ?, ?, ?, ?, 'pending', ?)")
-    .bind(u.id, pkg.id, pkg.credits, pkg.som || 0, src.file_id, new Date(Date.now() + 5 * 3600e3).toISOString().replace("T", " ").slice(0, 16)).run();
+  await env.DB.prepare("INSERT INTO checks (user_id, pkg, credits, som, file_id, file_uid, status, created) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)")
+    .bind(u.id, pkg.id, pkg.credits, pkg.som || 0, src.file_id, key, new Date(Date.now() + 5 * 3600e3).toISOString().replace("T", " ").slice(0, 16)).run();
   const id = (await env.DB.prepare("SELECT MAX(id) AS id FROM checks WHERE user_id = ?").bind(u.id).first()).id;
   if (env.ADMIN_ID) {
-    const caption = `🧾 Yangi chek #${id}\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 ${pkg.credits} kredit — ${som(pkg.som)}`;
-    const kb = { inline_keyboard: [[{ text: "✅ Tasdiqlash", callback_data: `chk:ok:${id}` }, { text: "❌ Rad etish", callback_data: `chk:no:${id}` }]] };
-    const isPhoto = src.mime === "image/jpeg" && msg.photo;
+    const prev = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(status = 'ok') AS ok FROM checks WHERE user_id = ? AND id < ?").bind(u.id, id).first();
+    const hist = prev?.n ? `\n📋 Bu foydalanuvchining oldingi cheklari: ${prev.n} ta (tasdiqlangan: ${prev.ok || 0})` : "";
+    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 ${pkg.credits} kredit\n💰 Kutilgan summa: ${som(pkg.som)}${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha kredit qo'shilmaydi.`;
+    const kb = { inline_keyboard: [[{ text: "✅ Pul tushdi — tasdiqlash", callback_data: `chk:ok:${id}` }], [{ text: "❌ Pul tushmagan — rad etish", callback_data: `chk:no:${id}` }]] };
+    const isPhoto = !!msg.photo;
     await tg(env, isPhoto ? "sendPhoto" : "sendDocument", { chat_id: Number(env.ADMIN_ID), [isPhoto ? "photo" : "document"]: src.file_id, caption, reply_markup: kb });
   }
-  return say(env, msg.chat.id, `✅ Chek qabul qilindi (#${id}).\nTekshirilgach, hisobingizga ${pkg.credits} kredit qo'shiladi va sizga xabar keladi.${env.SUPPORT ? `\n\nSavol bo'lsa: ${env.SUPPORT}` : ""}`, { reply_markup: MAIN_KB });
+  return say(env, msg.chat.id, `🧾 Chekingiz adminga yuborildi (#${id}).\n\n⏳ Admin to'lov kartaga tushganini tekshiradi. Tasdiqlangach, hisobingizga ${pkg.credits} kredit qo'shiladi va sizga xabar keladi.${env.SUPPORT ? `\n\nSavol bo'lsa: ${env.SUPPORT}` : ""}`, { reply_markup: MAIN_KB });
 }
 
 async function reviewCheck(env, cq, ok, id) {
@@ -262,7 +273,8 @@ async function reviewCheck(env, cq, ok, id) {
   const c = await env.DB.prepare("SELECT * FROM checks WHERE id = ?").bind(id).first();
   if (!c) return ack("Chek topilmadi");
   if (c.status !== "pending") return ack(`Bu chek allaqachon ${c.status === "ok" ? "tasdiqlangan" : "rad etilgan"}`);
-  await env.DB.prepare("UPDATE checks SET status = ? WHERE id = ?").bind(ok ? "ok" : "no", id).run();
+  const upd = await env.DB.prepare("UPDATE checks SET status = ? WHERE id = ? AND status = 'pending'").bind(ok ? "ok" : "no", id).run();
+  if (!upd.meta?.changes) return ack("Bu chek allaqachon ko'rib chiqilgan");
   const status = ok ? "✅ Tasdiqlandi" : "❌ Rad etildi";
   if (ok) {
     await addPayment(env, c.user_id, { id: c.pkg, credits: c.credits, stars: 0, som: c.som }, `card:${id}`, "card");
@@ -408,7 +420,7 @@ const OK_MIME = m => m === "application/pdf" || m === DOCX_MIME || m === "text/p
 function sourceOf(msg) {
   if (msg.photo?.length) {
     const ph = msg.photo[msg.photo.length - 1];
-    return { file_id: ph.file_id, mime: "image/jpeg", name: "rasm.jpg", size: ph.file_size || 0 };
+    return { file_id: ph.file_id, uid: ph.file_unique_id, mime: "image/jpeg", name: "rasm.jpg", size: ph.file_size || 0 };
   }
   if (msg.document) {
     const d = msg.document; let mime = d.mime_type || "";
@@ -416,7 +428,7 @@ function sourceOf(msg) {
     if (!mime || mime === "application/octet-stream") {
       mime = nm.endsWith(".pdf") ? "application/pdf" : nm.endsWith(".docx") ? DOCX_MIME : nm.endsWith(".txt") ? "text/plain" : mime;
     }
-    return { file_id: d.file_id, mime, name: d.file_name || "fayl", size: d.file_size || 0 };
+    return { file_id: d.file_id, uid: d.file_unique_id, mime, name: d.file_name || "fayl", size: d.file_size || 0 };
   }
   return null;
 }
