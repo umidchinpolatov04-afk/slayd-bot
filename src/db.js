@@ -55,9 +55,10 @@ export async function getUser(env, from) {
   let u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(from.id).first();
   const name = [from.first_name, from.last_name].filter(Boolean).join(" ").slice(0, 80);
   if (!u) {
-    await env.DB.prepare("INSERT INTO users (id, name, username, joined, day) VALUES (?, ?, ?, ?, ?)")
-      .bind(from.id, name, from.username || null, nowLocal(), today()).run();
-    u = { id: from.id, name, day: today(), used_today: 0, credits: 0, total: 0, busy_until: 0, blocked: 0, _new: true };
+    const gift = welcomeCredits(env);
+    await env.DB.prepare("INSERT INTO users (id, name, username, joined, day, credits) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(from.id, name, from.username || null, nowLocal(), today(), gift).run();
+    u = { id: from.id, name, day: today(), used_today: 0, credits: gift, total: 0, busy_until: 0, blocked: 0, _new: true };
   } else if (u.day !== today()) {
     await env.DB.prepare("UPDATE users SET day = ?, used_today = 0, name = ?, username = ? WHERE id = ?")
       .bind(today(), name, from.username || null, from.id).run();
@@ -66,8 +67,12 @@ export async function getUser(env, from) {
   return u;
 }
 
+// Kunlik bepul kredit (standart: 0) va yangi foydalanuvchiga bir martalik sovg'a (standart: 1)
+export const dailyFree = env => num(env.DAILY_FREE, 0);
+export const welcomeCredits = env => num(env.WELCOME_CREDITS, 1);
+
 export function quota(env, u) {
-  const daily = num(env.DAILY_FREE, 3);
+  const daily = dailyFree(env);
   const free = Math.max(0, daily - (u.day === today() ? u.used_today : 0));
   return { daily, free, credits: u.credits || 0, total: free + (u.credits || 0) };
 }

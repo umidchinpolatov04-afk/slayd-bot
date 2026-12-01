@@ -90,7 +90,8 @@ export class JobFlow extends WorkflowEntrypoint {
         if (p.waitMsgId) await tg(env, "deleteMessage", { chat_id: p.chatId, message_id: p.waitMsgId });
         const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(p.userId).first();
         const q = quota(env, u);
-        await say(env, p.chatId, `💳 ${p.cost} kredit sarflandi. Qoldi: bugungi bepul ${q.free} ta + balans ${q.credits} ta.`);
+        await say(env, p.chatId, `💳 ${p.cost} kredit sarflandi. Qoldi: ${q.daily ? `bugungi bepul ${q.free} ta + ` : ""}balans ${q.credits} kredit.` +
+          (q.total < 1 ? "\n\n💎 Davom etish uchun «💎 Paketlar» bo'limidan kredit oling." : ""));
         return true;
       });
     } catch (e) {

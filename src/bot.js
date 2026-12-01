@@ -4,7 +4,7 @@ import { num } from "./util.js";
 import { THEMES } from "./pptx.js";
 import { LANGS, DOC_SIZES, parseTitleInfo } from "./content.js";
 import {
-  ensureSchema, getUser, quota, lockUser, unlockUser, countToday, KINDS, costOf,
+  ensureSchema, getUser, quota, dailyFree, welcomeCredits, lockUser, unlockUser, countToday, KINDS, costOf,
   getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som,
 } from "./db.js";
 
@@ -31,14 +31,14 @@ Pastdagi menyudan tanlang:
 📖 Darslik asosida: PDF, Word yoki darslik sahifasining suratini yuboring (3 tagacha) — bot faqat shu manbadan foydalanadi.
 
 💳 Narxlar: prezentatsiya va dars ishlanmasi — ${costOf(env, "pres")} kredit, mustaqil ish — ${costOf(env, "mustaqil")}, kurs ishi — ${costOf(env, "kurs")} kredit.
-🎁 Har kuni ${num(env.DAILY_FREE, 3)} ta kredit bepul. Ko'proq kerak bo'lsa — 💎 Paketlar.`;
+${dailyFree(env) ? `🎁 Har kuni ${dailyFree(env)} ta kredit bepul.` : `🎁 Yangi foydalanuvchiga ${welcomeCredits(env)} ta kredit sovg'a — bitta prezentatsiyani bepul sinab ko'ring.`} Ko'proq kerak bo'lsa — 💎 Paketlar.`;
 
 const terms = env => `📜 Foydalanish qoidalari
 
 1. Bot materiallarni sun'iy intellekt yordamida yaratadi.
 2. AI ba'zan xato qilishi mumkin: sanalar, raqamlar, adabiyotlar ro'yxati va rasmlarni foydalanishdan oldin tekshirib chiqing.
 3. Kurs va mustaqil ishlar namuna va yordam sifatida beriladi — ularni o'qib, o'z fikringiz bilan to'ldiring.
-4. Kunlik bepul limit har kuni Toshkent vaqti bilan 00:00 da yangilanadi. Sotib olingan kreditlar muddatsiz.
+4. Yangi foydalanuvchiga sinov uchun bir martalik bepul kredit beriladi. Sotib olingan kreditlar muddatsiz.
 5. Botdan noqonuniy, haqoratli yoki siyosiy tashviqot mazmunidagi materiallar uchun foydalanish taqiqlanadi.
 ${env.SUPPORT ? `\nSavollar uchun: ${env.SUPPORT}` : ""}`;
 
@@ -114,8 +114,7 @@ async function accountText(env, u) {
   const q = quota(env, u);
   return `👤 Hisobim
 
-🎁 Bugungi bepul: ${q.free} / ${q.daily} kredit
-💎 Balans: ${q.credits} kredit
+${q.daily ? `🎁 Bugungi bepul: ${q.free} / ${q.daily} kredit\n` : ""}💎 Balans: ${q.credits} kredit
 🗂 Jami yaratilgan: ${u.total || 0}
 
 💳 Narxlar: prezentatsiya — ${costOf(env, "pres")}, dars ishlanmasi — ${costOf(env, "dars")}, mustaqil ish — ${costOf(env, "mustaqil")}, kurs ishi — ${costOf(env, "kurs")} kredit.
@@ -133,7 +132,7 @@ ${pk.map(p => `• ${p.credits} kredit — ${som(p.som)} yoki ⭐ ${p.stars}`).j
 
 1 kredit = 1 ta prezentatsiya yoki dars ishlanmasi
 Mustaqil ish — ${costOf(env, "mustaqil")} kredit, kurs ishi — ${costOf(env, "kurs")} kredit
-Sotib olingan kreditlar muddatsiz. Har kuni ${num(env.DAILY_FREE, 3)} ta bepul kredit ham beriladi.
+Sotib olingan kreditlar muddatsiz.${dailyFree(env) ? ` Har kuni ${dailyFree(env)} ta bepul kredit ham beriladi.` : ""}
 
 To'lash usuli:
 ⭐ Telegram Stars — darhol, Telegram ichida
@@ -238,7 +237,8 @@ ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
 /unblock ID — blokdan chiqarish
 
 Sozlamalar (Cloudflare → Variables, ixtiyoriy):
-DAILY_FREE — kunlik bepul kredit (hozir ${num(env.DAILY_FREE, 3)})
+WELCOME_CREDITS — yangi foydalanuvchiga bir martalik kredit (hozir ${welcomeCredits(env)})
+DAILY_FREE — kunlik bepul kredit (hozir ${dailyFree(env)})
 PACKAGES — paketlar, masalan [{"id":"p10","credits":10,"stars":75,"som":15000}]
 COSTS — narxlar, masalan {"pres":1,"dars":1,"mustaqil":2,"kurs":3}
 CARD_INFO — karta raqami va egasi (karta orqali to'lov uchun)`);
@@ -297,7 +297,7 @@ async function startJob(env, chatId, u, d) {
   }
   const q = quota(env, u);
   if (q.total < cost) {
-    return say(env, chatId, `⏳ Kreditingiz yetarli emas: ${k.label} — ${cost} kredit, sizda ${q.total} ta.\n\nErtaga yana ${q.daily} ta bepul kredit beriladi yoki paket sotib oling.`,
+    return say(env, chatId, `⏳ Kreditingiz yetarli emas: ${k.label} — ${cost} kredit, sizda ${q.total} ta.\n\n${q.daily ? `Ertaga yana ${q.daily} ta bepul kredit beriladi yoki paket sotib oling.` : "Davom etish uchun paket sotib oling 👇"}`,
       { reply_markup: { inline_keyboard: [[{ text: "💎 Paketlar", callback_data: "pkgs" }]] } });
   }
   if ((await countToday(env)) >= num(env.GLOBAL_DAILY, 300))
