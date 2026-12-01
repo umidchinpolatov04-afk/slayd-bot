@@ -3,6 +3,7 @@ import { llm, llmJson, cleanText } from "./ai.js";
 import { buildDocx, estimatePages, DOC_THEMES } from "./docx.js";
 import { GAMES } from "./game.js";
 import { T as TRL } from "./i18n.js";
+import { vennPng } from "./png.js";
 
 export const LANGS = {
   uz:  { label: "O‘zbek", rule: "Til: faqat o'zbek tili, lotin yozuvi (o‘, g‘ harflarida ‘ belgisi; tutuq belgisi uchun ’)." },
@@ -506,11 +507,12 @@ SAVOL TURLARINI ARALASHTIR (milliy sertifikat uslubida):
 - ~15% SABAB-OQIBAT: "...ning sababi/oqibati nima?" yoki "Qaysi omil ... ga olib keldi?";
 - ~10% XRONOLOGIYA: "Voqealarning to'g'ri xronologik ketma-ketligini ko'rsating" — voqealar "match.left" da 1)..4) bo'lib, variantlar "2, 1, 4, 3" ko'rinishida;
 - ~10% QIYOSLASH: ikki shaxs/davlat/hodisani taqqoslash ("Qaysi jihat ikkalasi uchun umumiy?", "Qaysi biri faqat X ga xos?");
-- ~10% JADVAL yoki DIAGRAMMA asosida: "table": {"columns":[...],"rows":[[...]]} yoki "chart": {"unit":"...","items":[{"label":"...","value":0}]} (faqat ishonchli sonlar), q — "Jadvalga/diagrammaga ko'ra ...".
-Har savolga "type": "oddiy" | "moslash" | "sabab" | "xronologiya" | "qiyos" | "jadval" | "diagramma".
+- ~10% JADVAL asosida: "table": {"columns":[...],"rows":[[...]]}, q — "Jadvalga ko'ra ...".
+- ~10% EYLER-VENN DIAGRAMMASI: "venn": {"A": "1-tushuncha (masalan, davlat yoki shaxs)", "B": "2-tushuncha", "C": "3-tushuncha yoki null"}. Diagramma sohalari raqamlangan: ikki to'plamda 1 — faqat A, 2 — faqat B, 3 — A va B umumiy; uch to'plamda 1 — faqat A, 2 — faqat B, 3 — faqat C, 4 — A∩B, 5 — A∩C, 6 — B∩C, 7 — uchalasiga umumiy. Savol shu raqamlar orqali: "Eyler-Venn diagrammasining 3-sohasiga qaysi belgi mos keladi?" yoki "«...» belgisi diagrammaning qaysi sohasiga joylashadi?" yoki "1-sohaga mos belgilarni toping". Faktlar aniq va bahssiz bo'lsin. Grafik/ustunli diagramma ishlatma.
+Har savolga "type": "oddiy" | "moslash" | "sabab" | "xronologiya" | "qiyos" | "jadval" | "venn".
 "subject" — fan nomi (qisqa).
 Faqat JSON qaytar:
-{"title":"...","subject":"...","questions":[{"type":"oddiy","q":"...","options":["...","...","...","..."],"answer":0},{"type":"moslash","q":"Moslashtiring.","match":{"left":["..."],"right":["..."]},"options":["...","...","...","..."],"answer":2},{"type":"diagramma","q":"...","chart":{"unit":"...","items":[{"label":"...","value":0}]},"options":["..."],"answer":1}]}`;
+{"title":"...","subject":"...","questions":[{"type":"oddiy","q":"...","options":["...","...","...","..."],"answer":0},{"type":"moslash","q":"Moslashtiring.","match":{"left":["..."],"right":["..."]},"options":["...","...","...","..."],"answer":2},{"type":"venn","q":"Eyler-Venn diagrammasining 3-sohasiga qaysi belgi mos keladi?","venn":{"A":"...","B":"...","C":null},"options":["...","...","...","..."],"answer":1}]}`;
   const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 16000 });
   d.questions = (d.questions || []).filter(q => q?.q && Array.isArray(q.options) && q.options.length >= 3).slice(0, count).map(normQ);
   if (d.questions.length < Math.min(5, count)) throw new Error("Test savollari tuzilmadi");
@@ -523,15 +525,20 @@ function normQ(q) {
   if (q.type) o.type = q.type;
   if (q.match?.left?.length && q.match?.right?.length) o.match = { left: q.match.left.slice(0, 5).map(String), right: q.match.right.slice(0, 5).map(String) };
   if (q.table?.columns?.length >= 2 && q.table?.rows?.length) o.table = { columns: q.table.columns.slice(0, 4).map(String), rows: q.table.rows.filter(Array.isArray).slice(0, 6) };
-  if (q.chart?.items?.length >= 2) o.chart = { unit: q.chart.unit || "", items: q.chart.items.filter(x => x?.label && isFinite(Number(x.value))).slice(0, 6) };
+  if (q.venn?.A && q.venn?.B) o.venn = { A: String(q.venn.A), B: String(q.venn.B), ...(q.venn.C ? { C: String(q.venn.C) } : {}) };
   return o;
 }
 // Savol ostidagi qo'shimcha ko'rgazma: moslashtirish ro'yxati, jadval yoki diagramma
+const VENN = {}; // Eyler-Venn rasmlari (2 va 3 to'plam) — bir marta chiziladi
+async function ensureVenn(qs) {
+  for (const q of qs) { const n = q.venn ? (q.venn.C ? 3 : 2) : 0; if (n && !VENN[n]) VENN[n] = await vennPng(n); }
+}
 function qExtras(q) {
   const out = [];
   if (q.match) { const n = Math.max(q.match.left.length, q.match.right.length); out.push({ t: "table", header: false, zebra: false, widths: [0.5, 0.5], rows: Array.from({ length: n }, (_, i) => [q.match.left[i] || "", q.match.right[i] || ""]) }); }
   if (q.table) out.push({ t: "table", rows: [q.table.columns, ...q.table.rows.map(r => q.table.columns.map((_, i) => String(r[i] ?? "")))] });
-  if (q.chart) out.push({ t: "barchart", items: q.chart.items, unit: q.chart.unit });
+  if (q.venn && VENN[q.venn.C ? 3 : 2]) out.push({ t: "image", img: VENN[q.venn.C ? 3 : 2], cm: q.venn.C ? 7.5 : 8.5 },
+    { t: "center", text: ["A", "B", "C"].filter(k => q.venn[k]).map(k => `${k} — ${q.venn[k]}`).join("     "), b: true, sz: 22, after: 80 });
   return out;
 }
 
@@ -567,6 +574,7 @@ export function gradeScale(n) {
 export async function assembleTest(d, { lang, info = {}, watermark = "", variants = 1, sheet = true }) {
   const tt = TRL(lang);
   d.questions = (d.questions || []).filter(q => q?.q && q.options?.length);
+  await ensureVenn(d.questions);
   const vs = d.variants || makeVariants(d.questions, Math.max(1, Math.min(4, variants)));
   d.variants = vs;
   const n = d.questions.length, multi = vs.length > 1;

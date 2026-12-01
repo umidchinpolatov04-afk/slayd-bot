@@ -7,7 +7,7 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v8"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v9"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -444,7 +444,7 @@ const TEST = { title: "Amir Temur davlati", subject: "O‘zbekiston tarixi, 7-si
   { q: "Amir Temur dafn etilgan maqbara qaysi?", options: ["Shohizinda", "Go‘ri Amir", "Bibixonim", "Oqsaroy"], answer: 1 },
   { type: "moslash", q: "Sana va voqeani moslashtiring.", match: { left: ["1) 1370", "2) 1395", "3) 1402"], right: ["a) Anqara jangi", "b) Balx qurultoyi", "c) Terek jangi"] }, options: ["1-a, 2-b, 3-c", "1-b, 2-c, 3-a", "1-c, 2-a, 3-b", "1-b, 2-a, 3-c"], answer: 1 },
   { type: "sabab", q: "XIV asr o‘rtalarida markazlashgan davlatga ehtiyoj tug‘ilishining asosiy sababi nima edi?", options: ["Tashqi savdoning to‘xtashi", "Bekliklarning tarqoqligi va o‘zaro urushlar", "Aholining ko‘chib ketishi", "Diniy nizolar"], answer: 1 },
-  { type: "diagramma", q: "Diagrammaga ko‘ra Temuriylar davrining eng yirik shahri qaysi?", chart: { unit: "ming", items: [{ label: "Samarqand", value: 150 }, { label: "Hirot", value: 120 }, { label: "Buxoro", value: 80 }] }, options: ["Hirot", "Buxoro", "Samarqand", "Termiz"], answer: 2 },
+  { type: "venn", q: "Eyler-Venn diagrammasining 3-sohasiga qaysi belgi mos keladi?", venn: { A: "Somoniylar davlati", B: "Temuriylar davlati" }, options: ["Poytaxti Buxoro bo‘lgan", "Poytaxti Samarqand bo‘lgan", "Ilm-fan va madaniyat yuksalgan", "Anqara jangida g‘alaba qozongan"], answer: 2 },
   { type: "qiyos", q: "Terek va Anqara janglari uchun qaysi jihat umumiy?", options: ["Ikkalasi ham Samarqandda bo‘lgan", "Ikkalasida ham Amir Temur g‘alaba qozongan", "Ikkalasi ham 1402-yilda bo‘lgan", "Ikkalasida ham raqib To‘xtamish bo‘lgan"], answer: 1 }] };
 const TARQATMA = { title: "Amir Temur davlatining tashkil topishi",
   blanks: [{ text: "Amir Temur ______ yilda Kesh yaqinida tug‘ilgan.", answer: "1336" }, { text: "1370-yilda ______ shahrida qurultoy o‘tkazilgan.", answer: "Balx" }, { text: "Davlat poytaxti ______ shahri bo‘lgan.", answer: "Samarqand" }],
