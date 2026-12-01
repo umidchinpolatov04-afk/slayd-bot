@@ -1,6 +1,6 @@
 {
   // Slayd yasovchi bot — Cloudflare Worker sozlamalari
-  "name": "slayd-bot",
+  "name": "slayd-bot2",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-20",
   // Dashboard'dagi o'zgaruvchilar (ADMIN_ID, GEMINI_MODEL va h.k.) o'chib ketmasin
