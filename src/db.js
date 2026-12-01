@@ -13,13 +13,16 @@ const SCHEMA = [
      opts TEXT, msg_id INTEGER, updated INTEGER)`,
   `CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT,
      credits INTEGER, stars INTEGER, charge_id TEXT, created TEXT)`,
+  `CREATE TABLE IF NOT EXISTS checks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT, credits INTEGER,
+     som INTEGER, file_id TEXT, status TEXT DEFAULT 'pending', created TEXT)`,
 ];
 // Eski versiyadan qolgan jadvallarda yetishmayotgan ustunlar avtomatik qo'shiladi
 const COLUMNS = {
   users: { name: "TEXT", username: "TEXT", joined: "TEXT", day: "TEXT", used_today: "INTEGER DEFAULT 0",
     credits: "INTEGER DEFAULT 0", total: "INTEGER DEFAULT 0", busy_until: "INTEGER DEFAULT 0", blocked: "INTEGER DEFAULT 0",
-    title_info: "TEXT" },
+    title_info: "TEXT", pending_pkg: "TEXT", pending_at: "INTEGER DEFAULT 0" },
   logs: { user_id: "INTEGER", topic: "TEXT", slides: "INTEGER", ok: "INTEGER", created: "TEXT", err: "TEXT", kind: "TEXT", cost: "INTEGER" },
+  payments: { som: "INTEGER DEFAULT 0", method: "TEXT" },
   sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
 };
 let schemaReady = false;
@@ -124,21 +127,23 @@ export const clearSources = (env, userId) => env.DB.prepare("DELETE FROM sources
 
 // ---------------- Paketlar va to'lovlar (Telegram Stars) ----------------
 export const DEFAULT_PACKAGES = [
-  { id: "p10", credits: 10, stars: 75 },
-  { id: "p30", credits: 30, stars: 200 },
-  { id: "p100", credits: 100, stars: 550 },
+  { id: "p10", credits: 10, stars: 75, som: 15000 },
+  { id: "p30", credits: 30, stars: 200, som: 40000 },
+  { id: "p100", credits: 100, stars: 550, som: 120000 },
 ];
 export function packages(env) {
   try { const p = JSON.parse(env.PACKAGES || "null"); if (Array.isArray(p) && p.length) return p; } catch {}
   return DEFAULT_PACKAGES;
 }
-export async function addPayment(env, userId, pkg, chargeId) {
+export async function addPayment(env, userId, pkg, chargeId, method = "stars") {
   const dup = await env.DB.prepare("SELECT id FROM payments WHERE charge_id = ?").bind(chargeId).first();
   if (dup) return false;
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO payments (user_id, pkg, credits, stars, charge_id, created) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(userId, pkg.id, pkg.credits, pkg.stars, chargeId, nowLocal()),
+    env.DB.prepare("INSERT INTO payments (user_id, pkg, credits, stars, som, method, charge_id, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(userId, pkg.id, pkg.credits, method === "stars" ? pkg.stars : 0, method === "card" ? (pkg.som || 0) : 0, method, chargeId, nowLocal()),
     env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(pkg.credits, userId),
   ]);
   return true;
 }
+
+export const som = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
