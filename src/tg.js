@@ -48,7 +48,7 @@ export const COMMANDS = [
   { command: "support", description: "Aloqa" },
 ];
 
-export const BOT_SHORT = "🎓 Slayd Core — o'qituvchilar uchun AI: prezentatsiya, dars ishlanmasi, test va sinf o'yinlari 2 daqiqada. 🎁 5 kredit sovg'a!";
+export const BOT_SHORT = "🎓 O'qituvchilar uchun AI: prezentatsiya, dars ishlanmasi, test va sinf o'yinlari 2 daqiqada. 🎁 5 kredit sovg'a!";
 export const BOT_DESCRIPTION = `🎓 Slayd Core — o'qituvchilar uchun AI yordamchi
 
 Mavzuni yozing — 2 daqiqada tayyor fayl:
