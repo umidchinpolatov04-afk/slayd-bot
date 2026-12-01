@@ -537,9 +537,9 @@ async function fullSample(env, kind) {
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k = ?").bind(`samplefull:${kind}`).first();
   try { return r?.v ? JSON.parse(r.v) : null; } catch { return null; }
 }
-let samplesReady = false;
+let samplesChecked = 0; // har 5 daqiqada bir marta tekshiriladi
 export async function ensureFullSamples(env, force = false) {
-  if (samplesReady && !force) return;
+  if (!force && Date.now() - samplesChecked < 5 * 60 * 1000) return;
   if (!env.JOBS) return;
   const rows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE 'samplefull:%' OR k LIKE 'samplegen:%'").all()).results || [];
   const has = k => rows.find(r => r.k === k);
@@ -552,7 +552,7 @@ export async function ensureFullSamples(env, force = false) {
     await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(`samplegen:${kind}`, String(Date.now())).run();
     await env.JOBS.create({ params: { sample: true, kind, topic: FULL[kind]().plan.title, opts: { size: "std" } } });
   }
-  if (!missing) samplesReady = true;
+  samplesChecked = Date.now();
 }
 
 export async function sendSample(env, chatId, kind, cost, game = "kim") {
