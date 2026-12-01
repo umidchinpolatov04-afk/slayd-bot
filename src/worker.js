@@ -55,6 +55,6 @@ export default {
       return text("ok");
     }
 
-    return text("Slayd yasovchi bot ishlayapti ✅");
+    return text("Slayd Core ishlayapti ✅");
   },
 };

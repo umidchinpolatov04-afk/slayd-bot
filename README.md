@@ -1,4 +1,4 @@
-# Slayd yasovchi bot
+# Slayd Core
 
 O'qituvchi va talabalar uchun Telegram bot: mavzu yoki darslik faylidan
 - 📊 **prezentatsiya** (PowerPoint: rasmlar, sxemalar, ma'ruza matni, test slaydlari),

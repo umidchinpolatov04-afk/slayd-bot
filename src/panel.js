@@ -73,7 +73,7 @@ export async function statsPanel(env) {
   const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${head.length}" class="muted">Hali ma'lumot yo'q</td></tr>`}</tbody></table>`;
 
   return `<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Statistika — Slayd yasovchi bot</title>
+<title>Statistika — Slayd Core</title>
 <style>
 .viz-root{color-scheme:light;--surface-0:#f4f5f7;--surface-1:#ffffff;--text-primary:#191919;--text-secondary:#666666;--grid:#e6e6e6;--axis:#bdbdbd;--series-1:#257de0}
 @media (prefers-color-scheme: dark){.viz-root{color-scheme:dark;--surface-0:#111111;--surface-1:#191919;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2c2c2c;--axis:#555555;--series-1:#338ced}}
@@ -98,7 +98,7 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;
 #tip{position:fixed;pointer-events:none;white-space:nowrap;background:var(--text-primary);color:var(--surface-1);padding:5px 9px;border-radius:6px;font-size:.85rem;display:none;z-index:9}
 @media(max-width:760px){.two{grid-template-columns:1fr}.hb .hr{grid-template-columns:120px 1fr 44px}}
 </style></head><body><div class="viz-root">
-<h1>📊 Slayd yasovchi bot — statistika</h1><div class="muted">Holat: ${stamp} (Toshkent vaqti) · oxirgi 30 kun</div>
+<h1>📊 Slayd Core — statistika</h1><div class="muted">Holat: ${stamp} (Toshkent vaqti) · oxirgi 30 kun</div>
 <div class="tiles">
 ${tile("Foydalanuvchilar", fmt(t.users), `oxirgi 7 kunda +${fmt(t.new7)}`)}
 ${tile("Faol (7 kun)", fmt(t.active7), "kamida 1 ta ish yasagan")}
