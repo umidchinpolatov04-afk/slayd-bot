@@ -9,13 +9,13 @@ const clean = arr => (arr || [])
   .map(x => ({ q: String(x.q), correct: String(x.correct), wrong: x.wrong.slice(0, 3).map(String), note: String(x.note || "") }));
 
 // data: { title, subtitle, easy:[], medium:[], hard:[] }  ->  HTML matn
-export function buildGameHtml(data, { players = 7 } = {}) {
+export function buildGameHtml(data, { players = 7, watermark = "" } = {}) {
   const E = clean(data.easy), M = clean(data.medium), H = clean(data.hard);
   if (E.length < 3 || M.length < 4 || H.length < 3) throw new Error("AI yetarlicha savol tuzmadi, qayta urinib ko'ring");
   const json = JSON.stringify({ E, M, H, players }).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
   return TEMPLATE
     .replace("__DATA__", () => json)
-    .replace("__TITLE__", () => escHtml(data.title))
-    .replace("__SUB__", () => escHtml(data.subtitle || data.title))
+    .replace("__TITLE__", () => escHtml((watermark ? watermark + ": " : "") + data.title))
+    .replace("__SUB__", () => (watermark ? `<b style="color:#ff8a80">${escHtml(watermark)}</b> · ` : "") + escHtml(data.subtitle || data.title))
     .replace("__N__", () => String(players));
 }

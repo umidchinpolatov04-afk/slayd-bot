@@ -3,6 +3,7 @@ import { tg, say, DOCX_MIME } from "./tg.js";
 import { num } from "./util.js";
 import { THEMES } from "./pptx.js";
 import { LANGS, DOC_SIZES, parseTitleInfo } from "./content.js";
+import { sendSample } from "./samples.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
   getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som,
@@ -403,7 +404,8 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
   if (KIND_BY_TEXT[text]) {
     const kind = KIND_BY_TEXT[text];
     await saveDraft(env, u.id, { kind, step: "topic", opts: { ...DEFAULTS[kind] } });
-    return say(env, chatId, ASK_TOPIC[kind]);
+    return say(env, chatId, `${ASK_TOPIC[kind]}\n\n💳 Narxi: ${costOf(env, kind)} kredit`,
+      { reply_markup: { inline_keyboard: [[{ text: "👀 Namuna ko'rish", callback_data: `sample:${kind}` }]] } });
   }
   if (text.startsWith("/")) return say(env, chatId, help(env), { reply_markup: MAIN_KB });
 
@@ -436,6 +438,12 @@ export async function handleCallback(env, cq) {
   const u = await getUser(env, cq.from);
   if (u.blocked) return ack("⛔ Siz bloklangansiz");
 
+  if (data.startsWith("sample:")) {
+    const kind = data.slice(7);
+    if (!KINDS[kind]) return ack();
+    await ack("Namuna tayyorlanmoqda...");
+    return sendSample(env, chatId, kind, costOf(env, kind));
+  }
   if (data === "pkgs") { await ack(); const v = packagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (data === "card") { await ack(); const v = cardPackagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (data.startsWith("cardpkg:")) {

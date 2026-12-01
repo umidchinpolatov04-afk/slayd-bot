@@ -7,12 +7,12 @@ const REL_NS = `xmlns="http://schemas.openxmlformats.org/package/2006/relationsh
 const RT = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
 // **qalin** belgilarini Word formatiga o'giradi
-function runs(text, { b = false, i = false, sz = 28, caps = false } = {}) {
+function runs(text, { b = false, i = false, sz = 28, caps = false, color } = {}) {
   const out = [];
   String(text ?? "").split(/(\*\*[^*]+\*\*)/g).filter(Boolean).forEach(seg => {
     const bold = b || /^\*\*.*\*\*$/.test(seg);
     const t = seg.replace(/^\*\*|\*\*$/g, "");
-    const rpr = `<w:rPr>${bold ? "<w:b/>" : ""}${i ? "<w:i/>" : ""}${caps ? "<w:caps/>" : ""}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>`;
+    const rpr = `<w:rPr>${bold ? "<w:b/>" : ""}${i ? "<w:i/>" : ""}${caps ? "<w:caps/>" : ""}${color ? `<w:color w:val="${color}"/>` : ""}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>`;
     t.split("\n").forEach((line, k) => {
       if (k) out.push(`<w:r>${rpr}<w:br/></w:r>`);
       out.push(`<w:r>${rpr}<w:t xml:space="preserve">${esc(line)}</w:t></w:r>`);
@@ -21,11 +21,11 @@ function runs(text, { b = false, i = false, sz = 28, caps = false } = {}) {
   return out.join("");
 }
 
-function para(text, { align = "both", indent = true, b, i, sz, caps, before = 0, after = 0, line = 360, keepNext = false, pageBreakBefore = false, style } = {}) {
+function para(text, { align = "both", indent = true, b, i, sz, caps, color, before = 0, after = 0, line = 360, keepNext = false, pageBreakBefore = false, style } = {}) {
   const ppr = `<w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ""}${keepNext ? "<w:keepNext/>" : ""}${pageBreakBefore ? "<w:pageBreakBefore/>" : ""}` +
     `<w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>` +
     `${indent ? '<w:ind w:firstLine="709"/>' : ""}<w:jc w:val="${align}"/></w:pPr>`;
-  return `<w:p>${ppr}${runs(text, { b, i, sz, caps })}</w:p>`;
+  return `<w:p>${ppr}${runs(text, { b, i, sz, caps, color })}</w:p>`;
 }
 
 const empty = (n = 1) => Array(n).fill('<w:p><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/></w:pPr></w:p>').join("");
@@ -53,7 +53,7 @@ function render(blocks) {
       case "h1": return para(bl.text, { align: "center", indent: false, b: true, caps: true, before: 0, after: 240, keepNext: true, pageBreakBefore: bl.newPage !== false, style: "Heading1" });
       case "h2": return para(bl.text, { align: "center", indent: false, b: true, before: 240, after: 120, keepNext: true, style: "Heading2" });
       case "h3": return para(bl.text, { align: "left", indent: true, b: true, before: 120, after: 60, keepNext: true });
-      case "center": return para(bl.text, { align: "center", indent: false, b: bl.b, sz: bl.sz, caps: bl.caps, before: bl.before || 0, after: bl.after || 0 });
+      case "center": return para(bl.text, { align: "center", indent: false, b: bl.b, sz: bl.sz, caps: bl.caps, color: bl.color, before: bl.before || 0, after: bl.after || 0 });
       case "right": return para(bl.text, { align: "right", indent: false, b: bl.b, sz: bl.sz });
       case "left": return para(bl.text, { align: "left", indent: false, b: bl.b, sz: bl.sz });
       case "space": return empty(bl.n || 1);
@@ -73,9 +73,9 @@ const STYLES = HDR + `<w:styles ${W_NS}><w:docDefaults><w:rPrDefault><w:rPr><w:r
   `<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/></w:rPr></w:style>` +
   `<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/></w:style></w:styles>`;
 
-const FOOTER = HDR + `<w:ftr ${W_NS}><w:p><w:pPr><w:pStyle w:val="Footer"/><w:jc w:val="center"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+const FOOTER = (mark = "") => HDR + `<w:ftr ${W_NS}><w:p><w:pPr><w:pStyle w:val="Footer"/><w:jc w:val="center"/></w:pPr>${mark ? `<w:r><w:rPr><w:b/><w:color w:val="C62828"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${mark} · </w:t></w:r>` : ""}<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
 
-export async function buildDocx({ title, blocks, landscape = false }) {
+export async function buildDocx({ title, blocks, landscape = false, watermark = "" }) {
   const pg = landscape ? `<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>` : `<w:pgSz w:w="11906" w:h="16838"/>`;
   const sect = `<w:sectPr><w:footerReference w:type="default" r:id="rId3"/>${pg}<w:pgMar w:top="1134" w:right="851" w:bottom="1134" w:left="1701" w:header="709" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
   const files = {
@@ -85,7 +85,7 @@ export async function buildDocx({ title, blocks, landscape = false }) {
     "word/document.xml": HDR + `<w:document ${W_NS}><w:body>${render(blocks)}${sect}</w:body></w:document>`,
     "word/styles.xml": STYLES,
     "word/settings.xml": HDR + `<w:settings ${W_NS}><w:defaultTabStop w:val="709"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`,
-    "word/footer1.xml": FOOTER,
+    "word/footer1.xml": FOOTER(watermark),
     "docProps/core.xml": HDR + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(title)}</dc:title><dc:creator>Slayd yasovchi bot</dc:creator></cp:coreProperties>`,
     "docProps/app.xml": HDR + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Slayd yasovchi bot</Application></Properties>`,
   };

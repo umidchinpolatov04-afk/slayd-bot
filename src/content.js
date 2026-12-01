@@ -204,9 +204,9 @@ Uslub: ilmiy-ommabop, rasmiy, mantiqiy bog'langan xatboshilar. Sarlavha yozma, m
   return clean;
 }
 
-export async function assembleDoc({ kind, plan, texts, info, lang }) {
+export async function assembleDoc({ kind, plan, texts, info, lang, watermark = "" }) {
   const t = LN(lang);
-  const blocks = titlePage(kind, info, plan.title, plan.subject, lang);
+  const blocks = [...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828", sz: 28 }] : []), ...titlePage(kind, info, plan.title, plan.subject, lang)];
   const lit = (plan.literature || []).filter(Boolean);
   if (kind === "kurs") {
     blocks.push({ t: "h1", text: t.contents });
@@ -229,7 +229,7 @@ export async function assembleDoc({ kind, plan, texts, info, lang }) {
   }
   blocks.push({ t: "h1", text: t.concl, newPage: kind === "kurs" }, { t: "text", text: texts.concl });
   if (lit.length) blocks.push({ t: "h1", text: t.lit, newPage: kind === "kurs" }, { t: "list", numbered: true, items: lit });
-  return buildDocx({ title: plan.title, blocks });
+  return buildDocx({ title: plan.title, blocks, watermark });
 }
 
 // ---------------- Dars ishlanmasi ----------------
@@ -260,10 +260,11 @@ const LP = {
   en: { title: "LESSON PLAN", fan: "Subject", sinf: "Grade / group", mavzu: "Topic", turi: "Lesson type", vaqt: "Duration", metod: "Methods", jihoz: "Materials", tayanch: "Key concepts", maqsad: "Lesson objectives", t1: "Educational", t2: "Upbringing", t3: "Developmental", natija: "Expected outcomes", borishi: "LESSON PROCEDURE", cols: ["Stage", "Time", "Teacher activity", "Student activity"], yangi: "New material", must: "Consolidation questions and tasks", uy: "Homework", baho: "Assessment", ogit: "Teacher", min: "minutes" },
 };
 
-export async function assembleLessonPlan(d, { lang, minutes, info = {} }) {
+export async function assembleLessonPlan(d, { lang, minutes, info = {}, watermark = "" }) {
   const t = LP[lang] || LP.uz;
   const join = a => (Array.isArray(a) ? a : [a]).filter(Boolean).join(", ");
   const blocks = [
+    ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828", sz: 28 }] : []),
     { t: "center", text: t.title, b: true, sz: 32, after: 200 },
     { t: "table", header: false, widths: [0.32, 0.68], rows: [
       [t.fan, d.fan || info.subject || ""], [t.sinf, d.sinf || ""], [t.mavzu, d.mavzu || ""],
@@ -280,7 +281,7 @@ export async function assembleLessonPlan(d, { lang, minutes, info = {} }) {
   if (d.mustahkamlash?.length) blocks.push({ t: "h3", text: `${t.must}:` }, { t: "list", numbered: true, items: d.mustahkamlash });
   if (d.uyga_vazifa) blocks.push({ t: "h3", text: `${t.uy}:` }, { t: "text", text: d.uyga_vazifa });
   if (d.baholash) blocks.push({ t: "h3", text: `${t.baho}:` }, { t: "text", text: d.baholash });
-  return buildDocx({ title: d.mavzu || "Dars ishlanmasi", blocks });
+  return buildDocx({ title: d.mavzu || "Dars ishlanmasi", blocks, watermark });
 }
 
 // ---------------- Sinf o'yini "Kim a'lochi bo'ladi?" ----------------

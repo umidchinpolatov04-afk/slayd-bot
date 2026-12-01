@@ -13,6 +13,7 @@ const SCHEMA = [
      opts TEXT, msg_id INTEGER, updated INTEGER)`,
   `CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT,
      credits INTEGER, stars INTEGER, charge_id TEXT, created TEXT)`,
+  `CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS checks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT, credits INTEGER,
      som INTEGER, file_id TEXT, status TEXT DEFAULT 'pending', created TEXT)`,
 ];

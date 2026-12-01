@@ -420,6 +420,10 @@ export async function buildPptx(data, opts = {}) {
   const withNotes = !!opts.notes;
   const files = {};
   const media = new Map();
+  if (opts.watermark) slides.forEach(s => {
+    s.shape(W - 2.2 * IN, 0.18 * IN, 1.9 * IN, 0.5 * IN, { geom: "roundRect", color: "C62828" });
+    s.text(W - 2.2 * IN, 0.18 * IN, 1.9 * IN, 0.5 * IN, [{ t: opts.watermark, sz: 1500, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+  });
   slides.forEach((s, i) => {
     let rels = `<Relationship Id="rId1" Type="${RT}/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>`;
     for (const im of s.images) {
