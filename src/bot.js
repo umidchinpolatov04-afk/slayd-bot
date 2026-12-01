@@ -32,7 +32,7 @@ Pastdagi menyudan tanlang:
 
 📖 Darslik asosida: PDF, Word yoki darslik sahifasining suratini yuboring (3 tagacha) — bot faqat shu manbadan foydalanadi.
 
-💳 Narxlar: prezentatsiya va dars ishlanmasi — ${costOf(env, "pres")} kredit, mustaqil ish — ${costOf(env, "mustaqil")}, kurs ishi — ${costOf(env, "kurs")} kredit.
+💳 Narxlar: prezentatsiya va dars ishlanmasi — ${costOf(env, "pres")} kredit, mustaqil ish — ${costOf(env, "mustaqil")}, kurs ishi — ${costOf(env, "kurs")}, sinf o'yini — ${costOf(env, "oyin")} kredit.
 ${dailyFree(env) ? `🎁 Har kuni ${dailyFree(env)} ta kredit bepul.` : `🎁 Yangi foydalanuvchiga ${welcomeCredits(env)} ta kredit sovg'a — bitta prezentatsiyani bepul sinab ko'ring.`} Ko'proq kerak bo'lsa — 💎 Paketlar.`;
 
 const terms = env => `📜 Foydalanish qoidalari
@@ -123,7 +123,7 @@ async function accountText(env, u) {
 ${q.daily ? `🎁 Bugungi bepul: ${q.free} / ${q.daily} kredit\n` : ""}💎 Balans: ${q.credits} kredit
 🗂 Jami yaratilgan: ${u.total || 0}
 
-💳 Narxlar: prezentatsiya — ${costOf(env, "pres")}, dars ishlanmasi — ${costOf(env, "dars")}, mustaqil ish — ${costOf(env, "mustaqil")}, kurs ishi — ${costOf(env, "kurs")} kredit.
+💳 Narxlar: prezentatsiya — ${costOf(env, "pres")}, dars ishlanmasi — ${costOf(env, "dars")}, mustaqil ish — ${costOf(env, "mustaqil")}, kurs ishi — ${costOf(env, "kurs")}, sinf o'yini — ${costOf(env, "oyin")} kredit.
 🆔 ID raqamingiz: ${u.id}`;
 }
 
@@ -137,7 +137,7 @@ function packagesView(env) {
 ${pk.map(p => `• ${p.credits} kredit — ${som(p.som)} yoki ⭐ ${p.stars}`).join("\n")}
 
 1 kredit = 1 ta prezentatsiya yoki dars ishlanmasi
-Mustaqil ish — ${costOf(env, "mustaqil")} kredit, kurs ishi — ${costOf(env, "kurs")} kredit
+Mustaqil ish — ${costOf(env, "mustaqil")}, kurs ishi — ${costOf(env, "kurs")}, sinf o'yini — ${costOf(env, "oyin")} kredit
 Sotib olingan kreditlar muddatsiz.${dailyFree(env) ? ` Har kuni ${dailyFree(env)} ta bepul kredit ham beriladi.` : ""}
 
 To'lash usuli:
@@ -246,7 +246,7 @@ Sozlamalar (Cloudflare → Variables, ixtiyoriy):
 WELCOME_CREDITS — yangi foydalanuvchiga bir martalik kredit (hozir ${welcomeCredits(env)})
 DAILY_FREE — kunlik bepul kredit (hozir ${dailyFree(env)})
 PACKAGES — paketlar, masalan [{"id":"p10","credits":10,"stars":75,"som":15000}]
-COSTS — narxlar, masalan {"pres":1,"dars":1,"mustaqil":2,"kurs":3}
+COSTS — narxlar, masalan {"pres":1,"dars":1,"mustaqil":2,"kurs":3,"oyin":5}
 CARD_INFO — karta raqami va egasi (karta orqali to'lov uchun)`);
   }
   return null;

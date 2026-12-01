@@ -44,7 +44,7 @@ export const KINDS = {
   dars:     { label: "Dars ishlanmasi",  icon: "📋", cost: 1 },
   mustaqil: { label: "Mustaqil ish",     icon: "📝", cost: 2 },
   kurs:     { label: "Kurs ishi",        icon: "📚", cost: 3 },
-  oyin:     { label: "Sinf o'yini",      icon: "🎮", cost: 1 },
+  oyin:     { label: "Sinf o'yini",      icon: "🎮", cost: 5 },
 };
 export function costOf(env, kind) {
   try { const c = JSON.parse(env.COSTS || "{}"); if (c[kind] != null) return Number(c[kind]); } catch {}
