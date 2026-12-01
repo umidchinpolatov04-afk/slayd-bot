@@ -94,7 +94,7 @@ const GEN = {
     }),
     async file(env, p, d, o) {
       const gid = GAMES[o.game] ? o.game : "kim", g = GAMES[gid];
-      const { html, n } = buildGame(gid, d, o);
+      const { html, n } = buildGame(gid, d, { ...o, lang: o.lang || p.opts?.lang });
       return { bytes: new TextEncoder().encode(html), mime: "text/html", name: `${safeName(d.title || p.topic)} - ${safeName(g.label)}.html`,
         title: `${g.label}: ${d.title || p.topic}`, n,
         caption: `${g.icon} «${g.label}» — ${d.title}\n${g.about}\n\n📲 Faylni oching va Chrome brauzerida ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet shart emas. Oxirida g'olibga diplom chop etish mumkin.` };
@@ -118,7 +118,7 @@ const GEN = {
       return makeEsse(env, { ...ctx, size: o.size || "m" });
     }),
     async file(env, p, d, o, lang, info) {
-      const bytes = await assembleEsse(d, { info });
+      const bytes = await assembleEsse(d, { info, lang });
       const words = d.body.split(/\s+/).length;
       return { bytes, mime: DOCX_MIME, name: `${safeName(d.title)} - esse.docx`, title: d.title, n: words, caption: `✍️ Esse: ${d.title}\n≈${words} so'z` };
     },
@@ -128,9 +128,9 @@ const GEN = {
       await progress(env, p, "📒 Konspekt tuzilmoqda...");
       return makeKonspekt(env, ctx);
     }),
-    async file(env, p, d) {
+    async file(env, p, d, o, lang) {
       d._img = await docImage(env, d);
-      const bytes = await assembleKonspekt(d, {});
+      const bytes = await assembleKonspekt(d, { lang });
       return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - konspekt.docx`, title: d.title || p.topic, n: d.sections.length,
         caption: `📒 Konspekt: ${d.title}\nreja, rasm, klaster, sanalar, tushunchalar, «Eslab qoling», savollar` };
     },
@@ -140,9 +140,9 @@ const GEN = {
       await progress(env, p, "🗂 Tarqatma material tuzilmoqda...");
       return makeTarqatma(env, ctx);
     }),
-    async file(env, p, d) {
+    async file(env, p, d, o, lang) {
       if (d.image_question) d._img = await docImage(env, d);
-      const bytes = await assembleTarqatma(d, {});
+      const bytes = await assembleTarqatma(d, { lang });
       return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - ish varagi.docx`, title: d.title || p.topic, n: 4,
         caption: `🗂 Ish varag'i: ${d.title}\n6–7 xil topshiriq, ballar bilan · oxirida o'qituvchi uchun javoblar va baholash mezoni` };
     },
@@ -186,7 +186,7 @@ export class JobFlow extends WorkflowEntrypoint {
         // Wikipedia ma'lumotnomasi — barcha xizmatlarda faktlarni aniqlashtirish uchun (o'z manbasi bo'lmasa)
         const wiki = src.parts.length || !p.topic ? "" : await step.do("wikipedia", ONCE, async () => {
           await progress(env, p, "📚 Mavzu bo'yicha ma'lumotlar yig'ilmoqda...");
-          return wikiFacts(p.topic);
+          return wikiFacts(p.topic, p.opts.lang || "uz");
         });
         const ctx = { topic: p.topic, lang: p.opts.lang || "uz", parts: src.parts, key: src.key, wiki };
         if (p.kind === "toplam") {

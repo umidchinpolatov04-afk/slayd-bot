@@ -182,7 +182,7 @@ const bulletSize = arr => { const c = arr.join("").length; return c > 600 ? 1600
 // Wikipedia rasmlari uchun kichik manba yozuvi
 function credit(s, img, x, y, w, light) {
   if (img?.src !== "wiki") return;
-  s.text(x, y, w, 0.3 * IN, [{ t: "Rasm: Wikimedia Commons", sz: 900, color: light ? "FFFFFF" : "8A8A8A", align: "r" }], { anchor: "ctr", inset: 0 });
+  s.text(x, y, w, 0.3 * IN, [{ t: STR.credit || "Rasm: Wikimedia Commons", sz: 900, color: light ? "FFFFFF" : "8A8A8A", align: "r" }], { anchor: "ctr", inset: 0 });
 }
 
 function titleSlide(t, d) {
@@ -488,10 +488,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol" },
-  uzc: { thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол" },
-  ru:  { thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос" },
-  en:  { thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question" },
+  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol" },
+  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол" },
+  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос" },
+  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question" },
 };
 let STR = STRINGS.uz;
 

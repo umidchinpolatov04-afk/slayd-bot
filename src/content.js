@@ -2,20 +2,25 @@
 import { llm, llmJson, cleanText } from "./ai.js";
 import { buildDocx, estimatePages, DOC_THEMES } from "./docx.js";
 import { GAMES } from "./game.js";
+import { T as TRL } from "./i18n.js";
 
 export const LANGS = {
   uz:  { label: "O‘zbek", rule: "Til: faqat o'zbek tili, lotin yozuvi (o‘, g‘ harflarida ‘ belgisi; tutuq belgisi uchun ’)." },
   uzc: { label: "Ўзбек", rule: "Til: o'zbek tili, faqat KIRILL yozuvida (ў, қ, ғ, ҳ harflari bilan). Lotin harflarini ishlatma." },
-  ru:  { label: "Русский", rule: "Язык: только русский." },
-  en:  { label: "English", rule: "Language: English only." },
+  ru:  { label: "Русский", rule: "ЯЗЫК ОТВЕТА: ТОЛЬКО РУССКИЙ. Весь текст — заголовки, пункты, вопросы, варианты ответов, таблицы, подписи, имена и термины — пиши на русском языке, даже если тема и источники на узбекском (переводи их). Узбекских слов не используй." },
+  en:  { label: "English", rule: "OUTPUT LANGUAGE: ENGLISH ONLY. Write every piece of text — titles, bullets, questions, answer options, tables, captions, names and terms — in English, even if the topic and sources are in Uzbek (translate them). Do not use Uzbek words." },
 };
 const langRule = l => (LANGS[l] || LANGS.uz).rule;
+// Javob tili haqida yakuniy eslatma — prompt oxirida (uzun o'zbekcha topshiriqdan keyin ham til to'g'ri bo'lsin)
+const LANG_END = l => l === "ru" ? "\n\nНАПОМИНАНИЕ: все текстовые значения в ответе — ТОЛЬКО на русском языке (ключи JSON не меняй)."
+  : l === "en" ? "\n\nREMINDER: every text value in the answer must be in ENGLISH only (keep JSON keys unchanged)."
+  : l === "uzc" ? "\n\nESLATMA: barcha matn faqat o'zbek KIRILL yozuvida bo'lsin (JSON kalitlarini o'zgartirma)." : "";
 
 // Wikipedia ma'lumotnomasi (foydalanuvchi o'z manbasini yubormagan bo'lsa) — faktlarni aniqlashtirish uchun
 const REF_RULE = "\n\nYuqoridagi MA'LUMOTNOMA'dan (Wikipedia) sanalar, ismlar, raqamlar va atamalarni aniqlashtirish uchun foydalan; maktab darsligiga mos, ishonchli faktlarni tanla.";
-const R = (prompt, parts, wiki) => wiki && !parts.length
-  ? { prompt: prompt + REF_RULE, parts: [{ text: `--- MA'LUMOTNOMA (Wikipedia) ---\n${wiki}` }] }
-  : { prompt, parts };
+const R = (prompt, parts, wiki, lang) => wiki && !parts.length
+  ? { prompt: prompt + REF_RULE + LANG_END(lang), parts: [{ text: `--- MA'LUMOTNOMA (Wikipedia) ---\n${wiki}` }] }
+  : { prompt: prompt + LANG_END(lang), parts };
 
 // ---------------- Hujjatlar uchun infografikalar ----------------
 const IG_RULE = (n) => `"infographics" — ${n} ta infografika/sxema, mavzuga eng moslarini tanla (har xil turda):
@@ -26,7 +31,8 @@ const IG_RULE = (n) => `"infographics" — ${n} ta infografika/sxema, mavzuga en
   {"type":"bars","title":"...","unit":"...","items":[{"label":"...","value":0}]}  — 3-6 ta, FAQAT ishonchli sonlar bo'lsa
   {"type":"cluster","title":"...","center":"1-3 so'z","branches":[{"name":"1-3 so'z","text":"3-8 so'z"}]}  — 4-8 ta shox`;
 
-export function igBlocks(ig, { blank = false } = {}) {
+export function igBlocks(ig, { blank = false, lang = "uz" } = {}) {
+  const tt = TRL(lang);
   if (!ig?.type) return [];
   const head = ig.title ? [{ t: "center", text: ig.title, b: true, sz: 24, color: "333333", after: 80 }] : [];
   const B = "____________";
@@ -35,9 +41,9 @@ export function igBlocks(ig, { blank = false } = {}) {
       const ca = (ig.causes || []).slice(0, 3), ef = (ig.effects || []).slice(0, 3);
       if (!ca.length || !ig.event) return [];
       return [...head, { t: "flow", cells: [
-        { title: "SABABLAR", text: ca.map(x => `• ${x}`).join("\n") }, { arrow: true },
+        { title: tt("SABABLAR"), text: ca.map(x => `• ${x}`).join("\n") }, { arrow: true },
         { main: true, text: ig.event }, { arrow: true },
-        { title: "OQIBATLAR", text: blank ? ef.map((_, i) => `${i + 1}. ${B}`).join("\n") : ef.map(x => `• ${x}`).join("\n"), blank }] }];
+        { title: tt("OQIBATLAR"), text: blank ? ef.map((_, i) => `${i + 1}. ${B}`).join("\n") : ef.map(x => `• ${x}`).join("\n"), blank }] }];
     }
     case "process": {
       const st = (ig.steps || []).map(x => (typeof x === "string" ? x : x?.name || "")).filter(Boolean).slice(0, 5);
@@ -158,14 +164,14 @@ Faqat JSON qaytar:
 export async function makePresentationData(env, { topic, count, lang, notes, quiz, parts, key, wiki }) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
   const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz }) +
-    (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "");
+    (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
   const data = await llmJson(env, { prompt: p, parts: [...parts, ...ref], key, maxTokens: 16000 });
   if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
   return data;
 }
 
 // Wikipedia'dan mavzu bo'yicha ma'lumot (o'zbek, keyin ingliz) — AI faktlarni shu bilan tekshiradi
-export async function wikiFacts(topic) {
+export async function wikiFacts(topic, lang = "uz") {
   const q = String(topic || "").replace(/\d+\s*-?\s*sinf\.?/gi, "").replace(/mavzusi(da)?|haqida|prezentatsiya/gi, "").replace(/[«»"“”]/g, "").trim().slice(0, 120);
   if (q.length < 3) return "";
   const UA = { "User-Agent": "SlaydCoreBot/1.0 (Telegram education bot)" };
@@ -179,8 +185,8 @@ export async function wikiFacts(topic) {
       return pg?.extract ? `[${host}: ${title}]\n${pg.extract.replace(/\n{2,}/g, "\n").slice(0, 12000)}` : "";
     } catch { return ""; }
   };
-  const [uz, en] = await Promise.all([one("uz.wikipedia.org"), one("en.wikipedia.org")]);
-  return [uz, en].filter(Boolean).join("\n\n");
+  const hosts = lang === "ru" ? ["ru.wikipedia.org", "en.wikipedia.org"] : lang === "en" ? ["en.wikipedia.org"] : ["uz.wikipedia.org", "en.wikipedia.org"];
+  return (await Promise.all(hosts.map(one))).filter(Boolean).join("\n\n");
 }
 
 // Ikkinchi bosqich: AI muharrir prezentatsiyani tekshiradi va tuzatadi
@@ -288,7 +294,7 @@ Reja: ${sz.items} ta asosiy savol (bo'lim), mantiqiy ketma-ketlikda.
 "tables" — ishga 1-2 ta ilmiy jadval: {"after": jadval qo'yiladigan bo'lim kaliti ("s0" — 1-bo'lim, "s1" — 2-bo'lim), "title": jadval nomi, "columns": 2-4 ustun, "rows": 3-6 qator (qisqa kataklar)}. Faqat ishonchli ma'lumot: sanalar xronologiyasi, taqqoslash, tasnif, statistika.
 Faqat JSON qaytar:
 {"title":"aniq mavzu nomi","subject":"...","items":[{"title":"bo'lim nomi","focus":"nima yoritiladi, 1 gap"}],"literature":["..."],"tables":[{"after":"s1","title":"...","columns":["..."],"rows":[["..."]]}]}`;
-  const plan = await llmJson(env, { ...R(prompt, parts, wiki), key, maxTokens: 6000 });
+  const plan = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 6000 });
   if (kind === "kurs" && !plan?.chapters?.length) throw new Error("Reja tuzilmadi");
   if (kind !== "kurs" && !plan?.items?.length) throw new Error("Reja tuzilmadi");
   return plan;
@@ -338,7 +344,7 @@ Uslub: ilmiy-ommabop, rasmiy, mantiqiy bog'langan xatboshilar. Sarlavha yozma, m
     task = `Faqat ${job.i + 1}-bo'limni yoz: "${it.title}". ${it.focus || ""} Aniq faktlar va misollar keltir.`;
   }
   const prompt = `${base}\n\n${task}\nHajmi: taxminan ${words} so'z (6-10 xatboshi). Faqat matnning o'zini qaytar.`;
-  const txt = await llm(env, { ...R(prompt, parts, wiki), json: false, key, maxTokens: 8192 });
+  const txt = await llm(env, { ...R(prompt, parts, wiki, lang), json: false, key, maxTokens: 8192 });
   const clean = cleanText(txt);
   if (clean.length < 200) throw new Error("AI juda qisqa matn qaytardi");
   return clean;
@@ -413,7 +419,7 @@ Faqat JSON qaytar:
  "metodlar_tavsifi":[{"nomi":"...","qollash":"..."}],"tarqatma_savollar":["..."],
  "baholash_mezonlari":[{"baho":"...","mezon":"..."}],"reflektsiya":["..."],"muhim":["..."],"infographics":[{"type":"...","title":"..."}],
  "image_query":"...","image_prompt":"..."}`;
-  const d = await llmJson(env, { ...R(prompt, parts, wiki), key, maxTokens: 14000 });
+  const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 14000 });
   if (!d?.bosqichlar?.length) throw new Error("Dars ishlanmasi tuzilmadi");
   return d;
 }
@@ -446,7 +452,7 @@ export async function assembleLessonPlan(d, { lang, minutes, info = {}, watermar
     if (d._img) blocks.push({ t: "image", img: d._img, cm: 11, caption: d.mavzu || "" });
     blocks.push({ t: "text", text: d.yangi_mavzu });
   }
-  const igs = (d.infographics || []).flatMap(x => igBlocks(x));
+  const igs = (d.infographics || []).flatMap(x => igBlocks(x, { lang }));
   if (igs.length) blocks.push({ t: "h3", text: `📊 ${X.ig}` }, ...igs);
   if (d.muhim?.length) blocks.push({ t: "callout", title: `📌 ${X.muhim}`, items: d.muhim });
   if (d.metodlar_tavsifi?.length) blocks.push({ t: "h3", text: `🧩 ${X.metod}` }, { t: "table", widths: [0.28, 0.72], rows: [[X.nomi, X.qollash], ...d.metodlar_tavsifi.map(m => [m.nomi || "", m.qollash || ""])] });
@@ -476,7 +482,7 @@ Agar manbada o'qituvchining tayyor savollari (va javoblari) berilgan bo'lsa — 
 "title" — o'yin mavzusi (qisqa), "subtitle" — mavzuning to'liq nomi va davri.
 ${g.schema}
 Faqat JSON qaytar.`;
-  const d = await llmJson(env, { ...R(prompt, parts, wiki), key, maxTokens: 16000 });
+  const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 16000 });
   g.check(d); // yetarli material borligini tekshirish (bo'lmasa — qayta urinish)
   return d;
 }
@@ -505,7 +511,7 @@ Har savolga "type": "oddiy" | "moslash" | "sabab" | "xronologiya" | "qiyos" | "j
 "subject" — fan nomi (qisqa).
 Faqat JSON qaytar:
 {"title":"...","subject":"...","questions":[{"type":"oddiy","q":"...","options":["...","...","...","..."],"answer":0},{"type":"moslash","q":"Moslashtiring.","match":{"left":["..."],"right":["..."]},"options":["...","...","...","..."],"answer":2},{"type":"diagramma","q":"...","chart":{"unit":"...","items":[{"label":"...","value":0}]},"options":["..."],"answer":1}]}`;
-  const d = await llmJson(env, { ...R(prompt, parts, wiki), key, maxTokens: 16000 });
+  const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 16000 });
   d.questions = (d.questions || []).filter(q => q?.q && Array.isArray(q.options) && q.options.length >= 3).slice(0, count).map(normQ);
   if (d.questions.length < Math.min(5, count)) throw new Error("Test savollari tuzilmadi");
   return d;
@@ -559,6 +565,7 @@ export function gradeScale(n) {
 }
 
 export async function assembleTest(d, { lang, info = {}, watermark = "", variants = 1, sheet = true }) {
+  const tt = TRL(lang);
   d.questions = (d.questions || []).filter(q => q?.q && q.options?.length);
   const vs = d.variants || makeVariants(d.questions, Math.max(1, Math.min(4, variants)));
   d.variants = vs;
@@ -568,10 +575,10 @@ export async function assembleTest(d, { lang, info = {}, watermark = "", variant
     if (vi) blocks.push({ t: "break" });
     blocks.push(
       ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
-      { t: "banner", kicker: multi ? `TEST · ${vi + 1}-VARIANT` : "TEST", text: d.title, sub: [info.subject || d.subject, `${n} ta savol`].filter(Boolean).join(" · "), sz: 32 },
+      { t: "banner", kicker: multi ? `${tt("TEST")} · ${vi + 1}-${tt("VARIANT")}` : tt("TEST"), text: d.title, sub: [info.subject || d.subject, `${n} ${tt("ta savol")}`].filter(Boolean).join(" · "), sz: 32 },
       { t: "space" },
-      { t: "left", text: "F.I.Sh: ______________________________   Sinf/guruh: __________   Sana: __________", sz: 24 },
-      { t: "left", text: "Ko‘rsatma: har bir savolga bitta to‘g‘ri javobni belgilang.", sz: 24, b: true },
+      { t: "left", text: `${tt("F.I.Sh")}: ______________________________   ${tt("Sinf/guruh")}: __________   ${tt("Sana")}: __________`, sz: 24 },
+      { t: "left", text: tt("Ko‘rsatma: har bir savolga bitta to‘g‘ri javobni belgilang."), sz: 24, b: true },
       { t: "space" },
     );
     qs.forEach((q, i) => {
@@ -580,10 +587,10 @@ export async function assembleTest(d, { lang, info = {}, watermark = "", variant
     });
   });
   if (sheet) { // javoblar varaqasi — chop etib o'quvchilarga tarqatiladi
-    blocks.push({ t: "break" }, { t: "center", text: "JAVOBLAR VARAQASI", b: true, sz: 28 },
+    blocks.push({ t: "break" }, { t: "center", text: tt("JAVOBLAR VARAQASI"), b: true, sz: 28 },
       { t: "center", text: d.title, sz: 24, after: 120 },
-      { t: "left", text: `F.I.Sh: ______________________________   Sinf: ________${multi ? "   Variant: ____" : ""}`, sz: 24 },
-      { t: "left", text: "To‘g‘ri javob harfini ○ ichida bo‘yab qo‘ying: ●", sz: 22 }, { t: "space" });
+      { t: "left", text: `${tt("F.I.Sh")}: ______________________________   ${tt("Sinf")}: ________${multi ? `   ${tt("Variant")}: ____` : ""}`, sz: 24 },
+      { t: "left", text: tt("To‘g‘ri javob harfini ○ ichida bo‘yab qo‘ying: ●"), sz: 22 }, { t: "space" });
     const half = Math.ceil(n / 2), rows = [["№", "A", "B", "C", "D", "№", "A", "B", "C", "D"]];
     for (let i = 0; i < half; i++) {
       const r = [String(i + 1), "○", "○", "○", "○"];
@@ -591,14 +598,14 @@ export async function assembleTest(d, { lang, info = {}, watermark = "", variant
       rows.push(r);
     }
     blocks.push({ t: "table", header: true, center: true, widths: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], rows });
-    blocks.push({ t: "left", text: "To‘g‘ri javoblar: ______ ta        Baho: ______        O‘qituvchi imzosi: __________", sz: 24 });
+    blocks.push({ t: "left", text: `${tt("To‘g‘ri javoblar")}: ______        ${tt("Baho")}: ______        ${tt("O‘qituvchi imzosi")}: __________`, sz: 24 });
   }
-  blocks.push({ t: "break" }, { t: "center", text: "O‘QITUVCHI UCHUN: JAVOBLAR KALITI", b: true, sz: 28, after: 120 });
+  blocks.push({ t: "break" }, { t: "center", text: tt("O‘QITUVCHI UCHUN: JAVOBLAR KALITI"), b: true, sz: 28, after: 120 });
   vs.forEach((qs, vi) => {
-    if (multi) blocks.push({ t: "h3", text: `${vi + 1}-variant:` });
+    if (multi) blocks.push({ t: "h3", text: `${vi + 1}-${tt("variant")}:` });
     blocks.push(...keyTables(qs));
   });
-  blocks.push({ t: "h3", text: "Baholash mezoni:" }, { t: "table", header: true, widths: [0.34, 0.33, 0.33], rows: gradeScale(n) });
+  blocks.push({ t: "h3", text: tt("Baholash mezoni:") }, { t: "table", header: true, widths: [0.34, 0.33, 0.33], rows: gradeScale(n).map(r => r.map(tt)) });
   return buildDocx({ title: d.title, blocks, watermark, theme: DOC_THEMES[0] });
 }
 
@@ -611,18 +618,19 @@ ${langRule(lang)}
 ${srcRule(parts.length > 0)}
 Tuzilishi: qiziqarli kirish (muammo yoki savol qo'yiladi), 2-4 ta asosiy fikr — har biri dalil va misol bilan, shaxsiy munosabat, xulosa. Uslub: jonli, fikrli, mantiqiy bog'langan xatboshilar. Sarlavha va markdown belgilari yozma.
 Hajmi: taxminan ${sz.words} so'z. Birinchi qatorda faqat esse sarlavhasini yoz, keyin bo'sh qator va matn.`;
-  const txt = cleanText(await llm(env, { ...R(prompt, parts, wiki), json: false, key, maxTokens: 8192 }));
+  const txt = cleanText(await llm(env, { ...R(prompt, parts, wiki, lang), json: false, key, maxTokens: 8192 }));
   const [first, ...rest] = txt.split(/\n\s*\n/);
   const title = first.length < 120 && rest.length ? first.replace(/^[«"]|[»"]$/g, "") : topic;
   const body = first.length < 120 && rest.length ? rest.join("\n\n") : txt;
   if (body.length < 300) throw new Error("AI juda qisqa matn qaytardi");
   return { title, body };
 }
-export async function assembleEsse(d, { info = {}, watermark = "" }) {
+export async function assembleEsse(d, { info = {}, watermark = "", lang = "uz" }) {
+  const tt = TRL(lang);
   return buildDocx({ title: d.title, watermark, blocks: [
     ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
     { t: "center", text: d.title, b: true, sz: 30, after: 120 },
-    ...(info.name ? [{ t: "right", text: `${info.name}${info.group ? `, ${info.group}-guruh` : ""}`, sz: 24 }] : []),
+    ...(info.name ? [{ t: "right", text: `${info.name}${info.group ? `, ${info.group}-${tt("guruh")}` : ""}`, sz: 24 }] : []),
     { t: "space" },
     { t: "text", text: d.body },
   ] });
@@ -641,30 +649,31 @@ ${IG_RULE("3-4")} (konspektni ko'rgazmali qilish uchun; cause_effect va timeline
 Faqat JSON qaytar:
 {"title":"...","subject":"...","sections":[{"heading":"...","points":["..."]}],"dates":[{"date":"...","event":"..."}],"terms":[{"term":"...","def":"..."}],"summary":"...","questions":["..."],
  "cluster":{"center":"...","branches":[{"name":"...","text":"..."}]},"infographics":[{"type":"...","title":"..."}],"remember":["..."],"fact":"...","image_query":"...","image_prompt":"..."}`;
-  const d = await llmJson(env, { ...R(prompt, parts, wiki), key, maxTokens: 12000 });
+  const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 12000 });
   if (!d?.sections?.length) throw new Error("Konspekt tuzilmadi");
   return d;
 }
-export async function assembleKonspekt(d, { watermark = "" }) {
+export async function assembleKonspekt(d, { watermark = "", lang = "uz" }) {
+  const tt = TRL(lang);
   const blocks = [
     ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
-    { t: "banner", kicker: "KONSPEKT", text: d.title, sub: d.subject || "" },
+    { t: "banner", kicker: tt("KONSPEKT"), text: d.title, sub: d.subject || "" },
   ];
   if (d._img) blocks.push({ t: "image", img: d._img, cm: 12, caption: d.title });
-  blocks.push({ t: "h3", text: "📋 Reja" }, { t: "list", numbered: true, items: d.sections.map(s => s.heading) });
+  blocks.push({ t: "h3", text: `📋 ${tt("Reja")}` }, { t: "list", numbered: true, items: d.sections.map(s => s.heading) });
   d.sections.forEach((s, i) => {
     blocks.push({ t: "h3", text: `${i + 1}. ${s.heading}` }, { t: "list", items: s.points || [] });
-    if (i === 1 && d.fact) blocks.push({ t: "callout", title: "💡 Qiziqarli fakt", text: d.fact });
+    if (i === 1 && d.fact) blocks.push({ t: "callout", title: `💡 ${tt("Qiziqarli fakt")}`, text: d.fact });
   });
   const br = (d.cluster?.branches || []).filter(x => x?.name);
-  if (br.length >= 3) blocks.push({ t: "h3", text: `🧠 Klaster` }, ...igBlocks({ type: "cluster", center: d.cluster.center || d.title, branches: br }));
-  const igs = (d.infographics || []).filter(x => x?.type !== "cluster" || !br.length).flatMap(x => igBlocks(x));
-  if (igs.length) blocks.push({ t: "h3", text: "📊 Sxemalar va infografikalar" }, ...igs);
-  if (d.dates?.length) blocks.push({ t: "h3", text: "📅 Muhim sanalar" }, { t: "table", widths: [0.22, 0.78], rows: [["Sana", "Voqea"], ...d.dates.map(x => [x.date || "", x.event || ""])] });
-  if (d.terms?.length) blocks.push({ t: "h3", text: "📚 Asosiy tushunchalar" }, { t: "table", widths: [0.3, 0.7], rows: [["Tushuncha", "Ta’rifi"], ...d.terms.map(x => [x.term || "", x.def || ""])] });
-  if (d.remember?.length) blocks.push({ t: "callout", title: "📌 Eslab qoling!", items: d.remember });
-  if (d.summary) blocks.push({ t: "h3", text: "✍️ Xulosa" }, { t: "text", text: d.summary });
-  if (d.questions?.length) blocks.push({ t: "h3", text: "❓ Takrorlash uchun savollar" }, { t: "list", numbered: true, items: d.questions });
+  if (br.length >= 3) blocks.push({ t: "h3", text: `🧠 ${tt("Klaster")}` }, ...igBlocks({ type: "cluster", center: d.cluster.center || d.title, branches: br }, { lang }));
+  const igs = (d.infographics || []).filter(x => x?.type !== "cluster" || !br.length).flatMap(x => igBlocks(x, { lang }));
+  if (igs.length) blocks.push({ t: "h3", text: `📊 ${tt("Sxemalar va infografikalar")}` }, ...igs);
+  if (d.dates?.length) blocks.push({ t: "h3", text: `📅 ${tt("Muhim sanalar")}` }, { t: "table", widths: [0.22, 0.78], rows: [[tt("Sana"), tt("Voqea")], ...d.dates.map(x => [x.date || "", x.event || ""])] });
+  if (d.terms?.length) blocks.push({ t: "h3", text: `📚 ${tt("Asosiy tushunchalar")}` }, { t: "table", widths: [0.3, 0.7], rows: [[tt("Tushuncha"), tt("Ta’rifi")], ...d.terms.map(x => [x.term || "", x.def || ""])] });
+  if (d.remember?.length) blocks.push({ t: "callout", title: `📌 ${tt("Eslab qoling!")}`, items: d.remember });
+  if (d.summary) blocks.push({ t: "h3", text: `✍️ ${tt("Xulosa")}` }, { t: "text", text: d.summary });
+  if (d.questions?.length) blocks.push({ t: "h3", text: `❓ ${tt("Takrorlash uchun savollar")}` }, { t: "list", numbered: true, items: d.questions });
   return buildDocx({ title: d.title, blocks, watermark, theme: DOC_THEMES[1] });
 }
 
@@ -689,13 +698,14 @@ Faqat JSON qaytar:
  "chronology":[{"event":"...","year":"..."}],"cluster":{"center":"...","items":["..."]},"image_question":"...","image_answer":"...","image_query":"...","image_prompt":"...",
  "schemes":[{"type":"cause_effect","title":"...","causes":["..."],"event":"...","effects":["..."]},{"type":"compare","title":"...","columns":["Mezon","...","..."],"rows":[["...","...","..."]]}],
  "chart":{"title":"...","unit":"...","items":[{"label":"...","value":0}]},"chart_question":"...","chart_answer":"..."}`;
-  const d = await llmJson(env, { ...R(prompt, parts, wiki), key, maxTokens: 10000 });
+  const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 10000 });
   if (!d?.blanks?.length && !d?.match?.length) throw new Error("Tarqatma material tuzilmadi");
   return d;
 }
 const shuffle = a => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 
-export async function assembleTarqatma(d, { watermark = "" }) {
+export async function assembleTarqatma(d, { watermark = "", lang = "uz" }) {
+  const tt = TRL(lang);
   const blanks = (d.blanks || []).filter(x => x?.text), match = (d.match || []).filter(x => x?.a && x?.b);
   const tf = (d.truefalse || []).filter(x => x?.s), qs = (d.questions || []).filter(x => x?.q);
   const chrono = (d.chronology || []).filter(x => x?.event), cl = d.cluster?.items?.length ? d.cluster : null;
@@ -704,51 +714,51 @@ export async function assembleTarqatma(d, { watermark = "" }) {
   const chOrder = d._chOrder || (d._chOrder = shuffle(chrono.map((_, i) => i)));
   const tasks = [], keys = [];
   const add = (title, pts, body, key) => { tasks.push({ title, pts, body }); keys.push(key); };
-  if (blanks.length) add("Bo‘sh joylarni to‘ldiring.", blanks.length, [{ t: "list", numbered: true, items: blanks.map(x => x.text) }],
+  if (blanks.length) add(tt("Bo‘sh joylarni to‘ldiring."), blanks.length, [{ t: "list", numbered: true, items: blanks.map(x => x.text) }],
     [{ t: "list", numbered: true, items: blanks.map(x => x.answer || "") }]);
   if (match.length) {
     const inv = {}; order.forEach((o, i) => { inv[o] = L[i]; });
-    add("Moslashtiring (raqam yoniga harfni yozing).", match.length,
+    add(tt("Moslashtiring (raqam yoniga harfni yozing)."), match.length,
       [{ t: "table", header: false, widths: [0.07, 0.4, 0.07, 0.46], rows: match.map((m, i) => [String(i + 1), m.a, L[i], match[order[i]].b]) },
        { t: "left", text: match.map((_, i) => `${i + 1} – ___`).join("    ") }],
       [{ t: "left", text: match.map((_, i) => `${i + 1} – ${inv[i]}`).join("    ") }]);
   }
-  if (tf.length) add("To‘g‘ri bo‘lsa «T», noto‘g‘ri bo‘lsa «N» deb yozing.", tf.length,
-    [{ t: "table", widths: [0.08, 0.8, 0.12], rows: [["№", "Tasdiq", "T / N"], ...tf.map((x, i) => [String(i + 1), x.s, ""])] }],
-    [{ t: "left", text: tf.map((x, i) => `${i + 1} – ${x.t === true || x.t === "true" ? "T" : "N"}`).join("    ") }]);
-  if (chrono.length >= 3) add("Voqealarni xronologik tartibda raqamlang (1 — eng birinchisi).", chrono.length,
-    [{ t: "table", widths: [0.08, 0.77, 0.15], rows: [["№", "Voqea", "Tartibi"], ...chOrder.map((k, i) => [L[i], chrono[k].event, ""])] }],
+  if (tf.length) add(tt("To‘g‘ri bo‘lsa «T», noto‘g‘ri bo‘lsa «N» deb yozing."), tf.length,
+    [{ t: "table", widths: [0.08, 0.8, 0.12], rows: [["№", tt("Tasdiq"), tt("T / N")], ...tf.map((x, i) => [String(i + 1), x.s, ""])] }],
+    [{ t: "left", text: tf.map((x, i) => `${i + 1} – ${x.t === true || x.t === "true" ? tt("T") : tt("N")}`).join("    ") }]);
+  if (chrono.length >= 3) add(tt("Voqealarni xronologik tartibda raqamlang (1 — eng birinchisi)."), chrono.length,
+    [{ t: "table", widths: [0.08, 0.77, 0.15], rows: [["№", tt("Voqea"), tt("Tartibi")], ...chOrder.map((k, i) => [L[i], chrono[k].event, ""])] }],
     [{ t: "left", text: chOrder.map((k, i) => `${L[i]} – ${k + 1} (${chrono[k].year || ""})`).join("    ") }]);
-  if (cl) add(`Klasterni to‘ldiring: «${cl.center}»`, cl.items.length,
+  if (cl) add(`${tt("Klasterni to‘ldiring")}: «${cl.center}»`, cl.items.length,
     (() => { const n = Math.min(cl.items.length, 5); return [{ t: "table", header: true, widths: [1], rows: [[`🧠 ${cl.center}`]] },
       { t: "table", header: false, zebra: false, widths: Array(n).fill(1 / n), rows: [Array(n).fill(0).map((_, i) => `${i + 1}.`), Array(n).fill(" "), Array(n).fill(" ")] }]; })(),
     [{ t: "left", text: cl.items.join(", ") }]);
   for (const sc of (d.schemes || []).slice(0, 2)) {
-    const q = igBlocks(sc, { blank: true }), a = igBlocks(sc);
+    const q = igBlocks(sc, { blank: true, lang }), a = igBlocks(sc, { lang });
     if (!q.length) continue;
-    add(sc.type === "cause_effect" ? "Sabab-oqibat sxemasini to‘ldiring." : sc.type === "compare" ? "Qiyoslash jadvalini to‘ldiring." : "Sxemani to‘ldiring.", 3, q, a);
+    add(tt(sc.type === "cause_effect" ? "Sabab-oqibat sxemasini to‘ldiring." : sc.type === "compare" ? "Qiyoslash jadvalini to‘ldiring." : "Sxemani to‘ldiring."), 3, q, a);
   }
-  if (d.chart_question && d.chart?.items?.length >= 2) add("Diagrammani tahlil qiling va savolga javob bering.", 2,
-    [...igBlocks({ type: "bars", ...d.chart }), { t: "left", text: d.chart_question, b: true }, { t: "left", text: "____________________________________________________________" }],
+  if (d.chart_question && d.chart?.items?.length >= 2) add(tt("Diagrammani tahlil qiling va savolga javob bering."), 2,
+    [...igBlocks({ type: "bars", ...d.chart }, { lang }), { t: "left", text: d.chart_question, b: true }, { t: "left", text: "____________________________________________________________" }],
     [{ t: "left", text: d.chart_answer || "" }]);
-  if (d.image_question && d._img) add("Rasmga qarang va savolga javob bering.", 2,
+  if (d.image_question && d._img) add(tt("Rasmga qarang va savolga javob bering."), 2,
     [{ t: "image", img: d._img, cm: 9 }, { t: "left", text: d.image_question, b: true }, { t: "left", text: "____________________________________________________________" }],
     [{ t: "left", text: d.image_answer || "" }]);
-  if (qs.length) add("Savollarga javob bering.", qs.length * 2,
+  if (qs.length) add(tt("Savollarga javob bering."), qs.length * 2,
     qs.flatMap((x, i) => [{ t: "left", text: `${i + 1}. ${x.q}` }, { t: "left", text: "____________________________________________________________" }, { t: "left", text: "____________________________________________________________" }]),
     [{ t: "list", numbered: true, items: qs.map(x => x.answer || "") }]);
   const total = tasks.reduce((a, x) => a + x.pts, 0);
   const blocks = [
     ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
-    { t: "banner", kicker: "ISH VARAG‘I", text: d.title, sub: `${tasks.length} ta topshiriq · jami ${total} ball` },
-    { t: "table", header: false, zebra: false, widths: [0.5, 0.22, 0.28], rows: [["F.I.Sh: ", "Sinf: ", "Sana: "]] },
+    { t: "banner", kicker: tt("ISH VARAG‘I"), text: d.title, sub: `${tasks.length} ${tt("ta topshiriq")} · ${tt("jami")} ${total} ${tt("ball")}` },
+    { t: "table", header: false, zebra: false, widths: [0.5, 0.22, 0.28], rows: [[`${tt("F.I.Sh")}: `, `${tt("Sinf")}: `, `${tt("Sana")}: `]] },
   ];
-  tasks.forEach((x, i) => blocks.push({ t: "h3", text: `${i + 1}-topshiriq. ${x.title}  (${x.pts} ball)` }, ...x.body));
-  blocks.push({ t: "callout", title: "📊 Natija", text: `To‘plangan ball: ______ / ${total}        Baho: ______` });
-  blocks.push({ t: "break" }, { t: "banner", kicker: "O‘QITUVCHI UCHUN", text: "Javoblar", sub: d.title, sz: 30 });
-  keys.forEach((k, i) => blocks.push({ t: "h3", text: `${i + 1}-topshiriq:` }, ...k));
+  tasks.forEach((x, i) => blocks.push({ t: "h3", text: `${i + 1}-${tt("topshiriq")}. ${x.title}  (${x.pts} ${tt("ball")})` }, ...x.body));
+  blocks.push({ t: "callout", title: `📊 ${tt("Natija")}`, text: `${tt("To‘plangan ball")}: ______ / ${total}        ${tt("Baho")}: ______` });
+  blocks.push({ t: "break" }, { t: "banner", kicker: tt("O‘QITUVCHI UCHUN"), text: tt("Javoblar"), sub: d.title, sz: 30 });
+  keys.forEach((k, i) => blocks.push({ t: "h3", text: `${i + 1}-${tt("topshiriq")}:` }, ...k));
   const sc = [["«5»", `${Math.ceil(total * 0.86)}–${total}`], ["«4»", `${Math.ceil(total * 0.71)}–${Math.ceil(total * 0.86) - 1}`], ["«3»", `${Math.ceil(total * 0.56)}–${Math.ceil(total * 0.71) - 1}`], ["«2»", `0–${Math.ceil(total * 0.56) - 1}`]];
-  blocks.push({ t: "h3", text: "Baholash mezoni:" }, { t: "table", widths: [0.3, 0.7], rows: [["Baho", "Ball"], ...sc] });
+  blocks.push({ t: "h3", text: tt("Baholash mezoni:") }, { t: "table", widths: [0.3, 0.7], rows: [[tt("Baho"), tt("Ball")], ...sc] });
   return buildDocx({ title: d.title, blocks, watermark, theme: DOC_THEMES[3] });
 }
 
@@ -773,7 +783,7 @@ ${JSON.stringify(d.plan)}
 BO'LIMLAR:
 ${sections}
 
-Faqat JSON qaytar: {"plan": null, "texts": {"kalit": "yangi to'liq matn"}}`;
+Faqat JSON qaytar: {"plan": null, "texts": {"kalit": "yangi to'liq matn"}}${LANG_END(lang)}`;
     const r = await llmJson(env, { prompt, maxTokens: 16000 });
     const plan = r?.plan && typeof r.plan === "object" ? r.plan : d.plan;
     if (kind === "kurs" ? !plan.chapters?.length : !plan.items?.length) throw new Error("Tahrirlab bo'lmadi");
@@ -788,7 +798,7 @@ JSONni shu iltimos bo'yicha o'zgartir. Iltimosda aytilmagan qismlarni o'zgartirm
 Faqat to'liq yangilangan JSON qaytar.
 
 JSON:
-${JSON.stringify(kind === "test" ? { ...d, variants: undefined } : d)}`;
+${JSON.stringify(kind === "test" ? { ...d, variants: undefined } : d)}${LANG_END(lang)}`;
   const nd = await llmJson(env, { prompt, maxTokens: 16000 });
   if (!nd || typeof nd !== "object" || Array.isArray(nd)) throw new Error("Tahrirlab bo'lmadi");
   const must = MUST[kind];

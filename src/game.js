@@ -118,16 +118,24 @@ const DIPLOMA = `<style>
 #dpl .bar button{font-size:16px;padding:10px 18px;border-radius:10px;border:0;cursor:pointer;background:#c9a227;color:#222;font-weight:bold}
 @media print{body>*:not(#dpl){display:none!important}#dpl{position:static;background:none;display:flex!important;padding:0}#dpl .bar{display:none}#dpl .card{box-shadow:none;width:100%}@page{size:A4 landscape;margin:8mm}}
 </style>
-<div id="dpl"><div class="card"><div style="font-size:clamp(30px,6vw,60px)">🏆</div><h1>DIPLOM</h1><p>ushbu diplom bilan</p>
-<div class="who" id="dplName" contenteditable="true">G'olib</div>
-<p>«<b>__GAME__</b>» o'yinida</p><p>«<b>__TOPIC__</b>» mavzusi bo'yicha</p><p><b>G'OLIB</b> bo'lgani uchun taqdirlanadi!</p>
-<div class="sig"><span id="dplDate"></span><span>O'qituvchi: ____________</span></div></div>
-<div class="bar"><button onclick="window.print()">🖨 Chop etish</button><button onclick="document.getElementById('dpl').style.display='none'">✖ Yopish</button></div></div>
+<div id="dpl"><div class="card"><div style="font-size:clamp(30px,6vw,60px)">🏆</div><h1>__D_TITLE__</h1><p>__D_L1__</p>
+<div class="who" id="dplName" contenteditable="true">__D_WIN__</div>
+<p>__D_L2__</p><p>__D_L3__</p><p>__D_L4__</p>
+<div class="sig"><span id="dplDate"></span><span>__D_TEACHER__: ____________</span></div></div>
+<div class="bar"><button onclick="window.print()">🖨 __D_PRINT__</button><button onclick="document.getElementById('dpl').style.display='none'">✖ __D_CLOSE__</button></div></div>
 <script>(function(){
 function winner(r){var els=r.querySelectorAll("h2,p");for(var i=0;i<els.length;i++){var e=els[i],t=e.textContent||"";if(/G['’‘]olib:/.test(t)){var b=e.querySelector("b");return (b?b.textContent:t.split(/G['’‘]olib:/)[1]).trim()}}var tb=r.querySelector("table.tbl");if(tb&&/O['’‘]rin/.test(tb.textContent)){var c=tb.querySelector("tr:nth-child(2) td:nth-child(2)");return c?c.textContent.trim():null}return null}
-function add(r){if(r.dataset.dpl)return;var w=winner(r);if(!w)return;r.dataset.dpl=1;var row=r.querySelector(".row")||r;var b=document.createElement("button");b.className="btn";b.textContent="🎖 G'olibga diplom";b.onclick=function(){document.getElementById("dplName").textContent=w;document.getElementById("dplDate").textContent=(function(d){return ("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear()+"-yil"})(new Date());document.getElementById("dpl").style.display="flex"};row.appendChild(b)}
+function add(r){if(r.dataset.dpl)return;var w=winner(r);if(!w)return;r.dataset.dpl=1;var row=r.querySelector(".row")||r;var b=document.createElement("button");b.className="btn";b.textContent="🎖 __D_BTN__";b.onclick=function(){document.getElementById("dplName").textContent=w;document.getElementById("dplDate").textContent=(function(d){return ("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear()+"-yil"})(new Date());document.getElementById("dpl").style.display="flex"};row.appendChild(b)}
 new MutationObserver(function(){document.querySelectorAll(".res").forEach(add)}).observe(document.body,{childList:true,subtree:true});
 })();</script>`;
+
+const DPL = {
+  uz: { title: "DIPLOM", l1: "ushbu diplom bilan", win: "G'olib", l2: "«<b>__GAME__</b>» o'yinida", l3: "«<b>__TOPIC__</b>» mavzusi bo'yicha", l4: "<b>G'OLIB</b> bo'lgani uchun taqdirlanadi!", teacher: "O'qituvchi", print: "Chop etish", close: "Yopish", btn: "G'olibga diplom" },
+  uzc: { title: "ДИПЛОМ", l1: "ушбу диплом билан", win: "Ғолиб", l2: "«<b>__GAME__</b>» ўйинида", l3: "«<b>__TOPIC__</b>» мавзуси бўйича", l4: "<b>ҒОЛИБ</b> бўлгани учун тақдирланади!", teacher: "Ўқитувчи", print: "Чоп этиш", close: "Ёпиш", btn: "Ғолибга диплом" },
+  ru: { title: "ДИПЛОМ", l1: "награждается", win: "Победитель", l2: "за победу в игре «<b>__GAME__</b>»", l3: "по теме «<b>__TOPIC__</b>»", l4: "<b>ПОБЕДИТЕЛЬ!</b>", teacher: "Учитель", print: "Печать", close: "Закрыть", btn: "Диплом победителю" },
+  en: { title: "CERTIFICATE", l1: "is awarded to", win: "Winner", l2: "for winning the game «<b>__GAME__</b>»", l3: "on the topic «<b>__TOPIC__</b>»", l4: "<b>CONGRATULATIONS!</b>", teacher: "Teacher", print: "Print", close: "Close", btn: "Certificate for the winner" },
+};
+const dipl = lang => { const x = DPL[lang] || DPL.uz; return DIPLOMA.replace("__D_TITLE__", x.title).replace("__D_L1__", x.l1).replace("__D_WIN__", x.win).replace("__D_L2__", x.l2).replace("__D_L3__", x.l3).replace("__D_L4__", x.l4).replace("__D_TEACHER__", x.teacher).replace("__D_PRINT__", x.print).replace("__D_CLOSE__", x.close).replace("__D_BTN__", x.btn); };
 
 export function buildGame(gameId, d, opts = {}) {
   const g = GAMES[gameId] || GAMES.kim;
@@ -138,7 +146,7 @@ export function buildGame(gameId, d, opts = {}) {
   const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
   const wm = opts.watermark;
   const html = g.tpl
-    .replace("</body>", () => DIPLOMA.replace("__GAME__", escHtml(g.label)).replace("__TOPIC__", escHtml(d.title || "")) + "</body>")
+    .replace("</body>", () => dipl(opts.lang).replace("__GAME__", escHtml(g.label)).replace("__TOPIC__", escHtml(d.title || "")) + "</body>")
     .replace("__DATA__", () => json)
     .replace("__TITLE__", () => escHtml((wm ? wm + ": " : "") + d.title))
     .replace("__SUB__", () => (wm ? `<b style="color:#ff8a80">${escHtml(wm)}</b> · ` : "") + escHtml(d.subtitle || d.title))

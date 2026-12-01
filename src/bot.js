@@ -120,6 +120,7 @@ Shahar: Toshkent
 Bir marta yozsangiz, keyingi ishlarda ham ishlatiladi.`;
 
 // ---------------- Sozlamalar oynasi ----------------
+const QUICK_LANGS = [["uz", "🇺🇿 O‘zbek"], ["ru", "🇷🇺 Русский"], ["en", "🇬🇧 English"]];
 const mark = (on, label) => (on ? `✅ ${label}` : label);
 
 // Tanlangan sozlamalarning qisqa tavsifi: "10 slayd · Tarixiy dizayn · test bilan · O‘zbek"
@@ -150,6 +151,7 @@ function optionsView(env, d, nSources, info) {
       for (let i = 0; i < ids.length; i += 2)
         rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
     }
+    rows.push(QUICK_LANGS.map(([key, label]) => ({ text: mark(o.lang === key, label), callback_data: `c:lang:${key}` })));
     rows.push([{ text: "🚀 Yasash", callback_data: "go" }], [{ text: "⚙️ Sozlamalarni o'zgartirish", callback_data: "adv" }]);
     if (NEEDS_TITUL.has(d.kind) && !hasInfo) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 Ismingiz va fan (ixtiyoriy)" : d.kind === "esse" ? "🧾 Ism va guruh (ixtiyoriy)" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
     rows.push([{ text: "❌ Bekor qilish", callback_data: "cancel" }]);
@@ -614,11 +616,11 @@ async function chooseKind(env, chatId, u, kind, editId) {
   const d = await getDraft(env, u.id);
   const hasSrc = (await pendingSources(env, u.id)).some(r => r.mime !== "note");
   if (d && !d.kind && (d.topic || hasSrc)) {
-    const nd = { kind, step: "options", topic: d.topic || "", opts: { ...DEFAULTS[kind] } };
+    const nd = { kind, step: "options", topic: d.topic || "", opts: { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang } };
     if (kind === "pres" && nd.topic) nd.topic = parseLegacy(nd.topic, nd.opts);
     return showOptions(env, chatId, u, nd, editId);
   }
-  await saveDraft(env, u.id, { kind, step: "topic", opts: { ...DEFAULTS[kind] } });
+  await saveDraft(env, u.id, { kind, step: "topic", opts: { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang } });
   const text = `${ASK_TOPIC[kind]}\n\n💳 Narxi: ${costOf(env, kind)} kredit`;
   const kb = { inline_keyboard: [[{ text: "👀 Namuna ko'rish", callback_data: `sample:${kind}` }, { text: "⬅️ Orqaga", callback_data: "new" }]] };
   if (editId) { const r = await tg(env, "editMessageText", { chat_id: chatId, message_id: editId, text, reply_markup: kb }); if (r.ok) return; }
@@ -934,6 +936,7 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
     const [, key, val] = data.split(":");
     if (key === "quiz") d.opts[key] = !d.opts[key];
     else if (key === "lang" || key === "size" || key === "game" || key === "level") d.opts[key] = val;
+    if (key === "lang" && LANGS[val]) await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(val, u.id).run();
     else d.opts[key] = Number(val);
     d.step = "options";
     await saveDraft(env, u.id, d);
