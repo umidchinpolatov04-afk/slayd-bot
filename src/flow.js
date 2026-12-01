@@ -145,7 +145,7 @@ const GEN = {
       if ((o.format || "cards") === "cards" && d.fact_cards) {
         await progress(env, p, "🖼 Kartochkalar uchun rasmlar tayyorlanmoqda...");
         await Promise.all((d.fact_cards || []).slice(0, 8).map(async x => { x._img = await docImage(env, x); }));
-        const bytes = await assembleKartochka(d, { lang });
+        const bytes = await assembleKartochka(d, { lang, design: Number.isInteger(o.design) ? o.design : undefined });
         const n = (d.fact_cards || []).length + (d.task_cards || []).length + (d.question_cards || []).length + (d.pairs || []).length * 2;
         return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - kartochkalar.docx`, title: d.title || p.topic, n,
           caption: `🃏 Tarqatma kartochkalar: ${d.title}\n${n} ta karta: rasmli ma'lumot kartalari, guruh topshiriqlari, savol kartalari, juftlash o'yini\n✂ Chop eting va punktir chiziq bo'ylab qirqing. Javoblar oxirgi sahifada.` };

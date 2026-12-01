@@ -2,7 +2,7 @@
 import { tg, say, DOCX_MIME } from "./tg.js";
 import { num } from "./util.js";
 import { THEMES } from "./pptx.js";
-import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo } from "./content.js";
+import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo, CARD_DESIGNS } from "./content.js";
 import { statsPanel } from "./panel.js";
 import { sendSample, sendGameSampleMenu } from "./samples.js";
 import { GAMES } from "./game.js";
@@ -129,7 +129,7 @@ function summaryOf(d) {
   if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz");
   if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (o.game === "bellashuv") parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
   if (d.kind === "dars") parts.push(`${o.minutes} daqiqa`);
-  if (d.kind === "tarqatma") parts.push(o.format === "sheet" ? "📄 Ish varag'i" : "🃏 Rasmli kartochkalar");
+  if (d.kind === "tarqatma") parts.push(o.format === "sheet" ? "📄 Ish varag'i" : `🃏 Rasmli kartochkalar · ${Number.isInteger(o.design) && CARD_DESIGNS[o.design] ? `${CARD_DESIGNS[o.design].icon} ${CARD_DESIGNS[o.design].name} dizayn` : "🎨 dizayn mavzuga qarab"}`);
   if (d.kind === "test") parts.push(`${o.count} ta savol`, `${o.variants || 1} variant`, `${TEST_LEVELS[o.level]?.label || "Aralash"} daraja`);
   if (d.kind === "toplam") { const g = GAMES[o.game] || GAMES.bellashuv; parts.push(`5 ta material`, `o'yin: ${g.icon} ${g.label}`, `${THEMES[(o.theme || 0) % THEMES.length].name} dizayn`); }
   if (d.kind === "esse") parts.push(ESSE_SIZES[o.size]?.label || "");
@@ -148,6 +148,8 @@ function optionsView(env, d, nSources, info) {
   if (!o._adv) {
     const rows = [];
     if (d.kind === "tarqatma") rows.push([["cards", "🃏 Kesiladigan kartochkalar"], ["sheet", "📄 Ish varag'i"]].map(([k, l]) => ({ text: mark((o.format || "cards") === k, l), callback_data: `c:format:${k}` })));
+    if (d.kind === "tarqatma" && (o.format || "cards") === "cards")
+      rows.push(CARD_DESIGNS.map((x, i) => ({ text: o.design === i ? `✅${x.icon}` : x.icon, callback_data: `c:design:${i}` })));
     if (d.kind === "oyin" || d.kind === "toplam") { // o'yin turi — asosiy tanlov, shuning uchun doim ko'rinadi
       const ids = Object.keys(GAMES);
       for (let i = 0; i < ids.length; i += 2)

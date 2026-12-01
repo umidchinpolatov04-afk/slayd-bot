@@ -7,7 +7,7 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v10"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v11"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -516,7 +516,7 @@ async function buildSample(env, kind, game) {
   if (kind === "tarqatma") {
     const k = structuredClone(KARTOCHKA);
     await Promise.all(k.fact_cards.map(async x => { try { x._img = await getImage(env, x.image_query, null); } catch {} }));
-    return { bytes: await assembleKartochka(k, { watermark: MARK }), name: "NAMUNA - Tarqatma kartochkalar.docx", mime: DOCX_MIME };
+    return { bytes: await assembleKartochka(k, { watermark: MARK, design: 0 }), name: "NAMUNA - Tarqatma kartochkalar.docx", mime: DOCX_MIME };
   }
   if (kind === "ishvaragi") return { bytes: await assembleTarqatma(await withImg(TARQATMA), { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
   if (kind === "referat") return { bytes: await assembleDoc({ kind, ...REFERAT, info: { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" }, lang: "uz", watermark: MARK }), name: "NAMUNA - Referat.docx", mime: DOCX_MIME };

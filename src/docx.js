@@ -151,17 +151,29 @@ function picXml(img, cm, ratio) {
   const rid = `rIdImg${IMGS.length}`, cx = Math.round(cm * 360000), cy = Math.round(cx * r);
   return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${IMGS.length}" name="Rasm ${IMGS.length}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${IMGS.length}" name="rasm${IMGS.length}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/>${crop || "<a:srcRect/>"}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
+// Rang yordamchilari: oqartirish, qoraytirish, matn rangi (oq yoki qora)
+const hexRgb = h => [0, 2, 4].map(i => parseInt(String(h).slice(i, i + 2), 16) || 0);
+const rgbHex = a => a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("").toUpperCase();
+export const tint = (h, t) => rgbHex(hexRgb(h).map(v => v + (255 - v) * t));
+export const shade = (h, t) => rgbHex(hexRgb(h).map(v => v * (1 - t)));
+const lum = h => { const [r, g, b] = hexRgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+const onColor = h => lum(h) > 0.62 ? "222222" : "FFFFFF";
+
 function cards(bl) {
   const c = pal(), cols = bl.cols || 2, list = bl.cards || [], cw = 9354 / cols;
-  const dash = col => `<w:tcBorders>${["top", "left", "bottom", "right"].map(x => `<w:${x} w:val="dashed" w:sz="8" w:space="0" w:color="${col}"/>`).join("")}</w:tcBorders>`;
+  const dash = (col, sz = 8) => `<w:tcBorders>${["top", "left", "bottom", "right"].map(x => `<w:${x} w:val="dashed" w:sz="${sz}" w:space="0" w:color="${col}"/>`).join("")}</w:tcBorders>`;
   const card = k => {
     if (!k) return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(cw)}" w:type="dxa"/>${dash("BBBBBB")}</w:tcPr>${para("", { indent: false })}</w:tc>`;
-    const band = k.band ? `<w:p><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="${k.bandColor || c.main}"/><w:spacing w:before="0" w:after="80" w:line="260" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runs(k.band, { b: true, sz: 20, color: "FFFFFF" })}</w:p>` : "";
+    const col = k.color || k.bandColor || c.main, dark = lum(col) > 0.62 ? shade(col, 0.45) : col;
+    const fill = k.color ? tint(col, bl.tint ?? 0.9) : null;
+    const band = k.band ? `<w:p><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="${col}"/><w:spacing w:before="0" w:after="80" w:line="${bl.bandLine || 300}" w:lineRule="auto"/><w:jc w:val="${k.bandAlign || "center"}"/></w:pPr>${runs(k.band, { b: true, sz: bl.bandSz || 22, color: onColor(col) })}</w:p>` : "";
+    const big = k.big ? para(k.big, { align: "center", indent: false, b: true, sz: k.bigSz || 56, color: dark, before: 20, after: 0, line: 240 }) : "";
     const img = k.img?.bytes ? `<w:p><w:pPr><w:spacing w:before="60" w:after="60"/><w:jc w:val="center"/></w:pPr>${picXml(k.img, k.imgCm || 6.2, k.ratio || 0.66)}</w:p>` : "";
-    const title = k.title ? para(k.title, { align: "center", indent: false, b: true, sz: k.titleSz || 28, color: c.main, before: 60, after: 60, line: 280 }) : "";
+    const title = k.title ? para(k.title, { align: "center", indent: false, b: true, sz: k.titleSz || 28, color: k.color ? dark : c.main, before: 60, after: 60, line: 280 }) : "";
     const text = String(k.text || "").split(/\n+/).filter(Boolean).map(x => para(x, { align: k.left ? "left" : "center", indent: false, sz: k.textSz || 23, line: 290 })).join("");
-    const foot = k.foot ? para(k.foot, { align: "right", indent: false, sz: 18, i: true, color: "888888", before: 60 }) : "";
-    return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(cw)}" w:type="dxa"/>${dash(c.line)}</w:tcPr>${band}${img}${title}${text}${foot}${band || img || title || text ? "" : para("", {})}</w:tc>`;
+    const foot = k.foot ? para(k.foot, { align: "right", indent: false, sz: 19, b: !!k.color, i: true, color: k.color ? dark : "888888", before: 60 }) : "";
+    const shd = fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : "";
+    return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(cw)}" w:type="dxa"/>${dash(k.color ? tint(col, 0.35) : c.line, k.color ? 12 : 8)}${shd}</w:tcPr>${band}${big}${img}${title}${text}${foot}${band || img || title || text || big ? "" : para("", {})}</w:tc>`;
   };
   let rows = "";
   for (let i = 0; i < list.length; i += cols) {
@@ -250,7 +262,13 @@ export const DOC_THEMES = [
   { main: "0F4C5C", accent: "F59E0B", soft: "EEF6F7", line: "94BFC6" },
   { main: "6B1D1D", accent: "D4A373", soft: "FBF4EC", line: "C9A98F" },
   { main: "1B4332", accent: "74C69D", soft: "EEF7F1", line: "9CC7AE" },
+  { main: "4A148C", accent: "F06292", soft: "F6EEF9", line: "C3A6D6" },
+  { main: "0D47A1", accent: "FF7043", soft: "EEF3FB", line: "9DB6DD" },
+  { main: "3E2723", accent: "FFB300", soft: "FBF6EE", line: "C8B49A" },
+  { main: "004D40", accent: "FFCA28", soft: "ECF6F4", line: "8EC3B9" },
 ];
+// Mavzuga qarab rang: har xil mavzu — har xil ko'rinish (bir mavzu doim bir xil)
+export const pickTheme = (title = "", salt = 0) => { let h = salt; for (const ch of String(title)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return DOC_THEMES[h % DOC_THEMES.length]; };
 
 export async function buildDocx({ title, blocks, landscape = false, watermark = "", theme = null }) {
   TH = theme; IMGS = [];
