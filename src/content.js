@@ -282,3 +282,22 @@ export async function assembleLessonPlan(d, { lang, minutes, info = {} }) {
   if (d.baholash) blocks.push({ t: "h3", text: `${t.baho}:` }, { t: "text", text: d.baholash });
   return buildDocx({ title: d.mavzu || "Dars ishlanmasi", blocks });
 }
+
+// ---------------- Sinf o'yini "Kim a'lochi bo'ladi?" ----------------
+export async function makeGameData(env, { topic, lang, parts, key }) {
+  const prompt = `Sen tajribali o'qituvchi va metodistsan. ${parts.length ? "Yuqoridagi MANBA(lar) asosida" : `"${topic}" mavzusida`} sinfda o'ynaladigan "Kim a'lochi bo'ladi?" o'yini uchun test savollarini tuz.${parts.length && topic ? ` Mavzu/izoh: "${topic}".` : ""}
+${langRule(lang)}
+${srcRule(parts.length > 0)}
+Savollar 3 darajada (Blum taksonomiyasi bo'yicha):
+- "easy" — 10 ta, BILISH VA ESLAB QOLISH: sanalar, shaxslar, joylar, atamalar.
+- "medium" — 11 ta, TUSHUNISH VA QO'LLASH: sabab, jarayon, raqamlar, voqealar mazmuni.
+- "hard" — 9 ta, TAHLIL VA STRATEGIYA: nima uchun, qanday oqibat, taqqoslash, baho berish.
+Har bir savol: "q" — savol matni; "correct" — to'g'ri javob; "wrong" — 3 ta ishonarli, lekin aniq noto'g'ri variant (to'g'ri javobga uzunligi va uslubi o'xshash bo'lsin, bir-birini takrorlamasin); "note" — 1-2 gaplik metodik izoh: to'g'ri javob nima uchun to'g'ri, qo'shimcha fakt bilan.
+Savollar takrorlanmasin, har biri mavzuning boshqa jihatiga tegishli bo'lsin. Faqat aniq va ishonchli faktlar.
+"title" — o'yin mavzusi (qisqa), "subtitle" — mavzuning to'liq nomi va davri.
+Faqat JSON qaytar:
+{"title":"...","subtitle":"...","easy":[{"q":"...","correct":"...","wrong":["...","...","..."],"note":"..."}],"medium":[...],"hard":[...]}`;
+  const d = await llmJson(env, { prompt, parts, key, maxTokens: 16000 });
+  if (!d?.easy?.length || !d?.medium?.length || !d?.hard?.length) throw new Error("O'yin savollari tuzilmadi");
+  return d;
+}

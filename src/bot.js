@@ -13,12 +13,13 @@ export const MAIN_KB = {
   keyboard: [
     [{ text: "📊 Prezentatsiya" }, { text: "📋 Dars ishlanmasi" }],
     [{ text: "📝 Mustaqil ish" }, { text: "📚 Kurs ishi" }],
+    [{ text: "🎮 Sinf o'yini" }],
     [{ text: "💎 Paketlar" }, { text: "👤 Hisobim" }],
     [{ text: "ℹ️ Yordam" }, { text: "💬 Aloqa" }],
   ],
   resize_keyboard: true,
 };
-const KIND_BY_TEXT = { "📊 Prezentatsiya": "pres", "📋 Dars ishlanmasi": "dars", "📝 Mustaqil ish": "mustaqil", "📚 Kurs ishi": "kurs" };
+const KIND_BY_TEXT = { "📊 Prezentatsiya": "pres", "📋 Dars ishlanmasi": "dars", "📝 Mustaqil ish": "mustaqil", "📚 Kurs ishi": "kurs", "🎮 Sinf o'yini": "oyin" };
 
 const help = env => `👋 Assalomu alaykum! Men o'qituvchi va talabalar uchun AI yordamchiman.
 
@@ -27,6 +28,7 @@ Pastdagi menyudan tanlang:
 📋 Dars ishlanmasi — maqsadlar, dars bosqichlari jadvali, yangi mavzu bayoni (Word)
 📝 Mustaqil ish — titul, reja, kirish, asosiy qism, xulosa, adabiyotlar (Word)
 📚 Kurs ishi — titul, mundarija, kirish, 2 bob, xulosa, adabiyotlar (Word)
+🎮 Sinf o'yini — «Kim a'lochi bo'ladi?»: 30 ta savol, 3 daraja, baholash zinapoyasi, yordamlar (brauzerda ochiladi)
 
 📖 Darslik asosida: PDF, Word yoki darslik sahifasining suratini yuboring (3 tagacha) — bot faqat shu manbadan foydalanadi.
 
@@ -47,6 +49,7 @@ const ASK_TOPIC = {
   dars: "📋 Dars mavzusini yozing, sinf yoki fanni ham qo'shsangiz yaxshi.\nMasalan: 7-sinf O'zbekiston tarixi. Amir Temur davlatining tashkil topishi",
   mustaqil: "📝 Mustaqil ish mavzusini yozing.\nMasalan: Buyuk ipak yo'lining iqtisodiy ahamiyati",
   kurs: "📚 Kurs ishi mavzusini yozing.\nMasalan: Temuriylar davrida ilm-fan va madaniyat rivoji",
+  oyin: "🎮 O'yin mavzusini yozing.\nMasalan: Amir Temurning harbiy yurishlari\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring — savollar faqat shu matndan tuziladi.",
 };
 
 const DEFAULTS = {
@@ -54,6 +57,7 @@ const DEFAULTS = {
   dars: { minutes: 45, lang: "uz" },
   mustaqil: { size: "std", lang: "uz" },
   kurs: { size: "std", lang: "uz" },
+  oyin: { players: 7, lang: "uz" },
 };
 
 const TITUL_HELP = `🧾 Titul varaq uchun ma'lumotlarni yozing, har birini yangi qatordan (keraklilarini):
@@ -76,6 +80,8 @@ function optionsView(env, d, nSources, info) {
     rows.push([8, 10, 12, 15].map(n => ({ text: mark(o.count === n, `${n} slayd`), callback_data: `c:count:${n}` })));
     rows.push(THEMES.slice(0, 3).map((t, i) => ({ text: mark(o.theme === i, t.name), callback_data: `c:theme:${i}` })));
     rows.push(THEMES.slice(3).map((t, i) => ({ text: mark(o.theme === i + 3, t.name), callback_data: `c:theme:${i + 3}` })));
+  } else if (d.kind === "oyin") {
+    rows.push([5, 7, 10].map(n => ({ text: mark(o.players === n, `${n} o'quvchi`), callback_data: `c:players:${n}` })));
   } else if (d.kind === "dars") {
     rows.push([45, 80].map(m => ({ text: mark(o.minutes === m, m === 80 ? "80 daqiqa (juftlik)" : `${m} daqiqa`), callback_data: `c:minutes:${m}` })));
   } else {
@@ -83,10 +89,10 @@ function optionsView(env, d, nSources, info) {
   }
   rows.push(Object.entries(LANGS).map(([key, l]) => ({ text: mark(o.lang === key, l.label), callback_data: `c:lang:${key}` })));
   if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }]);
-  if (d.kind !== "pres") rows.push([{ text: d.kind === "dars" ? "🧾 O'qituvchi, fan, sinf" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
+  if (d.kind !== "pres" && d.kind !== "oyin") rows.push([{ text: d.kind === "dars" ? "🧾 O'qituvchi, fan, sinf" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
   rows.push([{ text: "🚀 Yasash", callback_data: "go" }, { text: "❌ Bekor qilish", callback_data: "cancel" }]);
 
-  const infoLine = d.kind === "pres" ? "" : `\n🧾 Titul: ${info && Object.keys(info).length ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan (bo'sh joylar qoldiriladi)"}`;
+  const infoLine = d.kind === "pres" || d.kind === "oyin" ? "" : `\n🧾 Titul: ${info && Object.keys(info).length ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan (bo'sh joylar qoldiriladi)"}`;
   const text = `${k.icon} ${k.label}
 📝 Mavzu: ${d.topic || "manbadan aniqlanadi"}${nSources ? `\n📎 Manba: ${nSources} ta fayl` : ""}${infoLine}
 💳 Narxi: ${costOf(env, d.kind)} kredit

@@ -4,7 +4,8 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import { tg, say, sendFile, DOCX_MIME, PPTX_MIME } from "./tg.js";
 import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES } from "./pptx.js";
-import { makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS } from "./content.js";
+import { buildGameHtml } from "./game.js";
+import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS } from "./content.js";
 import { spend, logFail, unlockUser, clearSources, KINDS, quota } from "./db.js";
 
 const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "6 minutes" };
@@ -80,6 +81,21 @@ export class JobFlow extends WorkflowEntrypoint {
             `✅ Dars ishlanmasi: ${d.mavzu || p.topic}\n${minutes} daqiqalik dars · ${(d.bosqichlar || []).length} bosqich`, DOCX_MIME);
           if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
           return { title: d.mavzu || p.topic, n: 1 };
+        });
+      }
+
+      else if (p.kind === "oyin") {
+        const d = await step.do("savollar", AI_STEP, async () => {
+          await progress(env, p, "🎮 O'yin savollari tuzilmoqda...");
+          return makeGameData(env, ctx);
+        });
+        sent = await step.do("fayl", ONCE, async () => {
+          const html = buildGameHtml(d, { players: p.opts.players || 7 });
+          const n = [d.easy, d.medium, d.hard].reduce((s, a) => s + (a?.length || 0), 0);
+          const r = await sendFile(env, p.chatId, new TextEncoder().encode(html), `${safeName(d.title || p.topic)} - oyin.html`,
+            `🎮 «Kim a'lochi bo'ladi?» — ${d.title}\n${n} ta savol · 3 daraja · ${p.opts.players || 7} o'quvchi uchun\n\n📲 Faylni oching va brauzerda (Chrome) ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet shart emas.`, "text/html");
+          if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
+          return { title: d.title || p.topic, n };
         });
       }
 
