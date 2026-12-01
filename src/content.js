@@ -29,6 +29,8 @@ Faktlar aniq va to'g'ri bo'lsin. Raqamlarni o'ylab topma: aniq bilmasang, "chart
 
 Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ket 2 martadan ortiq kelmasin):
 - "image": rasm + 3-4 ta punkt. Kamida 3 ta slayd shu bo'lsin.
+- "hero": butun slayd katta rasm, ustida sarlavha va 1-2 gaplik "text" (25-45 so'z). Eng ta'sirli voqea, shaxs yoki obida uchun. 8+ slaydli prezentatsiyada 1-2 ta bo'lsin.
+- "gallery": 3 ta rasmli kartochka — "items": [{name — 1-4 so'z, text — 8-16 so'z, image_query, image_prompt}]. Mavzuda 3 ta aniq shaxs, obida, shahar yoki buyum bo'lsa, 1 ta qo'sh.
 - "timeline": xronologiya, 3-6 ta voqea (year — qisqa yil/sana, text — 4-10 so'z). Tarixiy mavzuda albatta 1 ta bo'lsin.
 - "process": jarayon bosqichlari, 3-5 ta qadam (name — 1-3 so'z, text — 8-16 so'z).
 - "cause_effect": sabab → voqea → oqibat sxemasi (event — markaziy voqea 2-5 so'z, causes va effects — har biri 2-3 ta, 4-10 so'z).
@@ -38,13 +40,14 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "comparison": ikki ustunli taqqoslash (left/right, har birida title va 2-4 punkt).
 - "table": jadval — 2-4 ustun ("columns" — ustun nomlari), 3-6 qator ("rows"; katakchalar qisqa, 1-8 so'z). Masalan: hukmdor — hukmronlik yillari — asosiy ishlari; atama — ta'rif.
 - "quote": mashhur, haqiqiy iqtibos va muallifi.
-Prezentatsiya ko'rgazmali bo'lsin: slaydlarning kamida yarmi grafik/sxemali bo'lsin — process, cause_effect, structure, timeline, stats, comparison, table dan kamida 4 xilini ishlat (1 ta "table" bo'lsa yaxshi). Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
+Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) kamida 40%, qolganlari grafik/sxemali bo'lsin — process, cause_effect, structure, timeline, stats, comparison, table dan kamida 4 xilini ishlat (1 ta "table" bo'lsa yaxshi). Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
 
 Matn: punktlar mavzuni ANIQ TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (12-25 so'z): nima, qachon, nima uchun muhim.
 
-Rasm maydonlari ("image" va "quote" slaydlari hamda bosh sahifa uchun):
-- "image_query": slaydda aniq shaxs, bino, shahar, jang yoki xarita bo'lsa — uning inglizcha Wikipedia maqolasi nomi ("Timur", "Registan", "Battle of Ankara"). Aniq obyekt bo'lmasa — null.
+"visual_style" — butun prezentatsiya rasmlari uchun yagona uslub (inglizcha, 8-15 so'z). Tarix uchun: "classical oil painting style, warm golden light, historically accurate"; tabiiy fanlar uchun: "realistic high quality photo, natural light"; boshqa mavzularda mosini tanla.
+Rasm maydonlari ("image", "hero", "quote", "gallery" elementlari hamda bosh sahifa uchun):
+- "image_query": slaydda aniq shaxs, bino, shahar, jang, hudud xaritasi, hayvon, o'simlik yoki asbob bo'lsa — uning inglizcha Wikipedia maqolasining ANIQ nomi ("Timur", "Registan", "Battle of Ankara", "Timurid Empire", "Photosynthesis"). Aniq obyekt bo'lmasa — null.
 - "image_prompt": har doim inglizcha yoz: slayd mazmunini ko'rsatadigan rasm tavsifi (25-50 so'z), uslub: "detailed educational illustration, historically accurate clothing and architecture, cinematic lighting, no text, no letters".
 ${notes ? `
 Ma'ruzachi matni: har bir slaydga "notes" maydoni qo'sh — o'qituvchi shu slaydni ko'rsatayotganda o'quvchilarga aytadigan jonli tushuntirish (4-7 gap, slayddagi punktlarni takrorlamay, ularni kengaytirib). Bosh sahifa uchun yuqori darajadagi "notes" — darsga kirish so'zi (3-4 gap).` : ""}
@@ -52,9 +55,11 @@ ${quiz ? `
 Test: "quiz" maydoniga mavzu bo'yicha 5 ta test savoli yoz: {"q": savol, "options": [4 ta variant], "answer": to'g'ri variant indeksi 0-3}. To'g'ri javoblar har xil o'rinlarda bo'lsin, variantlar qisqa (1-6 so'z).` : ""}
 
 Faqat JSON qaytar:
-{"title":"...","subtitle":"...","image_query":"...","image_prompt":"...",${notes ? '"notes":"...",' : ""}
+{"title":"...","subtitle":"...","visual_style":"...","image_query":"...","image_prompt":"...",${notes ? '"notes":"...",' : ""}
  "slides":[
   {"layout":"image","title":"...","bullets":["..."],"image_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
+  {"layout":"hero","title":"...","text":"...","image_query":"... yoki null","image_prompt":"..."},
+  {"layout":"gallery","title":"...","items":[{"name":"...","text":"...","image_query":"...","image_prompt":"..."}]},
   {"layout":"process","title":"...","steps":[{"name":"...","text":"..."}]},
   {"layout":"cause_effect","title":"...","causes":["..."],"event":"...","effects":["..."]},
   {"layout":"structure","title":"...","root":"...","children":[{"name":"...","text":"..."}]},

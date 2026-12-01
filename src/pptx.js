@@ -18,65 +18,83 @@ const PALETTE = ["accent", "dark", "muted"];
 // ---------------- Rasmlar (Wikipedia / Wikimedia) ----------------
 const UA = { "User-Agent": "PrezentatsiyaBot/2.0 (Telegram education bot)" };
 
-async function findImage(query) {
+async function wikiPages(api) {
+  const r = await fetch(api, { headers: UA });
+  const d = await r.json();
+  return Object.values(d?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+}
+const usedImages = new Set(); // bitta prezentatsiyada bir xil rasm takrorlanmasin
+
+async function findImage(query, big) {
   if (!query) return null;
+  const size = big ? 1600 : 1100;
+  const base = `https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=${size}`;
   try {
-    const api = "https://en.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=3" +
-      "&prop=pageimages&piprop=thumbnail&pithumbsize=1100&gsrsearch=" + encodeURIComponent(query);
-    const r = await fetch(api, { headers: UA });
-    const d = await r.json();
-    const pages = Object.values(d?.query?.pages || {}).sort((a, b) => a.index - b.index);
+    // 1) aniq maqola nomi, 2) qidiruv
+    const pages = [
+      ...(await wikiPages(`${base}&redirects=1&titles=${encodeURIComponent(query)}`)),
+      ...(await wikiPages(`${base}&generator=search&gsrlimit=4&gsrsearch=${encodeURIComponent(query)}`)),
+    ];
     for (const p of pages) {
       const th = p.thumbnail;
-      if (!th?.source || !/\.(jpe?g|png)$/i.test(th.source.split("?")[0]) && !/\.svg\.png$/i.test(th.source)) continue;
-      if (th.width < 250 || th.height < 200) continue;
+      if (!th?.source || usedImages.has(th.source)) continue;
+      if (!/\.(jpe?g|png)$/i.test(th.source.split("?")[0]) && !/\.svg\.png$/i.test(th.source)) continue;
+      if (th.width < 300 || th.height < 220) continue;
       const ir = await fetch(th.source, { headers: UA });
       if (!ir.ok) continue;
       const type = ir.headers.get("content-type") || "";
       const ext = type.includes("png") ? "png" : type.includes("jpeg") || type.includes("jpg") ? "jpeg" : null;
       if (!ext) continue;
       const bytes = new Uint8Array(await ir.arrayBuffer());
-      if (bytes.length > 1_500_000) continue;
-      return { bytes, ext, w: th.width, h: th.height };
+      if (bytes.length > 2_500_000) continue;
+      usedImages.add(th.source);
+      return { bytes, ext, w: th.width, h: th.height, src: "wiki" };
     }
-  } catch (e) { /* rasm topilmasa — rasmsiz davom etamiz */ }
+  } catch (e) { /* rasm topilmasa — AI chizadi */ }
   return null;
 }
 
-
 // AI rasm chizadi (Cloudflare Workers AI): avval FLUX.2 [klein], xato bo'lsa FLUX.1 schnell
-async function drawImage(env, prompt) {
+async function drawImage(env, prompt, big) {
   if (!env.AI || !prompt) return null;
-  const full = prompt + ", no text, no letters, no captions, no watermark";
-  const pack = (b64, w, h) => { const bytes = b64ToBytes(b64); return { bytes, ext: bytes[0] === 0x89 ? "png" : "jpeg", w, h }; };
+  const full = prompt + ", high detail, professional composition, no text, no letters, no captions, no watermark";
+  const [w, h] = big ? [1280, 720] : [1024, 768];
+  const pack = (b64, w, h) => { const bytes = b64ToBytes(b64); return { bytes, ext: bytes[0] === 0x89 ? "png" : "jpeg", w, h, src: "ai" }; };
   try {
     const form = new FormData();
     form.append("prompt", full);
-    form.append("width", "1024");
-    form.append("height", "768");
+    form.append("width", String(w));
+    form.append("height", String(h));
     const fr = new Response(form);
     const out = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
       multipart: { body: fr.body, contentType: fr.headers.get("content-type") },
     });
-    if (out?.image) return pack(out.image, 1024, 768);
+    if (out?.image) return pack(out.image, w, h);
   } catch (e) { /* keyingi modelga o'tamiz */ }
   try {
-    const out = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: full, steps: 4 });
+    const out = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: full, steps: 6 });
     if (out?.image) return pack(out.image, 1024, 1024);
   } catch (e) { }
   return null;
 }
 
-async function getImage(env, query, prompt) {
-  return (await findImage(query)) || (await drawImage(env, prompt));
+async function getImage(env, query, prompt, style, big) {
+  const p = prompt ? `${prompt}${style ? `, ${style}` : ""}` : null;
+  return (await findImage(query, big)) || (await drawImage(env, p, big));
 }
 
+const IMAGE_LAYOUTS = new Set(["image", "quote", "hero"]);
 export async function attachImages(env, data) {
-  const jobs = [getImage(env, data.image_query, data.image_prompt).then(img => { data._img = img; })];
+  usedImages.clear();
+  const style = data.visual_style || "";
+  const jobs = [getImage(env, data.image_query, data.image_prompt, style, true).then(img => { data._img = img; })];
   for (const s of data.slides) {
-    if (s.layout === "image" || s.layout === "quote" || !LAYOUTS[s.layout]) {
-      jobs.push(getImage(env, s.image_query, s.image_prompt || (s.title ? `${s.title}, ${data.title}, detailed educational illustration` : null)).then(img => { s._img = img; }));
+    if (IMAGE_LAYOUTS.has(s.layout) || !LAYOUTS[s.layout]) {
+      const prompt = s.image_prompt || (s.title ? `${s.title}, ${data.title}, detailed educational illustration` : null);
+      jobs.push(getImage(env, s.image_query, prompt, style, s.layout === "hero").then(img => { s._img = img; }));
     }
+    if (s.layout === "gallery") for (const it of (s.items || []).slice(0, 3))
+      jobs.push(getImage(env, it.image_query, it.image_prompt || `${it.name}, ${data.title}`, style).then(img => { it._img = img; }));
   }
   await Promise.all(jobs);
 }
@@ -108,14 +126,21 @@ class Slide {
     }).join("");
     this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="T"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${this.fill(boxColor, alpha)}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${inset}" rIns="${inset}" tIns="${inset / 2}" bIns="${inset / 2}" anchor="${anchor}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${ps}</p:txBody></p:sp>`);
   }
-  // rasm ramkani to'liq to'ldiradi (ortiqchasi kesiladi)
-  image(img, x, y, w, h) {
+  // gradient qatlam: stops = [[pos 0-100, color, alpha 0-100], ...], ang — gradus
+  grad(x, y, w, h, stops, ang = 0) {
+    const gs = stops.map(([pos, c, a]) => `<a:gs pos="${pos * 1000}"><a:srgbClr val="${c}"><a:alpha val="${a * 1000}"/></a:srgbClr></a:gs>`).join("");
+    this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="G"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:gradFill rotWithShape="1"><a:gsLst>${gs}</a:gsLst><a:lin ang="${ang * 60000}" scaled="0"/></a:gradFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`);
+  }
+  // rasm ramkani to'liq to'ldiradi (ortiqchasi kesiladi); frame — yumaloq burchak, oq hoshiya va soya
+  image(img, x, y, w, h, frame) {
     const rid = `rId${this.images.length + 2}`;
     this.images.push({ rid, img });
     const fr = w / h, ir = img.w / img.h;
     let l = 0, t = 0;
     if (ir > fr) l = R((1 - fr / ir) / 2 * 100000); else t = R((1 - ir / fr) / 2 * 100000);
-    this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`);
+    this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm>${frame
+      ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${frame.r ?? 6000}"/></a:avLst></a:prstGeom>${frame.lineW === 0 ? "<a:ln><a:noFill/></a:ln>" : `<a:ln w="${frame.lineW ?? 38100}"><a:solidFill><a:srgbClr val="${frame.line || "FFFFFF"}"/></a:solidFill></a:ln>`}<a:effectLst><a:outerShdw blurRad="190500" dist="63500" dir="5400000" algn="t" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="30000"/></a:srgbClr></a:outerShdw></a:effectLst>`
+      : `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`}</p:spPr></p:pic>`);
   }
   xml() {
     return HDR + `<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${this.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GRP}${this.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
@@ -133,16 +158,66 @@ function footer(s, t, n, total) {
 }
 const bulletSize = arr => { const c = arr.join("").length; return c > 600 ? 1600 : c > 460 ? 1800 : 2000; };
 
+// Wikipedia rasmlari uchun kichik manba yozuvi
+function credit(s, img, x, y, w, light) {
+  if (img?.src !== "wiki") return;
+  s.text(x, y, w, 0.3 * IN, [{ t: "Rasm: Wikimedia Commons", sz: 900, color: light ? "FFFFFF" : "8A8A8A", align: "r" }], { anchor: "ctr", inset: 0 });
+}
+
 function titleSlide(t, d) {
   const s = new Slide(t.dark);
+  const tl = String(d.title || "").length, tsz = tl > 70 ? 3800 : tl > 45 ? 4400 : 5200;
   if (d._img) {
     s.image(d._img, 0, 0, W, H);
-    s.shape(0, 0, W, H, { color: "000000", alpha: 58 });
+    s.grad(0, 0, W, H, [[0, t.dark, 96], [55, t.dark, 80], [100, t.dark, 15]], 0);
+    s.grad(0, H * 0.55, W, H * 0.45, [[0, "000000", 0], [100, "000000", 45]], 90);
+    credit(s, d._img, W - 3.3 * IN, H - 0.55 * IN, 3 * IN, true);
+  } else {
+    s.shape(W * 0.62, -1.5 * IN, 6 * IN, 6 * IN, { geom: "ellipse", color: t.accent, alpha: 14 });
+    s.shape(W * 0.72, 3.6 * IN, 4.5 * IN, 4.5 * IN, { geom: "ellipse", color: "FFFFFF", alpha: 6 });
   }
-  s.shape(0.9 * IN, 2.35 * IN, 0.14 * IN, 2.3 * IN, { color: t.accent });
-  s.text(1.25 * IN, 2.1 * IN, W - 2.5 * IN, 1.9 * IN, [{ t: d.title, sz: 5000, b: true, color: "FFFFFF", font: "Georgia" }], { anchor: "b" });
-  s.text(1.25 * IN, 4.05 * IN, W - 2.5 * IN, 0.9 * IN, [{ t: d.subtitle || "", sz: 2200, color: t.sub }]);
-  s.shape(0, H - 0.18 * IN, W, 0.18 * IN, { color: t.accent });
+  s.shape(0.9 * IN, 2.2 * IN, 1.4 * IN, 0.09 * IN, { color: t.accent });
+  s.text(0.85 * IN, 2.4 * IN, W * 0.62, 2.3 * IN, [{ t: d.title, sz: tsz, b: true, color: "FFFFFF", font: "Georgia" }], { anchor: "t" });
+  s.text(0.9 * IN, 4.85 * IN, W * 0.58, 0.9 * IN, [{ t: d.subtitle || "", sz: 2000, color: t.sub }]);
+  s.shape(0, H - 0.14 * IN, W, 0.14 * IN, { color: t.accent });
+  return s;
+}
+
+// Butun slayd rasm, pastda sarlavha va qisqa izoh
+function heroSlide(t, d, n, total) {
+  if (!d._img) return imageSlide(t, { ...d, bullets: d.bullets || (d.text ? [d.text] : []) }, n, total);
+  const s = new Slide(t.dark);
+  s.image(d._img, 0, 0, W, H);
+  s.grad(0, H * 0.3, W, H * 0.7, [[0, "000000", 0], [55, "000000", 55], [100, "000000", 85]], 90);
+  s.shape(0.9 * IN, H - 2.75 * IN, 1.2 * IN, 0.08 * IN, { color: t.accent });
+  s.text(0.85 * IN, H - 2.65 * IN, W - 1.7 * IN, 1.0 * IN, [{ t: d.title, sz: 3600, b: true, color: "FFFFFF", font: "Georgia" }], { anchor: "b" });
+  const txt = d.text || (d.bullets || []).slice(0, 2).join(" ");
+  s.text(0.9 * IN, H - 1.6 * IN, W - 2.8 * IN, 1.1 * IN, [{ t: txt, sz: txt.length > 160 ? 1600 : 1800, color: "F1F1F1" }]);
+  s.text(W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: "DDDDDD", align: "r" }], { anchor: "ctr" });
+  credit(s, d._img, W - 3.4 * IN, 0.15 * IN, 3.1 * IN, true);
+  return s;
+}
+
+// 3 ta rasm-kartochka: shaxslar, obidalar, buyumlar
+function gallerySlide(t, d, n, total) {
+  const items = (d.items || []).filter(x => x?.name).slice(0, 3);
+  if (items.length < 2) return imageSlide(t, { title: d.title, bullets: items.map(x => `${x.name} — ${x.text || ""}`) }, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const k = items.length, gap = 0.4 * IN, x0 = 0.75 * IN, cw = (W - 2 * x0 - gap * (k - 1)) / k, y = 1.75 * IN, ih = 3.0 * IN;
+  items.forEach((it, i) => {
+    const cx = x0 + i * (cw + gap);
+    s.shape(cx, y, cw, 4.75 * IN, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 5000"/>' });
+    if (it._img) s.image(it._img, cx + 0.12 * IN, y + 0.12 * IN, cw - 0.24 * IN, ih, { r: 5000, lineW: 0 });
+    else {
+      s.shape(cx + 0.12 * IN, y + 0.12 * IN, cw - 0.24 * IN, ih, { geom: "roundRect", color: i % 2 ? t.accent : t.dark, adj: '<a:gd name="adj" fmla="val 5000"/>' });
+      s.text(cx + 0.12 * IN, y + 0.12 * IN, cw - 0.24 * IN, ih, [{ t: String(it.name).slice(0, 1).toUpperCase(), sz: 9000, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr" });
+    }
+    s.text(cx + 0.2 * IN, y + ih + 0.2 * IN, cw - 0.4 * IN, 0.55 * IN, [{ t: it.name, sz: 2200, b: true, color: t.dark, align: "ctr" }], { anchor: "ctr" });
+    s.shape(cx + cw / 2 - 0.35 * IN, y + ih + 0.8 * IN, 0.7 * IN, 0.05 * IN, { color: t.accent });
+    s.text(cx + 0.2 * IN, y + ih + 0.9 * IN, cw - 0.4 * IN, 1.0 * IN, [{ t: it.text || "", sz: 1700, color: t.text, align: "ctr" }]);
+  });
+  if (items.some(it => it._img?.src === "wiki")) credit(s, { src: "wiki" }, W - 3.4 * IN, H - 0.55 * IN, 1.4 * IN + 0.6 * IN);
   return s;
 }
 
@@ -150,7 +225,15 @@ function imageSlide(t, d, n, total) {
   const s = new Slide(t.light);
   const bullets = (d.bullets || []).slice(0, 5);
   const sz = bulletSize(bullets);
-  if (d._img) {
+  if (d._img && n % 3 === 2) { // ramkali rasm varianti
+    const right = n % 2 === 0, iw = W * 0.4, ih = 4.9 * IN, ix = right ? W - iw - 0.7 * IN : 0.7 * IN, iy = 1.55 * IN;
+    header(s, t, d.title, n, total);
+    s.shape(right ? ix + 0.25 * IN : ix - 0.25 * IN, iy + 0.25 * IN, iw, ih, { geom: "roundRect", color: t.accent, alpha: 35, adj: '<a:gd name="adj" fmla="val 6000"/>' });
+    s.image(d._img, ix, iy, iw, ih, {});
+    const tx = right ? 0.8 * IN : ix + iw + 0.6 * IN, tw = W - iw - 2.1 * IN;
+    s.text(tx, 1.75 * IN, tw, 4.9 * IN, bullets.map(b => ({ t: b, sz, color: t.text, bullet: t.accent, space: 1400 })));
+    credit(s, d._img, ix, iy + ih + 0.05 * IN, iw);
+  } else if (d._img) {
     const right = n % 2 === 1, iw = W * 0.42;
     const ix = right ? W - iw : 0, tx = right ? 0.8 * IN : iw + 0.6 * IN, tw = W - iw - 1.4 * IN;
     s.image(d._img, ix, 0, iw, H);
@@ -159,6 +242,7 @@ function imageSlide(t, d, n, total) {
     s.text(tx + 0.25 * IN, 0.55 * IN, tw - 0.25 * IN, 1.15 * IN, [{ t: d.title, sz: 3000, b: true, color: t.dark, font: "Georgia" }], { anchor: "ctr" });
     s.text(tx, 1.95 * IN, tw, 4.9 * IN, bullets.map(b => ({ t: b, sz, color: t.text, bullet: t.accent, space: 1400 })));
     s.text(right ? tx : W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: t.muted, align: right ? "l" : "r" }], { anchor: "ctr" });
+    credit(s, d._img, ix + iw - 3.1 * IN, H - 0.45 * IN, 2.95 * IN, true);
   } else {
     header(s, t, d.title, n, total);
     s.shape(0.8 * IN, 1.75 * IN, W - 1.6 * IN, 4.75 * IN, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 4000"/>' });
@@ -284,7 +368,7 @@ function quoteSlide(t, d, n, total) {
 
 function endSlide(t, d) {
   const s = new Slide(t.dark);
-  if (d._img) { s.image(d._img, 0, 0, W, H); s.shape(0, 0, W, H, { color: t.dark, alpha: 82 }); }
+  if (d._img) { s.image(d._img, 0, 0, W, H); s.grad(0, 0, W, H, [[0, t.dark, 88], [100, t.dark, 70]], 90); }
   s.shape(W / 2 - 0.6 * IN, 2.55 * IN, 1.2 * IN, 0.07 * IN, { color: t.accent });
   s.text(0.9 * IN, 2.8 * IN, W - 1.8 * IN, 1.3 * IN, [{ t: STR.thanks, sz: 4400, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr" });
   s.text(0.9 * IN, 4.1 * IN, W - 1.8 * IN, 0.7 * IN, [{ t: d.title, sz: 2000, color: t.sub, align: "ctr" }]);
@@ -404,7 +488,7 @@ function answersSlide(t, quiz, n, total) {
   return s;
 }
 
-const LAYOUTS = { process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide };
+const LAYOUTS = { process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide };
 
 // ---------------- PPTX paketi ----------------
 const THEME_XML = HDR + `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Bot"><a:themeElements><a:clrScheme name="Bot"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F3A5F"/></a:dk2><a:lt2><a:srgbClr val="EEECE1"/></a:lt2><a:accent1><a:srgbClr val="1F3A5F"/></a:accent1><a:accent2><a:srgbClr val="C9A227"/></a:accent2><a:accent3><a:srgbClr val="0F4C5C"/></a:accent3><a:accent4><a:srgbClr val="6B1D1D"/></a:accent4><a:accent5><a:srgbClr val="5B6472"/></a:accent5><a:accent6><a:srgbClr val="F59E0B"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Bot"><a:majorFont><a:latin typeface="Georgia"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Bot"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>`;

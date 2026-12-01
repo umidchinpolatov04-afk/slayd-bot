@@ -7,7 +7,7 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v4"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v5"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -219,6 +219,7 @@ const GAME_RULES = {
 // ---------------- Namuna ma'lumotlari ----------------
 const PRES = {
   title: "Amir Temur davlatining tashkil topishi",
+  visual_style: "classical oil painting style, warm golden light, historically accurate",
   subtitle: "7-sinf · O'zbekiston tarixi · NAMUNA",
   image_query: "Timur", image_prompt: "Portrait of Amir Timur, 14th century Central Asian ruler, Registan Samarkand background, detailed educational illustration, historically accurate clothing, cinematic lighting, no text",
   slides: [
@@ -234,6 +235,11 @@ const PRES = {
       { year: "1405", text: "O‘trorda vafot etdi" }] },
     { layout: "cause_effect", title: "Markazlashgan davlat tuzilishi", causes: ["Mo‘g‘ul xonlarining o‘zaro urushlari", "Mahalliy beklarning tarqoqligi", "Xalqning tinchlik va barqarorlikka intilishi"],
       event: "1370-yil: Amir Temur davlati", effects: ["Movarounnahr yagona davlatga birlashdi", "Savdo va hunarmandchilik rivojlandi", "Samarqand poytaxtga aylandi"] },
+    { layout: "hero", title: "Samarqand — saltanat poytaxti", text: "Amir Temur Samarqandni dunyoning eng go‘zal shaharlaridan biriga aylantirdi: Bibixonim masjidi, Ko‘ksaroy, bog‘lar va karvonsaroylar barpo etildi.", image_query: "Registan", image_prompt: "Medieval Samarkand city panorama with blue domes and madrasas, golden sunset, classical oil painting style" },
+    { layout: "gallery", title: "Temuriylar davri obidalari", items: [
+      { name: "Registon", text: "Samarqanddagi uchta madrasadan iborat mashhur maydon", image_query: "Registan", image_prompt: "Registan square Samarkand madrasas" },
+      { name: "Bibixonim", text: "Amir Temur qurdirgan ulkan jome masjidi", image_query: "Bibi-Khanym Mosque", image_prompt: "Bibi-Khanym Mosque Samarkand blue dome" },
+      { name: "Go‘ri Amir", text: "Amir Temur va temuriylar dafn etilgan maqbara", image_query: "Gur-e-Amir", image_prompt: "Gur-e-Amir mausoleum Samarkand ribbed blue dome" }] },
     { layout: "table", title: "Temuriy hukmdorlar", columns: ["Hukmdor", "Yillar", "Asosiy ishlari"], rows: [
       ["Amir Temur", "1370–1405", "Markazlashgan davlat barpo etdi"], ["Shohruh Mirzo", "1409–1447", "Hirotni madaniyat markaziga aylantirdi"],
       ["Mirzo Ulug‘bek", "1409–1449", "Samarqandda rasadxona qurdirdi"], ["Husayn Boyqaro", "1469–1506", "Navoiy bilan ilm-fanga homiylik qildi"]] },
