@@ -16,6 +16,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS works (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, title TEXT,
      file_id TEXT, file_name TEXT, created TEXT)`,
+  `CREATE TABLE IF NOT EXISTS support (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, text TEXT, created INTEGER,
+     status TEXT DEFAULT 'open', answer TEXT, admin_msg INTEGER)`,
   `CREATE TABLE IF NOT EXISTS checks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT, credits INTEGER,
      som INTEGER, file_id TEXT, status TEXT DEFAULT 'pending', created TEXT)`,
 ];

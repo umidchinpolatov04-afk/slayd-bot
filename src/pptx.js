@@ -689,8 +689,138 @@ function clusterSlide(t, d, n, total) {
   return s;
 }
 
+
+// Voronka: bosqichma-bosqich torayib boruvchi jarayon
+function funnelSlide(t, d, n, total) {
+  const st = (d.stages || []).filter(x => x?.name).slice(0, 5), k = st.length;
+  if (k < 3) return processSlide(t, { ...d, steps: st }, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const top = 1.75 * IN, Ht = 4.85 * IN, gap = 0.08 * IN, h = (Ht - gap * (k - 1)) / k, cx = 3.9 * IN, W0 = 6.4 * IN, W1 = 1.9 * IN, pal = palette(t);
+  st.forEach((x, i) => {
+    const _a = s.mark(), y = top + i * (h + gap);
+    const wT = W0 - (W0 - W1) * (i / k), wB = W0 - (W0 - W1) * ((i + 1) / k), col = pal[i % pal.length];
+    const adj = Math.round(((wT - wB) / 2) / Math.min(wT, h) * 100000);
+    s.shapeRot(cx - wT / 2, y, wT, h, { geom: "trapezoid", color: col, adj: `<a:gd name="adj" fmla="val ${adj}"/>` }, 180);
+    s.text(cx - wB / 2, y, wB, h, [{ t: x.name, sz: 1600, b: true, color: i % pal.length >= 4 ? t.dark : "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+    s.shape(7.4 * IN, y + h / 2 - 0.25 * IN, 0.5 * IN, 0.5 * IN, { geom: "ellipse", color: col });
+    s.text(7.4 * IN, y + h / 2 - 0.25 * IN, 0.5 * IN, 0.5 * IN, [{ t: String(i + 1), sz: 1500, b: true, color: i % pal.length >= 4 ? t.dark : "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+    s.text(8.05 * IN, y - 0.05 * IN, W - 8.65 * IN, h + 0.1 * IN, [{ t: x.text || "", sz: k > 4 ? 1400 : 1600, color: t.text }], { anchor: "ctr" });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// SWOT / 2×2 matritsa: kuchli, zaif tomonlar, imkoniyat, xavf
+function swotSlide(t, d, n, total) {
+  const q = (d.quadrants || []).filter(x => x?.title).slice(0, 4);
+  if (q.length < 4) return comparisonSlide(t, d, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const x0 = 0.7 * IN, y0 = 1.65 * IN, gap = 0.2 * IN, cw = (W - 2 * x0 - gap) / 2, ch = (H - y0 - 0.65 * IN - gap) / 2;
+  const cols = [t.dark, t.accent, mixHex(t.dark, t.accent, 0.5), t.muted], letters = d.letters || ["S", "W", "O", "T"];
+  q.forEach((x, i) => {
+    const _a = s.mark(), cx = x0 + (i % 2) * (cw + gap), cy = y0 + Math.floor(i / 2) * (ch + gap), col = cols[i];
+    s.shape(cx, cy, cw, ch, { geom: "roundRect", color: "FFFFFF", line: col, lineW: 25400, adj: '<a:gd name="adj" fmla="val 6000"/>' });
+    s.shape(cx, cy, 1.05 * IN, ch, { geom: "round2SameRect", color: col, adj: '<a:gd name="adj1" fmla="val 0"/><a:gd name="adj2" fmla="val 0"/>' });
+    s.text(cx, cy, 1.05 * IN, ch, [{ t: letters[i] || String(i + 1), sz: 4400, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr", inset: 0 });
+    s.text(cx + 1.2 * IN, cy + 0.1 * IN, cw - 1.35 * IN, 0.5 * IN, [{ t: x.title, sz: 2100, b: true, color: col }], { anchor: "ctr" });
+    s.text(cx + 1.2 * IN, cy + 0.6 * IN, cw - 1.35 * IN, ch - 0.7 * IN, (x.bullets || []).slice(0, 3).map(b => ({ t: b, sz: 1600, color: t.text, bullet: col, space: 600 })));
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Zinapoya: o'sish, rivojlanish bosqichlari (pastdan yuqoriga)
+function stairsSlide(t, d, n, total) {
+  const st = (d.steps || []).filter(x => x?.name).slice(0, 5), k = st.length;
+  if (k < 3) return processSlide(t, d, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const x0 = 0.7 * IN, base = 6.55 * IN, gap = 0.12 * IN, cw = (W - 2 * x0 - gap * (k - 1)) / k, stepH = 0.62 * IN, pal = palette(t);
+  st.forEach((x, i) => {
+    const _a = s.mark(), cx = x0 + i * (cw + gap), bh = stepH * (i + 1.4), col = pal[i % 3];
+    s.shape(cx, base - bh, cw, bh, { geom: "rect", color: col });
+    s.text(cx, base - bh, cw, Math.min(bh, 0.9 * IN), [{ t: String(i + 1).padStart(2, "0"), sz: 2600, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr", inset: 0 });
+    const ty = base - bh - 1.75 * IN;
+    s.text(cx, ty, cw, 0.55 * IN, [{ t: x.name, sz: k > 4 ? 1500 : 1700, b: true, color: t.dark, align: "ctr" }], { anchor: "b" });
+    s.text(cx, ty + 0.58 * IN, cw, 1.15 * IN, [{ t: x.text || "", sz: k > 4 ? 1300 : 1500, color: t.text, align: "ctr" }]);
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Foiz halqalari: 2-4 ta ko'rsatkich
+function ringsSlide(t, d, n, total) {
+  const it = (d.items || []).filter(x => isFinite(num(x.value))).slice(0, 4), k = it.length;
+  if (k < 2) return statsSlide(t, d, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const gap = 0.3 * IN, x0 = 0.8 * IN, cw = (W - 2 * x0 - gap * (k - 1)) / k, D = Math.min(cw - 0.4 * IN, 2.7 * IN), cy = 1.95 * IN, pal = palette(t);
+  it.forEach((x, i) => {
+    const _a = s.mark(), cx = x0 + i * (cw + gap) + cw / 2, pct = Math.max(0, Math.min(100, num(x.value))), col = pal[i % 3];
+    s.shape(cx - D / 2, cy, D, D, { geom: "donut", color: t.soft, adj: '<a:gd name="adj" fmla="val 14000"/>' });
+    if (pct > 0) {
+      const st = 270, en = (270 + pct * 3.6) % 360;
+      s.shape(cx - D / 2, cy, D, D, { geom: pct >= 99.9 ? "donut" : "blockArc", color: col,
+        adj: pct >= 99.9 ? '<a:gd name="adj" fmla="val 14000"/>' : `<a:gd name="adj1" fmla="val ${Math.round(st * 60000)}"/><a:gd name="adj2" fmla="val ${Math.round(en * 60000)}"/><a:gd name="adj3" fmla="val 14000"/>` });
+    }
+    s.text(cx - D / 2, cy, D, D, [{ t: `${fmtNum(pct)}%`, sz: k > 3 ? 3000 : 3600, b: true, color: t.dark, align: "ctr", font: "Georgia" }], { anchor: "ctr", inset: 0 });
+    s.text(cx - cw / 2, cy + D + 0.2 * IN, cw, 0.5 * IN, [{ t: x.label || "", sz: 1800, b: true, color: col, align: "ctr" }], { anchor: "ctr" });
+    s.text(cx - cw / 2 + 0.1 * IN, cy + D + 0.7 * IN, cw - 0.2 * IN, 1.2 * IN, [{ t: x.text || "", sz: 1400, color: t.text, align: "ctr" }]);
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Afzalliklar va kamchiliklar
+function prosconsSlide(t, d, n, total) {
+  const pros = (d.pros || []).slice(0, 4), cons = (d.cons || []).slice(0, 4);
+  if (!pros.length || !cons.length) return comparisonSlide(t, d, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const green = "2E7D32", red = "C62828", x0 = 0.7 * IN, gap = 0.4 * IN, cw = (W - 2 * x0 - gap) / 2;
+  [[pros, d.pros_title || "Afzalliklari", green, "✓"], [cons, d.cons_title || "Kamchiliklari", red, "✕"]].forEach(([arr, ttl, col, mk], c) => {
+    const cx = x0 + c * (cw + gap);
+    let _a = s.mark();
+    s.shape(cx, 1.7 * IN, cw, 0.7 * IN, { geom: "roundRect", color: col, adj: '<a:gd name="adj" fmla="val 20000"/>' });
+    s.text(cx, 1.7 * IN, cw, 0.7 * IN, [{ t: `${mk}  ${ttl}`, sz: 2200, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr" });
+    s.anim(_a);
+    const rh = Math.min(1.0 * IN, 4.0 * IN / arr.length);
+    arr.forEach((b, i) => {
+      _a = s.mark(); const y = 2.55 * IN + i * (rh + 0.08 * IN);
+      s.shape(cx, y, cw, rh, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 12000"/>' });
+      s.shape(cx + 0.18 * IN, y + rh / 2 - 0.22 * IN, 0.44 * IN, 0.44 * IN, { geom: "ellipse", color: col });
+      s.text(cx + 0.18 * IN, y + rh / 2 - 0.22 * IN, 0.44 * IN, 0.44 * IN, [{ t: mk, sz: 1500, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+      s.text(cx + 0.75 * IN, y, cw - 0.9 * IN, rh, [{ t: b, sz: 1500, color: t.text }], { anchor: "ctr" });
+      s.anim(_a);
+    });
+  });
+  return s;
+}
+
+// Raqamli ro'yxat: 01, 02, 03 ... — asosiy g'oyalar, qoidalar
+function numberedSlide(t, d, n, total) {
+  const it = (d.items || []).filter(x => x?.name).slice(0, 6), k = it.length;
+  if (k < 2) return imageSlide(t, { title: d.title, bullets: d.bullets || [] }, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const cols = k > 3 ? 2 : 1, rows = Math.ceil(k / cols), x0 = 0.75 * IN, gapX = 0.4 * IN, cw = (W - 2 * x0 - gapX * (cols - 1)) / cols;
+  const y0 = 1.7 * IN, rh = Math.min(1.5 * IN, (H - y0 - 0.6 * IN) / rows);
+  it.forEach((x, i) => {
+    const _a = s.mark(), c = cols === 2 ? Math.floor(i / rows) : 0, r = cols === 2 ? i % rows : i;
+    const cx = x0 + c * (cw + gapX), cy = y0 + r * rh, col = i % 2 ? t.accent : t.dark;
+    s.text(cx, cy, 1.2 * IN, rh - 0.1 * IN, [{ t: String(i + 1).padStart(2, "0"), sz: 4000, b: true, color: col, font: "Georgia" }], { anchor: "ctr", inset: 0 });
+    s.shape(cx + 1.2 * IN, cy + 0.2 * IN, 0.05 * IN, rh - 0.5 * IN, { color: t.soft });
+    s.text(cx + 1.4 * IN, cy + 0.05 * IN, cw - 1.5 * IN, rh - 0.2 * IN, [{ t: x.name, sz: 1800, b: true, color: t.dark }, { t: x.text || "", sz: 1400, color: t.text, space: 200 }], { anchor: "ctr" });
+    s.anim(_a);
+  });
+  return s;
+}
+
 const LAYOUTS = { process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
-  donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide };
+  donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
+  funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
 // ---------------- PPTX paketi ----------------
 const THEME_XML = HDR + `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Bot"><a:themeElements><a:clrScheme name="Bot"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F3A5F"/></a:dk2><a:lt2><a:srgbClr val="EEECE1"/></a:lt2><a:accent1><a:srgbClr val="1F3A5F"/></a:accent1><a:accent2><a:srgbClr val="C9A227"/></a:accent2><a:accent3><a:srgbClr val="0F4C5C"/></a:accent3><a:accent4><a:srgbClr val="6B1D1D"/></a:accent4><a:accent5><a:srgbClr val="5B6472"/></a:accent5><a:accent6><a:srgbClr val="F59E0B"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Bot"><a:majorFont><a:latin typeface="Georgia"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Bot"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>`;

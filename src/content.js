@@ -47,7 +47,13 @@ INFOGRAFIKA va SXEMALAR (ko'rgazmalilik uchun eng muhimi):
 - "venn": Venn diagrammasi — "left" va "right" {title, bullets: 2-3 ta qisqa (3-7 so'z)}, "common": 2-3 ta umumiy jihat (2-5 so'z). Ikki narsani taqqoslash.
 - "donut": halqa diagramma — "items": 2-6 ta {label, value — son}, "unit" ("%" yoki birlik), "center_value" va "center_label" (ixtiyoriy). Ulushlar, foizlar, tarkib. Faqat ishonchli sonlar bilan.
 - "hbar": gorizontal ustunlar — "items": 3-6 ta {label, value — son}, "unit". Reyting, taqqoslash (aholi, maydon, yillar). Faqat ishonchli sonlar bilan.
-Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla. Har bir prezentatsiyada kamida 1 ta "cluster" yoki "venn" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
+- "funnel": voronka — "stages": 3-5 ta {name — 1-3 so'z, text — 8-16 so'z}, kengdan torga. Saralash, qaror qabul qilish, tanlov jarayoni.
+- "swot": 2×2 matritsa — "quadrants": aynan 4 ta {title, bullets: 2-3 ta qisqa}, "letters" (ixtiyoriy, masalan ["S","W","O","T"]). Kuchli/zaif tomonlar, imkoniyat/xavf yoki 4 ta guruhga ajratish.
+- "stairs": zinapoya — "steps": 3-5 ta {name — qisqa (yil yoki 1-3 so'z), text — 4-10 so'z}, pastdan yuqoriga. O'sish, yuksalish, rivojlanish bosqichlari.
+- "rings": foiz halqalari — "items": 2-4 ta {label, value — 0-100 foiz, text — 3-8 so'z}. Faqat ishonchli foizlar bilan.
+- "proscons": afzallik va kamchiliklar — "pros": 2-4, "cons": 2-4 (har biri 3-10 so'z), "pros_title", "cons_title" (ixtiyoriy).
+- "numbered": raqamli ro'yxat 01, 02... — "items": 3-6 ta {name — 1-3 so'z, text — 5-12 so'z}. Asosiy qoidalar, g'oyalar, xususiyatlar.
+Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" yoki "venn" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
 
 Matn: punktlar mavzuni ANIQ TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (12-25 so'z): nima, qachon, nima uchun muhim.
@@ -81,6 +87,12 @@ Faqat JSON qaytar:
   {"layout":"venn","title":"...","left":{"title":"...","bullets":["..."]},"right":{"title":"...","bullets":["..."]},"common":["..."]},
   {"layout":"donut","title":"...","unit":"%","center_value":"...","center_label":"...","items":[{"label":"...","value":0}]},
   {"layout":"hbar","title":"...","unit":"...","items":[{"label":"...","value":0}]},
+  {"layout":"funnel","title":"...","stages":[{"name":"...","text":"..."}]},
+  {"layout":"swot","title":"...","quadrants":[{"title":"...","bullets":["..."]}]},
+  {"layout":"stairs","title":"...","steps":[{"name":"...","text":"..."}]},
+  {"layout":"rings","title":"...","items":[{"label":"...","value":0,"text":"..."}]},
+  {"layout":"proscons","title":"...","pros":["..."],"cons":["..."]},
+  {"layout":"numbered","title":"...","items":[{"name":"...","text":"..."}]},
   {"layout":"quote","title":"...","quote":"...","author":"...","image_query":"...","image_prompt":"..."}
  ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}}`;
 }

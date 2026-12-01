@@ -17,7 +17,7 @@ export const MAIN_KB = {
     [{ text: "✨ Yangi ish yaratish" }],
     [{ text: "📂 Mening ishlarim" }, { text: "👤 Hisobim" }],
     [{ text: "💎 Kredit olish" }, { text: "🎁 Do'stlarni taklif" }],
-    [{ text: "❓ Yordam" }],
+    [{ text: "❓ Yordam" }, { text: "💬 Aloqa" }],
   ],
   resize_keyboard: true,
   is_persistent: true,
@@ -56,12 +56,13 @@ Qanday ishlaydi — 3 qadam:
 📋 O'z savollaringiz yoki darslik matnini to'g'ridan-to'g'ri chatga yozib (nusxalab) yuborishingiz mumkin.
 ✏️ Tayyor faylni «Tahrirlash» tugmasi bilan o'zgartirasiz: «3-slaydni qisqartir», «yana 5 ta savol qo'sh».
 👀 Har bir xizmatda «Namuna ko'rish» tugmasi bor.
+💬 Savol yoki taklif bo'lsa — «💬 Aloqa» tugmasi orqali adminga yozing.
 ${u ? `\n💎 Balansingiz: ${quota(env, u).total} kredit` : ""}`;
 
 const helpKb = env => ({ inline_keyboard: [
   [{ text: "✨ Yangi ish yaratish", callback_data: "new" }],
   [{ text: "📋 Xizmatlar va narxlar", callback_data: "svc" }],
-  ...(env.SUPPORT ? [[{ text: "💬 Admin bilan bog'lanish", url: `https://t.me/${String(env.SUPPORT).replace("@", "")}` }]] : []),
+  [{ text: "💬 Admin bilan bog'lanish", callback_data: "support" }],
 ] });
 
 const servicesText = env => `📋 Xizmatlar va narxlar
@@ -303,6 +304,43 @@ async function reviewCheck(env, cq, ok, id) {
   return ack(status);
 }
 
+// ---------------- Aloqa: foydalanuvchi ↔ admin ----------------
+const MENU_TEXTS = new Set(["✨ Yangi ish yaratish", "📂 Mening ishlarim", "👤 Hisobim", "💎 Kredit olish", "🎁 Do'stlarni taklif", "❓ Yordam", "💬 Aloqa"]);
+
+async function startSupport(env, chatId, u) {
+  await saveDraft(env, u.id, { kind: "support", step: "support", topic: "", opts: {} });
+  return say(env, chatId, `💬 Aloqa
+
+Savol, taklif yoki muammoingizni yozing. Skrinshot yoki fayl ham yuborishingiz mumkin.
+Admin javobi shu chatga keladi.`, { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "supcancel" }]] } });
+}
+
+async function sendSupport(env, msg, u) {
+  const chatId = msg.chat.id;
+  await clearDraft(env, u.id);
+  if (!env.ADMIN_ID) return say(env, chatId, "😔 Aloqa hozircha sozlanmagan.", { reply_markup: MAIN_KB });
+  const recent = (await env.DB.prepare("SELECT COUNT(*) AS c FROM support WHERE user_id = ? AND created > ?").bind(u.id, Date.now() - 3600e3).first()).c;
+  if (recent >= 5) return say(env, chatId, "⏳ Bir soatda ko'pi bilan 5 ta murojaat yuborish mumkin. Admin javobini kuting 🙂", { reply_markup: MAIN_KB });
+  const body = (msg.text || msg.caption || "[fayl]").slice(0, 2000);
+  const r = await env.DB.prepare("INSERT INTO support (user_id, text, created) VALUES (?, ?, ?)").bind(u.id, body, Date.now()).run();
+  const id = r.meta?.last_row_id;
+  const admin = Number(env.ADMIN_ID), q = quota(env, u);
+  await say(env, admin, `💬 Murojaat #${id}\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id} · 💎 ${q.total} kredit · 🗂 ${u.total || 0} ta ish`);
+  const c = await tg(env, "copyMessage", { chat_id: admin, from_chat_id: chatId, message_id: msg.message_id,
+    reply_markup: { inline_keyboard: [[{ text: "↩️ Javob berish", callback_data: `rep:${u.id}:${id}` }]] } });
+  if (c.ok) await env.DB.prepare("UPDATE support SET admin_msg = ? WHERE id = ?").bind(c.result.message_id, id).run();
+  return say(env, chatId, `✅ Xabaringiz adminga yuborildi (#${id}).\nJavob shu yerga keladi — odatda bir necha soat ichida.`, { reply_markup: MAIN_KB });
+}
+
+// Admin javobi: «↩️ Javob berish» tugmasi yoki murojaat xabariga «Reply» qilib yozish
+async function sendReply(env, msg, to, id) {
+  await say(env, to, `💬 Admin javobi${id ? ` (#${id})` : ""}:`);
+  const c = await tg(env, "copyMessage", { chat_id: to, from_chat_id: msg.chat.id, message_id: msg.message_id,
+    reply_markup: { inline_keyboard: [[{ text: "💬 Yana yozish", callback_data: "support" }]] } });
+  if (id) await env.DB.prepare("UPDATE support SET status = 'answered', answer = ? WHERE id = ?").bind((msg.text || msg.caption || "[fayl]").slice(0, 2000), id).run();
+  return say(env, msg.chat.id, c.ok ? `✅ Javob yuborildi${id ? ` (#${id})` : ""}.` : `❌ Yuborilmadi: ${c.description || "foydalanuvchi botni bloklagan bo'lishi mumkin"}`);
+}
+
 // ---------------- Mening ishlarim ----------------
 const WORKS_PAGE = 8;
 async function showWorks(env, chatId, u, offset = 0, editId) {
@@ -377,6 +415,7 @@ async function adminCommand(env, chatId, text, msg) {
       .map(r => `${KINDS[r.kind || "pres"]?.icon || "•"} ${KINDS[r.kind || "pres"]?.label || r.kind}: ${r.c}`).join("\n");
     const pay = await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(stars),0) AS s, COALESCE(SUM(som),0) AS m FROM payments").first();
     const waiting = await one("SELECT COUNT(*) AS c FROM checks WHERE status = 'pending'");
+    const openSup = await one("SELECT COUNT(*) AS c FROM support WHERE status = 'open'");
     const top = await env.DB.prepare("SELECT topic FROM logs WHERE ok = 1 ORDER BY id DESC LIMIT 5").all();
     return say(env, chatId, `📈 Statistika (${today})
 
@@ -388,9 +427,18 @@ ${byKind}
 
 💰 To'lovlar: ${pay?.c || 0} ta — ${som(pay?.m)} + ${pay?.s || 0} ⭐
 🧾 Tekshirilmagan cheklar: ${waiting}
+💬 Javobsiz murojaatlar: ${openSup} (/murojaatlar)
 
 Oxirgi mavzular:
 ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
+  }
+  if (cmd === "/murojaatlar") {
+    const rows = (await env.DB.prepare("SELECT s.id, s.user_id, s.text, s.created, u.name FROM support s LEFT JOIN users u ON u.id = s.user_id WHERE s.status = 'open' ORDER BY s.id DESC LIMIT 10").all()).results;
+    if (!rows.length) return say(env, chatId, "✅ Javobsiz murojaatlar yo'q.");
+    await say(env, chatId, `💬 Javobsiz murojaatlar: ${rows.length} ta (oxirgi 10 tasi)`);
+    for (const r of rows) await say(env, chatId, `#${r.id} · ${r.name || r.user_id}\n${String(r.text).slice(0, 500)}`,
+      { reply_markup: { inline_keyboard: [[{ text: "↩️ Javob berish", callback_data: `rep:${r.user_id}:${r.id}` }, { text: "✅ Yopish", callback_data: `supclose:${r.id}` }]] } });
+    return true;
   }
   if (cmd === "/add" && a && b) {
     await env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(Number(b), Number(a)).run();
@@ -405,6 +453,7 @@ ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
   if (cmd === "/admin") {
     return say(env, chatId, `🛠 Admin buyruqlari:
 /stat — qisqa statistika
+/murojaatlar — javobsiz murojaatlar (aloqa)
 /panel — grafikli to'liq statistika paneli (HTML)
 /xabar matn — barcha foydalanuvchilarga xabar tarqatish
 /add ID SON — foydalanuvchiga kredit qo'shish (masalan karta orqali to'lov uchun)
@@ -571,6 +620,21 @@ export async function handleMessage(env, msg) {
   if (u.blocked) return say(env, chatId, "⛔ Siz bloklangansiz.");
   if (u.blocked_bot) await env.DB.prepare("UPDATE users SET blocked_bot = 0 WHERE id = ?").bind(u.id).run();
 
+  // --- aloqa: murojaat yozish yoki admin javobi ---
+  const d0 = await getDraft(env, u.id);
+  if (d0?.step === "support") {
+    if (MENU_TEXTS.has(text) || text.startsWith("/")) await clearDraft(env, u.id);
+    else return sendSupport(env, msg, u);
+  }
+  if (isAdmin) {
+    if (d0?.step === "reply" && !MENU_TEXTS.has(text) && !text.startsWith("/")) { await clearDraft(env, u.id); return sendReply(env, msg, d0.opts.to, d0.opts.id); }
+    const rt = msg.reply_to_message;
+    if (rt && !text.startsWith("/")) {
+      const t = await env.DB.prepare("SELECT id, user_id FROM support WHERE admin_msg = ?").bind(rt.message_id).first();
+      if (t) return sendReply(env, msg, t.user_id, t.id);
+    }
+  }
+
   // --- taklif havolasi orqali kelgan yangi foydalanuvchi ---
   const ref = text.match(/^\/start\s+ref_(\d+)/);
   if (u._new && ref && Number(ref[1]) !== u.id) {
@@ -626,8 +690,7 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
   if (text === "❓ Yordam" || text === "ℹ️ Yordam" || text === "/help") return say(env, chatId, help(env, u), { reply_markup: helpKb(env) });
   if (text === "✨ Yangi ish yaratish" || text === "/yangi") { await clearDraft(env, u.id); return say(env, chatId, pickerText(), { reply_markup: pickerKb() }); }
   if (text === "📜 Qoidalar" || text === "/terms") return say(env, chatId, terms(env));
-  if (text === "💬 Aloqa" || text === "/support")
-    return say(env, chatId, env.SUPPORT ? `💬 Savol va takliflar uchun: ${env.SUPPORT}` : "💬 Tez orada aloqa manzili qo'shiladi.");
+  if (text === "💬 Aloqa" || text === "/support") return startSupport(env, chatId, u);
   if (text === "📂 Mening ishlarim" || text === "/ishlarim") return showWorks(env, chatId, u, 0);
   if (text === "🎁 Do'stlarni taklif" || text === "/taklif") return showInvite(env, chatId, u);
   if (text === "👤 Hisobim" || text === "📊 Limitim" || text === "/hisob" || text === "/balans")
@@ -715,6 +778,21 @@ export async function handleCallback(env, cq) {
   if (data === "new") { await ack(); await clearDraft(env, u.id); return tg(env, "editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: pickerText(), reply_markup: pickerKb() }).then(r => r.ok ? r : say(env, chatId, pickerText(), { reply_markup: pickerKb() })); }
   if (data === "svc") { await ack(); return say(env, chatId, servicesText(env), { reply_markup: { inline_keyboard: [[{ text: "✨ Yangi ish yaratish", callback_data: "new" }]] } }); }
   if (data.startsWith("k:")) { const kind = data.slice(2); await ack(); if (!KINDS[kind]) return; return chooseKind(env, chatId, u, kind, cq.message.message_id); }
+  if (data === "support") { await ack(); return startSupport(env, chatId, u); }
+  if (data.startsWith("supclose:")) {
+    if (!env.ADMIN_ID || String(cq.from.id) !== String(env.ADMIN_ID)) return ack("Faqat admin uchun");
+    await env.DB.prepare("UPDATE support SET status = 'closed' WHERE id = ?").bind(Number(data.slice(9))).run();
+    await ack("Yopildi");
+    return tg(env, "editMessageReplyMarkup", { chat_id: chatId, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } });
+  }
+  if (data === "supcancel") { await clearDraft(env, u.id); await ack("Bekor qilindi"); return tg(env, "editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: "❌ Bekor qilindi." }); }
+  if (data.startsWith("rep:")) {
+    if (!env.ADMIN_ID || String(cq.from.id) !== String(env.ADMIN_ID)) return ack("Faqat admin uchun");
+    const [, to, id] = data.split(":");
+    await saveDraft(env, u.id, { kind: "reply", step: "reply", topic: "", opts: { to: Number(to), id: Number(id) } });
+    await ack();
+    return say(env, chatId, `✍️ #${id} murojaatga javobingizni yozing (matn, rasm yoki fayl).\nBekor qilish: /bekor`);
+  }
   if (data.startsWith("ed:")) {
     const w = await env.DB.prepare("SELECT id, kind, title, data IS NOT NULL AS ok FROM works WHERE id = ? AND user_id = ?").bind(Number(data.slice(3)), u.id).first();
     if (!w?.ok) return ack("Bu faylni tahrirlab bo'lmaydi");
@@ -776,7 +854,7 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
   }
 
   const d = await getDraft(env, u.id);
-  if (!d || !d.kind || d.kind === "edit" || d.step === "topic") { await ack("Bu so'rov eskirgan"); return say(env, chatId, "Menyudan qaytadan tanlang 🙂", { reply_markup: MAIN_KB }); }
+  if (!d || !d.kind || ["edit", "support", "reply"].includes(d.kind) || d.step === "topic") { await ack("Bu so'rov eskirgan"); return say(env, chatId, "Menyudan qaytadan tanlang 🙂", { reply_markup: MAIN_KB }); }
   d.msg_id = cq.message.message_id;
 
   if (data === "cancel") {
