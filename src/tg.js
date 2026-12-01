@@ -1,0 +1,64 @@
+// Telegram Bot API bilan ishlash
+import { tidy } from "./util.js";
+
+export const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+export async function tg(env, method, body) {
+  if (typeof body.text === "string") body.text = tidy(body.text).slice(0, 4096);
+  if (typeof body.caption === "string") body.caption = tidy(body.caption).slice(0, 1024);
+  if (typeof body.description === "string") body.description = tidy(body.description);
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    return await r.json();
+  } catch (e) {
+    return { ok: false, description: String(e?.message || e) };
+  }
+}
+
+export const say = (env, chatId, text, extra = {}) => tg(env, "sendMessage", { chat_id: chatId, text, ...extra });
+
+export async function sendFile(env, chatId, bytes, filename, caption, mime = PPTX_MIME) {
+  const fd = new FormData();
+  fd.append("chat_id", String(chatId));
+  fd.append("caption", tidy(caption).slice(0, 1024));
+  fd.append("document", new Blob([bytes], { type: mime }), filename);
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: "POST", body: fd });
+  return r.json();
+}
+
+export async function secretOf(token) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
+}
+
+export const ALLOWED_UPDATES = ["message", "callback_query", "pre_checkout_query"];
+
+export const COMMANDS = [
+  { command: "start", description: "Bosh menyu" },
+  { command: "hisob", description: "Hisobim va limit" },
+  { command: "paketlar", description: "Paketlar va to'lov" },
+  { command: "bekor", description: "Joriy so'rovni bekor qilish" },
+  { command: "terms", description: "Foydalanish qoidalari" },
+  { command: "support", description: "Aloqa" },
+];
+
+export async function setWebhook(env, origin) {
+  const secret = await secretOf(env.BOT_TOKEN);
+  return tg(env, "setWebhook", { url: `${origin}/webhook`, secret_token: secret, allowed_updates: ALLOWED_UPDATES });
+}
+
+// Yangi versiya joylanganda webhook yangi turdagi xabarlarni (tugmalar, to'lov) qabul qilishini tekshiradi
+let webhookChecked = false;
+export async function ensureWebhook(env, origin) {
+  if (webhookChecked) return;
+  webhookChecked = true;
+  const info = await tg(env, "getWebhookInfo", {});
+  const au = info?.result?.allowed_updates || [];
+  if (!ALLOWED_UPDATES.every(u => au.includes(u))) {
+    await setWebhook(env, origin);
+    await tg(env, "setMyCommands", { commands: COMMANDS });
+  }
+}

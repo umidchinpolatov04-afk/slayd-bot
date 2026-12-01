@@ -1,0 +1,144 @@
+// D1 baza: foydalanuvchilar, limitlar, qoralamalar, to'lovlar
+import { nowLocal, today, num } from "./util.js";
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, username TEXT, joined TEXT,
+     day TEXT, used_today INTEGER DEFAULT 0, credits INTEGER DEFAULT 0, total INTEGER DEFAULT 0,
+     busy_until INTEGER DEFAULT 0, blocked INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, topic TEXT,
+     slides INTEGER, ok INTEGER, created TEXT)`,
+  `CREATE TABLE IF NOT EXISTS sources (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, file_id TEXT,
+     mime TEXT, name TEXT, size INTEGER, group_id TEXT, created INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS drafts (user_id INTEGER PRIMARY KEY, kind TEXT, step TEXT, topic TEXT,
+     opts TEXT, msg_id INTEGER, updated INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT,
+     credits INTEGER, stars INTEGER, charge_id TEXT, created TEXT)`,
+];
+// Eski versiyadan qolgan jadvallarda yetishmayotgan ustunlar avtomatik qo'shiladi
+const COLUMNS = {
+  users: { name: "TEXT", username: "TEXT", joined: "TEXT", day: "TEXT", used_today: "INTEGER DEFAULT 0",
+    credits: "INTEGER DEFAULT 0", total: "INTEGER DEFAULT 0", busy_until: "INTEGER DEFAULT 0", blocked: "INTEGER DEFAULT 0",
+    title_info: "TEXT" },
+  logs: { user_id: "INTEGER", topic: "TEXT", slides: "INTEGER", ok: "INTEGER", created: "TEXT", err: "TEXT", kind: "TEXT", cost: "INTEGER" },
+  sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
+};
+let schemaReady = false;
+export async function ensureSchema(env) {
+  if (schemaReady) return;
+  await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
+  for (const [table, cols] of Object.entries(COLUMNS)) {
+    const have = new Set((await env.DB.prepare(`PRAGMA table_info(${table})`).all()).results.map(c => c.name));
+    for (const [col, type] of Object.entries(cols))
+      if (!have.has(col)) await env.DB.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`).run();
+  }
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS logs_created ON logs(created)").run();
+  schemaReady = true;
+}
+
+// ---------------- Narxlar (kreditlarda) ----------------
+export const KINDS = {
+  pres:     { label: "Prezentatsiya",    icon: "📊", cost: 1 },
+  dars:     { label: "Dars ishlanmasi",  icon: "📋", cost: 1 },
+  mustaqil: { label: "Mustaqil ish",     icon: "📝", cost: 2 },
+  kurs:     { label: "Kurs ishi",        icon: "📚", cost: 3 },
+};
+export function costOf(env, kind) {
+  try { const c = JSON.parse(env.COSTS || "{}"); if (c[kind] != null) return Number(c[kind]); } catch {}
+  return KINDS[kind]?.cost ?? 1;
+}
+
+// ---------------- Foydalanuvchi ----------------
+export async function getUser(env, from) {
+  let u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(from.id).first();
+  const name = [from.first_name, from.last_name].filter(Boolean).join(" ").slice(0, 80);
+  if (!u) {
+    await env.DB.prepare("INSERT INTO users (id, name, username, joined, day) VALUES (?, ?, ?, ?, ?)")
+      .bind(from.id, name, from.username || null, nowLocal(), today()).run();
+    u = { id: from.id, name, day: today(), used_today: 0, credits: 0, total: 0, busy_until: 0, blocked: 0, _new: true };
+  } else if (u.day !== today()) {
+    await env.DB.prepare("UPDATE users SET day = ?, used_today = 0, name = ?, username = ? WHERE id = ?")
+      .bind(today(), name, from.username || null, from.id).run();
+    u.day = today(); u.used_today = 0;
+  }
+  return u;
+}
+
+export function quota(env, u) {
+  const daily = num(env.DAILY_FREE, 3);
+  const free = Math.max(0, daily - (u.day === today() ? u.used_today : 0));
+  return { daily, free, credits: u.credits || 0, total: free + (u.credits || 0) };
+}
+
+export async function lockUser(env, id, ms = 15 * 60e3) {
+  const now = Date.now();
+  const r = await env.DB.prepare("UPDATE users SET busy_until = ? WHERE id = ? AND busy_until < ?").bind(now + ms, id, now).run();
+  return r.meta.changes === 1;
+}
+export const unlockUser = (env, id) => env.DB.prepare("UPDATE users SET busy_until = 0 WHERE id = ?").bind(id).run();
+
+// Avval kunlik bepul limitdan, keyin sotib olingan kreditlardan yechiladi
+export async function spend(env, userId, kind, topic, slides, cost) {
+  const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(userId).first();
+  const q = quota(env, u);
+  const fromFree = Math.min(q.free, cost), fromPaid = cost - fromFree;
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET day = ?, used_today = ?, credits = MAX(credits - ?, 0), total = total + 1 WHERE id = ?")
+      .bind(today(), (u.day === today() ? u.used_today : 0) + fromFree, fromPaid, userId),
+    env.DB.prepare("INSERT INTO logs (user_id, topic, slides, ok, created, kind, cost) VALUES (?, ?, ?, 1, ?, ?, ?)")
+      .bind(userId, topic, slides, nowLocal(), kind, cost),
+  ]);
+}
+
+export const logFail = (env, userId, kind, topic, err) =>
+  env.DB.prepare("INSERT INTO logs (user_id, topic, slides, ok, created, err, kind) VALUES (?, ?, 0, 0, ?, ?, ?)")
+    .bind(userId, String(topic || "").slice(0, 300), nowLocal(), String(err).slice(0, 500), kind).run();
+
+export const countToday = async env =>
+  (await env.DB.prepare("SELECT COUNT(*) AS c FROM logs WHERE ok = 1 AND created >= ?").bind(today()).first()).c;
+
+// ---------------- Qoralama (menyu orqali tanlanayotgan so'rov) ----------------
+export async function getDraft(env, userId) {
+  const d = await env.DB.prepare("SELECT * FROM drafts WHERE user_id = ?").bind(userId).first();
+  if (!d || Date.now() - d.updated > 6 * 3600e3) return null;
+  d.opts = JSON.parse(d.opts || "{}");
+  return d;
+}
+export async function saveDraft(env, userId, d) {
+  await env.DB.prepare(`INSERT INTO drafts (user_id, kind, step, topic, opts, msg_id, updated) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET kind = excluded.kind, step = excluded.step, topic = excluded.topic, opts = excluded.opts, msg_id = excluded.msg_id, updated = excluded.updated`)
+    .bind(userId, d.kind, d.step || null, d.topic ?? null, JSON.stringify(d.opts || {}), d.msg_id || null, Date.now()).run();
+}
+export const clearDraft = (env, userId) => env.DB.prepare("DELETE FROM drafts WHERE user_id = ?").bind(userId).run();
+
+// ---------------- Manbalar ----------------
+const SOURCE_TTL = 3600e3;
+export async function pendingSources(env, userId) {
+  await env.DB.prepare("DELETE FROM sources WHERE created < ?").bind(Date.now() - SOURCE_TTL).run();
+  return (await env.DB.prepare("SELECT * FROM sources WHERE user_id = ? ORDER BY id").bind(userId).all()).results;
+}
+export async function addNote(env, userId, note) {
+  await env.DB.prepare("INSERT INTO sources (user_id, file_id, mime, name, size, group_id, created) VALUES (?, NULL, 'note', ?, 0, NULL, ?)")
+    .bind(userId, note.slice(0, 300), Date.now()).run();
+}
+export const clearSources = (env, userId) => env.DB.prepare("DELETE FROM sources WHERE user_id = ?").bind(userId).run();
+
+// ---------------- Paketlar va to'lovlar (Telegram Stars) ----------------
+export const DEFAULT_PACKAGES = [
+  { id: "p10", credits: 10, stars: 75 },
+  { id: "p30", credits: 30, stars: 200 },
+  { id: "p100", credits: 100, stars: 550 },
+];
+export function packages(env) {
+  try { const p = JSON.parse(env.PACKAGES || "null"); if (Array.isArray(p) && p.length) return p; } catch {}
+  return DEFAULT_PACKAGES;
+}
+export async function addPayment(env, userId, pkg, chargeId) {
+  const dup = await env.DB.prepare("SELECT id FROM payments WHERE charge_id = ?").bind(chargeId).first();
+  if (dup) return false;
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO payments (user_id, pkg, credits, stars, charge_id, created) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(userId, pkg.id, pkg.credits, pkg.stars, chargeId, nowLocal()),
+    env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(pkg.credits, userId),
+  ]);
+  return true;
+}

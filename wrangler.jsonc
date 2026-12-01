@@ -9,5 +9,9 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "prezentatsiya-db", "database_id": "ce7fbba9-c74f-4bd7-8d6c-04637bee43de" }
   ],
+  // Uzoq ishlar (kurs ishi va h.k.) uchun bosqichma-bosqich ishlov berish
+  "workflows": [
+    { "name": "slayd-jobs", "binding": "JOBS", "class_name": "JobFlow" }
+  ],
   "observability": { "enabled": true }
 }
