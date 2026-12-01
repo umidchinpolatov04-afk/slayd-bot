@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Savol-javob bellashuvi: __TITLE__</title>
+<style>
+:root{--bg:#0b1030;--gold:#ffd24d;--text:#f4f4f9;--line:#2c3578;--card:#1b2470}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 50% 0%,#1d2878 0,#0b1030 70%);color:var(--text);font-family:'Segoe UI',Tahoma,Verdana,sans-serif;min-height:100vh;padding:14px;display:flex;flex-direction:column;align-items:center}
+h1{color:var(--gold);text-align:center;font-size:1.6rem;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.sub{color:#b9c0ff;margin:4px 0 12px;text-align:center}
+.wrap{width:100%;max-width:1100px;background:rgba(10,14,50,.78);border:2px solid var(--line);border-radius:16px;padding:16px}
+.btn{background:var(--gold);color:#000;border:none;padding:11px 22px;font-size:1rem;font-weight:bold;border-radius:24px;cursor:pointer}
+.btn.gray{background:#4a4f8a;color:#fff}.btn.red{background:#c62828;color:#fff}.btn.green{background:#2e7d32;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:12px}
+input[type=text]{padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#10154a;color:var(--text);font-size:1rem;width:100%}
+.teams{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+.team{background:#1a2260;border:2px solid var(--line);border-radius:12px;padding:8px 14px;text-align:center;min-width:120px}
+.team b{display:block;color:var(--gold);font-size:1.5rem}
+.board{display:grid;gap:6px}
+.cat{background:#2a1d6b;border:2px solid var(--gold);border-radius:10px;padding:10px 6px;text-align:center;font-weight:bold;color:var(--gold);font-size:.95rem;display:flex;align-items:center;justify-content:center;min-height:62px}
+.cell{background:linear-gradient(180deg,#1b2470,#10154a);border:2px solid var(--line);border-radius:10px;font-size:1.6rem;font-weight:bold;color:var(--gold);cursor:pointer;min-height:62px}
+.cell:hover:not(:disabled){border-color:var(--gold)}
+.cell:disabled{opacity:.25;cursor:default}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.box{max-width:820px;width:100%;background:linear-gradient(180deg,#1b2470,#141a4a);border:3px solid var(--gold);border-radius:22px;padding:24px;text-align:center}
+.box .meta{color:#b9c0ff;margin-bottom:10px}
+.box .q{font-size:1.5rem;line-height:1.45;margin:10px 0 16px}
+.box .a{background:#1b4332;border-left:5px solid #66bb6a;border-radius:10px;padding:12px;font-size:1.25rem;color:#b5f5cd;margin-bottom:12px}
+.tmr{color:var(--gold);font-weight:bold;font-size:1.2rem}
+.res{text-align:center}.res h2{color:var(--gold);font-size:1.8rem;margin-bottom:10px}
+.tbl{width:100%;border-collapse:collapse;margin-top:10px}.tbl td,.tbl th{padding:10px;border-bottom:1px solid var(--line);text-align:left}.tbl th{color:var(--gold)}
+.note{color:#d0d4ff;line-height:1.55;margin:10px 0}
+@media(max-width:700px){.cat{font-size:.72rem;min-height:54px}.cell{font-size:1.1rem;min-height:54px}.box .q{font-size:1.15rem}}
+</style>
+</head>
+<body>
+<h1>🏆 Savol-javob bellashuvi</h1>
+<div class="sub">__SUB__</div>
+<div class="wrap" id="app"></div>
+<script>
+const DATA=__DATA__;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine')=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(.12,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.12);p(659,.1,.14);p(784,.2,.22)}else if(t==='no'){p(220,0,.2,'sawtooth');p(175,.16,.3,'sawtooth')}else if(t==='win'){[523,659,784,1046].forEach((f,i)=>p(f,i*.12,.3))}else p(440,0,.06)}catch(e){}}
+const CATS=DATA.categories;
+let teams=[],used={},tInt=null;
+function setup(){
+  const n=Math.min(4,Math.max(2,DATA.teams||3));
+  let h='<p class="note">🎓 Sinfni <b>'+n+' ta jamoaga</b> bo\'ling va nomlarini yozing. Jamoalar navbat bilan kategoriya va ball tanlaydi. To\'g\'ri javob — ball qo\'shiladi, xato — ball ayiriladi (xohlasangiz).</p>';
+  for(let k=1;k<=4;k++)h+='<div style="margin:6px 0"><input type="text" id="t'+k+'" maxlength="20" value="'+(k<=n?k+'-jamoa':'')+'" placeholder="'+k+'-jamoa (bo\'sh qolsa qatnashmaydi)"></div>';
+  h+='<label class="note" style="display:block"><input type="checkbox" id="tm"> ⏱ Har savolga 30 soniya taymer</label>';
+  h+='<div class="row"><button class="btn" id="go">▶ Boshlash</button></div>';
+  $('app').innerHTML=h;$('go').onclick=start;
+}
+let useT=false;
+function start(){
+  teams=[];for(let k=1;k<=4;k++){const v=$('t'+k).value.trim();if(v)teams.push({name:v,score:0})}
+  if(teams.length<1){alert('Kamida bitta jamoa nomini yozing');return}
+  useT=$('tm').checked;used={};board();
+}
+function scores(){return '<div class="teams">'+teams.map(t=>'<div class="team">'+esc(t.name)+'<b>'+t.score+'</b></div>').join('')+'</div>'}
+function board(){
+  let h=scores()+'<div class="board" style="grid-template-columns:repeat('+CATS.length+',1fr)">';
+  CATS.forEach(c=>h+='<div class="cat">'+esc(c.name)+'</div>');
+  const rows=Math.max(...CATS.map(c=>c.questions.length));
+  for(let r=0;r<rows;r++)CATS.forEach((c,ci)=>{const q=c.questions[r];if(!q){h+='<div></div>';return}const k=ci+'_'+r;h+='<button class="cell" data-k="'+k+'"'+(used[k]?' disabled':'')+'>'+q.v+'</button>'});
+  h+='</div><div class="row"><button class="btn gray" id="end">🏁 Yakunlash</button></div>';
+  $('app').innerHTML=h;
+  document.querySelectorAll('.cell').forEach(b=>b.onclick=()=>open(b.dataset.k));
+  $('end').onclick=final;
+  if(Object.keys(used).length>=CATS.reduce((s,c)=>s+c.questions.length,0))final();
+}
+function open(k){
+  beep('clk');const [ci,r]=k.split('_').map(Number);const c=CATS[ci],q=c.questions[r];
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div class="box"><div class="meta">'+esc(c.name)+' · <b style="color:var(--gold)">'+q.v+' ball</b> <span class="tmr" id="tmr"></span></div><div class="q">'+esc(q.q)+'</div><div id="ans"></div><div class="row" id="ctl"><button class="btn" id="show">👁 Javobni ko\'rsatish</button></div></div>';
+  document.body.appendChild(m);
+  let left=30;if(useT){$('tmr').textContent='⏱ '+left;tInt=setInterval(()=>{left--;$('tmr').textContent='⏱ '+left;if(left<=0){clearInterval(tInt);beep('no');show()}},1000)}
+  const show=()=>{clearInterval(tInt);$('ans').innerHTML='<div class="a">✅ '+esc(q.a)+'</div>';
+    let h='<div class="note" style="width:100%">Qaysi jamoa to\'g\'ri javob berdi?</div>';
+    teams.forEach((t,i)=>h+='<button class="btn green" data-p="'+i+'">+'+q.v+' '+esc(t.name)+'</button>');
+    teams.forEach((t,i)=>h+='<button class="btn red" data-m="'+i+'">−'+q.v+' '+esc(t.name)+'</button>');
+    h+='<button class="btn gray" id="none">Hech kim</button>';
+    $('ctl').innerHTML=h;
+    m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{teams[+b.dataset.p].score+=q.v;beep('ok');close()});
+    m.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{teams[+b.dataset.m].score-=q.v;beep('no');b.disabled=true});
+    $('none').onclick=close};
+  const close=()=>{clearInterval(tInt);used[k]=1;m.remove();board()};
+  $('show').onclick=show;
+}
+function final(){
+  const s=[...teams].sort((a,b)=>b.score-a.score),md=['🥇','🥈','🥉','4-o\'rin'];beep('win');
+  let h='<div class="res"><h2>🏆 G\'olib: '+esc(s[0].name)+'</h2><table class="tbl"><tr><th>O\'rin</th><th>Jamoa</th><th>Ball</th></tr>';
+  s.forEach((t,i)=>h+='<tr><td>'+md[i]+'</td><td>'+esc(t.name)+'</td><td><b style="color:var(--gold)">'+t.score+'</b></td></tr>');
+  h+='</table><div class="row"><button class="btn" id="again">↻ Yangi o\'yin</button></div></div>';
+  $('app').innerHTML=h;$('again').onclick=setup;
+}
+setup();
+</script>
+</body>
+</html>

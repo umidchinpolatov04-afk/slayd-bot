@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mo'jizalar maydoni: __TITLE__</title>
+<style>
+:root{--gold:#ffd24d;--text:#f4f4f9;--line:#2c3578}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 50% 0%,#1d2878 0,#0b1030 70%);color:var(--text);font-family:'Segoe UI',Tahoma,Verdana,sans-serif;min-height:100vh;padding:14px;display:flex;flex-direction:column;align-items:center}
+h1{color:var(--gold);text-align:center;font-size:1.6rem}
+.sub{color:#b9c0ff;margin:4px 0 12px;text-align:center}
+.wrap{width:100%;max-width:1050px;background:rgba(10,14,50,.78);border:2px solid var(--line);border-radius:16px;padding:16px}
+.btn{background:var(--gold);color:#000;border:none;padding:11px 20px;font-size:1rem;font-weight:bold;border-radius:24px;cursor:pointer}
+.btn.gray{background:#4a4f8a;color:#fff}.btn:disabled{opacity:.35;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px}
+input[type=text]{padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#10154a;color:var(--text);font-size:1rem;width:100%;margin:5px 0}
+.clue{background:linear-gradient(180deg,#1b2470,#141a4a);border:2px solid var(--gold);border-radius:18px;padding:14px;text-align:center;font-size:1.2rem;line-height:1.45}
+.word{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.lt{width:46px;height:56px;background:#e8eaff;color:#0b1030;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:bold;border:3px solid #fff}
+.lt.h{background:#2a3590;color:transparent;cursor:pointer}
+.lt.new{animation:pop .5s}@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.2)}}
+.main{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:center}
+.wheelbox{position:relative;width:260px;height:260px}
+canvas{width:260px;height:260px;transition:transform 3.2s cubic-bezier(.17,.67,.2,1)}
+.ptr{position:absolute;top:-6px;left:50%;margin-left:-14px;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid #fff;filter:drop-shadow(0 2px 3px #000)}
+.side{flex:1 1 300px}
+.pl{display:flex;justify-content:space-between;padding:8px 12px;margin:4px 0;border-radius:10px;background:#1a2260;border:2px solid var(--line)}
+.pl.now{border-color:var(--gold);background:#3a3410}.pl b{color:var(--gold)}
+.state{text-align:center;font-size:1.15rem;margin:10px 0;color:var(--gold);min-height:1.6em}
+.kb{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px}
+.k{min-width:40px;height:40px;border-radius:8px;border:none;background:#1b2470;color:#fff;font-weight:bold;font-size:1rem;cursor:pointer;border:2px solid var(--line)}
+.k:disabled{opacity:.25;cursor:default}.k.on{border-color:var(--gold)}
+.note{color:#d0d4ff;line-height:1.55;margin:8px 0}
+.res{text-align:center}.res h2{color:var(--gold);font-size:1.8rem}
+@media(max-width:600px){.lt{width:34px;height:44px;font-size:1.2rem}}
+</style>
+</head>
+<body>
+<h1>🎡 Mo'jizalar maydoni</h1>
+<div class="sub">__SUB__</div>
+<div class="wrap" id="app"></div>
+<script>
+const DATA=__DATA__;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine')=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(.12,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.12);p(659,.1,.14);p(784,.2,.22)}else if(t==='no'){p(220,0,.2,'sawtooth')}else if(t==='win'){[523,659,784,1046].forEach((f,i)=>p(f,i*.12,.3))}else p(700,0,.03,'square')}catch(e){}}
+function toks(w){w=String(w).toUpperCase().replace(/[ʻʼ'’`‘]/g,'‘');const o=[];for(let i=0;i<w.length;i++){const c=w[i];if(/[\s\-.,]/.test(c)||c==='‘')continue;if((c==='O'||c==='G')&&w[i+1]==='‘'){o.push(c+'‘');i++;continue}o.push(c)}return o}
+const norm=s=>String(s||'').toUpperCase().replace(/[ʻʼ'’`‘\s\-]/g,'');
+const SECT=[100,200,300,'×2',400,500,'Bankrot',600,800,'+',1000,250];
+const COLORS=['#ef5350','#42a5f5','#66bb6a','#ffd24d','#ab47bc','#ff7043','#212121','#26a69a','#5c6bc0','#ec407a','#ffa726','#8d6e63'];
+const ROUNDS=DATA.rounds.map(r=>({...r,t:toks(r.word)})).filter(r=>r.t.length>=2);
+const allLetters=ROUNDS.flatMap(r=>r.t).join('');
+const ALPHA=/[А-ЯЁЎҚҒҲ]/.test(allLetters)?'А Б В Г Ғ Д Е Ё Ж З И Й К Қ Л М Н О П Р С Т У Ў Ф Х Ҳ Ц Ч Ш Ъ Ь Э Ю Я'.split(' '):'A B D E F G G‘ H I J K L M N O O‘ P Q R S T U V X Y Z C W'.split(' ');
+let players=[],cur=0,ri=0,open=new Set(),usedL=new Set(),sector=null,rot=0,spinning=false;
+function setup(){
+  const n=Math.min(4,Math.max(2,DATA.players||3));
+  let h='<p class="note">🎓 O\'yinchilar (yoki jamoalar) navbat bilan barabanni aylantiradi va harf aytadi. Harf so\'zda bo\'lsa — ball oladi va yana aylantiradi; bo\'lmasa — navbat keyingisiga o\'tadi. «Bankrot» — ball 0 ga tushadi, «×2» — to\'g\'ri harfda ball ikki baravar, «+» — istalgan harfni ochish.</p>';
+  for(let k=1;k<=4;k++)h+='<input type="text" id="p'+k+'" maxlength="20" value="'+(k<=n?k+'-o\'yinchi':'')+'" placeholder="'+k+'-o\'yinchi (bo\'sh qolsa qatnashmaydi)">';
+  h+='<div class="row"><button class="btn" id="go">▶ Boshlash</button></div>';
+  $('app').innerHTML=h;
+  $('go').onclick=()=>{players=[];for(let k=1;k<=4;k++){const v=$('p'+k).value.trim();if(v)players.push({name:v,score:0,total:0})}if(!players.length)return;ri=0;startRound()};
+}
+function startRound(){open=new Set();usedL=new Set();sector=null;cur=ri%players.length;players.forEach(p=>p.score=0);render('Barabanni aylantiring!')}
+function drawWheel(){
+  const cv=$('cv');if(!cv)return;const x=cv.getContext('2d'),R=130,n=SECT.length;cv.width=260;cv.height=260;
+  for(let i=0;i<n;i++){const a0=i*2*Math.PI/n-Math.PI/2,a1=a0+2*Math.PI/n;x.beginPath();x.moveTo(R,R);x.arc(R,R,R-2,a0,a1);x.fillStyle=COLORS[i];x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+    x.save();x.translate(R,R);x.rotate((a0+a1)/2);x.fillStyle='#fff';x.font='bold 14px sans-serif';x.textAlign='right';x.fillText(String(SECT[i]),R-12,5);x.restore()}
+  x.beginPath();x.arc(R,R,18,0,7);x.fillStyle='#ffd24d';x.fill();
+}
+function render(state){
+  const r=ROUNDS[ri];
+  let h='<div class="note" style="text-align:center">Raund '+(ri+1)+' / '+ROUNDS.length+'</div><div class="clue">❓ '+esc(r.clue)+'</div><div class="word">';
+  r.t.forEach((c,i)=>h+='<div class="lt'+(open.has(i)?'':' h')+'" data-i="'+i+'">'+esc(c)+'</div>');
+  h+='</div><div class="main"><div class="wheelbox"><div class="ptr"></div><canvas id="cv" style="transform:rotate('+rot+'deg)"></canvas></div><div class="side">';
+  players.forEach((p,i)=>h+='<div class="pl'+(i===cur?' now':'')+'"><span>'+(i===cur?'👉 ':'')+esc(p.name)+'</span><span><b>'+p.score+'</b> · jami '+p.total+'</span></div>');
+  h+='<div class="state" id="st">'+state+'</div><div class="row"><button class="btn" id="spin"'+(sector!==null||spinning?' disabled':'')+'>🎡 Aylantirish</button><button class="btn gray" id="guess">💬 So\'zni aytish</button><button class="btn gray" id="skip">⏭ Keyingi o\'yinchi</button></div></div></div><div class="kb">';
+  ALPHA.forEach(L=>h+='<button class="k" data-l="'+L+'"'+(usedL.has(L)||sector===null||sector==='+'?' disabled':'')+'>'+L+'</button>');
+  h+='</div>';
+  $('app').innerHTML=h;drawWheel();
+  $('spin').onclick=spin;$('guess').onclick=guess;$('skip').onclick=()=>{nextPlayer('Navbat o\'tdi')};
+  document.querySelectorAll('.k').forEach(b=>b.onclick=()=>letter(b.dataset.l));
+  if(sector==='+')document.querySelectorAll('.lt.h').forEach(el=>el.onclick=()=>{openAll(r.t[+el.dataset.i]);sector=null;check('Harf ochildi! Yana aylantiring.')});
+}
+function spin(){
+  if(spinning)return;spinning=true;beep();const n=SECT.length,k=Math.floor(Math.random()*n);
+  rot+=360*4+(360-(k*360/n+180/n))-((rot%360));const cv=$('cv');cv.style.transform='rotate('+rot+'deg)';$('spin').disabled=true;
+  let ticks=0;const ti=setInterval(()=>{beep();if(++ticks>12)clearInterval(ti)},220);
+  setTimeout(()=>{spinning=false;sector=SECT[k];const p=players[cur];
+    if(sector==='Bankrot'){beep('no');p.score=0;sector=null;nextPlayer('💥 Bankrot! Ball 0 ga tushdi.');return}
+    render(sector==='+'?'➕ So\'zdagi istalgan yopiq katakni bosing':sector==='×2'?'✖2 — harf ayting: to\'g\'ri bo\'lsa ball ikki baravar!':'🎯 '+sector+' ball — harf ayting!')},3300);
+}
+function openAll(L){let c=0;ROUNDS[ri].t.forEach((x,i)=>{if(x===L&&!open.has(i)){open.add(i);c++}});return c}
+function letter(L){
+  if(sector===null||usedL.has(L))return;usedL.add(L);const p=players[cur];const c=openAll(L);
+  if(c){beep('ok');if(sector==='×2')p.score=Math.max(p.score*2,200);else p.score+=sector*c;sector=null;check('✅ «'+L+'» harfi '+c+' ta! Yana aylantiring.')}
+  else{beep('no');sector=null;nextPlayer('❌ «'+L+'» harfi yo\'q.')}
+}
+function guess(){
+  const v=prompt('So\'zni yozing:');if(v===null)return;const r=ROUNDS[ri];
+  if(norm(v)===norm(r.t.join(''))){r.t.forEach((x,i)=>open.add(i));players[cur].score+=1000;sector=null;check('🎉 To\'g\'ri! +1000 ball')}
+  else{beep('no');sector=null;nextPlayer('❌ Noto\'g\'ri so\'z.')}
+}
+function nextPlayer(s){cur=(cur+1)%players.length;sector=null;render(s+' Navbat: '+esc(players[cur].name))}
+function check(s){
+  const r=ROUNDS[ri];
+  if(open.size>=r.t.length){beep('win');const w=players[cur];players.forEach(p=>p.total+=p.score);
+    $('app').innerHTML='<div class="res"><h2>🎉 So\'z: '+esc(r.word)+'</h2><p class="note">Raund g\'olibi: <b>'+esc(w.name)+'</b> ('+w.score+' ball)</p>'+(r.note?'<p class="note">💡 '+esc(r.note)+'</p>':'')+'<div class="row"><button class="btn" id="nx">'+(ri+1<ROUNDS.length?'Keyingi raund →':'🏆 Yakuniy natija')+'</button></div></div>';
+    $('nx').onclick=()=>{ri++;ri<ROUNDS.length?startRound():final()};return}
+  render(s);
+}
+function final(){
+  const s=[...players].sort((a,b)=>b.total-a.total);beep('win');
+  $('app').innerHTML='<div class="res"><h2>🏆 G\'olib: '+esc(s[0].name)+'</h2>'+s.map((p,i)=>'<div class="pl"><span>'+(['🥇','🥈','🥉','4.'][i])+' '+esc(p.name)+'</span><b>'+p.total+'</b></div>').join('')+'<div class="row"><button class="btn" id="again">↻ Yangi o\'yin</button></div></div>';
+  $('again').onclick=setup;
+}
+setup();
+</script>
+</body>
+</html>

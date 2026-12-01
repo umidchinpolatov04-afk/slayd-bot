@@ -4,7 +4,7 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import { tg, say, sendFile, DOCX_MIME, PPTX_MIME } from "./tg.js";
 import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES } from "./pptx.js";
-import { buildGameHtml } from "./game.js";
+import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS } from "./content.js";
 import { spend, logFail, unlockUser, clearSources, KINDS, quota } from "./db.js";
 
@@ -85,17 +85,17 @@ export class JobFlow extends WorkflowEntrypoint {
       }
 
       else if (p.kind === "oyin") {
+        const gid = GAMES[p.opts.game] ? p.opts.game : "kim", g = GAMES[gid];
         const d = await step.do("savollar", AI_STEP, async () => {
-          await progress(env, p, "🎮 O'yin savollari tuzilmoqda...");
-          return makeGameData(env, ctx);
+          await progress(env, p, `${g.icon} «${g.label}» o'yini tuzilmoqda...`);
+          return makeGameData(env, { ...ctx, game: gid });
         });
         sent = await step.do("fayl", ONCE, async () => {
-          const html = buildGameHtml(d, { players: p.opts.players || 7 });
-          const n = [d.easy, d.medium, d.hard].reduce((s, a) => s + (a?.length || 0), 0);
-          const r = await sendFile(env, p.chatId, new TextEncoder().encode(html), `${safeName(d.title || p.topic)} - oyin.html`,
-            `🎮 «Kim a'lochi bo'ladi?» — ${d.title}\n${n} ta savol · 3 daraja · ${p.opts.players || 7} o'quvchi uchun\n\n📲 Faylni oching va brauzerda (Chrome) ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet shart emas.`, "text/html");
+          const { html, n } = buildGame(gid, d, p.opts);
+          const r = await sendFile(env, p.chatId, new TextEncoder().encode(html), `${safeName(d.title || p.topic)} - ${safeName(g.label)}.html`,
+            `${g.icon} «${g.label}» — ${d.title}\n${g.about}\n\n📲 Faylni oching va Chrome brauzerida ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet shart emas.`, "text/html");
           if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
-          return { title: d.title || p.topic, n };
+          return { title: `${g.label}: ${d.title || p.topic}`, n };
         });
       }
 

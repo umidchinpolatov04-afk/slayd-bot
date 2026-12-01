@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>To'g'ri yoki noto'g'ri: __TITLE__</title>
+<style>
+:root{--gold:#ffd24d;--text:#f4f4f9;--line:#2c3578}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 50% 0%,#1d2878 0,#0b1030 70%);color:var(--text);font-family:'Segoe UI',Tahoma,Verdana,sans-serif;min-height:100vh;padding:14px;display:flex;flex-direction:column;align-items:center}
+h1{color:var(--gold);text-align:center;font-size:1.6rem}
+.sub{color:#b9c0ff;margin:4px 0 12px;text-align:center}
+.wrap{width:100%;max-width:900px;background:rgba(10,14,50,.78);border:2px solid var(--line);border-radius:16px;padding:18px}
+.btn{background:var(--gold);color:#000;border:none;padding:12px 22px;font-size:1.05rem;font-weight:bold;border-radius:24px;cursor:pointer}
+.btn.gray{background:#4a4f8a;color:#fff}
+.big{border:none;border-radius:20px;padding:22px 10px;font-size:1.5rem;font-weight:bold;cursor:pointer;flex:1;color:#fff}
+.big.t{background:#2e7d32}.big.f{background:#c62828}.big:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:14px}
+.top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.badge{background:var(--gold);color:#000;font-weight:bold;border-radius:20px;padding:5px 13px}
+.tmr{border:2px solid var(--gold);color:var(--gold);border-radius:20px;padding:4px 12px;font-weight:bold}
+.st{background:linear-gradient(180deg,#1b2470,#141a4a);border:2px solid var(--gold);border-radius:22px;padding:26px 20px;font-size:1.45rem;line-height:1.5;text-align:center;min-height:140px;display:flex;align-items:center;justify-content:center}
+.msg{margin-top:12px;padding:13px;border-radius:12px;line-height:1.5}
+.msg.ok{background:#1b4332;color:#b5f5cd;border-left:4px solid #66bb6a}.msg.no{background:#4a151b;color:#ffc4c4;border-left:4px solid #ef5350}
+.teams{display:flex;gap:8px}.tm{background:#1a2260;border:2px solid var(--line);border-radius:12px;padding:5px 12px}.tm.now{border-color:var(--gold)}.tm b{color:var(--gold)}
+.note{color:#d0d4ff;line-height:1.55;margin:8px 0}
+label{color:var(--gold);font-weight:bold;display:block;margin:8px 0;cursor:pointer}
+input[type=text]{padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#10154a;color:var(--text);font-size:1rem;width:100%;margin:4px 0}
+.res{text-align:center}.res h2{color:var(--gold);font-size:1.8rem}.res .n{font-size:3.4rem;color:var(--gold);font-weight:bold}
+@media(max-width:600px){.st{font-size:1.15rem}.big{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<h1>✅ To'g'ri yoki noto'g'ri? ❌</h1>
+<div class="sub">__SUB__</div>
+<div class="wrap" id="app"></div>
+<script>
+const DATA=__DATA__;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine')=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(.12,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.12);p(784,.12,.2)}else if(t==='no'){p(220,0,.25,'sawtooth')}else if(t==='win'){[523,659,784,1046].forEach((f,i)=>p(f,i*.12,.3))}}catch(e){}}
+let items=[],i=0,teams=[],cur=0,useT=false,tI=null,left=0,locked=false,streak=0,best=0;
+function setup(){
+  $('app').innerHTML='<p class="note">🎓 Ekranda tarixiy tasdiq chiqadi. O\'quvchilar uning <b>to\'g\'ri</b> yoki <b>noto\'g\'ri</b> ekanini aytadi. Har javobdan keyin qisqa izoh beriladi.</p>'+
+  '<label><input type="radio" name="md" value="1" checked> 👥 Butun sinf bitta jamoa</label><label><input type="radio" name="md" value="2"> ⚔️ 2 jamoa navbat bilan</label>'+
+  '<input type="text" id="ta" value="1-jamoa"><input type="text" id="tb" value="2-jamoa">'+
+  '<label><input type="checkbox" id="tm" checked> ⏱ Har savolga 15 soniya</label><div class="row"><button class="btn" id="go">▶ Boshlash</button></div>';
+  $('go').onclick=()=>{const two=document.querySelector('input[name=md]:checked').value==='2';
+    teams=two?[{n:$('ta').value||'1-jamoa',s:0},{n:$('tb').value||'2-jamoa',s:0}]:[{n:'Sinf',s:0}];
+    useT=$('tm').checked;items=shuffle(DATA.items);i=0;cur=0;streak=0;best=0;show()};
+}
+function show(){
+  if(i>=items.length)return final();
+  const it=items[i];locked=false;
+  let h='<div class="top"><span class="badge">'+(i+1)+' / '+items.length+'</span>'+(teams.length>1?'<div class="teams">'+teams.map((t,k)=>'<span class="tm'+(k===cur?' now':'')+'">'+(k===cur?'👉 ':'')+esc(t.n)+': <b>'+t.s+'</b></span>').join('')+'</div>':'<span class="badge">Ball: '+teams[0].s+' · 🔥 '+streak+'</span>')+(useT?'<span class="tmr" id="tmr">⏱ 15</span>':'')+'</div>';
+  h+='<div class="st">'+esc(it.s)+'</div><div class="row"><button class="big t" id="bt">✅ To\'g\'ri</button><button class="big f" id="bf">❌ Noto\'g\'ri</button></div><div id="fb"></div>';
+  $('app').innerHTML=h;$('bt').onclick=()=>answer(true);$('bf').onclick=()=>answer(false);
+  clearInterval(tI);if(useT){left=15;tI=setInterval(()=>{left--;if($('tmr'))$('tmr').textContent='⏱ '+left;if(left<=0){clearInterval(tI);answer(null)}},1000)}
+}
+function answer(v){
+  if(locked)return;locked=true;clearInterval(tI);const it=items[i],ok=v===it.t;
+  if(ok){teams[cur].s++;streak++;best=Math.max(best,streak);beep('ok')}else{streak=0;beep('no')}
+  $('bt').disabled=$('bf').disabled=true;
+  $('fb').innerHTML='<div class="msg '+(ok?'ok':'no')+'"><b>'+(v===null?'⏱ Vaqt tugadi! ':ok?'✅ To\'g\'ri! ':'❌ Xato! ')+'</b>Bu tasdiq — <b>'+(it.t?'TO\'G\'RI':'NOTO\'G\'RI')+'</b>.'+(it.note?'<br>💡 '+esc(it.note):'')+'</div><div class="row"><button class="btn" id="nx">'+(i+1<items.length?'Keyingisi →':'🏁 Natija')+'</button></div>';
+  $('nx').onclick=()=>{i++;if(teams.length>1)cur=1-cur;show()};
+}
+function final(){
+  beep('win');
+  let h='<div class="res"><h2>🏁 Natija</h2>';
+  if(teams.length>1){const s=[...teams].sort((a,b)=>b.s-a.s);h+=s[0].s===s[1].s?'<p class="n">🤝</p><p class="note">Durang!</p>':'<p class="n">🏆</p><p class="note">G\'olib: <b>'+esc(s[0].n)+'</b></p>';h+=teams.map(t=>'<p class="note">'+esc(t.n)+': <b>'+t.s+'</b></p>').join('')}
+  else h+='<p class="n">'+teams[0].s+' / '+items.length+'</p><p class="note">Eng uzun to\'g\'ri javoblar zanjiri: 🔥 '+best+'</p>';
+  h+='<div class="row"><button class="btn" id="again">↻ Qaytadan</button></div></div>';
+  $('app').innerHTML=h;$('again').onclick=setup;
+}
+setup();
+</script>
+</body>
+</html>

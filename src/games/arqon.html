@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arqon tortish: __TITLE__</title>
+<style>
+:root{--gold:#ffd24d;--text:#f4f4f9;--line:#2c3578;--a:#42a5f5;--b:#ef5350}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 50% 0%,#1d2878 0,#0b1030 70%);color:var(--text);font-family:'Segoe UI',Tahoma,Verdana,sans-serif;min-height:100vh;padding:14px;display:flex;flex-direction:column;align-items:center}
+h1{color:var(--gold);text-align:center;font-size:1.6rem}
+.sub{color:#b9c0ff;margin:4px 0 12px;text-align:center}
+.wrap{width:100%;max-width:1000px;background:rgba(10,14,50,.78);border:2px solid var(--line);border-radius:16px;padding:16px}
+.btn{background:var(--gold);color:#000;border:none;padding:12px 20px;font-size:1rem;font-weight:bold;border-radius:24px;cursor:pointer}
+.btn.a{background:var(--a);color:#fff}.btn.b{background:var(--b);color:#fff}.btn.gray{background:#4a4f8a;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:12px}
+input[type=text]{padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#10154a;color:var(--text);font-size:1rem;width:100%;margin:5px 0}
+.field{position:relative;height:120px;margin:6px 0 14px;border-radius:14px;background:linear-gradient(90deg,rgba(66,165,245,.25),rgba(255,255,255,.04) 50%,rgba(239,83,80,.25))}
+.mid{position:absolute;left:50%;top:8px;bottom:8px;border-left:3px dashed var(--gold)}
+.goal{position:absolute;top:8px;bottom:8px;border-left:4px solid #fff;opacity:.5}
+.rope{position:absolute;top:56px;height:8px;left:4%;right:4%;background:repeating-linear-gradient(45deg,#c69c6d 0 8px,#8d6e4f 8px 16px);border-radius:4px}
+.knot{position:absolute;top:36px;width:46px;height:46px;margin-left:-23px;border-radius:50%;background:var(--gold);border:4px solid #fff;transition:left .6s cubic-bezier(.3,1.6,.5,1);display:flex;align-items:center;justify-content:center;font-size:1.4rem}
+.tn{position:absolute;top:8px;font-weight:bold;font-size:1.05rem}
+.tn.a{left:12px;color:var(--a)}.tn.b{right:12px;color:var(--b)}
+.q{background:linear-gradient(180deg,#1b2470,#141a4a);border:2px solid var(--gold);border-radius:20px;padding:16px;font-size:1.3rem;text-align:center;line-height:1.45;margin-bottom:12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{background:#1b2470;border:2px solid var(--line);border-radius:18px;padding:12px;font-size:1.05rem}
+.opt b{color:var(--gold);margin-right:6px}.opt.ok{background:#2e7d32;border-color:#66bb6a}
+.msg{margin-top:10px;padding:12px;border-radius:12px;background:#1b4332;color:#b5f5cd;border-left:4px solid #66bb6a}
+.note{color:#d0d4ff;line-height:1.55;margin:8px 0}
+.res{text-align:center}.res h2{color:var(--gold);font-size:2rem}
+.cnt{color:#b9c0ff;text-align:center;margin-bottom:6px}
+@media(max-width:700px){.opts{grid-template-columns:1fr}.q{font-size:1.08rem}}
+</style>
+</head>
+<body>
+<h1>🪢 Arqon tortish</h1>
+<div class="sub">__SUB__</div>
+<div class="wrap" id="app"></div>
+<script>
+const DATA=__DATA__;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine')=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(.12,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.12);p(659,.1,.14);p(784,.2,.22)}else if(t==='no'){p(220,0,.2,'sawtooth')}else if(t==='win'){[523,659,784,1046].forEach((f,i)=>p(f,i*.12,.3))}else p(440,0,.06)}catch(e){}}
+const GOAL=5;let A='1-jamoa',B='2-jamoa',pos=0,qs=[],qi=0,shown=[],done=false;
+function setup(){
+  $('app').innerHTML='<p class="note">🎓 Sinfni <b>2 jamoaga</b> bo\'ling. Har bir savolni ikkala jamoa eshitadi; birinchi bo\'lib to\'g\'ri javob bergan jamoa arqonni o\'z tomoniga bir qadam tortadi. Arqonni <b>'+GOAL+' qadam</b> tortgan jamoa g\'olib!</p>'+
+  '<input type="text" id="na" maxlength="20" value="Ko\'klar"><input type="text" id="nb" maxlength="20" value="Qizillar"><div class="row"><button class="btn" id="go">▶ Boshlash</button></div>';
+  $('go').onclick=()=>{A=$('na').value.trim()||'1-jamoa';B=$('nb').value.trim()||'2-jamoa';pos=0;qs=shuffle(DATA.questions);qi=0;next()};
+}
+function field(){
+  const pct=50+pos*(42/GOAL);
+  return '<div class="field"><span class="tn a">⬅ '+esc(A)+'</span><span class="tn b">'+esc(B)+' ➡</span><div class="goal" style="left:8%"></div><div class="goal" style="left:92%"></div><div class="mid"></div><div class="rope"></div><div class="knot" id="knot" style="left:'+pct+'%">🎀</div></div>';
+}
+function next(){
+  if(qi>=qs.length){final();return}
+  const q=qs[qi];shown=shuffle(q.options.map((t,i)=>({t,ok:i===q.answer})));done=false;
+  let h='<div class="cnt">Savol '+(qi+1)+' / '+qs.length+'</div>'+field()+'<div class="q">'+esc(q.q)+'</div><div class="opts">';
+  shown.forEach((o,i)=>h+='<div class="opt" id="o'+i+'"><b>'+'ABCD'[i]+')</b> '+esc(o.t)+'</div>');
+  h+='</div><div id="fb"></div><div class="row" id="ctl"><button class="btn a" id="ca">⬅ '+esc(A)+' to\'g\'ri</button><button class="btn gray" id="cn">Hech kim</button><button class="btn b" id="cb">'+esc(B)+' to\'g\'ri ➡</button></div>';
+  $('app').innerHTML=h;
+  $('ca').onclick=()=>score(-1);$('cb').onclick=()=>score(1);$('cn').onclick=()=>score(0);
+}
+function score(d){
+  if(done)return;done=true;pos+=d;beep(d?'ok':'no');
+  const pct=50+pos*(42/GOAL);$('knot').style.left=pct+'%';
+  shown.forEach((o,i)=>{if(o.ok)$('o'+i).classList.add('ok')});
+  const q=qs[qi];
+  $('fb').innerHTML='<div class="msg">✅ To\'g\'ri javob: <b>'+esc(shown.find(o=>o.ok).t)+'</b>'+(q.note?'<br>💡 '+esc(q.note):'')+'</div>';
+  const win=Math.abs(pos)>=GOAL;
+  $('ctl').innerHTML='<button class="btn" id="nx">'+(win?'🏆 G\'olibni ko\'rish':'Keyingi savol →')+'</button>';
+  $('nx').onclick=()=>{qi++;win?final():next()};
+}
+function final(){
+  beep('win');const w=pos<0?A:pos>0?B:null;
+  $('app').innerHTML='<div class="res">'+field()+'<h2>'+(w?'🏆 G\'olib: '+esc(w):'🤝 Durang!')+'</h2><p class="note">Savollar: '+qi+' ta</p><div class="row"><button class="btn" id="again">↻ Yangi o\'yin</button></div></div>';
+  $('again').onclick=setup;
+}
+setup();
+</script>
+</body>
+</html>

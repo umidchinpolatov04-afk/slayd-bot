@@ -4,10 +4,10 @@
 import { tg, sendFile, PPTX_MIME, DOCX_MIME } from "./tg.js";
 import { attachImages, buildPptx } from "./pptx.js";
 import { assembleDoc, assembleLessonPlan } from "./content.js";
-import { buildGameHtml } from "./game.js";
+import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v1"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v2"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -85,7 +85,7 @@ Nimalarga e'tibor bering:
 
 Qanday yasaladi:
 1️⃣ «🎮 Sinf o'yini» ni bosing va mavzuni yozing yoki darslik paragrafini yuboring.
-2️⃣ O'quvchilar sonini (5, 7, 10) tanlang → «🚀 Yasash».
+2️⃣ 7 xil o'yindan birini tanlang (va kerak bo'lsa o'quvchi/jamoa sonini) → «🚀 Yasash».
 3️⃣ HTML fayl keladi: uni telefon yoki kompyuterda Chrome brauzerida oching. Internet kerak emas.
 
 O'yin qoidalari:
@@ -101,6 +101,17 @@ Nimalarga e'tibor bering:
 • Darslik paragrafidan yasasangiz, savollar aynan o'tilgan mavzu bo'yicha bo'ladi.
 
 💳 Narxi: {cost} kredit`,
+};
+
+// O'yinlar uchun qisqa qoidalar
+const GAME_RULES = {
+  kim: "• Har bir o'quvchiga 10 ta savol: 3 ta oson, 4 ta o'rta, 3 ta qiyin.\n• Baholash zinapoyasi 2 → 5; 5- va 8-savoldan keyin baho 🔒 kafolatlanadi.\n• Yordamlar: 50:50, sinfdoshlar yordami, ikkinchi imkoniyat. Taymer — ixtiyoriy.",
+  bellashuv: "• Sinf 2–4 jamoaga bo'linadi. Doskada 5 kategoriya × 100–500 ball jadvali.\n• Jamoa katak tanlaydi, savol ochiladi, o'qituvchi «Javobni ko'rsatish»ni bosadi.\n• To'g'ri javob bergan jamoaga ball qo'shiladi, xato uchun ayirish mumkin. Ko'p ball to'plagan jamoa g'olib.",
+  arqon: "• 2 jamoa. Har bir savolni ikkala jamoa eshitadi.\n• Birinchi bo'lib to'g'ri javob bergan jamoa tugmasini bosing — arqon o'sha tomonga bir qadam siljiydi.\n• Arqonni 5 qadam tortgan jamoa g'olib.",
+  krossvord: "• Mavzu atamalari, shaxslar va joylardan krossvord avtomatik tuziladi.\n• Ekranda yechish mumkin: «Tekshirish» to'g'ri kataklarni yashil qiladi.\n• «Chop etish» — bo'sh krossvord va savollarni qog'ozga chiqarish (tarqatma uchun).",
+  mojiza: "• 2–4 o'yinchi yoki jamoa navbat bilan barabanni aylantiradi va harf aytadi.\n• Harf bor — ball va yana aylantirish; yo'q — navbat o'tadi. «Bankrot», «×2», «+» sektorlari bor.\n• So'zni to'liq aytsa +1000 ball. Bir necha raund, jami ball bo'yicha g'olib.",
+  togri: "• Ekranda tarixiy tasdiq chiqadi: o'quvchilar «To'g'ri» yoki «Noto'g'ri» deydi.\n• Butun sinf bitta jamoa yoki 2 jamoa navbat bilan. 15 soniyalik taymer bor.\n• Har javobdan keyin izoh: noto'g'ri tasdiqning to'g'risi aytiladi.",
+  kartochka: "• Ikki tomonli kartochkalar: bossangiz orqa tomoni ochiladi.\n• «Bilaman» — kartochka chiqib ketadi, «Takrorlash» — oxiriga qaytadi.\n• «Chop etish» — kartochkalarni qog'ozga chiqarib, kesib olish mumkin.",
 };
 
 // ---------------- Namuna ma'lumotlari ----------------
@@ -238,8 +249,67 @@ const OYIN = {
   ],
 };
 
+const GAME_SAMPLES = {
+  kim: OYIN,
+  bellashuv: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi (XIV–XV asrlar)", categories: [
+    { name: "Sanalar", questions: [{ v: 100, q: "Amir Temur qaysi yili tug'ilgan?", a: "1336-yilda" }, { v: 200, q: "Balx qurultoyi qaysi yili bo'lgan?", a: "1370-yilda" }, { v: 300, q: "Anqara jangi qaysi yili bo'lgan?", a: "1402-yilda" }, { v: 400, q: "Terek daryosi bo'yidagi jang qaysi yili bo'lgan?", a: "1395-yilda" }, { v: 500, q: "Amir Temur qaysi yili vafot etgan?", a: "1405-yilda" }] },
+    { name: "Shaxslar", questions: [{ v: 100, q: "Amir Temurning otasi kim edi?", a: "Muhammad Tarag'ay" }, { v: 200, q: "Oltin O'rda xoni, avval Temurdan yordam olib, keyin xiyonat qilgan kim?", a: "To'xtamishxon" }, { v: 300, q: "Anqara jangida mag'lub bo'lgan Usmoniylar sultoni kim?", a: "Boyazid Yildirim" }, { v: 400, q: "Samarqandga kelgan Ispaniya elchisi kim?", a: "Rui Gonsales de Klavixo" }, { v: 500, q: "Go'ri Amir dastlab kim uchun qurilgan edi?", a: "Nabirasi Muhammad Sulton uchun" }] },
+    { name: "Shaharlar", questions: [{ v: 100, q: "Davlat poytaxti qaysi shahar edi?", a: "Samarqand" }, { v: 200, q: "Amir Temur tug'ilgan joy qaysi shahar yaqinida?", a: "Kesh (Shahrisabz)" }, { v: 300, q: "Amir Temur qaysi shaharda vafot etgan?", a: "O'trorda" }, { v: 400, q: "Oqsaroy qaysi shaharda qurilgan?", a: "Shahrisabzda" }, { v: 500, q: "Oltin O'rda poytaxti qaysi shahar edi?", a: "Saroy Berka" }] },
+    { name: "Me'morchilik", questions: [{ v: 100, q: "Amir Temur dafn etilgan maqbara qanday ataladi?", a: "Go'ri Amir" }, { v: 200, q: "Samarqanddagi ulkan jome masjidi nomi?", a: "Bibixonim masjidi" }, { v: 300, q: "Shahrisabzdagi Temur saroyi qanday ataladi?", a: "Oqsaroy" }, { v: 400, q: "Bibixonim masjidi qurilishida qaysi hayvonlardan foydalanilgan?", a: "Hindistondan keltirilgan fillardan" }, { v: 500, q: "Temuriylar me'morchiligining o'ziga xos belgisi nima?", a: "Ko'k koshinli ulkan gumbazlar" }] },
+    { name: "Atamalar", questions: [{ v: 100, q: "Hukmdorni saylaydigan katta kengash nima deb ataladi?", a: "Qurultoy" }, { v: 200, q: "Amir Temurning «baxtli yulduzlar ostida tug'ilgan» degan unvoni?", a: "Sohibqiron" }, { v: 300, q: "Davlat boshqaruvi qoidalari jamlangan asar?", a: "Temur tuzuklari" }, { v: 400, q: "Davlat ishlarini boshqaruvchi oliy idora?", a: "Devon" }, { v: 500, q: "Qo'shindagi 10 ming kishilik bo'linma nima deb atalgan?", a: "Tuman" }] },
+  ] },
+  arqon: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi", questions: [
+    { q: "Amir Temur qaysi yili tug'ilgan?", options: ["1336", "1370", "1395", "1405"], answer: 0, note: "Kesh yaqinidagi Xo'ja Ilg'or qishlog'ida." },
+    { q: "Davlat poytaxti?", options: ["Buxoro", "Samarqand", "Xiva", "Termiz"], answer: 1, note: "1370-yildan Samarqand poytaxt bo'lgan." },
+    { q: "Balx qurultoyi yili?", options: ["1360", "1365", "1370", "1380"], answer: 2, note: "Temur oliy hukmdor etib saylangan." },
+    { q: "Anqara jangi yili?", options: ["1395", "1398", "1400", "1402"], answer: 3, note: "Boyazid Yildirim mag'lub bo'lgan." },
+    { q: "Amir Temur qayerda vafot etgan?", options: ["O'trorda", "Keshda", "Balxda", "Samarqandda"], answer: 0, note: "1405-yil fevralida." },
+    { q: "To'xtamishxon qaysi davlat xoni?", options: ["Usmoniylar", "Oltin O'rda", "Dehli", "Min"], answer: 1, note: "Temur yordamida taxtga chiqqan." },
+    { q: "Temur dafn etilgan maqbara?", options: ["Oqsaroy", "Shohizinda", "Go'ri Amir", "Registon"], answer: 2, note: "Samarqanddagi Go'ri Amir." },
+    { q: "Hukmdor saylanadigan kengash?", options: ["Devon", "Kurultoy", "Tuman", "Qurultoy"], answer: 3, note: "Qurultoy — oliy kengash." },
+  ] },
+  krossvord: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi", words: [
+    { word: "Samarqand", clue: "Amir Temur davlatining poytaxti" }, { word: "Qurultoy", clue: "Hukmdorni saylaydigan katta kengash" },
+    { word: "Sohibqiron", clue: "Amir Temurning faxriy unvoni" }, { word: "Anqara", clue: "1402-yilgi mashhur jang bo'lgan joy" },
+    { word: "O‘tror", clue: "Amir Temur vafot etgan shahar" }, { word: "Tuzuklar", clue: "Davlat boshqaruvi qoidalari jamlangan asar" },
+    { word: "Devon", clue: "Davlat ishlarini boshqaruvchi oliy idora" }, { word: "Balx", clue: "1370-yilgi qurultoy o'tgan shahar" },
+    { word: "Oqsaroy", clue: "Shahrisabzdagi Temur saroyi" }, { word: "Tuman", clue: "10 ming kishilik qo'shin bo'linmasi" },
+  ] },
+  mojiza: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi", rounds: [
+    { word: "Qurultoy", clue: "1370-yilda Balxda o'tgan, Amir Temurni oliy hukmdor etib saylagan kengash qanday ataladi?", note: "Qurultoy — muhim masalalar hal qilinadigan oliy kengash." },
+    { word: "Sohibqiron", clue: "«Baxtli yulduzlar kelishgan paytda tug'ilgan» ma'nosini anglatuvchi, Amir Temurga berilgan unvon?", note: "Bu unvon uning g'alabalari sababli mashhur bo'lgan." },
+    { word: "Samarqand", clue: "Amir Temur «dunyoning eng go'zal shahri»ga aylantirishni orzu qilgan poytaxt?", note: "Samarqand 1370-yildan poytaxt bo'lgan." },
+  ] },
+  togri: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi", items: [
+    { s: "Amir Temur 1336-yilda tug'ilgan.", t: true, note: "Kesh yaqinidagi Xo'ja Ilg'or qishlog'ida." },
+    { s: "Amir Temur davlatining poytaxti Buxoro bo'lgan.", t: false, note: "Poytaxt Samarqand bo'lgan." },
+    { s: "Anqara jangida Amir Temur Boyazid Yildirim ustidan g'alaba qozongan.", t: true, note: "1402-yilda." },
+    { s: "Amir Temur Samarqandda vafot etgan.", t: false, note: "U O'trorda vafot etgan, Samarqandda dafn etilgan." },
+    { s: "1370-yilda Balxda qurultoy o'tkazilgan.", t: true, note: "Unda Amir Temur oliy hukmdor etib saylangan." },
+    { s: "To'xtamishxon Usmoniylar sultoni bo'lgan.", t: false, note: "To'xtamishxon — Oltin O'rda xoni." },
+    { s: "Oqsaroy Shahrisabzda qurilgan.", t: true, note: "Amir Temurning ona yurtidagi saroy." },
+    { s: "Go'ri Amir maqbarasi Buxoroda joylashgan.", t: false, note: "Go'ri Amir Samarqandda." },
+  ] },
+  kartochka: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi", cards: [
+    { front: "1336", back: "Amir Temur Kesh yaqinidagi Xo'ja Ilg'or qishlog'ida tug'ildi." },
+    { front: "1370", back: "Balx qurultoyida Amir Temur oliy hukmdor etib saylandi." },
+    { front: "Qurultoy", back: "Hukmdorni saylaydigan va muhim masalalarni hal qiladigan oliy kengash." },
+    { front: "Sohibqiron", back: "Amir Temurning unvoni: «baxtli yulduzlar ostida tug'ilgan»." },
+    { front: "1402", back: "Anqara jangi: Usmoniylar sultoni Boyazid Yildirim mag'lub bo'ldi." },
+    { front: "Temur tuzuklari", back: "Davlat boshqaruvi va harbiy ish qoidalari bayon etilgan asar." },
+    { front: "Go'ri Amir", back: "Samarqanddagi maqbara, Amir Temur shu yerda dafn etilgan." },
+    { front: "1405", back: "Amir Temur Xitoy yurishi chog'ida O'trorda vafot etdi." },
+  ] },
+};
+
+export async function sendGameSampleMenu(env, chatId) {
+  const ids = Object.keys(GAMES), rows = [];
+  for (let i = 0; i < ids.length; i += 2) rows.push(ids.slice(i, i + 2).map(id => ({ text: `${GAMES[id].icon} ${GAMES[id].label}`, callback_data: `sample:g:${id}` })));
+  return tg(env, "sendMessage", { chat_id: chatId, text: "🎮 Qaysi o'yin namunasini ko'rmoqchisiz?\n\n" + ids.map(id => `${GAMES[id].icon} ${GAMES[id].label} — ${GAMES[id].about}`).join("\n"), reply_markup: { inline_keyboard: rows } });
+}
+
 // ---------------- Namunani yuborish ----------------
-async function buildSample(env, kind) {
+async function buildSample(env, kind, game) {
   if (kind === "pres") {
     const data = structuredClone(PRES);
     try { await attachImages(env, data); } catch {}
@@ -250,22 +320,30 @@ async function buildSample(env, kind) {
   const info = { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" };
   if (kind === "mustaqil") return { bytes: await assembleDoc({ kind, ...MUSTAQIL, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Mustaqil ish.docx", mime: DOCX_MIME };
   if (kind === "kurs") return { bytes: await assembleDoc({ kind, ...KURS, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Kurs ishi.docx", mime: DOCX_MIME };
-  if (kind === "oyin") return { bytes: new TextEncoder().encode(buildGameHtml(OYIN, { players: 7, watermark: MARK })), name: "NAMUNA - Kim alochi boladi.html", mime: "text/html" };
+  if (kind === "oyin") {
+    const g = GAMES[game] ? game : "kim";
+    const { html } = buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 3, mp: 3, watermark: MARK });
+    return { bytes: new TextEncoder().encode(html), name: `NAMUNA - ${GAMES[g].label.replace(/[?']/g, "")}.html`, mime: "text/html" };
+  }
   throw new Error("Namuna topilmadi");
 }
 
-export async function sendSample(env, chatId, kind, cost) {
-  const guide = (GUIDES[kind] || "").replace("{cost}", cost);
+export async function sendSample(env, chatId, kind, cost, game = "kim") {
+  let guide = (GUIDES[kind] || "").replace("{cost}", cost);
+  if (kind === "oyin") {
+    const g = GAMES[game] ? game : "kim";
+    guide = guide.replace("«KIM A'LOCHI BO'LADI?»", `«${GAMES[g].label.toUpperCase()}»`).replace(/O'yin qoidalari:\n[\s\S]*?\n\nNimalarga/, `O'yin qoidalari:\n${GAME_RULES[g]}\n\nNimalarga`);
+  }
   await tg(env, "sendMessage", { chat_id: chatId, text: guide });
   await tg(env, "sendChatAction", { chat_id: chatId, action: "upload_document" });
-  const key = `sample:${kind}:${VERSION}`;
+  const key = `sample:${kind}${kind === "oyin" ? ":" + game : ""}:${VERSION}`;
   const cached = await env.DB.prepare("SELECT v FROM kv WHERE k = ?").bind(key).first();
   const caption = `👀 NAMUNA — shunday ko'rinishda tayyorlanadi.\nO'zingiznikini yasash uchun mavzuni yozing.`;
   if (cached?.v) {
     const r = await tg(env, "sendDocument", { chat_id: chatId, document: cached.v, caption });
     if (r.ok) return;
   }
-  const f = await buildSample(env, kind);
+  const f = await buildSample(env, kind, game);
   const r = await sendFile(env, chatId, f.bytes, f.name, caption, f.mime);
   const fid = r?.result?.document?.file_id;
   if (fid) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(key, fid).run();

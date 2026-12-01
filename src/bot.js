@@ -3,7 +3,8 @@ import { tg, say, DOCX_MIME } from "./tg.js";
 import { num } from "./util.js";
 import { THEMES } from "./pptx.js";
 import { LANGS, DOC_SIZES, parseTitleInfo } from "./content.js";
-import { sendSample } from "./samples.js";
+import { sendSample, sendGameSampleMenu } from "./samples.js";
+import { GAMES } from "./game.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
   getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som,
@@ -29,7 +30,7 @@ Pastdagi menyudan tanlang:
 📋 Dars ishlanmasi — maqsadlar, dars bosqichlari jadvali, yangi mavzu bayoni (Word)
 📝 Mustaqil ish — titul, reja, kirish, asosiy qism, xulosa, adabiyotlar (Word)
 📚 Kurs ishi — titul, mundarija, kirish, 2 bob, xulosa, adabiyotlar (Word)
-🎮 Sinf o'yini — «Kim a'lochi bo'ladi?»: 30 ta savol, 3 daraja, baholash zinapoyasi, yordamlar (brauzerda ochiladi)
+🎮 Sinf o'yinlari — 7 xil: Kim a'lochi bo'ladi?, Savol-javob bellashuvi, Arqon tortish, Krossvord, Mo'jizalar maydoni, To'g'ri yoki noto'g'ri, Kartochkalar (brauzerda ochiladi)
 
 📖 Darslik asosida: PDF, Word yoki darslik sahifasining suratini yuboring (3 tagacha) — bot faqat shu manbadan foydalanadi.
 
@@ -51,7 +52,7 @@ const ASK_TOPIC = {
   dars: "📋 Dars mavzusini yozing, sinf yoki fanni ham qo'shsangiz yaxshi.\nMasalan: 7-sinf O'zbekiston tarixi. Amir Temur davlatining tashkil topishi",
   mustaqil: "📝 Mustaqil ish mavzusini yozing.\nMasalan: Buyuk ipak yo'lining iqtisodiy ahamiyati",
   kurs: "📚 Kurs ishi mavzusini yozing.\nMasalan: Temuriylar davrida ilm-fan va madaniyat rivoji",
-  oyin: "🎮 O'yin mavzusini yozing.\nMasalan: Amir Temurning harbiy yurishlari\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring — savollar faqat shu matndan tuziladi.",
+  oyin: "🎮 O'yin mavzusini yozing.\nMasalan: Amir Temurning harbiy yurishlari\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring — savollar faqat shu matndan tuziladi.\n\nKeyingi qadamda 7 xil o'yindan birini tanlaysiz.",
 };
 
 const DEFAULTS = {
@@ -59,7 +60,7 @@ const DEFAULTS = {
   dars: { minutes: 45, lang: "uz" },
   mustaqil: { size: "std", lang: "uz" },
   kurs: { size: "std", lang: "uz" },
-  oyin: { players: 7, lang: "uz" },
+  oyin: { game: "kim", players: 7, teams: 3, mp: 3, lang: "uz" },
 };
 
 const TITUL_HELP = `🧾 Titul varaq uchun ma'lumotlarni yozing, har birini yangi qatordan (keraklilarini):
@@ -83,7 +84,12 @@ function optionsView(env, d, nSources, info) {
     rows.push(THEMES.slice(0, 3).map((t, i) => ({ text: mark(o.theme === i, t.name), callback_data: `c:theme:${i}` })));
     rows.push(THEMES.slice(3).map((t, i) => ({ text: mark(o.theme === i + 3, t.name), callback_data: `c:theme:${i + 3}` })));
   } else if (d.kind === "oyin") {
-    rows.push([5, 7, 10].map(n => ({ text: mark(o.players === n, `${n} o'quvchi`), callback_data: `c:players:${n}` })));
+    const ids = Object.keys(GAMES);
+    for (let i = 0; i < ids.length; i += 2)
+      rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
+    if (o.game === "kim") rows.push([5, 7, 10].map(n => ({ text: mark(o.players === n, `${n} o'quvchi`), callback_data: `c:players:${n}` })));
+    if (o.game === "bellashuv") rows.push([2, 3, 4].map(n => ({ text: mark(o.teams === n, `${n} jamoa`), callback_data: `c:teams:${n}` })));
+    if (o.game === "mojiza") rows.push([2, 3, 4].map(n => ({ text: mark(o.mp === n, `${n} o'yinchi`), callback_data: `c:mp:${n}` })));
   } else if (d.kind === "dars") {
     rows.push([45, 80].map(m => ({ text: mark(o.minutes === m, m === 80 ? "80 daqiqa (juftlik)" : `${m} daqiqa`), callback_data: `c:minutes:${m}` })));
   } else {
@@ -95,7 +101,8 @@ function optionsView(env, d, nSources, info) {
   rows.push([{ text: "🚀 Yasash", callback_data: "go" }, { text: "❌ Bekor qilish", callback_data: "cancel" }]);
 
   const infoLine = d.kind === "pres" || d.kind === "oyin" ? "" : `\n🧾 Titul: ${info && Object.keys(info).length ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan (bo'sh joylar qoldiriladi)"}`;
-  const text = `${k.icon} ${k.label}
+  const gl = d.kind === "oyin" && GAMES[o.game] ? `\n${GAMES[o.game].icon} O'yin: ${GAMES[o.game].label} — ${GAMES[o.game].about}` : "";
+  const text = `${k.icon} ${k.label}${gl}
 📝 Mavzu: ${d.topic || "manbadan aniqlanadi"}${nSources ? `\n📎 Manba: ${nSources} ta fayl` : ""}${infoLine}
 💳 Narxi: ${costOf(env, d.kind)} kredit
 
@@ -440,6 +447,8 @@ export async function handleCallback(env, cq) {
 
   if (data.startsWith("sample:")) {
     const kind = data.slice(7);
+    if (kind.startsWith("g:")) { await ack("Namuna tayyorlanmoqda..."); return sendSample(env, chatId, "oyin", costOf(env, "oyin"), kind.slice(2)); }
+    if (kind === "oyin") { await ack(); return sendGameSampleMenu(env, chatId); }
     if (!KINDS[kind]) return ack();
     await ack("Namuna tayyorlanmoqda...");
     return sendSample(env, chatId, kind, costOf(env, kind));
@@ -500,7 +509,7 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
   if (data.startsWith("c:")) {
     const [, key, val] = data.split(":");
     if (key === "quiz") d.opts[key] = !d.opts[key];
-    else if (key === "lang" || key === "size") d.opts[key] = val;
+    else if (key === "lang" || key === "size" || key === "game") d.opts[key] = val;
     else d.opts[key] = Number(val);
     d.step = "options";
     await saveDraft(env, u.id, d);
