@@ -227,7 +227,10 @@ function packagesView(env) {
   const pk = packages(env), online = !!env.PAY_TOKEN, prov = env.PAY_NAME || "Click / Payme";
   const rows = [];
   if (online) pk.forEach(p => rows.push([{ text: `⚡ ${p.credits} kredit — ${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
-  if (env.CARD_INFO) rows.push([{ text: online ? "💳 Karta o'tkazmasi (chek bilan)" : "💳 Karta orqali to'lash (so'mda)", callback_data: "card" }]);
+  if (env.CARD_INFO) {
+    if (online) rows.push([{ text: "💳 Karta o'tkazmasi (chek bilan)", callback_data: "card" }]);
+    else pk.forEach(p => rows.push([{ text: `💳 ${p.credits} kredit — ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]));
+  }
   rows.push([{ text: "⭐ Telegram Stars bilan", callback_data: "stars" }]);
   rows.push([{ text: "🎟 Promokod kiritish", callback_data: "promo" }]);
   const best = pk.reduce((a, p) => (p.som / p.credits < a.som / a.credits ? p : a), pk[0]);
@@ -874,16 +877,22 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     if (!env.CARD_INFO) return say(env, chatId, `💳 Karta orqali to'lov hozircha sozlanmagan.${env.SUPPORT ? ` Admin bilan bog'laning: ${env.SUPPORT}` : ""}`);
     await env.DB.prepare("UPDATE users SET pending_pkg = ?, pending_at = ? WHERE id = ?").bind(pkg.id, Date.now(), u.id).run();
     const amt = cardAmount(pkg, u.id);
-    return say(env, chatId, `💳 ${pkg.credits} kredit
+    const cardNo = (String(env.CARD_NUMBER || env.CARD_INFO).match(/\d[\d ]{14,22}\d/) || [""])[0].replace(/\s+/g, "");
+    const kb = [];
+    if (env.PAY_LINK) kb.push([{ text: `💳 To'lov qilish — ${som(amt)}`, url: env.PAY_LINK }]);
+    if (cardNo) kb.push([{ text: `📋 Karta raqamini nusxalash`, copy_text: { text: cardNo } }]);
+    kb.push([{ text: `📋 Summani nusxalash (${som(amt)})`, copy_text: { text: String(amt) } }]);
+    if (!env.PAY_LINK) kb.push([{ text: "📲 Click bot orqali o'tkazish", url: "https://t.me/clickuz" }]);
+    kb.push([{ text: "❌ Bekor qilish", callback_data: "cardcancel" }]);
+    return say(env, chatId, `💳 ${pkg.credits} kredit — ${som(amt)}
 
-1️⃣ Kartaga aynan ${som(amt)} o'tkazing:
-${env.CARD_INFO}
+${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Karta raqami va summani tugmalar bilan nusxalang, Click yoki Payme ilovasida «Kartaga o'tkazma» qiling"}:
+💳 ${env.CARD_INFO}
+💰 Summa: aynan ${som(amt)}
 
-❗ Summaning oxirgi raqamlari (${String(amt).slice(-2)}) — to'lovingizni tez tanib olish uchun. Iltimos, aynan shu summani o'tkazing.
+2️⃣ To'lov chekini (skrinshot) shu yerga yuboring — admin tasdiqlagach kredit qo'shiladi.
 
-2️⃣ To'lov chekini (skrinshot yoki PDF) shu yerga yuboring.
-
-Admin tekshirgach, kredit hisobingizga qo'shiladi va xabar keladi.`, { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "cardcancel" }]] } });
+ℹ️ Summaning oxirgi raqamlari (${String(amt).slice(-2)}) to'lovingizni tez tanib olish uchun.`, { reply_markup: { inline_keyboard: kb } });
   }
   if (data === "cardcancel") {
     await env.DB.prepare("UPDATE users SET pending_pkg = NULL, pending_at = 0 WHERE id = ?").bind(u.id).run();
