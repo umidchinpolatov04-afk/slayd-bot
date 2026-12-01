@@ -48,20 +48,21 @@ export const COMMANDS = [
   { command: "support", description: "Aloqa" },
 ];
 
-export const BOT_SHORT = "🎒 O'qituvchilar uchun AI: prezentatsiya, dars ishlanmasi, test, sinf o'yinlari — 2 daqiqada. 5 kredit sovg'a!";
-export const BOT_DESCRIPTION = `👩‍🏫 O'qituvchi va talabalar uchun AI yordamchi
+export const BOT_SHORT = "🎓 Slayd Core — o'qituvchilar uchun AI: prezentatsiya, dars ishlanmasi, test va sinf o'yinlari 2 daqiqada. 🎁 5 kredit sovg'a!";
+export const BOT_DESCRIPTION = `🎓 Slayd Core — o'qituvchilar uchun AI yordamchi
 
-Mavzuni yozing — 1–5 daqiqada tayyor fayl:
-📊 Rasmli, sxemali prezentatsiya
+Mavzuni yozing — 2 daqiqada tayyor fayl:
+📊 Rasmli, infografikali prezentatsiya
 📋 Dars ishlanmasi
 🧪 Test: variantlar, javoblar varaqasi
-🎮 7 xil sinf o'yini + g'olibga diplom
+🎮 Sinf o'yinlari + g'olibga diplom
 🗂 Tarqatma · 📒 Konspekt
-📝 Mustaqil ish · 📚 Kurs ishi · 📄 Referat
+📚 Kurs ishi · 📝 Mustaqil ish · 📄 Referat
 🎒 Dars to'plami — 5 ta material birdan
+✏️ Tayyor faylni tahrirlash
 
-🎁 Yangi foydalanuvchiga 5 kredit sovg'a!
-«Boshlash» tugmasini bosing 👇`;
+🎁 Ro'yxatdan o'tganga 5 kredit sovg'a!
+👇 «Boshlash» tugmasini bosing`;
 
 export async function setWebhook(env, origin) {
   const secret = await secretOf(env.BOT_TOKEN);
