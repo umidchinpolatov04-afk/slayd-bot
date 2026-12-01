@@ -40,12 +40,15 @@ export async function ensureSchema(env) {
 
 // ---------------- Narxlar (kreditlarda) ----------------
 export const KINDS = {
-  pres:     { label: "Prezentatsiya",    icon: "📊", cost: 1 },
+  pres:     { label: "Prezentatsiya",    icon: "📊", cost: 3 },
   dars:     { label: "Dars ishlanmasi",  icon: "📋", cost: 1 },
-  mustaqil: { label: "Mustaqil ish",     icon: "📝", cost: 2 },
-  kurs:     { label: "Kurs ishi",        icon: "📚", cost: 3 },
-  oyin:     { label: "Sinf o'yini",      icon: "🎮", cost: 5 },
+  mustaqil: { label: "Mustaqil ish",     icon: "📝", cost: 7 },
+  kurs:     { label: "Kurs ishi",        icon: "📚", cost: 7 },
+  oyin:     { label: "Sinf o'yini",      icon: "🎮", cost: 10 },
 };
+// Narxlar ro'yxati: "📊 Prezentatsiya — 3 kredit" ...
+export const priceList = env => Object.entries(KINDS).map(([k, v]) => `${v.icon} ${v.label} — ${costOf(env, k)} kredit`).join("\n");
+
 export function costOf(env, kind) {
   try { const c = JSON.parse(env.COSTS || "{}"); if (c[kind] != null) return Number(c[kind]); } catch {}
   return KINDS[kind]?.cost ?? 1;
@@ -68,9 +71,9 @@ export async function getUser(env, from) {
   return u;
 }
 
-// Kunlik bepul kredit (standart: 0) va yangi foydalanuvchiga bir martalik sovg'a (standart: 1)
+// Kunlik bepul kredit (standart: 0) va yangi foydalanuvchiga bir martalik sovg'a (standart: 5)
 export const dailyFree = env => num(env.DAILY_FREE, 0);
-export const welcomeCredits = env => num(env.WELCOME_CREDITS, 1);
+export const welcomeCredits = env => num(env.WELCOME_CREDITS, 5);
 
 export function quota(env, u) {
   const daily = dailyFree(env);
