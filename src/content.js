@@ -316,6 +316,30 @@ function outline(kind, plan) {
     : plan.items.map((it, i) => `${i + 1}. ${it.title}`).join("\n");
 }
 
+// Matn boshidagi ortiqcha narsalar: AI o'z-o'ziga yozgan inglizcha izoh va hujjatda allaqachon bor sarlavhalar
+const META_RE = /^(we need|we should|need to|let'?s|okay|ok,|the user|i need|i will|i'll|provide|write|now,? )/i;
+const norm = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+export function stripHeads(text, titles = []) {
+  const T = titles.map(norm).filter(x => x.length > 3);
+  let ps = String(text).split(/\n\s*\n/);
+  // inglizcha «fikrlash» gaplari (gpt-oss va boshqalar): boshidagi inglizcha gaplarni olib tashlaymiz
+  const EN = /\b(we|need|words?|provide|write|include|probably|headings?|markdown|only|paragraph|latin|uzbek|should|the|output|content|conclusion|text|no|about|let's|okay)\b/gi;
+  const english = x => { const w = x.split(/\s+/).filter(Boolean).length; return w > 0 && ((x.match(EN) || []).length / w) > 0.3; };
+  if (ps.length && META_RE.test(ps[0].trim())) {
+    while (ps.length > 1 && english(ps[0]) && !/[‘ʻ’]/.test(ps[0])) ps = ps.slice(1);
+    const sents = ps[0].split(/(?<=[.!?"”])\s*(?=\S)/);
+    let k = 0; while (k < sents.length - 1 && english(sents[k]) && !/[‘ʻ]/.test(sents[k])) k++;
+    ps[0] = sents.slice(k).join(" ").trim();
+  }
+  const isHead = p => {
+    const t = p.trim(); if (!t || t.length > 160 || /[.!?]$/.test(t) && t.length > 90) return false;
+    const n = norm(t.replace(/^(?:[IVX]+\s*bob\.?|\d+\s*-\s*bob\.?|\d+(?:\.\d+)*\.?)\s*/i, ""));
+    return /^(?:[IVX]+\s*bob|\d+\s*-\s*bob|\d+(?:\.\d+)+\.?\s)/i.test(t) || T.some(x => n && (n === x || n.includes(x) || x.includes(n) && n.length > 10));
+  };
+  while (ps.length > 1 && isHead(ps[0])) ps = ps.slice(1);
+  return ps.join("\n\n").trim();
+}
+
 export async function writeSection(env, { kind, plan, job, topic, lang, size, parts, key, wiki }) {
   const sz = DOC_SIZES[kind][size] || DOC_SIZES[kind].std;
   const work = kind === "kurs" ? "kurs ishi" : kind === "referat" ? "referat" : "mustaqil ish";
@@ -346,9 +370,22 @@ Uslub: ilmiy-ommabop, rasmiy, mantiqiy bog'langan xatboshilar. Sarlavha yozma, m
   }
   const prompt = `${base}\n\n${task}\nHajmi: taxminan ${words} so'z (6-10 xatboshi). Faqat matnning o'zini qaytar.`;
   const txt = await llm(env, { ...R(prompt, parts, wiki, lang), json: false, key, maxTokens: 8192 });
-  const clean = cleanText(txt);
+  const clean = stripHeads(cleanText(txt), [plan.title, job.kind === "section" ? plan.chapters[job.ci].title : "", job.kind === "section" ? plan.chapters[job.ci].sections[job.si].title : "", job.kind === "item" || plan.items?.[job.i] ? plan.items?.[job.i]?.title : ""]);
   if (clean.length < 200) throw new Error("AI juda qisqa matn qaytardi");
-  return clean;
+  // AI ko'pincha so'ralganidan qisqa yozadi — hajm yetmasa, davomini yozdiramiz (va'da qilingan bet soni chiqishi uchun)
+  let out = clean;
+  for (let round = 0; round < 2; round++) {
+    const have = out.split(/\s+/).length;
+    if (have >= words * 0.8) break;
+    const more = Math.max(250, words - have);
+    const cont = `${base}\n\n${task}\n\nBu qismning boshlanishi allaqachon yozilgan (oxirgi qismi quyida). Uning DAVOMINI yoz: yana taxminan ${more} so'z, yangi faktlar, misollar va tahlil bilan. Yozilganlarni takrorlama, sarlavha yozma, kirish so'zlarsiz to'g'ridan-to'g'ri davom ettir. Faqat davomini qaytar.\n\nYOZILGAN QISMNING OXIRI:\n${out.slice(-1800)}`;
+    try {
+      const add = stripHeads(cleanText(await llm(env, { ...R(cont, parts, wiki, lang), json: false, key, maxTokens: 8192 })), []);
+      if (add.length < 200) break;
+      out = `${out}\n\n${add}`;
+    } catch { break; }
+  }
+  return out;
 }
 
 export async function assembleDoc({ kind, plan, texts, info, lang, watermark = "" }) {

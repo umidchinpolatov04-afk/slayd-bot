@@ -60,7 +60,11 @@ function aiText(out) {
   if (out.response && typeof out.response === "object") return JSON.stringify(out.response);
   const ch = out.choices?.[0]?.message?.content;
   if (typeof ch === "string") return ch;
-  if (Array.isArray(out.output)) return out.output.flatMap(o => (o.content || []).map(c => c.text || "")).join("");
+  if (Array.isArray(out.output)) { // gpt-oss: fikrlash (reasoning) qismini tashlab, faqat javobni olamiz
+    const msgs = out.output.filter(o => o.type === "message" || o.role === "assistant");
+    return (msgs.length ? msgs : out.output.filter(o => o.type !== "reasoning"))
+      .flatMap(o => (o.content || []).filter(c => !/reasoning/.test(c.type || "")).map(c => c.text || "")).join("");
+  }
   return "";
 }
 
