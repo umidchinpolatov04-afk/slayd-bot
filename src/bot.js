@@ -8,7 +8,7 @@ import { sendSample, sendGameSampleMenu } from "./samples.js";
 import { GAMES } from "./game.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
-  getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som, refBonus, refFriendBonus, EDIT_COST,
+  getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som, refBonus, refFriendBonus, EDIT_COST, cardAmount, usePromo,
 } from "./db.js";
 
 // ---------------- Klaviatura va matnlar ----------------
@@ -224,25 +224,33 @@ ${priceList(env)}
 }
 
 function packagesView(env) {
-  const pk = packages(env);
-  const rows = pk.map(p => [{ text: `⭐ ${p.stars} Stars — ${p.credits} kredit`, callback_data: `buy:${p.id}` }]);
-  rows.push([{ text: "💳 Karta orqali, so'mda", callback_data: "card" }]);
+  const pk = packages(env), online = !!env.PAY_TOKEN, prov = env.PAY_NAME || "Click / Payme";
+  const rows = [];
+  if (online) pk.forEach(p => rows.push([{ text: `⚡ ${p.credits} kredit — ${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
+  if (env.CARD_INFO) rows.push([{ text: online ? "💳 Karta o'tkazmasi (chek bilan)" : "💳 Karta orqali to'lash (so'mda)", callback_data: "card" }]);
+  rows.push([{ text: "⭐ Telegram Stars bilan", callback_data: "stars" }]);
+  rows.push([{ text: "🎟 Promokod kiritish", callback_data: "promo" }]);
+  const best = pk.reduce((a, p) => (p.som / p.credits < a.som / a.credits ? p : a), pk[0]);
   return {
-    text: `💎 Paketlar
+    text: `💎 Kredit olish
 
-${pk.map(p => `• ${p.credits} kredit — ${som(p.som)} yoki ⭐ ${p.stars}`).join("\n")}
+${pk.map(p => `• ${p.credits} kredit — ${som(p.som)}  (1 kredit ≈ ${som(Math.round(p.som / p.credits))})${p.id === best.id && pk.length > 1 ? " 🔥 eng foydali" : ""}`).join("\n")}
 
 Narxlar:
 ${priceList(env)}
 
-Sotib olingan kreditlar muddatsiz.${dailyFree(env) ? ` Har kuni ${dailyFree(env)} ta bepul kredit ham beriladi.` : ""}
+Sotib olingan kreditlar muddatsiz.
 
-To'lash usuli:
-⭐ Telegram Stars — darhol, Telegram ichida
-💳 Karta (Uzcard/Humo, Click, Payme orqali o'tkazma) — chek tekshirilgach qo'shiladi`,
+To'lash usullari:
+${online ? `⚡ ${prov} — darhol, Telegram ichida, kredit avtomatik qo'shiladi\n` : ""}${env.CARD_INFO ? "💳 Karta o'tkazmasi — chek yuborasiz, admin tasdiqlagach qo'shiladi\n" : ""}⭐ Telegram Stars — darhol`,
     reply_markup: { inline_keyboard: rows },
   };
 }
+
+const starsView = env => ({
+  text: "⭐ Telegram Stars bilan to'lash\n\nStars'ni Telegram ichida (Google Play, App Store yoki @PremiumBot orqali) sotib olish mumkin.",
+  reply_markup: { inline_keyboard: [...packages(env).map(p => [{ text: `⭐ ${p.stars} — ${p.credits} kredit`, callback_data: `buy:${p.id}` }]), [{ text: "⬅️ Orqaga", callback_data: "pkgs" }]] },
+});
 
 // ---------------- Karta orqali to'lov (chek bilan) ----------------
 const CHECK_TTL = 3 * 3600e3;
@@ -271,12 +279,12 @@ async function onCheck(env, msg, u, src) {
   if (dup) return say(env, msg.chat.id, `⚠️ Bu chek avval yuborilgan (#${dup.id}). Bitta chek faqat bir marta qabul qilinadi.\n\nYangi to'lov qilgan bo'lsangiz, o'sha to'lovning chekini yuboring.`);
   await env.DB.prepare("UPDATE users SET pending_pkg = NULL, pending_at = 0 WHERE id = ?").bind(u.id).run();
   await env.DB.prepare("INSERT INTO checks (user_id, pkg, credits, som, file_id, file_uid, status, created) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)")
-    .bind(u.id, pkg.id, pkg.credits, pkg.som || 0, src.file_id, key, new Date(Date.now() + 5 * 3600e3).toISOString().replace("T", " ").slice(0, 16)).run();
+    .bind(u.id, pkg.id, pkg.credits, cardAmount(pkg, u.id), src.file_id, key, new Date(Date.now() + 5 * 3600e3).toISOString().replace("T", " ").slice(0, 16)).run();
   const id = (await env.DB.prepare("SELECT MAX(id) AS id FROM checks WHERE user_id = ?").bind(u.id).first()).id;
   if (env.ADMIN_ID) {
     const prev = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(status = 'ok') AS ok FROM checks WHERE user_id = ? AND id < ?").bind(u.id, id).first();
     const hist = prev?.n ? `\n📋 Bu foydalanuvchining oldingi cheklari: ${prev.n} ta (tasdiqlangan: ${prev.ok || 0})` : "";
-    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 ${pkg.credits} kredit\n💰 Kutilgan summa: ${som(pkg.som)}${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha kredit qo'shilmaydi.`;
+    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 ${pkg.credits} kredit\n💰 Kutilgan summa: ${som(cardAmount(pkg, u.id))} (aynan shu summa)${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha kredit qo'shilmaydi.`;
     const kb = { inline_keyboard: [[{ text: "✅ Pul tushdi — tasdiqlash", callback_data: `chk:ok:${id}` }], [{ text: "❌ Pul tushmagan — rad etish", callback_data: `chk:no:${id}` }]] };
     const isPhoto = !!msg.photo;
     await tg(env, isPhoto ? "sendPhoto" : "sendDocument", { chat_id: Number(env.ADMIN_ID), [isPhoto ? "photo" : "document"]: src.file_id, caption, reply_markup: kb });
@@ -432,6 +440,18 @@ ${byKind}
 Oxirgi mavzular:
 ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
   }
+  if (cmd === "/promo") {
+    const [, code, cr, uses] = text.split(/\s+/);
+    if (!code) {
+      const rows = (await env.DB.prepare("SELECT * FROM promos ORDER BY created DESC LIMIT 20").all()).results;
+      return say(env, chatId, `🎟 Promokodlar:\n${rows.map(r => `• ${r.code} — ${r.credits} kredit, ishlatildi ${r.used}, qoldi ${r.uses_left}`).join("\n") || "hali yo'q"}\n\nYangi: /promo KOD KREDIT SONI\nMasalan: /promo USTOZ 3 100\nO'chirish: /promo KOD 0 0`);
+    }
+    const c = code.toUpperCase();
+    if (!/^[A-Z0-9_]{3,20}$/.test(c)) return say(env, chatId, "❌ Kod faqat lotin harf va raqamlardan (3–20 belgi) bo'lsin.");
+    await env.DB.prepare("INSERT INTO promos (code, credits, uses_left, used, created) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO UPDATE SET credits = excluded.credits, uses_left = excluded.uses_left")
+      .bind(c, Number(cr) || 0, Number(uses ?? 100) || 0, new Date().toISOString().slice(0, 16)).run();
+    return say(env, chatId, Number(uses) === 0 ? `🗑 ${c} o'chirildi.` : `✅ Promokod ${c}: ${Number(cr) || 0} kredit, ${Number(uses ?? 100)} marta ishlatish mumkin.\nFoydalanuvchilar «💎 Kredit olish» → «🎟 Promokod kiritish» orqali kiritadi.`);
+  }
   if (cmd === "/murojaatlar") {
     const rows = (await env.DB.prepare("SELECT s.id, s.user_id, s.text, s.created, u.name FROM support s LEFT JOIN users u ON u.id = s.user_id WHERE s.status = 'open' ORDER BY s.id DESC LIMIT 10").all()).results;
     if (!rows.length) return say(env, chatId, "✅ Javobsiz murojaatlar yo'q.");
@@ -454,6 +474,7 @@ ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
     return say(env, chatId, `🛠 Admin buyruqlari:
 /stat — qisqa statistika
 /murojaatlar — javobsiz murojaatlar (aloqa)
+/promo — promokodlar (yaratish: /promo KOD KREDIT SONI)
 /panel — grafikli to'liq statistika paneli (HTML)
 /xabar matn — barcha foydalanuvchilarga xabar tarqatish
 /add ID SON — foydalanuvchiga kredit qo'shish (masalan karta orqali to'lov uchun)
@@ -622,6 +643,15 @@ export async function handleMessage(env, msg) {
 
   // --- aloqa: murojaat yozish yoki admin javobi ---
   const d0 = await getDraft(env, u.id);
+  if (d0?.step === "promo") {
+    await clearDraft(env, u.id);
+    if (!MENU_TEXTS.has(text) && !text.startsWith("/") && text) {
+      const r = await usePromo(env, u.id, text);
+      if (r.error) return say(env, chatId, r.error, { reply_markup: { inline_keyboard: [[{ text: "🎟 Qayta kiritish", callback_data: "promo" }]] } });
+      const nu = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(u.id).first();
+      return say(env, chatId, `🎉 Promokod qabul qilindi! +${r.credits} kredit.\n💎 Balans: ${nu?.credits} kredit`, { reply_markup: MAIN_KB });
+    }
+  }
   if (d0?.step === "support") {
     if (MENU_TEXTS.has(text) || text.startsWith("/")) await clearDraft(env, u.id);
     else return sendSupport(env, msg, u);
@@ -816,6 +846,25 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     if (!r.ok) return say(env, chatId, "❌ Faylni qayta yuborib bo'lmadi. Uni qaytadan yasashingiz kerak bo'ladi.");
     return;
   }
+  if (data === "stars") { await ack(); const v = starsView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
+  if (data === "promo") {
+    await ack();
+    await saveDraft(env, u.id, { kind: "promo", step: "promo", topic: "", opts: {} });
+    return say(env, chatId, "🎟 Promokodni yozing:", { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "supcancel" }]] } });
+  }
+  if (data.startsWith("uzs:")) {
+    const pkg = packages(env).find(p => p.id === data.slice(4));
+    if (!pkg || !env.PAY_TOKEN) return ack("Bu usul hozircha mavjud emas");
+    await ack();
+    const r = await tg(env, "sendInvoice", {
+      chat_id: chatId, title: `${pkg.credits} kredit — Slayd Core`,
+      description: `${pkg.credits} ta kredit: prezentatsiya, dars ishlanmasi, test, o'yin va boshqa materiallar uchun. Muddatsiz.`,
+      payload: `uzs:${pkg.id}:${u.id}`, provider_token: env.PAY_TOKEN, currency: "UZS",
+      prices: [{ label: `${pkg.credits} kredit`, amount: Math.round(pkg.som * 100) }],
+    });
+    if (!r.ok) return say(env, chatId, `❌ To'lov oynasini ochib bo'lmadi: ${r.description || ""}\nKarta orqali to'lashingiz mumkin.`, { reply_markup: { inline_keyboard: [[{ text: "💳 Karta orqali", callback_data: "card" }]] } });
+    return;
+  }
   if (data === "pkgs") { await ack(); const v = packagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (data === "card") { await ack(); const v = cardPackagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (data.startsWith("cardpkg:")) {
@@ -824,14 +873,17 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     if (!pkg) return;
     if (!env.CARD_INFO) return say(env, chatId, `💳 Karta orqali to'lov hozircha sozlanmagan.${env.SUPPORT ? ` Admin bilan bog'laning: ${env.SUPPORT}` : ""}`);
     await env.DB.prepare("UPDATE users SET pending_pkg = ?, pending_at = ? WHERE id = ?").bind(pkg.id, Date.now(), u.id).run();
-    return say(env, chatId, `💳 ${pkg.credits} kredit — ${som(pkg.som)}
+    const amt = cardAmount(pkg, u.id);
+    return say(env, chatId, `💳 ${pkg.credits} kredit
 
-1️⃣ Shu summani kartaga o'tkazing:
+1️⃣ Kartaga aynan ${som(amt)} o'tkazing:
 ${env.CARD_INFO}
+
+❗ Summaning oxirgi raqamlari (${String(amt).slice(-2)}) — to'lovingizni tez tanib olish uchun. Iltimos, aynan shu summani o'tkazing.
 
 2️⃣ To'lov chekini (skrinshot yoki PDF) shu yerga yuboring.
 
-Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "cardcancel" }]] } });
+Admin tekshirgach, kredit hisobingizga qo'shiladi va xabar keladi.`, { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "cardcancel" }]] } });
   }
   if (data === "cardcancel") {
     await env.DB.prepare("UPDATE users SET pending_pkg = NULL, pending_at = 0 WHERE id = ?").bind(u.id).run();
@@ -854,7 +906,7 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
   }
 
   const d = await getDraft(env, u.id);
-  if (!d || !d.kind || ["edit", "support", "reply"].includes(d.kind) || d.step === "topic") { await ack("Bu so'rov eskirgan"); return say(env, chatId, "Menyudan qaytadan tanlang 🙂", { reply_markup: MAIN_KB }); }
+  if (!d || !d.kind || ["edit", "support", "reply", "promo"].includes(d.kind) || d.step === "topic") { await ack("Bu so'rov eskirgan"); return say(env, chatId, "Menyudan qaytadan tanlang 🙂", { reply_markup: MAIN_KB }); }
   d.msg_id = cq.message.message_id;
 
   if (data === "cancel") {
@@ -885,9 +937,11 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
 
 // ---------------- To'lov ----------------
 export async function handlePreCheckout(env, pq) {
-  const [pid] = String(pq.invoice_payload || "").split(":");
-  const pkg = packages(env).find(p => p.id === pid);
-  const ok = !!pkg && pq.currency === "XTR" && Number(pq.total_amount) === Number(pkg.stars);
+  const parts = String(pq.invoice_payload || "").split(":"), uzs = parts[0] === "uzs";
+  const pkg = packages(env).find(p => p.id === (uzs ? parts[1] : parts[0]));
+  const ok = !!pkg && (uzs
+    ? pq.currency === "UZS" && Number(pq.total_amount) === Math.round(pkg.som * 100)
+    : pq.currency === "XTR" && Number(pq.total_amount) === Number(pkg.stars));
   return tg(env, "answerPreCheckoutQuery", ok
     ? { pre_checkout_query_id: pq.id, ok: true }
     : { pre_checkout_query_id: pq.id, ok: false, error_message: "Paket narxi o'zgargan. Iltimos, «💎 Paketlar» dan qayta tanlang." });
@@ -895,11 +949,12 @@ export async function handlePreCheckout(env, pq) {
 
 async function onPaid(env, msg) {
   const sp = msg.successful_payment, chatId = msg.chat.id;
-  const [pid] = String(sp.invoice_payload || "").split(":");
+  const parts = String(sp.invoice_payload || "").split(":"), uzs = parts[0] === "uzs";
+  const pid = uzs ? parts[1] : parts[0];
   const pkg = packages(env).find(p => p.id === pid) || { id: pid, credits: 0, stars: sp.total_amount };
   await getUser(env, msg.from);
-  const added = await addPayment(env, msg.from.id, pkg, sp.telegram_payment_charge_id);
+  const added = await addPayment(env, msg.from.id, uzs ? { ...pkg, som: sp.total_amount / 100 } : pkg, sp.telegram_payment_charge_id, uzs ? "online" : "stars");
   const u = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(msg.from.id).first();
   if (added) await say(env, chatId, `🎉 To'lov qabul qilindi! Hisobingizga ${pkg.credits} kredit qo'shildi.\n💎 Balans: ${u?.credits ?? pkg.credits} kredit`, { reply_markup: MAIN_KB });
-  if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `💰 Yangi to'lov: ${msg.from.first_name || ""} (${msg.from.id}) — ${sp.total_amount} ⭐, ${pkg.credits} kredit`);
+  if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `💰 Yangi to'lov: ${msg.from.first_name || ""} (${msg.from.id}) — ${uzs ? som(sp.total_amount / 100) + " (onlayn)" : sp.total_amount + " ⭐"}, ${pkg.credits} kredit`);
 }

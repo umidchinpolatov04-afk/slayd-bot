@@ -18,6 +18,8 @@ const SCHEMA = [
      file_id TEXT, file_name TEXT, created TEXT)`,
   `CREATE TABLE IF NOT EXISTS support (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, text TEXT, created INTEGER,
      status TEXT DEFAULT 'open', answer TEXT, admin_msg INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS promos (code TEXT PRIMARY KEY, credits INTEGER, uses_left INTEGER, used INTEGER DEFAULT 0, created TEXT)`,
+  `CREATE TABLE IF NOT EXISTS promo_uses (code TEXT, user_id INTEGER, created TEXT, PRIMARY KEY (code, user_id))`,
   `CREATE TABLE IF NOT EXISTS checks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT, credits INTEGER,
      som INTEGER, file_id TEXT, status TEXT DEFAULT 'pending', created TEXT)`,
 ];
@@ -191,10 +193,27 @@ export async function addPayment(env, userId, pkg, chargeId, method = "stars") {
   if (dup) return false;
   await env.DB.batch([
     env.DB.prepare("INSERT INTO payments (user_id, pkg, credits, stars, som, method, charge_id, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(userId, pkg.id, pkg.credits, method === "stars" ? pkg.stars : 0, method === "card" ? (pkg.som || 0) : 0, method, chargeId, nowLocal()),
+      .bind(userId, pkg.id, pkg.credits, method === "stars" ? pkg.stars : 0, method === "stars" ? 0 : (pkg.som || 0), method, chargeId, nowLocal()),
     env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(pkg.credits, userId),
   ]);
   return true;
+}
+
+// Karta o'tkazmasida har bir foydalanuvchiga xos summa: oxirgi 2 raqam to'lovni tanib olishga yordam beradi
+export const cardAmount = (pkg, userId) => (pkg.som || 0) + (Number(userId) % 89) + 11;
+
+// Promokod: bir foydalanuvchi bitta kodni bir marta ishlatadi
+export async function usePromo(env, userId, code) {
+  code = String(code || "").trim().toUpperCase();
+  const p = await env.DB.prepare("SELECT * FROM promos WHERE code = ?").bind(code).first();
+  if (!p) return { error: "❌ Bunday promokod topilmadi." };
+  if (p.uses_left <= 0) return { error: "⌛ Bu promokodning muddati tugagan." };
+  const r = await env.DB.prepare("INSERT OR IGNORE INTO promo_uses (code, user_id, created) VALUES (?, ?, ?)").bind(code, userId, nowLocal()).run();
+  if (!r.meta?.changes) return { error: "⚠️ Siz bu promokodni allaqachon ishlatgansiz." };
+  const ok = await env.DB.prepare("UPDATE promos SET uses_left = uses_left - 1, used = used + 1 WHERE code = ? AND uses_left > 0").bind(code).run();
+  if (!ok.meta?.changes) { await env.DB.prepare("DELETE FROM promo_uses WHERE code = ? AND user_id = ?").bind(code, userId).run(); return { error: "⌛ Bu promokodning muddati tugagan." }; }
+  await env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(p.credits, userId).run();
+  return { credits: p.credits };
 }
 
 export const som = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
