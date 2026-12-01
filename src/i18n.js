@@ -52,6 +52,21 @@ const D = {
   "Rasmga qarang va savolga javob bering.": ["Рассмотрите изображение и ответьте на вопрос.", "Look at the picture and answer the question."],
   "Savollarga javob bering.": ["Ответьте на вопросы.", "Answer the questions."], "Natija": ["Результат", "Result"], "To‘plangan ball": ["Набрано баллов", "Score"],
   "O‘QITUVCHI UCHUN": ["ДЛЯ УЧИТЕЛЯ", "FOR THE TEACHER"], "Javoblar": ["Ответы", "Answers"], "Ball": ["Баллы", "Points"], "(namunaviy javoblar)": ["(примерные ответы)", "(sample answers)"],
+  // kartochkalar
+  "Kartochkalarni punktir chiziq bo‘ylab qirqing": ["Разрежьте карточки по пунктирной линии", "Cut the cards along the dotted lines"],
+  "TARQATMA KARTOCHKALAR": ["РАЗДАТОЧНЫЕ КАРТОЧКИ", "HANDOUT CARDS"], "ta karta": ["карточек", "cards"],
+  "Ma’lumot kartochkalari": ["Информационные карточки", "Fact cards"],
+  "Har bir guruh yoki o‘quvchiga bittadan karta beriladi: o‘qib, sinfga gapirib beradi.": ["Каждой группе или ученику — по карточке: прочитать и рассказать классу.", "Give one card to each group or student: read it and tell the class."],
+  "Guruh topshiriqlari": ["Задания для групп", "Group tasks"],
+  "Har bir guruhga bitta karta: topshiriqni belgilangan vaqtda bajaradi.": ["Каждой группе — одна карточка: выполнить задание за отведённое время.", "One card per group: complete the task within the time limit."],
+  "Savol kartochkalari": ["Карточки с вопросами", "Question cards"], "Savol": ["Вопрос", "Question"], "Javob": ["Ответ", "Answer"],
+  "Kartalarni teskari qilib qo‘ying: o‘quvchi bittasini tortib oladi va javob beradi.": ["Положите карточки лицом вниз: ученик вытягивает одну и отвечает.", "Place the cards face down: a student draws one and answers."],
+  "Juftlash o‘yini": ["Игра «Найди пару»", "Matching game"],
+  "A va B kartalarni aralashtirib tarqating: o‘quvchilar o‘z juftini topadi.": ["Перемешайте карточки A и B: ученики ищут свою пару.", "Shuffle the A and B cards: students find their pair."],
+  "Qanday foydalanish": ["Как использовать", "How to use"],
+  "A4 qog‘ozga rangli chop eting, istasangiz qalinroq qog‘ozga.": ["Распечатайте в цвете на A4, лучше на плотной бумаге.", "Print in colour on A4, ideally on thicker paper."],
+  "Punktir chiziq bo‘ylab qirqib, konvertlarga solib qo‘ying.": ["Разрежьте по пунктиру и разложите по конвертам.", "Cut along the dotted lines and keep them in envelopes."],
+  "Kartochkalarni har yili qayta ishlatish mumkin.": ["Карточки можно использовать повторно.", "The cards can be reused every year."],
   // sxemalar
   "SABABLAR": ["ПРИЧИНЫ", "CAUSES"], "OQIBATLAR": ["ПОСЛЕДСТВИЯ", "EFFECTS"],
   // boshqa

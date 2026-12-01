@@ -140,6 +140,37 @@ function cluster(bl) {
   return gridTbl([w, w, w], rows);
 }
 
+
+// Kesiladigan kartochkalar: punktir chiziqli to'r (2 ustun), har bir kartada rangli tasma, rasm va matn
+function picXml(img, cm, ratio) {
+  IMGS.push(img);
+  // ratio berilsa — rasm shu nisbatga kesiladi (barcha kartochkalar bir xil balandlikda)
+  const ir = (img.h || 3) / (img.w || 4), r = ratio || ir;
+  let crop = "";
+  if (ratio) { if (ir > r) { const k = Math.round((1 - r / ir) / 2 * 100000); crop = `<a:srcRect t="${k}" b="${k}"/>`; } else { const k = Math.round((1 - ir / r) / 2 * 100000); crop = `<a:srcRect l="${k}" r="${k}"/>`; } }
+  const rid = `rIdImg${IMGS.length}`, cx = Math.round(cm * 360000), cy = Math.round(cx * r);
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${IMGS.length}" name="Rasm ${IMGS.length}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${IMGS.length}" name="rasm${IMGS.length}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/>${crop || "<a:srcRect/>"}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+}
+function cards(bl) {
+  const c = pal(), cols = bl.cols || 2, list = bl.cards || [], cw = 9354 / cols;
+  const dash = col => `<w:tcBorders>${["top", "left", "bottom", "right"].map(x => `<w:${x} w:val="dashed" w:sz="8" w:space="0" w:color="${col}"/>`).join("")}</w:tcBorders>`;
+  const card = k => {
+    if (!k) return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(cw)}" w:type="dxa"/>${dash("BBBBBB")}</w:tcPr>${para("", { indent: false })}</w:tc>`;
+    const band = k.band ? `<w:p><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="${k.bandColor || c.main}"/><w:spacing w:before="0" w:after="80" w:line="260" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${runs(k.band, { b: true, sz: 20, color: "FFFFFF" })}</w:p>` : "";
+    const img = k.img?.bytes ? `<w:p><w:pPr><w:spacing w:before="60" w:after="60"/><w:jc w:val="center"/></w:pPr>${picXml(k.img, k.imgCm || 6.2, k.ratio || 0.66)}</w:p>` : "";
+    const title = k.title ? para(k.title, { align: "center", indent: false, b: true, sz: k.titleSz || 28, color: c.main, before: 60, after: 60, line: 280 }) : "";
+    const text = String(k.text || "").split(/\n+/).filter(Boolean).map(x => para(x, { align: k.left ? "left" : "center", indent: false, sz: k.textSz || 23, line: 290 })).join("");
+    const foot = k.foot ? para(k.foot, { align: "right", indent: false, sz: 18, i: true, color: "888888", before: 60 }) : "";
+    return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(cw)}" w:type="dxa"/>${dash(c.line)}</w:tcPr>${band}${img}${title}${text}${foot}${band || img || title || text ? "" : para("", {})}</w:tc>`;
+  };
+  let rows = "";
+  for (let i = 0; i < list.length; i += cols) {
+    const row = Array.from({ length: cols }, (_, j) => card(list[i + j]));
+    rows += `<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${bl.rowH || 2600}" w:hRule="atLeast"/></w:trPr>${row.join("")}</w:tr>`;
+  }
+  return `<w:tbl><w:tblPr><w:tblW w:w="9354" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="140" w:type="dxa"/><w:left w:w="160" w:type="dxa"/><w:bottom w:w="140" w:type="dxa"/><w:right w:w="160" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${Array(cols).fill(`<w:gridCol w:w="${Math.round(cw)}"/>`).join("")}</w:tblGrid>${rows}</w:tbl>` + empty();
+}
+
 // Rangli sarlavha lavhasi (butun kenglikdagi bitta katak)
 function banner(bl) {
   const c = TH || { main: "1F3A5F", accent: "C9A227" };
@@ -197,6 +228,7 @@ function render(blocks) {
       case "flow": return flow(bl);
       case "barchart": return barchart(bl);
       case "cluster": return cluster(bl);
+      case "cards": return cards(bl);
       case "text": return String(bl.text || "").split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean)
         .map(s => /^[•\-–]\s+/.test(s) ? para("– " + s.replace(/^[•\-–]\s+/, ""), {}) : para(s, {})).join("");
       default: return para(bl.text || "", {});

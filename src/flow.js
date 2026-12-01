@@ -6,7 +6,7 @@ import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES, getImage } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
-  makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, TEST_LEVELS, editData, wikiFacts } from "./content.js";
+  makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, makeKartochka, assembleKartochka, TEST_LEVELS, editData, wikiFacts } from "./content.js";
 import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf } from "./db.js";
 
 const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "6 minutes" };
@@ -137,16 +137,26 @@ const GEN = {
   },
   tarqatma: {
     make: (step, env, p, ctx, o, tag) => step.do(`${tag}topshiriqlar`, AI_STEP, async () => {
-      await progress(env, p, "🗂 Tarqatma material tuzilmoqda...");
-      return makeTarqatma(env, ctx);
+      const cards = (o.format || "cards") === "cards";
+      await progress(env, p, cards ? "🃏 Rasmli kartochkalar tuzilmoqda..." : "🗂 Ish varag'i tuzilmoqda...");
+      return cards ? { ...(await makeKartochka(env, ctx)), _format: "cards" } : makeTarqatma(env, ctx);
     }),
     async file(env, p, d, o, lang) {
+      if ((o.format || "cards") === "cards" && d.fact_cards) {
+        await progress(env, p, "🖼 Kartochkalar uchun rasmlar tayyorlanmoqda...");
+        await Promise.all((d.fact_cards || []).slice(0, 8).map(async x => { x._img = await docImage(env, x); }));
+        const bytes = await assembleKartochka(d, { lang });
+        const n = (d.fact_cards || []).length + (d.task_cards || []).length + (d.question_cards || []).length + (d.pairs || []).length * 2;
+        return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - kartochkalar.docx`, title: d.title || p.topic, n,
+          caption: `🃏 Tarqatma kartochkalar: ${d.title}\n${n} ta karta: rasmli ma'lumot kartalari, guruh topshiriqlari, savol kartalari, juftlash o'yini\n✂ Chop eting va punktir chiziq bo'ylab qirqing. Javoblar oxirgi sahifada.` };
+      }
       if (d.image_question) d._img = await docImage(env, d);
       const bytes = await assembleTarqatma(d, { lang });
       return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - ish varagi.docx`, title: d.title || p.topic, n: 4,
         caption: `🗂 Ish varag'i: ${d.title}\n6–7 xil topshiriq, ballar bilan · oxirida o'qituvchi uchun javoblar va baholash mezoni` };
     },
   },
+
 };
 // Hujjatlar uchun rasm: Wikipedia, topilmasa AI chizadi (xato bo'lsa — rasmsiz)
 const docImage = (env, d) => (d.image_query || d.image_prompt)
@@ -168,7 +178,7 @@ async function runOne(step, env, p, kind, ctx, o, tag = "") {
 // To'plam ichidagi har bir material uchun sozlamalar
 const bundleOpts = (sub, o) => ({
   pres: { count: 10, theme: o.theme || 0, quiz: true }, dars: { minutes: o.minutes || 45 }, test: { count: 20, level: "mix", variants: 2 },
-  tarqatma: {}, oyin: { game: o.game || "bellashuv", players: 7, teams: 3, mp: 3 },
+  tarqatma: { format: "cards" }, oyin: { game: o.game || "bellashuv", players: 7, teams: 3, mp: 3 },
 }[sub]);
 
 export class JobFlow extends WorkflowEntrypoint {

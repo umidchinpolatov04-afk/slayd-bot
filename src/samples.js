@@ -3,11 +3,11 @@
 // Birinchi marta yasalgan fayl Telegram'da saqlanadi va keyingi safar darhol qayta yuboriladi.
 import { tg, sendFile, PPTX_MIME, DOCX_MIME } from "./tg.js";
 import { attachImages, buildPptx, getImage } from "./pptx.js";
-import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKonspekt, assembleTarqatma } from "./content.js";
+import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKonspekt, assembleTarqatma, assembleKartochka } from "./content.js";
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v9"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v10"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -117,22 +117,25 @@ Nimalarga e'tibor bering:
 
 💳 Narxi: {cost} kredit`,
 
-  tarqatma: `🗂 TARQATMA MATERIAL (ISH VARAG'I) — NAMUNA
+  tarqatma: `🗂 TARQATMA MATERIAL — NAMUNA
+
+Ikki xil format bor:
+🃏 Kesiladigan rasmli kartochkalar (asosiy):
+• 🖼 6 ta ma'lumot kartasi — rasm, nom va qisqa fakt
+• 👥 4 ta guruh topshirig'i kartasi — vaqti bilan
+• ❓ 8 ta savol kartasi — o'quvchi tortib olib javob beradi
+• 🔗 Juftlash o'yini — A va B kartalar (sana ↔ voqea, atama ↔ ta'rif)
+• Oxirgi sahifada o'qituvchi uchun javoblar
+📄 Ish varag'i — 6–7 xil topshiriq, ballar bilan
 
 Qanday yasaladi:
-1️⃣ «✨ Yangi ish yaratish» → «🗂 Tarqatma» ni tanlang va mavzuni yozing yoki darslik paragrafini yuboring.
-2️⃣ «🚀 Yasash» → Word fayl keladi.
-
-Ish varag'ida 4 xil topshiriq:
-• bo'sh joylarni to'ldirish;
-• moslashtirish (shaxs/sana ↔ voqea);
-• to'g'ri yoki noto'g'ri;
-• ochiq savollar va javob yozish uchun chiziqlar.
-Oxirgi sahifada — o'qituvchi uchun javoblar.
+1️⃣ «✨ Yangi ish yaratish» → «🗂 Tarqatma material» → mavzuni yozing yoki darslik paragrafini yuboring.
+2️⃣ Formatni tanlang → «🚀 Yasash».
+3️⃣ A4 ga rangli chop eting va punktir chiziq bo'ylab qirqing ✂
 
 Nimalarga e'tibor bering:
-• Chop etishdan oldin javoblar sahifasini ajratib oling.
-• Guruhlarda ishlash, uy vazifasi yoki darsni mustahkamlash uchun qulay.
+• Qalinroq qog'ozga chop etsangiz, kartalar uzoq xizmat qiladi.
+• Rasmlar Wikipedia'dan yoki AI chizgan — tarixiy aniqligini ko'zdan kechiring.
 
 💳 Narxi: {cost} kredit`,
 
@@ -465,6 +468,24 @@ const REFERAT = { plan: { ...MUSTAQIL.plan, title: "Mirzo Ulug‘bekning ilmiy m
     concl: "Mirzo Ulug‘bek ilmiy maktabi O‘rta Osiyo va jahon astronomiyasi rivojiga katta hissa qo‘shdi. Uning merosi bugun ham ilm ahli uchun ibrat namunasidir.\n\n" + NOTE,
   } };
 const ESSE = { title: "Tarixni bilmagan kelajakni qura olmaydi", body: "Har bir xalqning kelajagi uning o‘tmishi bilan chambarchas bog‘liq. Tarix — bu faqat sanalar va voqealar emas, balki ajdodlarimiz to‘plagan tajriba, ularning g‘alabalari va xatolaridan olingan saboqdir.\n\nMasalan, Amir Temur tarqoq yerlarni birlashtirib, kuchli davlat barpo etgani bizga birlik va adolat qanchalik muhimligini ko‘rsatadi. Mirzo Ulug‘bekning ilmiy merosi esa bilimga intilish xalqni dunyoga tanitishini isbotlaydi.\n\nMenimcha, tarixni o‘rganish — o‘zligimizni anglash demakdir. O‘tmishni bilgan yoshlar kelajakni ongli ravishda quradi.\n\n(Namunada qisqartirilgan. Haqiqiy esse tanlangan hajmda bo‘ladi.)" };
+const KARTOCHKA = { title: "Amir Temur davlatining tashkil topishi", subject: "O‘zbekiston tarixi, 7-sinf",
+  fact_cards: [
+    { name: "Amir Temur", text: "1336-yilda Kesh yaqinida tug‘ilgan. 1370-yilda Balx qurultoyida Movarounnahrning oliy hukmdori etib saylangan.", image_query: "Timur" },
+    { name: "Registon", text: "Samarqanddagi mashhur maydon. Temuriylar davrida savdo va ilm markazi bo‘lgan.", image_query: "Registan" },
+    { name: "Bibixonim masjidi", text: "1399–1404-yillarda Amir Temur buyrug‘i bilan qurilgan ulkan jome masjidi.", image_query: "Bibi-Khanym Mosque" },
+    { name: "Go‘ri Amir", text: "Amir Temur va temuriylar dafn etilgan maqbara. Moviy gumbazi bilan mashhur.", image_query: "Gur-e-Amir" },
+    { name: "Oqsaroy", text: "Shahrisabzdagi Amir Temur saroyi. Ulkan peshtoqi bugungacha saqlangan.", image_query: "Ak-Saray Palace" },
+    { name: "Anqara jangi", text: "1402-yilda Amir Temur Usmoniylar sultoni Boyazid Yildirimni mag‘lub etgan.", image_query: "Battle of Ankara" }],
+  task_cards: [
+    { title: "1-guruh", name: "Tarixchilar", task: "Amir Temurning hokimiyatga kelish bosqichlarini xronologik tartibda yozing va sinfga taqdim eting.", time: "5 daqiqa" },
+    { title: "2-guruh", name: "Me’morlar", task: "Temuriylar davri obidalaridan uchtasini tanlab, ularning qayerda va qachon qurilganini jadvalga yozing.", time: "5 daqiqa" },
+    { title: "3-guruh", name: "Davlatshunoslar", task: "Davlat boshqaruvi tizimini klaster shaklida chizing: hukmdor, devon, vazirlar, qo‘shin.", time: "5 daqiqa" },
+    { title: "4-guruh", name: "Sarkardalar", task: "Amir Temurning ikki yirik jangini qiyoslang: yili, raqibi va natijasi.", time: "5 daqiqa" }],
+  question_cards: [{ q: "Amir Temur qaysi yili tug‘ilgan?", answer: "1336-yil" }, { q: "Balx qurultoyi qachon bo‘lgan?", answer: "1370-yil" }, { q: "Davlat poytaxti qaysi shahar edi?", answer: "Samarqand" },
+    { q: "«Temur tuzuklari» qanday asar?", answer: "Davlat boshqaruvi qoidalari" }, { q: "Anqara jangida kim mag‘lub bo‘ldi?", answer: "Boyazid Yildirim" }, { q: "Go‘ri Amir qaysi shaharda?", answer: "Samarqand" },
+    { q: "Oqsaroy qayerda qurilgan?", answer: "Shahrisabzda" }, { q: "Amir Temur qayerda vafot etgan?", answer: "O‘trorda, 1405-yilda" }],
+  pairs: [{ a: "1336", b: "Amir Temur tug‘ildi" }, { a: "1370", b: "Balx qurultoyi" }, { a: "1395", b: "Terek bo‘yidagi jang" }, { a: "1402", b: "Anqara jangi" }, { a: "Devon", b: "Davlat ishlarini yurituvchi oliy idora" }, { a: "Qurultoy", b: "Hukmdorni saylovchi kengash" }] };
+
 const KONSPEKT = { title: "Amir Temur davlatining tashkil topishi", subject: "O‘zbekiston tarixi, 7-sinf",
   sections: [{ heading: "XIV asr o‘rtalaridagi siyosiy vaziyat", points: ["Movarounnahr tarqoq bekliklarga bo‘lingan edi", "Mo‘g‘ul xonlarining o‘zaro urushlari xalq ahvolini og‘irlashtirgan"] },
     { heading: "Amir Temurning hokimiyatga kelishi", points: ["1336-yilda Kesh yaqinida tug‘ilgan", "1370-yil Balx qurultoyida oliy hukmdor etib saylangan", "Samarqand poytaxtga aylangan"] },
@@ -492,7 +513,12 @@ async function buildSample(env, kind, game) {
   if (kind === "mustaqil") return { bytes: await assembleDoc({ kind, ...MUSTAQIL, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Mustaqil ish.docx", mime: DOCX_MIME };
   if (kind === "kurs") return { bytes: await assembleDoc({ kind, ...KURS, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Kurs ishi.docx", mime: DOCX_MIME };
   if (kind === "test") return { bytes: await assembleTest(structuredClone(TEST), { lang: "uz", watermark: MARK, variants: 2 }), name: "NAMUNA - Test toplami.docx", mime: DOCX_MIME };
-  if (kind === "tarqatma") return { bytes: await assembleTarqatma(await withImg(TARQATMA), { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
+  if (kind === "tarqatma") {
+    const k = structuredClone(KARTOCHKA);
+    await Promise.all(k.fact_cards.map(async x => { try { x._img = await getImage(env, x.image_query, null); } catch {} }));
+    return { bytes: await assembleKartochka(k, { watermark: MARK }), name: "NAMUNA - Tarqatma kartochkalar.docx", mime: DOCX_MIME };
+  }
+  if (kind === "ishvaragi") return { bytes: await assembleTarqatma(await withImg(TARQATMA), { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
   if (kind === "referat") return { bytes: await assembleDoc({ kind, ...REFERAT, info: { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" }, lang: "uz", watermark: MARK }), name: "NAMUNA - Referat.docx", mime: DOCX_MIME };
   if (kind === "esse") return { bytes: await assembleEsse(ESSE, { info: { name: "Karimova Dilnoza", group: "21-01" }, watermark: MARK }), name: "NAMUNA - Esse.docx", mime: DOCX_MIME };
   if (kind === "konspekt") return { bytes: await assembleKonspekt(await withImg(KONSPEKT), { watermark: MARK }), name: "NAMUNA - Konspekt.docx", mime: DOCX_MIME };

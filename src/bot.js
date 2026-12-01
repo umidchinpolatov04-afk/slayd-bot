@@ -28,7 +28,7 @@ const SERVICE_ROWS = [["toplam"], ["pres", "oyin"], ["dars", "test"], ["tarqatma
 const DESC = {
   toplam: "ishlanma + prezentatsiya + test + tarqatma + o'yin, 8 kredit tejaladi",
   pres: "rasmli, sxemali, jadvalli PowerPoint", oyin: "7 xil interaktiv o'yin, g'olibga diplom", dars: "maqsadlar, bosqichlar jadvali",
-  test: "variantlar, javoblar varaqasi va kaliti", tarqatma: "o'quvchilar uchun ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
+  test: "variantlar, javoblar varaqasi va kaliti", tarqatma: "kesiladigan rasmli kartochkalar yoki ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
   mustaqil: "titul, reja, 10–15 bet", referat: "titul, reja, 10–15 bet", kurs: "titul, mundarija, 25–35 bet", esse: "1–5 betlik fikr-mulohaza",
 };
 const pickerKb = () => ({ inline_keyboard: SERVICE_ROWS.map(r => r.map(k => ({ text: k === "toplam" ? `${KINDS[k].icon} ${KINDS[k].label} — 5 ta material birdan` : `${KINDS[k].icon} ${KINDS[k].label}`, callback_data: `k:${k}` }))) });
@@ -86,7 +86,7 @@ const ASK_TOPIC = {
   mustaqil: "📝 Mustaqil ish mavzusini yozing.\nMasalan: Buyuk ipak yo'lining iqtisodiy ahamiyati",
   kurs: "📚 Kurs ishi mavzusini yozing.\nMasalan: Temuriylar davrida ilm-fan va madaniyat rivoji",
   test: "🧪 Test mavzusini yozing.\nMasalan: 7-sinf O'zbekiston tarixi. Temuriylar davlati\n\n📖 Yoki darslik paragrafini yuboring — savollar faqat shu matndan tuziladi.",
-  tarqatma: "🗂 Ish varag'i mavzusini yozing.\nMasalan: Buyuk ipak yo'li\n\n📖 Yoki darslik paragrafini yuboring.",
+  tarqatma: "🗂 Tarqatma material mavzusini yozing.\nMasalan: Buyuk ipak yo'li\n\n📖 Yoki darslik paragrafini yuboring.\n\nKeyingi qadamda tanlaysiz: 🃏 kesiladigan rasmli kartochkalar yoki 📄 ish varag'i.",
   referat: "📄 Referat mavzusini yozing.\nMasalan: Mirzo Ulug'bekning ilmiy merosi",
   esse: "✍️ Esse mavzusini yozing.\nMasalan: Tarixni bilmagan kelajakni qura olmaydi",
   konspekt: "📒 Konspekt mavzusini yozing yoki darslik paragrafini yuboring.\nMasalan: Amir Temur davlatining tashkil topishi",
@@ -102,7 +102,7 @@ const DEFAULTS = {
   oyin: { game: "kim", players: 7, teams: 3, mp: 3, lang: "uz" },
   test: { count: 20, variants: 1, level: "mix", lang: "uz" },
   toplam: { game: "bellashuv", theme: 0, minutes: 45, lang: "uz" },
-  tarqatma: { lang: "uz" },
+  tarqatma: { format: "cards", lang: "uz" },
   referat: { size: "std", lang: "uz" },
   esse: { size: "m", lang: "uz" },
   konspekt: { lang: "uz" },
@@ -129,6 +129,7 @@ function summaryOf(d) {
   if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz");
   if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (o.game === "bellashuv") parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
   if (d.kind === "dars") parts.push(`${o.minutes} daqiqa`);
+  if (d.kind === "tarqatma") parts.push(o.format === "sheet" ? "📄 Ish varag'i" : "🃏 Rasmli kartochkalar");
   if (d.kind === "test") parts.push(`${o.count} ta savol`, `${o.variants || 1} variant`, `${TEST_LEVELS[o.level]?.label || "Aralash"} daraja`);
   if (d.kind === "toplam") { const g = GAMES[o.game] || GAMES.bellashuv; parts.push(`5 ta material`, `o'yin: ${g.icon} ${g.label}`, `${THEMES[(o.theme || 0) % THEMES.length].name} dizayn`); }
   if (d.kind === "esse") parts.push(ESSE_SIZES[o.size]?.label || "");
@@ -146,6 +147,7 @@ function optionsView(env, d, nSources, info) {
 💳 Narxi: ${costOf(env, d.kind)} kredit`;
   if (!o._adv) {
     const rows = [];
+    if (d.kind === "tarqatma") rows.push([["cards", "🃏 Kesiladigan kartochkalar"], ["sheet", "📄 Ish varag'i"]].map(([k, l]) => ({ text: mark((o.format || "cards") === k, l), callback_data: `c:format:${k}` })));
     if (d.kind === "oyin" || d.kind === "toplam") { // o'yin turi — asosiy tanlov, shuning uchun doim ko'rinadi
       const ids = Object.keys(GAMES);
       for (let i = 0; i < ids.length; i += 2)
@@ -935,9 +937,9 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
   if (data.startsWith("c:")) {
     const [, key, val] = data.split(":");
     if (key === "quiz") d.opts[key] = !d.opts[key];
-    else if (key === "lang" || key === "size" || key === "game" || key === "level") d.opts[key] = val;
-    if (key === "lang" && LANGS[val]) await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(val, u.id).run();
+    else if (key === "lang" || key === "size" || key === "game" || key === "level" || key === "format") d.opts[key] = val;
     else d.opts[key] = Number(val);
+    if (key === "lang" && LANGS[val]) await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(val, u.id).run();
     d.step = "options";
     await saveDraft(env, u.id, d);
     await ack();

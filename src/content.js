@@ -770,6 +770,61 @@ export async function assembleTarqatma(d, { watermark = "", lang = "uz" }) {
   return buildDocx({ title: d.title, blocks, watermark, theme: DOC_THEMES[3] });
 }
 
+
+// ---------------- Kesiladigan rasmli kartochkalar (tarqatma) ----------------
+export async function makeKartochka(env, { topic, lang, parts, key, wiki }) {
+  const prompt = `Sen tajribali metodistsan. ${parts.length ? "Yuqoridagi MANBA(lar) asosida" : `"${topic}" mavzusi bo'yicha`} darsda kesib o'quvchilarga tarqatiladigan RASMLI KARTOCHKALAR to'plamini tuz.${parts.length && topic ? ` Mavzu/izoh: "${topic}".` : ""}
+${langRule(lang)}
+${srcRule(parts.length > 0)}
+Kartochkalar mavzuga aniq mos, qisqa va o'quvchiga tushunarli bo'lsin (karta kichik — matn ixcham).
+- "fact_cards" — 6 ta MA'LUMOT KARTASI: mavzudagi eng muhim shaxs, obida, joy, voqea, buyum yoki tushunchalar. {name — 1-4 so'z, text — 15-28 so'z (asosiy fakt va sana), image_query — inglizcha Wikipedia maqolasining ANIQ nomi yoki null, image_prompt — inglizcha rasm tavsifi (15-30 so'z, educational illustration, no text)}.
+- "task_cards" — 4 ta GURUH TOPSHIRIG'I kartasi: {title — "1-guruh" kabi, name — guruh nomi (1-2 so'z, mavzuga mos, masalan "Tarixchilar"), task — aniq topshiriq 15-30 so'z, time — "5 daqiqa"}.
+- "question_cards" — 8 ta SAVOL KARTASI (o'quvchi tortib olib javob beradi): {q — savol, answer — qisqa javob}.
+- "pairs" — 6 ta JUFT KARTA (moslashtirish o'yini uchun): {a — atama/shaxs/sana (1-4 so'z), b — unga mos ta'rif/voqea (5-14 so'z)}.
+Faqat JSON qaytar:
+{"title":"...","subject":"...","fact_cards":[{"name":"...","text":"...","image_query":"...","image_prompt":"..."}],"task_cards":[{"title":"...","name":"...","task":"...","time":"..."}],"question_cards":[{"q":"...","answer":"..."}],"pairs":[{"a":"...","b":"..."}]}`;
+  const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 12000 });
+  if (!d?.fact_cards?.length && !d?.question_cards?.length) throw new Error("Kartochkalar tuzilmadi");
+  return d;
+}
+
+export async function assembleKartochka(d, { lang = "uz", watermark = "" }) {
+  const tt = TRL(lang);
+  const facts = (d.fact_cards || []).filter(x => x?.name).slice(0, 8), tasks = (d.task_cards || []).filter(x => x?.task).slice(0, 6);
+  const qs = (d.question_cards || []).filter(x => x?.q).slice(0, 10), pairs = (d.pairs || []).filter(x => x?.a && x?.b).slice(0, 8);
+  const cut = { t: "center", text: `✂ ${tt("Kartochkalarni punktir chiziq bo‘ylab qirqing")}`, sz: 20, color: "888888", after: 80 };
+  const blocks = [
+    ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
+    { t: "banner", kicker: tt("TARQATMA KARTOCHKALAR"), text: d.title, sub: [d.subject, `${facts.length + tasks.length + qs.length + pairs.length * 2} ${tt("ta karta")}`].filter(Boolean).join(" · ") },
+  ];
+  const section = (icon, title, hint, list, opt = {}) => {
+    if (!list.length) return;
+    if (blocks.length > 2) blocks.push({ t: "break" });
+    blocks.push({ t: "h3", text: `${icon} ${title}` }, { t: "center", text: hint, sz: 22, after: 40 }, cut, { t: "cards", cols: 2, cards: list, ...opt });
+  };
+  section("🖼", tt("Ma’lumot kartochkalari"), tt("Har bir guruh yoki o‘quvchiga bittadan karta beriladi: o‘qib, sinfga gapirib beradi."),
+    facts.map((x, i) => ({ band: `${i + 1}`, img: x._img, imgCm: 7.3, title: x.name, text: x.text, textSz: 24 })), { rowH: 4200 });
+  const cols = ["1F3A5F", "C9A227", "2E7D5B", "6B1D1D", "0F4C5C", "7C3AED"];
+  section("👥", tt("Guruh topshiriqlari"), tt("Har bir guruhga bitta karta: topshiriqni belgilangan vaqtda bajaradi."),
+    tasks.map((x, i) => ({ band: `${x.title || `${i + 1}-guruh`}${x.name ? ` · «${x.name}»` : ""}`, bandColor: cols[i % cols.length], title: "", text: x.task, foot: x.time ? `⏱ ${x.time}` : "", textSz: 25, left: true })), { rowH: 2400 });
+  section("❓", tt("Savol kartochkalari"), tt("Kartalarni teskari qilib qo‘ying: o‘quvchi bittasini tortib oladi va javob beradi."),
+    qs.map((x, i) => ({ band: `${tt("Savol")} ${i + 1}`, bandColor: i % 2 ? (TH_ACCENT) : undefined, text: x.q, textSz: 26 })), { rowH: 1900 });
+  if (pairs.length) {
+    const L = pairs.map((x, i) => ({ band: `A${i + 1}`, title: x.a, titleSz: 28 })), Rr = shuffle(pairs.map((x, i) => ({ band: "B", text: x.b, textSz: 24, key: i })));
+    const order = Rr.map(x => x.key);
+    Rr.forEach((x, j) => { x.band = `B${j + 1}`; });
+    section("🔗", tt("Juftlash o‘yini"), tt("A va B kartalarni aralashtirib tarqating: o‘quvchilar o‘z juftini topadi."), [...L, ...Rr], { rowH: 1500 });
+    d._pairKey = pairs.map((_, i) => `A${i + 1} – B${order.indexOf(i) + 1}`).join("    ");
+  }
+  // o'qituvchi uchun
+  blocks.push({ t: "break" }, { t: "banner", kicker: tt("O‘QITUVCHI UCHUN"), text: tt("Javoblar"), sub: d.title, sz: 30 });
+  if (qs.length) blocks.push({ t: "h3", text: `❓ ${tt("Savol kartochkalari")}` }, { t: "table", widths: [0.12, 0.5, 0.38], rows: [["№", tt("Savol"), tt("Javob")], ...qs.map((x, i) => [String(i + 1), x.q, x.answer || ""])] });
+  if (d._pairKey) blocks.push({ t: "h3", text: `🔗 ${tt("Juftlash o‘yini")}` }, { t: "left", text: d._pairKey });
+  blocks.push({ t: "callout", title: `💡 ${tt("Qanday foydalanish")}`, items: [tt("A4 qog‘ozga rangli chop eting, istasangiz qalinroq qog‘ozga."), tt("Punktir chiziq bo‘ylab qirqib, konvertlarga solib qo‘ying."), tt("Kartochkalarni har yili qayta ishlatish mumkin.")] });
+  return buildDocx({ title: d.title, blocks, watermark, theme: DOC_THEMES[0] });
+}
+const TH_ACCENT = "C9A227";
+
 // ---------------- Tayyor ishni tahrirlash ----------------
 const EDIT_NAMES = { pres: "prezentatsiya", dars: "dars ishlanmasi", oyin: "sinf o'yini", test: "test", esse: "esse", konspekt: "konspekt", tarqatma: "tarqatma material", kurs: "kurs ishi", mustaqil: "mustaqil ish", referat: "referat" };
 const MUST = { pres: "slides", dars: "bosqichlar", test: "questions", konspekt: "sections", esse: "body" };
