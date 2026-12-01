@@ -23,7 +23,7 @@ const KIND_BY_TEXT = { "📊 Prezentatsiya": "pres", "📋 Dars ishlanmasi": "da
 const help = env => `👋 Assalomu alaykum! Men o'qituvchi va talabalar uchun AI yordamchiman.
 
 Pastdagi menyudan tanlang:
-📊 Prezentatsiya — rasmli, sxemali PowerPoint, ma'ruza matni va test bilan
+📊 Prezentatsiya — rasmli PowerPoint: sxemalar, diagrammalar, xronologiya, test
 📋 Dars ishlanmasi — maqsadlar, dars bosqichlari jadvali, yangi mavzu bayoni (Word)
 📝 Mustaqil ish — titul, reja, kirish, asosiy qism, xulosa, adabiyotlar (Word)
 📚 Kurs ishi — titul, mundarija, kirish, 2 bob, xulosa, adabiyotlar (Word)
@@ -50,7 +50,7 @@ const ASK_TOPIC = {
 };
 
 const DEFAULTS = {
-  pres: { count: 10, theme: 0, lang: "uz", notes: true, quiz: true },
+  pres: { count: 10, theme: 0, lang: "uz", quiz: true },
   dars: { minutes: 45, lang: "uz" },
   mustaqil: { size: "std", lang: "uz" },
   kurs: { size: "std", lang: "uz" },
@@ -82,10 +82,7 @@ function optionsView(env, d, nSources, info) {
     rows.push(Object.entries(DOC_SIZES[d.kind]).map(([key, s]) => ({ text: mark(o.size === key, s.label), callback_data: `c:size:${key}` })));
   }
   rows.push(Object.entries(LANGS).map(([key, l]) => ({ text: mark(o.lang === key, l.label), callback_data: `c:lang:${key}` })));
-  if (d.kind === "pres") rows.push([
-    { text: mark(o.notes, "Ma'ruza matni"), callback_data: "c:notes" },
-    { text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" },
-  ]);
+  if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }]);
   if (d.kind !== "pres") rows.push([{ text: d.kind === "dars" ? "🧾 O'qituvchi, fan, sinf" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
   rows.push([{ text: "🚀 Yasash", callback_data: "go" }, { text: "❌ Bekor qilish", callback_data: "cancel" }]);
 
@@ -485,7 +482,7 @@ Chek tekshirilgach, kredit hisobingizga qo'shiladi.`, { reply_markup: { inline_k
 
   if (data.startsWith("c:")) {
     const [, key, val] = data.split(":");
-    if (key === "notes" || key === "quiz") d.opts[key] = !d.opts[key];
+    if (key === "quiz") d.opts[key] = !d.opts[key];
     else if (key === "lang" || key === "size") d.opts[key] = val;
     else d.opts[key] = Number(val);
     d.step = "options";

@@ -36,7 +36,7 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "chart": ustunli diagramma, 3-7 ta element (value — faqat son). Faqat ishonchli sonli ma'lumot bo'lsa.
 - "comparison": ikki ustunli taqqoslash (left/right, har birida title va 2-4 punkt).
 - "quote": mashhur, haqiqiy iqtibos va muallifi.
-Sxemali slaydlardan (process, cause_effect, structure, timeline) kamida 2 tasini ishlat.
+Prezentatsiya ko'rgazmali bo'lsin: slaydlarning kamida yarmi grafik/sxemali bo'lsin — process, cause_effect, structure, timeline, stats, comparison dan kamida 4 xilini ishlat. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
 
 Matn: punktlar mavzuni ANIQ TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (12-25 so'z): nima, qachon, nima uchun muhim.

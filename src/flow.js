@@ -30,16 +30,15 @@ export class JobFlow extends WorkflowEntrypoint {
 
       if (p.kind === "pres") {
         const data = await step.do("matn", AI_STEP, () => makePresentationData(env, {
-          ...ctx, count: p.opts.count || 10, notes: !!p.opts.notes, quiz: !!p.opts.quiz,
+          ...ctx, count: p.opts.count || 10, notes: false, quiz: !!p.opts.quiz,
         }));
         sent = await step.do("fayl", ONCE, async () => {
           await progress(env, p, "🖼 Matn tayyor. Rasmlar va sxemalar chizilmoqda...");
           await attachImages(env, data);
-          const { bytes, count } = await buildPptx(data, { theme: p.opts.theme || 0, lang: ctx.lang, notes: !!p.opts.notes, quiz: !!p.opts.quiz });
-          const extras = [p.opts.notes && "ma'ruza matni", p.opts.quiz && "test"].filter(Boolean).join(", ");
+          const { bytes, count } = await buildPptx(data, { theme: p.opts.theme || 0, lang: ctx.lang, notes: false, quiz: !!p.opts.quiz });
+          const extras = p.opts.quiz ? "test bilan" : "";
           const r = await sendFile(env, p.chatId, bytes, `${safeName(data.title || p.topic)}.pptx`,
-            `✅ ${data.title}\n${count} ta slayd · ${THEMES[(p.opts.theme || 0) % THEMES.length].name} dizayn${extras ? ` · ${extras}` : ""}` +
-            (p.opts.notes ? "\n\n💬 Ma'ruza matni har bir slayd ostidagi «Заметки / Notes» bo'limida." : ""), PPTX_MIME);
+            `✅ ${data.title}\n${count} ta slayd · ${THEMES[(p.opts.theme || 0) % THEMES.length].name} dizayn${extras ? ` · ${extras}` : ""}`, PPTX_MIME);
           if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
           return { title: data.title || p.topic, n: count };
         });
