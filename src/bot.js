@@ -882,7 +882,6 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     if (env.PAY_LINK) kb.push([{ text: `💳 To'lov qilish — ${som(amt)}`, url: env.PAY_LINK }]);
     if (cardNo) kb.push([{ text: `📋 Karta raqamini nusxalash`, copy_text: { text: cardNo } }]);
     kb.push([{ text: `📋 Summani nusxalash (${som(amt)})`, copy_text: { text: String(amt) } }]);
-    if (!env.PAY_LINK) kb.push([{ text: "📲 Click bot orqali o'tkazish", url: "https://t.me/clickuz" }]);
     kb.push([{ text: "❌ Bekor qilish", callback_data: "cardcancel" }]);
     return say(env, chatId, `💳 ${pkg.credits} kredit — ${som(amt)}
 
