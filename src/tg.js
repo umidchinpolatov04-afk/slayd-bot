@@ -78,8 +78,7 @@ export async function ensureWebhook(env, origin) {
   const au = info?.result?.allowed_updates || [];
   if (!ALLOWED_UPDATES.every(u => au.includes(u))) await setWebhook(env, origin);
   await tg(env, "setMyCommands", { commands: COMMANDS });
-  await tg(env, "setMyDescription", { description: BOT_DESCRIPTION });
-  await tg(env, "setMyShortDescription", { short_description: BOT_SHORT });
+  // Tavsiflar faqat /setup da o'rnatiladi — BotFather'da qo'lda yozilgan matn ustidan yozilmasin
   const me = await tg(env, "getMe", {});
   if (me?.result?.username && env.DB) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('bot:username', ?)").bind(me.result.username).run();
 }
