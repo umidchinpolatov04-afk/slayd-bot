@@ -13,7 +13,7 @@ import { tg, secretOf, setWebhook, ensureWebhook, COMMANDS } from "./tg.js";
 import { ensureSchema } from "./db.js";
 import { handleMessage, handleCallback, handlePreCheckout } from "./bot.js";
 
-export { JobFlow } from "./flow.js";
+export { JobFlow, BroadcastFlow } from "./flow.js";
 
 const text = (s, status = 200) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 

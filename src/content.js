@@ -73,10 +73,10 @@ export async function makePresentationData(env, { topic, count, lang, notes, qui
 
 // ---------------- Titul varaq ----------------
 const L = {
-  uz:  { kurs: "KURS ISHI", mustaqil: "MUSTAQIL ISH", subject: "Fan", topic: "Mavzu", done: "Bajardi", group: "guruh", sup: "Ilmiy rahbar", check: "Qabul qildi", plan: "REJA", contents: "MUNDARIJA", intro: "KIRISH", concl: "XULOSA", lit: "FOYDALANILGAN ADABIYOTLAR", chapter: "BOB", inst: "(o‘quv muassasasi nomi)" },
-  uzc: { kurs: "КУРС ИШИ", mustaqil: "МУСТАҚИЛ ИШ", subject: "Фан", topic: "Мавзу", done: "Бажарди", group: "гуруҳ", sup: "Илмий раҳбар", check: "Қабул қилди", plan: "РЕЖА", contents: "МУНДАРИЖА", intro: "КИРИШ", concl: "ХУЛОСА", lit: "ФОЙДАЛАНИЛГАН АДАБИЁТЛАР", chapter: "БОБ", inst: "(ўқув муассасаси номи)" },
-  ru:  { kurs: "КУРСОВАЯ РАБОТА", mustaqil: "САМОСТОЯТЕЛЬНАЯ РАБОТА", subject: "Предмет", topic: "Тема", done: "Выполнил(а)", group: "группа", sup: "Научный руководитель", check: "Проверил(а)", plan: "ПЛАН", contents: "СОДЕРЖАНИЕ", intro: "ВВЕДЕНИЕ", concl: "ЗАКЛЮЧЕНИЕ", lit: "СПИСОК ЛИТЕРАТУРЫ", chapter: "ГЛАВА", inst: "(название учебного заведения)" },
-  en:  { kurs: "COURSE PAPER", mustaqil: "INDEPENDENT WORK", subject: "Subject", topic: "Topic", done: "Completed by", group: "group", sup: "Supervisor", check: "Checked by", plan: "PLAN", contents: "CONTENTS", intro: "INTRODUCTION", concl: "CONCLUSION", lit: "REFERENCES", chapter: "CHAPTER", inst: "(name of institution)" },
+  uz:  { kurs: "KURS ISHI", mustaqil: "MUSTAQIL ISH", referat: "REFERAT", subject: "Fan", topic: "Mavzu", done: "Bajardi", group: "guruh", sup: "Ilmiy rahbar", check: "Qabul qildi", plan: "REJA", contents: "MUNDARIJA", intro: "KIRISH", concl: "XULOSA", lit: "FOYDALANILGAN ADABIYOTLAR", chapter: "BOB", inst: "(o‘quv muassasasi nomi)" },
+  uzc: { kurs: "КУРС ИШИ", mustaqil: "МУСТАҚИЛ ИШ", referat: "РЕФЕРАТ", subject: "Фан", topic: "Мавзу", done: "Бажарди", group: "гуруҳ", sup: "Илмий раҳбар", check: "Қабул қилди", plan: "РЕЖА", contents: "МУНДАРИЖА", intro: "КИРИШ", concl: "ХУЛОСА", lit: "ФОЙДАЛАНИЛГАН АДАБИЁТЛАР", chapter: "БОБ", inst: "(ўқув муассасаси номи)" },
+  ru:  { kurs: "КУРСОВАЯ РАБОТА", mustaqil: "САМОСТОЯТЕЛЬНАЯ РАБОТА", referat: "РЕФЕРАТ", subject: "Предмет", topic: "Тема", done: "Выполнил(а)", group: "группа", sup: "Научный руководитель", check: "Проверил(а)", plan: "ПЛАН", contents: "СОДЕРЖАНИЕ", intro: "ВВЕДЕНИЕ", concl: "ЗАКЛЮЧЕНИЕ", lit: "СПИСОК ЛИТЕРАТУРЫ", chapter: "ГЛАВА", inst: "(название учебного заведения)" },
+  en:  { kurs: "COURSE PAPER", mustaqil: "INDEPENDENT WORK", referat: "REPORT", subject: "Subject", topic: "Topic", done: "Completed by", group: "group", sup: "Supervisor", check: "Checked by", plan: "PLAN", contents: "CONTENTS", intro: "INTRODUCTION", concl: "CONCLUSION", lit: "REFERENCES", chapter: "CHAPTER", inst: "(name of institution)" },
 };
 const LN = l => L[l] || L.uz;
 const roman = n => ["I", "II", "III", "IV", "V"][n] || String(n + 1);
@@ -128,6 +128,7 @@ export function parseTitleInfo(text) {
 export const DOC_SIZES = {
   kurs: { std: { ch: 2, sec: 2, words: 1100, label: "≈25 bet" }, big: { ch: 2, sec: 3, words: 1150, label: "≈35 bet" } },
   mustaqil: { std: { items: 3, words: 650, label: "≈10 bet" }, big: { items: 4, words: 750, label: "≈15 bet" } },
+  referat: { std: { items: 3, words: 650, label: "≈10 bet" }, big: { items: 4, words: 800, label: "≈15 bet" } },
 };
 
 export async function makePlan(env, { kind, topic, lang, size, parts, key }) {
@@ -141,7 +142,7 @@ Tuzilma: ${sz.ch} ta bob, har bir bobda ${sz.sec} ta paragraf (1.1, 1.2 ...). Bi
 "literature" — 10-14 ta adabiyot: mavzuga oid haqiqatda mavjud bo'lgan qonunlar, rasmiy hujjatlar, darsliklar, monografiyalar va ishonchli internet saytlari. Muallif, nomi, shahar, nashriyot, yil formatida. Mavjudligiga ishonching komil bo'lmagan kitobni yozma.
 Faqat JSON qaytar:
 {"title":"aniq mavzu nomi","subject":"...","chapters":[{"title":"bob nomi","sections":[{"title":"paragraf nomi","focus":"bu paragrafda nima yoritiladi, 1 gap"}]}],"literature":["..."]}`
-    : `Sen tajribali o'qituvchisan. "${topic}" mavzusida talaba MUSTAQIL ISHi rejasini tuz.
+    : `Sen tajribali o'qituvchisan. "${topic}" mavzusida talaba ${kind === "referat" ? "REFERATi" : "MUSTAQIL ISHi"} rejasini tuz.
 ${langRule(lang)}
 ${srcRule(parts.length > 0)}
 Reja: ${sz.items} ta asosiy savol (bo'lim), mantiqiy ketma-ketlikda.
@@ -151,7 +152,7 @@ Faqat JSON qaytar:
 {"title":"aniq mavzu nomi","subject":"...","items":[{"title":"bo'lim nomi","focus":"nima yoritiladi, 1 gap"}],"literature":["..."]}`;
   const plan = await llmJson(env, { prompt, parts, key, maxTokens: 4096 });
   if (kind === "kurs" && !plan?.chapters?.length) throw new Error("Reja tuzilmadi");
-  if (kind === "mustaqil" && !plan?.items?.length) throw new Error("Reja tuzilmadi");
+  if (kind !== "kurs" && !plan?.items?.length) throw new Error("Reja tuzilmadi");
   return plan;
 }
 
@@ -172,7 +173,7 @@ function outline(kind, plan) {
 
 export async function writeSection(env, { kind, plan, job, topic, lang, size, parts, key }) {
   const sz = DOC_SIZES[kind][size] || DOC_SIZES[kind].std;
-  const work = kind === "kurs" ? "kurs ishi" : "mustaqil ish";
+  const work = kind === "kurs" ? "kurs ishi" : kind === "referat" ? "referat" : "mustaqil ish";
   const base = `Sen "${plan.title}" mavzusidagi ${work}ni yozayotgan tajribali muallifsan.
 To'liq reja:
 ${outline(kind, plan)}
@@ -298,4 +299,145 @@ Faqat JSON qaytar.`;
   const d = await llmJson(env, { prompt, parts, key, maxTokens: 16000 });
   g.check(d); // yetarli material borligini tekshirish (bo'lmasa — qayta urinish)
   return d;
+}
+
+// ---------------- Test to'plami ----------------
+const LET = ["A", "B", "C", "D"];
+export async function makeTest(env, { topic, lang, count = 20, parts, key }) {
+  const prompt = `Sen tajribali o'qituvchi va test tuzuvchisan. ${parts.length ? "Yuqoridagi MANBA(lar) asosida" : `"${topic}" mavzusi bo'yicha`} ${count} ta test savolini tuz (milliy sertifikat va DTM uslubida).${parts.length && topic ? ` Mavzu/izoh: "${topic}".` : ""}
+${langRule(lang)}
+${srcRule(parts.length > 0)}
+Savollar oson, o'rta va qiyin darajada aralash bo'lsin (taxminan 30% / 45% / 25%), takrorlanmasin, mavzuning turli jihatlarini qamrasin. Har bir savolda 4 ta variant, faqat bittasi to'g'ri; noto'g'ri variantlar ishonarli bo'lsin. To'g'ri javob o'rni (0-3) savollar bo'yicha teng taqsimlansin.
+"subject" — fan nomi (qisqa).
+Faqat JSON qaytar:
+{"title":"...","subject":"...","questions":[{"q":"...","options":["...","...","...","..."],"answer":0}]}`;
+  const d = await llmJson(env, { prompt, parts, key, maxTokens: 16000 });
+  d.questions = (d.questions || []).filter(q => q?.q && Array.isArray(q.options) && q.options.length >= 3).slice(0, count);
+  if (d.questions.length < Math.min(5, count)) throw new Error("Test savollari tuzilmadi");
+  return d;
+}
+
+export async function assembleTest(d, { lang, info = {}, watermark = "" }) {
+  const rows = [];
+  const qs = d.questions;
+  const blocks = [
+    ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
+    { t: "center", text: d.title, b: true, sz: 30, caps: true },
+    ...(d.subject || info.subject ? [{ t: "center", text: `${info.subject || d.subject} · ${qs.length} ta savol`, sz: 24 }] : []),
+    { t: "space" },
+    { t: "left", text: "F.I.Sh: ______________________________   Sinf/guruh: __________   Sana: __________", sz: 24 },
+    { t: "left", text: "Ko‘rsatma: har bir savolga bitta to‘g‘ri javobni belgilang.", sz: 24, b: true },
+    { t: "space" },
+  ];
+  qs.forEach((q, i) => {
+    blocks.push({ t: "q", text: `${i + 1}. ${q.q}` });
+    blocks.push({ t: "opts", text: q.options.slice(0, 4).map((o, k) => `${LET[k]}) ${o}`).join("\n") });
+  });
+  blocks.push({ t: "break" }, { t: "center", text: "JAVOBLAR KALITI", b: true, sz: 28, after: 120 });
+  for (let i = 0; i < qs.length; i += 10) {
+    const slice = qs.slice(i, i + 10);
+    rows.push(slice.map((_, k) => String(i + k + 1)), slice.map(q => LET[Math.max(0, Math.min(3, Number(q.answer) || 0))]));
+  }
+  for (let i = 0; i < rows.length; i += 2) blocks.push({ t: "table", header: true, rows: [rows[i], rows[i + 1]] });
+  return buildDocx({ title: d.title, blocks, watermark });
+}
+
+// ---------------- Esse ----------------
+export const ESSE_SIZES = { s: { words: 400, label: "≈1–2 bet" }, m: { words: 750, label: "≈3 bet" }, l: { words: 1100, label: "≈4–5 bet" } };
+export async function makeEsse(env, { topic, lang, size = "m", parts, key }) {
+  const sz = ESSE_SIZES[size] || ESSE_SIZES.m;
+  const prompt = `Sen mohir muallifsan. "${topic}" mavzusida ESSE yoz.
+${langRule(lang)}
+${srcRule(parts.length > 0)}
+Tuzilishi: qiziqarli kirish (muammo yoki savol qo'yiladi), 2-4 ta asosiy fikr — har biri dalil va misol bilan, shaxsiy munosabat, xulosa. Uslub: jonli, fikrli, mantiqiy bog'langan xatboshilar. Sarlavha va markdown belgilari yozma.
+Hajmi: taxminan ${sz.words} so'z. Birinchi qatorda faqat esse sarlavhasini yoz, keyin bo'sh qator va matn.`;
+  const txt = cleanText(await llm(env, { prompt, json: false, parts, key, maxTokens: 8192 }));
+  const [first, ...rest] = txt.split(/\n\s*\n/);
+  const title = first.length < 120 && rest.length ? first.replace(/^[«"]|[»"]$/g, "") : topic;
+  const body = first.length < 120 && rest.length ? rest.join("\n\n") : txt;
+  if (body.length < 300) throw new Error("AI juda qisqa matn qaytardi");
+  return { title, body };
+}
+export async function assembleEsse(d, { info = {}, watermark = "" }) {
+  return buildDocx({ title: d.title, watermark, blocks: [
+    ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
+    { t: "center", text: d.title, b: true, sz: 30, after: 120 },
+    ...(info.name ? [{ t: "right", text: `${info.name}${info.group ? `, ${info.group}-guruh` : ""}`, sz: 24 }] : []),
+    { t: "space" },
+    { t: "text", text: d.body },
+  ] });
+}
+
+// ---------------- Konspekt ----------------
+export async function makeKonspekt(env, { topic, lang, parts, key }) {
+  const prompt = `Sen tajribali o'qituvchisan. ${parts.length ? "Yuqoridagi MANBA(lar) asosida" : `"${topic}" mavzusi bo'yicha`} o'quvchilar uchun aniq va lo'nda KONSPEKT tuz.${parts.length && topic ? ` Mavzu/izoh: "${topic}".` : ""}
+${langRule(lang)}
+${srcRule(parts.length > 0)}
+"sections" — 4-6 ta bo'lim, har birida 3-6 ta qisqa, lekin mazmunli punkt (8-20 so'z). "dates" — 4-10 ta muhim sana va voqea (sanasi yo'q mavzuda bo'sh ro'yxat). "terms" — 5-10 ta asosiy tushuncha va qisqa ta'rifi. "summary" — 3-4 gaplik xulosa. "questions" — 5 ta takrorlash savoli.
+Faqat JSON qaytar:
+{"title":"...","subject":"...","sections":[{"heading":"...","points":["..."]}],"dates":[{"date":"...","event":"..."}],"terms":[{"term":"...","def":"..."}],"summary":"...","questions":["..."]}`;
+  const d = await llmJson(env, { prompt, parts, key, maxTokens: 12000 });
+  if (!d?.sections?.length) throw new Error("Konspekt tuzilmadi");
+  return d;
+}
+export async function assembleKonspekt(d, { watermark = "" }) {
+  const blocks = [
+    ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
+    { t: "center", text: "KONSPEKT", b: true, sz: 24 },
+    { t: "center", text: d.title, b: true, sz: 30, after: 120 },
+    ...(d.subject ? [{ t: "center", text: d.subject, sz: 24 }] : []),
+    { t: "h3", text: "Reja:" },
+    { t: "list", numbered: true, items: d.sections.map(s => s.heading) },
+  ];
+  d.sections.forEach((s, i) => blocks.push({ t: "h3", text: `${i + 1}. ${s.heading}` }, { t: "list", items: s.points || [] }));
+  if (d.dates?.length) blocks.push({ t: "h3", text: "Muhim sanalar:" }, { t: "table", widths: [0.22, 0.78], rows: [["Sana", "Voqea"], ...d.dates.map(x => [x.date || "", x.event || ""])] });
+  if (d.terms?.length) blocks.push({ t: "h3", text: "Asosiy tushunchalar:" }, { t: "table", widths: [0.3, 0.7], rows: [["Tushuncha", "Ta’rifi"], ...d.terms.map(x => [x.term || "", x.def || ""])] });
+  if (d.summary) blocks.push({ t: "h3", text: "Xulosa:" }, { t: "text", text: d.summary });
+  if (d.questions?.length) blocks.push({ t: "h3", text: "Takrorlash uchun savollar:" }, { t: "list", numbered: true, items: d.questions });
+  return buildDocx({ title: d.title, blocks, watermark });
+}
+
+// ---------------- Tarqatma material (ish varag'i) ----------------
+export async function makeTarqatma(env, { topic, lang, parts, key }) {
+  const prompt = `Sen tajribali metodistsan. ${parts.length ? "Yuqoridagi MANBA(lar) asosida" : `"${topic}" mavzusi bo'yicha`} o'quvchilar uchun TARQATMA MATERIAL (ish varag'i) tuz.${parts.length && topic ? ` Mavzu/izoh: "${topic}".` : ""}
+${langRule(lang)}
+${srcRule(parts.length > 0)}
+Topshiriqlar:
+- "blanks" — 6 ta gap, har birida muhim so'z o'rniga "______" (faqat bitta bo'sh joy); "answer" — tushirib qoldirilgan so'z.
+- "match" — 5 ta juftlik: "a" (shaxs/sana/atama) va "b" (unga mos voqea/ta'rif).
+- "truefalse" — 6 ta tasdiq, taxminan yarmi noto'g'ri; "t" — true/false.
+- "questions" — 4 ta ochiq savol (fikrlashga undovchi) va "answer" — qisqa namunaviy javob.
+Faqat JSON qaytar:
+{"title":"...","blanks":[{"text":"...","answer":"..."}],"match":[{"a":"...","b":"..."}],"truefalse":[{"s":"...","t":true}],"questions":[{"q":"...","answer":"..."}]}`;
+  const d = await llmJson(env, { prompt, parts, key, maxTokens: 10000 });
+  if (!d?.blanks?.length && !d?.match?.length) throw new Error("Tarqatma material tuzilmadi");
+  return d;
+}
+export async function assembleTarqatma(d, { watermark = "" }) {
+  const blanks = (d.blanks || []).filter(x => x?.text), match = (d.match || []).filter(x => x?.a && x?.b);
+  const tf = (d.truefalse || []).filter(x => x?.s), qs = (d.questions || []).filter(x => x?.q);
+  const L = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  const order = match.map((_, i) => i).sort(() => Math.random() - 0.5);
+  const blocks = [
+    ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828" }] : []),
+    { t: "center", text: "ISH VARAG‘I", b: true, sz: 24 },
+    { t: "center", text: d.title, b: true, sz: 30, after: 120 },
+    { t: "left", text: "F.I.Sh: ______________________________   Sinf: ________   Sana: __________", sz: 24 },
+  ];
+  let n = 0;
+  if (blanks.length) blocks.push({ t: "h3", text: `${++n}-topshiriq. Bo‘sh joylarni to‘ldiring.` }, { t: "list", numbered: true, items: blanks.map(x => x.text) });
+  if (match.length) blocks.push({ t: "h3", text: `${++n}-topshiriq. Moslashtiring (raqam yoniga harfni yozing).` },
+    { t: "table", header: false, widths: [0.07, 0.4, 0.07, 0.46], rows: match.map((m, i) => [String(i + 1), m.a, L[i], match[order[i]].b]) },
+    { t: "left", text: match.map((_, i) => `${i + 1} – ___`).join("    ") });
+  if (tf.length) blocks.push({ t: "h3", text: `${++n}-topshiriq. To‘g‘ri bo‘lsa «T», noto‘g‘ri bo‘lsa «N» deb yozing.` },
+    { t: "table", widths: [0.08, 0.8, 0.12], rows: [["№", "Tasdiq", "T / N"], ...tf.map((x, i) => [String(i + 1), x.s, ""])] });
+  if (qs.length) { blocks.push({ t: "h3", text: `${++n}-topshiriq. Savollarga javob bering.` }); qs.forEach((x, i) => blocks.push({ t: "left", text: `${i + 1}. ${x.q}` }, { t: "left", text: "____________________________________________________________" }, { t: "left", text: "____________________________________________________________" })); }
+  // javoblar
+  blocks.push({ t: "break" }, { t: "center", text: "O‘QITUVCHI UCHUN JAVOBLAR", b: true, sz: 28, after: 120 });
+  n = 0;
+  if (blanks.length) blocks.push({ t: "h3", text: `${++n}-topshiriq:` }, { t: "list", numbered: true, items: blanks.map(x => x.answer || "") });
+  if (match.length) { const inv = {}; order.forEach((o, i) => { inv[o] = L[i]; }); blocks.push({ t: "h3", text: `${++n}-topshiriq:` }, { t: "left", text: match.map((_, i) => `${i + 1} – ${inv[i]}`).join("    ") }); }
+  if (tf.length) blocks.push({ t: "h3", text: `${++n}-topshiriq:` }, { t: "left", text: tf.map((x, i) => `${i + 1} – ${x.t === true || x.t === "true" ? "T" : "N"}`).join("    ") });
+  if (qs.length) blocks.push({ t: "h3", text: `${++n}-topshiriq (namunaviy javoblar):` }, { t: "list", numbered: true, items: qs.map(x => x.answer || "") });
+  return buildDocx({ title: d.title, blocks, watermark });
 }

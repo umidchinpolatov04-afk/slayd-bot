@@ -14,6 +14,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT,
      credits INTEGER, stars INTEGER, charge_id TEXT, created TEXT)`,
   `CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS works (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, title TEXT,
+     file_id TEXT, file_name TEXT, created TEXT)`,
   `CREATE TABLE IF NOT EXISTS checks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT, credits INTEGER,
      som INTEGER, file_id TEXT, status TEXT DEFAULT 'pending', created TEXT)`,
 ];
@@ -21,7 +23,8 @@ const SCHEMA = [
 const COLUMNS = {
   users: { name: "TEXT", username: "TEXT", joined: "TEXT", day: "TEXT", used_today: "INTEGER DEFAULT 0",
     credits: "INTEGER DEFAULT 0", total: "INTEGER DEFAULT 0", busy_until: "INTEGER DEFAULT 0", blocked: "INTEGER DEFAULT 0",
-    title_info: "TEXT", pending_pkg: "TEXT", pending_at: "INTEGER DEFAULT 0" },
+    title_info: "TEXT", pending_pkg: "TEXT", pending_at: "INTEGER DEFAULT 0",
+    ref_by: "INTEGER", ref_paid: "INTEGER DEFAULT 0", blocked_bot: "INTEGER DEFAULT 0" },
   logs: { user_id: "INTEGER", topic: "TEXT", slides: "INTEGER", ok: "INTEGER", created: "TEXT", err: "TEXT", kind: "TEXT", cost: "INTEGER" },
   payments: { som: "INTEGER DEFAULT 0", method: "TEXT" },
   sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
@@ -36,6 +39,7 @@ export async function ensureSchema(env) {
       if (!have.has(col)) await env.DB.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`).run();
   }
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS logs_created ON logs(created)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS works_user ON works(user_id)").run();
   schemaReady = true;
 }
 
@@ -46,6 +50,11 @@ export const KINDS = {
   mustaqil: { label: "Mustaqil ish",     icon: "📝", cost: 7 },
   kurs:     { label: "Kurs ishi",        icon: "📚", cost: 7 },
   oyin:     { label: "Sinf o'yini",      icon: "🎮", cost: 10 },
+  test:     { label: "Test to'plami",    icon: "🧪", cost: 5 },
+  tarqatma: { label: "Tarqatma material", icon: "🗂", cost: 3 },
+  referat:  { label: "Referat",          icon: "📄", cost: 5 },
+  esse:     { label: "Esse",             icon: "✍️", cost: 3 },
+  konspekt: { label: "Konspekt",         icon: "📒", cost: 3 },
 };
 // Narxlar ro'yxati: "📊 Prezentatsiya — 3 kredit" ...
 export const priceList = env => Object.entries(KINDS).map(([k, v]) => `${v.icon} ${v.label} — ${costOf(env, k)} kredit`).join("\n");
@@ -100,6 +109,26 @@ export async function spend(env, userId, kind, topic, slides, cost) {
     env.DB.prepare("INSERT INTO logs (user_id, topic, slides, ok, created, kind, cost) VALUES (?, ?, ?, 1, ?, ?, ?)")
       .bind(userId, topic, slides, nowLocal(), kind, cost),
   ]);
+  // Taklif qilgan do'stga bonus — taklif qilingan odam birinchi ishini yasaganda (soxta akkauntlardan himoya)
+  if (u.ref_by && !u.ref_paid) {
+    const r = await env.DB.prepare("UPDATE users SET ref_paid = 1 WHERE id = ? AND ref_paid = 0").bind(userId).run();
+    if (r.meta.changes === 1) {
+      const bonus = refBonus(env);
+      await env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(bonus, u.ref_by).run();
+      return { refReward: { to: u.ref_by, bonus, friend: u.name } };
+    }
+  }
+  return {};
+}
+
+export const refBonus = env => num(env.REF_BONUS, 3);       // taklif qilganga
+export const refFriendBonus = env => num(env.REF_FRIEND, 2); // taklif qilinganga qo'shimcha sovg'a
+
+// ---------------- Mening ishlarim ----------------
+export async function addWork(env, userId, kind, title, fileId, fileName) {
+  if (!fileId) return;
+  await env.DB.prepare("INSERT INTO works (user_id, kind, title, file_id, file_name, created) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(userId, kind, String(title || "").slice(0, 200), fileId, String(fileName || "").slice(0, 120), nowLocal()).run();
 }
 
 export const logFail = (env, userId, kind, topic, err) =>

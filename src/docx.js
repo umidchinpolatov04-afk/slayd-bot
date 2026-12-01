@@ -21,10 +21,10 @@ function runs(text, { b = false, i = false, sz = 28, caps = false, color } = {})
   return out.join("");
 }
 
-function para(text, { align = "both", indent = true, b, i, sz, caps, color, before = 0, after = 0, line = 360, keepNext = false, pageBreakBefore = false, style } = {}) {
+function para(text, { align = "both", indent = true, left = 0, b, i, sz, caps, color, before = 0, after = 0, line = 360, keepNext = false, pageBreakBefore = false, style } = {}) {
   const ppr = `<w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ""}${keepNext ? "<w:keepNext/>" : ""}${pageBreakBefore ? "<w:pageBreakBefore/>" : ""}` +
     `<w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>` +
-    `${indent ? '<w:ind w:firstLine="709"/>' : ""}<w:jc w:val="${align}"/></w:pPr>`;
+    `${left ? `<w:ind w:left="${left}"/>` : indent ? '<w:ind w:firstLine="709"/>' : ""}<w:jc w:val="${align}"/></w:pPr>`;
   return `<w:p>${ppr}${runs(text, { b, i, sz, caps, color })}</w:p>`;
 }
 
@@ -56,6 +56,8 @@ function render(blocks) {
       case "center": return para(bl.text, { align: "center", indent: false, b: bl.b, sz: bl.sz, caps: bl.caps, color: bl.color, before: bl.before || 0, after: bl.after || 0 });
       case "right": return para(bl.text, { align: "right", indent: false, b: bl.b, sz: bl.sz });
       case "left": return para(bl.text, { align: "left", indent: false, b: bl.b, sz: bl.sz });
+      case "q": return para(bl.text, { align: "left", indent: false, b: true, before: 120, keepNext: true });
+      case "opts": return String(bl.text).split("\n").map(l => para(l, { align: "left", left: 567, line: 276 })).join("");
       case "space": return empty(bl.n || 1);
       case "break": return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
       case "list": return (bl.items || []).map((it, k) => para(`${bl.numbered ? `${k + 1}. ` : "– "}${it}`, { indent: true })).join("");

@@ -3,11 +3,11 @@
 // Birinchi marta yasalgan fayl Telegram'da saqlanadi va keyingi safar darhol qayta yuboriladi.
 import { tg, sendFile, PPTX_MIME, DOCX_MIME } from "./tg.js";
 import { attachImages, buildPptx } from "./pptx.js";
-import { assembleDoc, assembleLessonPlan } from "./content.js";
+import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKonspekt, assembleTarqatma } from "./content.js";
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v2"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v3"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -78,6 +78,85 @@ Nimalarga e'tibor bering:
 • Mundarijaga sahifa raqamlarini Word'da qo'ying.
 • Ilmiy rahbaringiz talablarini (bet soni, adabiyotlar soni, ilovalar) solishtiring.
 • Himoyaga tayyorlanish uchun ishni to'liq o'qib chiqing va kirishdagi maqsad va vazifalarni yodlang.
+
+💳 Narxi: {cost} kredit`,
+
+  test: `🧪 TEST TO'PLAMI — NAMUNA
+
+Qanday yasaladi:
+1️⃣ «🧪 Test to'plami» ni bosing va mavzuni sinf/fan bilan yozing yoki darslik paragrafini yuboring.
+2️⃣ Savollar sonini tanlang: 10, 20 yoki 30 → «🚀 Yasash».
+3️⃣ Word fayl keladi: sarlavha, F.I.Sh qatori, savollar va oxirgi sahifada javoblar kaliti.
+
+Nimalarga e'tibor bering:
+• Savollar oson, o'rta va qiyin darajada aralash, to'g'ri javoblar A–D bo'yicha teng taqsimlangan.
+• Javoblar kalitini o'quvchilarga chop etishdan oldin oxirgi sahifani olib tashlang.
+• Darslik paragrafidan yasasangiz, savollar faqat o'tilgan mavzu bo'yicha bo'ladi.
+• Har bir savolni bir ko'zdan kechiring — AI ba'zan adashishi mumkin.
+
+💳 Narxi: {cost} kredit`,
+
+  tarqatma: `🗂 TARQATMA MATERIAL (ISH VARAG'I) — NAMUNA
+
+Qanday yasaladi:
+1️⃣ «🗂 Tarqatma» ni bosing va mavzuni yozing yoki darslik paragrafini yuboring.
+2️⃣ «🚀 Yasash» → Word fayl keladi.
+
+Ish varag'ida 4 xil topshiriq:
+• bo'sh joylarni to'ldirish;
+• moslashtirish (shaxs/sana ↔ voqea);
+• to'g'ri yoki noto'g'ri;
+• ochiq savollar va javob yozish uchun chiziqlar.
+Oxirgi sahifada — o'qituvchi uchun javoblar.
+
+Nimalarga e'tibor bering:
+• Chop etishdan oldin javoblar sahifasini ajratib oling.
+• Guruhlarda ishlash, uy vazifasi yoki darsni mustahkamlash uchun qulay.
+
+💳 Narxi: {cost} kredit`,
+
+  referat: `📄 REFERAT — NAMUNA
+
+Qanday yasaladi:
+1️⃣ «📄 Referat» ni bosing va mavzuni o'qituvchi bergan nom bilan yozing.
+2️⃣ Hajmni tanlang: ≈10 yoki ≈15 bet.
+3️⃣ «🧾 Titul varaq ma'lumotlari»: FIO, guruh, muassasa, o'qituvchi, shahar.
+4️⃣ «🚀 Yasash» → 2–4 daqiqada Word fayl: titul, reja, kirish, asosiy qism, xulosa, adabiyotlar.
+
+Nimalarga e'tibor bering:
+• ⚠️ Adabiyotlar ro'yxatini albatta tekshiring.
+• Matnni o'qib chiqing va o'z so'zlaringiz bilan to'ldiring — antiplagiat tekshiruvi bo'lishi mumkin.
+• Standart: Times New Roman 14, 1,5 interval.
+
+💳 Narxi: {cost} kredit`,
+
+  esse: `✍️ ESSE — NAMUNA
+
+Qanday yasaladi:
+1️⃣ «✍️ Esse» ni bosing va mavzuni yozing (savol yoki iqtibos ham bo'lishi mumkin).
+2️⃣ Hajmni tanlang: ≈1–2, ≈3 yoki ≈4–5 bet.
+3️⃣ Xohlasangiz, «🧾 Ism va guruh» ni kiriting — sarlavha ostida yoziladi.
+4️⃣ «🚀 Yasash» → Word fayl keladi.
+
+Esse tuzilishi: muammo qo'yilgan kirish, dalil va misollar bilan asosiy fikrlar, shaxsiy munosabat, xulosa.
+
+Nimalarga e'tibor bering:
+• Esse — shaxsiy fikr: o'z misollaringiz va tajribangizni qo'shing.
+• Imtihon yoki tanlovga topshirishdan oldin o'z uslubingizga moslang.
+
+💳 Narxi: {cost} kredit`,
+
+  konspekt: `📒 KONSPEKT — NAMUNA
+
+Qanday yasaladi:
+1️⃣ «📒 Konspekt» ni bosing va mavzuni yozing yoki darslik paragrafini (PDF, Word, rasm) yuboring.
+2️⃣ «🚀 Yasash» → Word fayl keladi.
+
+Konspektda: reja, har bir bo'lim bo'yicha asosiy fikrlar, muhim sanalar jadvali, asosiy tushunchalar va ta'riflari, xulosa, takrorlash savollari.
+
+Nimalarga e'tibor bering:
+• Darslik paragrafidan yasasangiz, konspekt aynan o'sha matnga tayanadi.
+• Imtihonga tayyorlanish va tez takrorlash uchun qulay.
 
 💳 Narxi: {cost} kredit`,
 
@@ -308,6 +387,42 @@ export async function sendGameSampleMenu(env, chatId) {
   return tg(env, "sendMessage", { chat_id: chatId, text: "🎮 Qaysi o'yin namunasini ko'rmoqchisiz?\n\n" + ids.map(id => `${GAMES[id].icon} ${GAMES[id].label} — ${GAMES[id].about}`).join("\n"), reply_markup: { inline_keyboard: rows } });
 }
 
+const TEST = { title: "Amir Temur davlati", subject: "O‘zbekiston tarixi, 7-sinf", questions: [
+  { q: "Amir Temur qaysi yili tug‘ilgan?", options: ["1336-yil", "1370-yil", "1395-yil", "1405-yil"], answer: 0 },
+  { q: "Amir Temur qaysi shahardagi qurultoyda oliy hukmdor etib saylangan?", options: ["Samarqand", "Balx", "Buxoro", "Kesh"], answer: 1 },
+  { q: "Amir Temur davlatining poytaxti qaysi shahar edi?", options: ["Buxoro", "Termiz", "Samarqand", "Xiva"], answer: 2 },
+  { q: "Anqara jangida Amir Temur kim ustidan g‘alaba qozongan?", options: ["To‘xtamishxon", "Dehli sultoni", "Misr sultoni", "Boyazid Yildirim"], answer: 3 },
+  { q: "To‘xtamishxon qaysi davlatning xoni edi?", options: ["Oltin O‘rda", "Usmoniylar davlati", "Min imperiyasi", "Dehli sultonligi"], answer: 0 },
+  { q: "«Temur tuzuklari» qanday asar?", options: ["She’rlar devoni", "Davlat boshqaruvi qoidalari to‘plami", "Tibbiyot kitobi", "Astronomik jadval"], answer: 1 },
+  { q: "Amir Temur qayerda vafot etgan?", options: ["Samarqandda", "Keshda", "O‘trorda", "Balxda"], answer: 2 },
+  { q: "Shahrisabzdagi Amir Temur saroyi qanday ataladi?", options: ["Ko‘ksaroy", "Registon", "Go‘ri Amir", "Oqsaroy"], answer: 3 },
+  { q: "Qo‘shindagi 10 ming kishilik bo‘linma qanday atalgan?", options: ["Tuman", "Ming", "Yuz", "O‘nlik"], answer: 0 },
+  { q: "Amir Temur dafn etilgan maqbara qaysi?", options: ["Shohizinda", "Go‘ri Amir", "Bibixonim", "Oqsaroy"], answer: 1 },
+] };
+const TARQATMA = { title: "Amir Temur davlatining tashkil topishi",
+  blanks: [{ text: "Amir Temur ______ yilda Kesh yaqinida tug‘ilgan.", answer: "1336" }, { text: "1370-yilda ______ shahrida qurultoy o‘tkazilgan.", answer: "Balx" }, { text: "Davlat poytaxti ______ shahri bo‘lgan.", answer: "Samarqand" }],
+  match: [{ a: "1336", b: "Amir Temur tug‘ildi" }, { a: "1370", b: "Balx qurultoyi" }, { a: "1402", b: "Anqara jangi" }, { a: "1405", b: "O‘trorda vafot etdi" }],
+  truefalse: [{ s: "Amir Temur davlatining poytaxti Buxoro bo‘lgan.", t: false }, { s: "Anqara jangida Boyazid Yildirim mag‘lub bo‘lgan.", t: true }, { s: "Go‘ri Amir maqbarasi Samarqandda joylashgan.", t: true }],
+  questions: [{ q: "Nima uchun XIV asrda markazlashgan davlatga ehtiyoj tug‘ildi?", answer: "Tarqoqlik va o‘zaro urushlar xalq ahvolini og‘irlashtirgan, savdo tanazzulga uchragan edi." }, { q: "Amir Temurning bunyodkorlik faoliyatiga misollar keltiring.", answer: "Bibixonim masjidi, Oqsaroy, Go‘ri Amir maqbarasi." }] };
+const REFERAT = { plan: { ...MUSTAQIL.plan, title: "Mirzo Ulug‘bekning ilmiy merosi", subject: "O‘zbekiston tarixi",
+    items: [{ title: "Mirzo Ulug‘bekning hayoti va davlat faoliyati" }, { title: "Samarqand rasadxonasi" }, { title: "«Ziji jadidi Ko‘ragoniy» va uning ahamiyati" }] },
+  texts: {
+    intro: "Mirzo Ulug‘bek (1394–1449) nafaqat davlat arbobi, balki jahon ilm-fani tarixida munosib o‘rin egallagan buyuk astronom olimdir. Ushbu referatda uning ilmiy merosi yoritiladi.\n\n" + NOTE,
+    s0: "Mirzo Ulug‘bek Amir Temurning nabirasi, Shohrux Mirzoning o‘g‘li bo‘lib, qariyb 40 yil Movarounnahrni boshqargan. U ilm-fan homiysi sifatida Samarqand, Buxoro va G‘ijduvonda madrasalar qurdirgan.\n\n" + NOTE,
+    s1: "1420-yillarda Samarqandning Ko‘hak tepaligida qurilgan rasadxona o‘z davrining eng yirik astronomik inshooti bo‘lgan. Uning asosiy asbobi — ulkan sekstant qoldiqlari bugungi kungacha saqlangan.\n\n" + NOTE,
+    s2: "«Ziji jadidi Ko‘ragoniy» asarida mingdan ortiq yulduzning koordinatalari keltirilgan. Bu jadvallar keyinchalik Yevropada ham o‘rganilgan va yuqori aniqligi bilan e’tirof etilgan.\n\n" + NOTE,
+    concl: "Mirzo Ulug‘bek ilmiy maktabi O‘rta Osiyo va jahon astronomiyasi rivojiga katta hissa qo‘shdi. Uning merosi bugun ham ilm ahli uchun ibrat namunasidir.\n\n" + NOTE,
+  } };
+const ESSE = { title: "Tarixni bilmagan kelajakni qura olmaydi", body: "Har bir xalqning kelajagi uning o‘tmishi bilan chambarchas bog‘liq. Tarix — bu faqat sanalar va voqealar emas, balki ajdodlarimiz to‘plagan tajriba, ularning g‘alabalari va xatolaridan olingan saboqdir.\n\nMasalan, Amir Temur tarqoq yerlarni birlashtirib, kuchli davlat barpo etgani bizga birlik va adolat qanchalik muhimligini ko‘rsatadi. Mirzo Ulug‘bekning ilmiy merosi esa bilimga intilish xalqni dunyoga tanitishini isbotlaydi.\n\nMenimcha, tarixni o‘rganish — o‘zligimizni anglash demakdir. O‘tmishni bilgan yoshlar kelajakni ongli ravishda quradi.\n\n(Namunada qisqartirilgan. Haqiqiy esse tanlangan hajmda bo‘ladi.)" };
+const KONSPEKT = { title: "Amir Temur davlatining tashkil topishi", subject: "O‘zbekiston tarixi, 7-sinf",
+  sections: [{ heading: "XIV asr o‘rtalaridagi siyosiy vaziyat", points: ["Movarounnahr tarqoq bekliklarga bo‘lingan edi", "Mo‘g‘ul xonlarining o‘zaro urushlari xalq ahvolini og‘irlashtirgan"] },
+    { heading: "Amir Temurning hokimiyatga kelishi", points: ["1336-yilda Kesh yaqinida tug‘ilgan", "1370-yil Balx qurultoyida oliy hukmdor etib saylangan", "Samarqand poytaxtga aylangan"] },
+    { heading: "Davlat boshqaruvi", points: ["Oliy hukmdor, devon va vazirlar", "Qo‘shin o‘nlik tizimi asosida tuzilgan", "«Temur tuzuklari» boshqaruv qoidalarini belgilagan"] }],
+  dates: [{ date: "1336", event: "Amir Temur tug‘ildi" }, { date: "1370", event: "Balx qurultoyi" }, { date: "1402", event: "Anqara jangi" }, { date: "1405", event: "Amir Temur vafoti" }],
+  terms: [{ term: "Qurultoy", def: "Hukmdorni saylaydigan va muhim masalalarni hal qiladigan oliy kengash" }, { term: "Sohibqiron", def: "Amir Temurning unvoni: «baxtli yulduzlar ostida tug‘ilgan»" }],
+  summary: "Amir Temur tarqoq yerlarni birlashtirib, markazlashgan kuchli davlat barpo etdi. Uning davrida savdo, hunarmandchilik va bunyodkorlik rivojlandi.",
+  questions: ["Amir Temur qachon oliy hukmdor etib saylangan?", "Davlat boshqaruvi qanday tuzilgan edi?", "«Temur tuzuklari» qanday asar?"] };
+
 // ---------------- Namunani yuborish ----------------
 async function buildSample(env, kind, game) {
   if (kind === "pres") {
@@ -320,6 +435,11 @@ async function buildSample(env, kind, game) {
   const info = { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" };
   if (kind === "mustaqil") return { bytes: await assembleDoc({ kind, ...MUSTAQIL, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Mustaqil ish.docx", mime: DOCX_MIME };
   if (kind === "kurs") return { bytes: await assembleDoc({ kind, ...KURS, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Kurs ishi.docx", mime: DOCX_MIME };
+  if (kind === "test") return { bytes: await assembleTest(TEST, { lang: "uz", watermark: MARK }), name: "NAMUNA - Test toplami.docx", mime: DOCX_MIME };
+  if (kind === "tarqatma") return { bytes: await assembleTarqatma(TARQATMA, { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
+  if (kind === "referat") return { bytes: await assembleDoc({ kind, ...REFERAT, info: { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" }, lang: "uz", watermark: MARK }), name: "NAMUNA - Referat.docx", mime: DOCX_MIME };
+  if (kind === "esse") return { bytes: await assembleEsse(ESSE, { info: { name: "Karimova Dilnoza", group: "21-01" }, watermark: MARK }), name: "NAMUNA - Esse.docx", mime: DOCX_MIME };
+  if (kind === "konspekt") return { bytes: await assembleKonspekt(KONSPEKT, { watermark: MARK }), name: "NAMUNA - Konspekt.docx", mime: DOCX_MIME };
   if (kind === "oyin") {
     const g = GAMES[game] ? game : "kim";
     const { html } = buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 3, mp: 3, watermark: MARK });
