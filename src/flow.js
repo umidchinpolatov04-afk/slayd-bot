@@ -3,7 +3,7 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import { tg, say, sendFile, DOCX_MIME, PPTX_MIME } from "./tg.js";
 import { buildSourceParts } from "./ai.js";
-import { attachImages, buildPptx, THEMES } from "./pptx.js";
+import { attachImages, buildPptx, THEMES, getImage } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
   makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, TEST_LEVELS, editData, wikiFacts } from "./content.js";
@@ -35,13 +35,9 @@ async function progress(env, p, text) {
 const GEN = {
   pres: {
     async make(step, env, p, ctx, o, tag) {
-      const wiki = ctx.parts.length ? "" : await step.do(`${tag}wikipedia`, ONCE, async () => {
-        await progress(env, p, "📚 Mavzu bo'yicha ma'lumotlar yig'ilmoqda...");
-        return wikiFacts(ctx.topic);
-      });
       return step.do(`${tag}matn`, AI_STEP, async () => {
         await progress(env, p, "📊 Slaydlar matni yozilmoqda...");
-        return makePresentationData(env, { ...ctx, wiki, count: o.count || 10, notes: false, quiz: !!o.quiz });
+        return makePresentationData(env, { ...ctx, count: o.count || 10, notes: false, quiz: !!o.quiz });
       });
     },
     async file(env, p, d, o, lang) {
@@ -83,9 +79,11 @@ const GEN = {
     }),
     async file(env, p, d, o, lang, info) {
       const minutes = o.minutes || 45;
+      await progress(env, p, "🖼 Rasm va jadvallar tayyorlanmoqda...");
+      d._img = await docImage(env, d);
       const bytes = await assembleLessonPlan(d, { lang, minutes, info });
       return { bytes, mime: DOCX_MIME, name: `${safeName(d.mavzu || p.topic)} - dars ishlanmasi.docx`, title: d.mavzu || p.topic, n: 1,
-        caption: `✅ Dars ishlanmasi: ${d.mavzu || p.topic}\n${minutes} daqiqalik dars · ${(d.bosqichlar || []).length} bosqich` };
+        caption: `✅ Dars ishlanmasi: ${d.mavzu || p.topic}\n${minutes} daqiqalik dars · ${(d.bosqichlar || []).length} bosqich · interfaol metodlar, guruh topshiriqlari, baholash mezonlari, reflektsiya` };
     },
   },
   oyin: {
@@ -131,9 +129,10 @@ const GEN = {
       return makeKonspekt(env, ctx);
     }),
     async file(env, p, d) {
+      d._img = await docImage(env, d);
       const bytes = await assembleKonspekt(d, {});
       return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - konspekt.docx`, title: d.title || p.topic, n: d.sections.length,
-        caption: `📒 Konspekt: ${d.title}\nreja, asosiy fikrlar, sanalar, tushunchalar, savollar` };
+        caption: `📒 Konspekt: ${d.title}\nreja, rasm, klaster, sanalar, tushunchalar, «Eslab qoling», savollar` };
     },
   },
   tarqatma: {
@@ -142,12 +141,17 @@ const GEN = {
       return makeTarqatma(env, ctx);
     }),
     async file(env, p, d) {
+      if (d.image_question) d._img = await docImage(env, d);
       const bytes = await assembleTarqatma(d, {});
       return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - ish varagi.docx`, title: d.title || p.topic, n: 4,
-        caption: `🗂 Tarqatma material: ${d.title}\n4 xil topshiriq · oxirida o'qituvchi uchun javoblar` };
+        caption: `🗂 Ish varag'i: ${d.title}\n6–7 xil topshiriq, ballar bilan · oxirida o'qituvchi uchun javoblar va baholash mezoni` };
     },
   },
 };
+// Hujjatlar uchun rasm: Wikipedia, topilmasa AI chizadi (xato bo'lsa — rasmsiz)
+const docImage = (env, d) => (d.image_query || d.image_prompt)
+  ? getImage(env, d.image_query, d.image_prompt ? `${d.image_prompt}, detailed educational illustration` : null).catch(() => null)
+  : Promise.resolve(null);
 const genOf = kind => (DOC_KINDS.has(kind) ? GEN.doc : GEN[kind]);
 const bar = (i, n) => "▰".repeat(Math.round((i / n) * 8)) + "▱".repeat(8 - Math.round((i / n) * 8));
 
@@ -179,7 +183,12 @@ export class JobFlow extends WorkflowEntrypoint {
         const src = p.rows?.length
           ? await step.do("manbalarni o'qish", AI_STEP, () => buildSourceParts(env, p.rows))
           : { parts: [], key: null };
-        const ctx = { topic: p.topic, lang: p.opts.lang || "uz", parts: src.parts, key: src.key };
+        // Wikipedia ma'lumotnomasi — barcha xizmatlarda faktlarni aniqlashtirish uchun (o'z manbasi bo'lmasa)
+        const wiki = src.parts.length || !p.topic ? "" : await step.do("wikipedia", ONCE, async () => {
+          await progress(env, p, "📚 Mavzu bo'yicha ma'lumotlar yig'ilmoqda...");
+          return wikiFacts(p.topic);
+        });
+        const ctx = { topic: p.topic, lang: p.opts.lang || "uz", parts: src.parts, key: src.key, wiki };
         if (p.kind === "toplam") {
           const done = [], failed = [];
           for (let i = 0; i < BUNDLE.length; i++) {

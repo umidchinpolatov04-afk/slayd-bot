@@ -78,7 +78,7 @@ async function drawImage(env, prompt, big) {
   return null;
 }
 
-async function getImage(env, query, prompt, style, big) {
+export async function getImage(env, query, prompt, style, big) {
   const p = prompt ? `${prompt}${style ? `, ${style}` : ""}` : null;
   return (await findImage(query, big)) || (await drawImage(env, p, big));
 }

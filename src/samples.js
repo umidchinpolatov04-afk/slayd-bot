@@ -2,12 +2,12 @@
 // Namunalar AI'siz, oldindan yozilgan matndan yasaladi (kredit sarflanmaydi).
 // Birinchi marta yasalgan fayl Telegram'da saqlanadi va keyingi safar darhol qayta yuboriladi.
 import { tg, sendFile, PPTX_MIME, DOCX_MIME } from "./tg.js";
-import { attachImages, buildPptx } from "./pptx.js";
+import { attachImages, buildPptx, getImage } from "./pptx.js";
 import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKonspekt, assembleTarqatma } from "./content.js";
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v6"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v7"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -296,6 +296,12 @@ const DARS = {
   mustahkamlash: ["Amir Temur qachon va qayerda oliy hukmdor etib saylangan?", "Markazlashgan davlat tuzilishining sabablarini ayting.", "Davlat boshqaruvi tizimini sxema shaklida chizing."],
   uyga_vazifa: "Darslikdagi mavzuni o‘qish, Amir Temur davlati hududini kontur xaritaga tushirish.",
   baholash: "Darsda faol qatnashgan o‘quvchilar og‘zaki javoblari va guruh ishi natijasiga ko‘ra baholanadi.",
+  metodlar_tavsifi: [{ nomi: "Klaster", qollash: "Doskaga «Amir Temur davlati» deb yoziladi, o‘quvchilar atrofiga boshqaruv, qo‘shin, savdo, madaniyat tarmoqlarini to‘ldiradi." }, { nomi: "Guruhlarda ishlash", qollash: "Sinf 4 guruhga bo‘linadi, har bir guruh bitta yo‘nalish bo‘yicha 3 daqiqada taqdimot tayyorlaydi." }],
+  tarqatma_savollar: ["Davlat boshqaruvi tizimining sxemasini chizing.", "Amir Temur qo‘shinining tuzilishini tushuntiring.", "Samarqanddagi bunyodkorlik ishlariga misollar keltiring.", "Markazlashgan davlatning afzalliklarini ayting."],
+  baholash_mezonlari: [{ baho: "5 (a’lo)", mezon: "Sanalar va voqealarni aniq biladi, sabab-oqibatni tushuntira oladi" }, { baho: "4 (yaxshi)", mezon: "Asosiy faktlarni biladi, 1-2 xatoga yo‘l qo‘yadi" }, { baho: "3 (qoniqarli)", mezon: "Mavzu haqida umumiy tasavvurga ega" }, { baho: "2", mezon: "Asosiy faktlarni bilmaydi" }],
+  reflektsiya: ["Bugun nimani bilib oldim?", "Qaysi fakt eng qiziq bo‘ldi?", "Qaysi savol menga hali tushunarsiz?"],
+  muhim: ["1370-yil — Balx qurultoyi", "Poytaxt — Samarqand", "«Temur tuzuklari» — davlat boshqaruvi qoidalari"],
+  image_query: "Timur"
 };
 
 const NOTE = "(Namunada qisqartirilgan. Haqiqiy ishda bu bo‘lim bir necha betdan iborat bo‘ladi.)";
@@ -321,6 +327,7 @@ const MUSTAQIL = {
 
 const KURS = {
   plan: {
+    tables: [{ after: "s0_0", title: "Temuriylar davrida qurilgan yirik obidalar", columns: ["Obida", "Shahar", "Qurilgan yili"], rows: [["Oqsaroy", "Shahrisabz", "1380–1404"], ["Bibixonim masjidi", "Samarqand", "1399–1404"], ["Go‘ri Amir", "Samarqand", "1403–1404"], ["Ulug‘bek madrasasi", "Samarqand", "1417–1420"]] }],
     title: "Temuriylar davrida ilm-fan va madaniyat rivoji", subject: "O‘zbekiston tarixi",
     chapters: [
       { title: "Temuriylar davri madaniyatining shakllanishi", sections: [{ title: "Amir Temurning bunyodkorlik siyosati" }, { title: "Samarqand — ilm va madaniyat markazi" }] },
@@ -439,7 +446,10 @@ const TARQATMA = { title: "Amir Temur davlatining tashkil topishi",
   blanks: [{ text: "Amir Temur ______ yilda Kesh yaqinida tug‘ilgan.", answer: "1336" }, { text: "1370-yilda ______ shahrida qurultoy o‘tkazilgan.", answer: "Balx" }, { text: "Davlat poytaxti ______ shahri bo‘lgan.", answer: "Samarqand" }],
   match: [{ a: "1336", b: "Amir Temur tug‘ildi" }, { a: "1370", b: "Balx qurultoyi" }, { a: "1402", b: "Anqara jangi" }, { a: "1405", b: "O‘trorda vafot etdi" }],
   truefalse: [{ s: "Amir Temur davlatining poytaxti Buxoro bo‘lgan.", t: false }, { s: "Anqara jangida Boyazid Yildirim mag‘lub bo‘lgan.", t: true }, { s: "Go‘ri Amir maqbarasi Samarqandda joylashgan.", t: true }],
-  questions: [{ q: "Nima uchun XIV asrda markazlashgan davlatga ehtiyoj tug‘ildi?", answer: "Tarqoqlik va o‘zaro urushlar xalq ahvolini og‘irlashtirgan, savdo tanazzulga uchragan edi." }, { q: "Amir Temurning bunyodkorlik faoliyatiga misollar keltiring.", answer: "Bibixonim masjidi, Oqsaroy, Go‘ri Amir maqbarasi." }] };
+  questions: [{ q: "Nima uchun XIV asrda markazlashgan davlatga ehtiyoj tug‘ildi?", answer: "Tarqoqlik va o‘zaro urushlar xalq ahvolini og‘irlashtirgan, savdo tanazzulga uchragan edi." }, { q: "Amir Temurning bunyodkorlik faoliyatiga misollar keltiring.", answer: "Bibixonim masjidi, Oqsaroy, Go‘ri Amir maqbarasi." }],
+  chronology: [{ event: "Balx qurultoyi", year: "1370" }, { event: "Anqara jangi", year: "1402" }, { event: "Amir Temur tug‘ildi", year: "1336" }, { event: "Terek bo‘yidagi jang", year: "1395" }],
+  cluster: { center: "Davlat boshqaruvi", items: ["Devon", "Vazirlar", "Qo‘shin", "Qurultoy"] },
+  image_question: "Rasmda qaysi tarixiy obida tasvirlangan va u qaysi shaharda joylashgan?", image_answer: "Go‘ri Amir maqbarasi, Samarqand.", image_query: "Gur-e-Amir" };
 const REFERAT = { plan: { ...MUSTAQIL.plan, title: "Mirzo Ulug‘bekning ilmiy merosi", subject: "O‘zbekiston tarixi",
     items: [{ title: "Mirzo Ulug‘bekning hayoti va davlat faoliyati" }, { title: "Samarqand rasadxonasi" }, { title: "«Ziji jadidi Ko‘ragoniy» va uning ahamiyati" }] },
   texts: {
@@ -457,7 +467,10 @@ const KONSPEKT = { title: "Amir Temur davlatining tashkil topishi", subject: "O�
   dates: [{ date: "1336", event: "Amir Temur tug‘ildi" }, { date: "1370", event: "Balx qurultoyi" }, { date: "1402", event: "Anqara jangi" }, { date: "1405", event: "Amir Temur vafoti" }],
   terms: [{ term: "Qurultoy", def: "Hukmdorni saylaydigan va muhim masalalarni hal qiladigan oliy kengash" }, { term: "Sohibqiron", def: "Amir Temurning unvoni: «baxtli yulduzlar ostida tug‘ilgan»" }],
   summary: "Amir Temur tarqoq yerlarni birlashtirib, markazlashgan kuchli davlat barpo etdi. Uning davrida savdo, hunarmandchilik va bunyodkorlik rivojlandi.",
-  questions: ["Amir Temur qachon oliy hukmdor etib saylangan?", "Davlat boshqaruvi qanday tuzilgan edi?", "«Temur tuzuklari» qanday asar?"] };
+  questions: ["Amir Temur qachon oliy hukmdor etib saylangan?", "Davlat boshqaruvi qanday tuzilgan edi?", "«Temur tuzuklari» qanday asar?"] ,
+  cluster: { center: "Davlat qudrati", branches: [{ name: "Qo‘shin", text: "o‘nlik tizimidagi intizomli armiya" }, { name: "Qonunlar", text: "«Temur tuzuklari»" }, { name: "Savdo", text: "Buyuk ipak yo‘li orqali aloqalar" }, { name: "Madaniyat", text: "olim va me’morlarga homiylik" }] },
+  remember: ["1370-yil — Amir Temur oliy hukmdor etib saylandi.", "Poytaxt — Samarqand.", "Boshqaruv qoidalari «Temur tuzuklari»da bayon etilgan."],
+  fact: "Amir Temur o‘z saltanatida 27 ta mamlakatni birlashtirgani an’anaviy manbalarda qayd etiladi.", image_query: "Timur" };
 
 // ---------------- Namunani yuborish ----------------
 async function buildSample(env, kind, game) {
@@ -467,15 +480,16 @@ async function buildSample(env, kind, game) {
     const { bytes } = await buildPptx(data, { theme: 0, lang: "uz", quiz: true, watermark: MARK });
     return { bytes, name: "NAMUNA - Prezentatsiya.pptx", mime: PPTX_MIME };
   }
-  if (kind === "dars") return { bytes: await assembleLessonPlan(DARS, { lang: "uz", minutes: 45, info: { name: "Aliyeva Mohinur" }, watermark: MARK }), name: "NAMUNA - Dars ishlanmasi.docx", mime: DOCX_MIME };
+  const withImg = async d => { const c = structuredClone(d); try { c._img = await getImage(env, d.image_query, null); } catch {} return c; };
+  if (kind === "dars") return { bytes: await assembleLessonPlan(await withImg(DARS), { lang: "uz", minutes: 45, info: { name: "Aliyeva Mohinur" }, watermark: MARK }), name: "NAMUNA - Dars ishlanmasi.docx", mime: DOCX_MIME };
   const info = { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" };
   if (kind === "mustaqil") return { bytes: await assembleDoc({ kind, ...MUSTAQIL, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Mustaqil ish.docx", mime: DOCX_MIME };
   if (kind === "kurs") return { bytes: await assembleDoc({ kind, ...KURS, info, lang: "uz", watermark: MARK }), name: "NAMUNA - Kurs ishi.docx", mime: DOCX_MIME };
   if (kind === "test") return { bytes: await assembleTest(structuredClone(TEST), { lang: "uz", watermark: MARK, variants: 2 }), name: "NAMUNA - Test toplami.docx", mime: DOCX_MIME };
-  if (kind === "tarqatma") return { bytes: await assembleTarqatma(TARQATMA, { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
+  if (kind === "tarqatma") return { bytes: await assembleTarqatma(await withImg(TARQATMA), { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
   if (kind === "referat") return { bytes: await assembleDoc({ kind, ...REFERAT, info: { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" }, lang: "uz", watermark: MARK }), name: "NAMUNA - Referat.docx", mime: DOCX_MIME };
   if (kind === "esse") return { bytes: await assembleEsse(ESSE, { info: { name: "Karimova Dilnoza", group: "21-01" }, watermark: MARK }), name: "NAMUNA - Esse.docx", mime: DOCX_MIME };
-  if (kind === "konspekt") return { bytes: await assembleKonspekt(KONSPEKT, { watermark: MARK }), name: "NAMUNA - Konspekt.docx", mime: DOCX_MIME };
+  if (kind === "konspekt") return { bytes: await assembleKonspekt(await withImg(KONSPEKT), { watermark: MARK }), name: "NAMUNA - Konspekt.docx", mime: DOCX_MIME };
   if (kind === "oyin") {
     const g = GAMES[game] ? game : "kim";
     const { html } = buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 3, mp: 3, watermark: MARK });
