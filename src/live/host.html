@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jonli sinf — Slayd Core</title>
+<style>
+:root{--ink:#16213a;--bg:#f6f1e8;--c0:#e53935;--c1:#1e88e5;--c2:#f5b700;--c3:#43a047;--violet:#5b3fd6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Manrope,Inter,'Segoe UI',Roboto,Arial,sans-serif;background:radial-gradient(120% 120% at 100% 0%,#6f4dff 0%,rgba(111,77,255,0) 50%),linear-gradient(135deg,#14234a,#2b2f7a 60%,#3d27a0);color:#fff;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;padding:2.2vh 2.5vw}
+.top{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{font-weight:800;font-size:clamp(16px,1.6vw,24px);display:flex;align-items:center;gap:10px;opacity:.95}
+.brand i{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f5b700,#ff9f1a);display:flex;align-items:center;justify-content:center;font-style:normal}
+.pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:30px;padding:8px 16px;font-weight:800;font-size:clamp(14px,1.4vw,20px)}
+.btn{border:0;border-radius:18px;padding:16px 30px;font:inherit;font-weight:800;font-size:clamp(16px,1.6vw,24px);cursor:pointer;background:#fff;color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.btn.gold{background:linear-gradient(135deg,#f5b700,#ff9f1a);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+/* lobby */
+.lobby{flex:1;display:grid;grid-template-columns:minmax(300px,38%) 1fr;gap:3vw;align-items:center;min-height:0}
+.join{background:#fff;color:var(--ink);border-radius:30px;padding:3vh 2vw;text-align:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.join h2{font-size:clamp(18px,1.8vw,28px)}
+.join .url{font-size:clamp(14px,1.5vw,22px);font-weight:700;color:#5b6170;margin:6px 0}
+.join .code{font-size:clamp(48px,6.5vw,110px);font-weight:900;letter-spacing:.08em;line-height:1;margin:6px 0 10px;color:var(--violet)}
+.join #qr{display:flex;justify-content:center}.join #qr img,.join #qr svg{width:min(28vh,260px);height:auto}
+.plist{align-self:stretch;display:flex;flex-direction:column;min-height:0}
+.plist h2{font-size:clamp(22px,2.6vw,42px);font-weight:800;margin-bottom:2vh}
+.chips{display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start;overflow:auto;flex:1}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:16px;padding:10px 18px;font-weight:800;font-size:clamp(15px,1.6vw,24px);animation:pop .35s cubic-bezier(.2,1.5,.4,1) both;cursor:pointer}
+.chip.off{opacity:.45}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.wait{opacity:.7;font-size:clamp(16px,1.6vw,22px);font-weight:600}
+/* savol */
+.qhead{display:flex;align-items:center;justify-content:space-between;margin:2vh 0}
+.timer{width:clamp(70px,8vw,120px);height:clamp(70px,8vw,120px);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,3.4vw,54px);font-weight:900;background:conic-gradient(#f5b700 var(--p,100%),rgba(255,255,255,.15) 0);position:relative}
+.timer:after{content:"";position:absolute;inset:8px;border-radius:50%;background:#26306e}
+.timer span{position:relative;z-index:1}
+.qtext{background:#fff;color:var(--ink);border-radius:26px;padding:3vh 3vw;font-size:clamp(24px,3.2vw,54px);font-weight:800;text-align:center;line-height:1.25;box-shadow:0 20px 50px -25px rgba(0,0,0,.6)}
+.opts{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;margin-top:2.4vh;min-height:0}
+.opt{border-radius:22px;padding:2vh 2vw;display:flex;align-items:center;gap:1.4vw;font-size:clamp(18px,2.3vw,38px);font-weight:800;position:relative;overflow:hidden;transition:opacity .3s,transform .3s;box-shadow:0 8px 0 rgba(0,0,0,.22)}
+.opt .sh{flex:0 0 auto;width:clamp(36px,3.6vw,60px);height:clamp(36px,3.6vw,60px);display:flex;align-items:center;justify-content:center;font-size:clamp(24px,2.6vw,44px)}
+.opt .cnt{margin-left:auto;font-size:.8em;background:rgba(0,0,0,.2);border-radius:14px;padding:4px 14px}
+.opt .barf{position:absolute;left:0;bottom:0;height:8px;background:rgba(255,255,255,.7);transition:width .6s}
+.o0{background:var(--c0)}.o1{background:var(--c1)}.o2{background:var(--c2);color:#2a1d00}.o3{background:var(--c3)}
+.opt.dim{opacity:.28;transform:scale(.97)}.opt.win{outline:6px solid #fff}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:2vh;gap:16px}
+/* reyting */
+.board{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh}
+.board h2{font-size:clamp(26px,3.2vw,52px);margin-bottom:1vh}
+.rw{width:min(900px,90%);display:flex;align-items:center;gap:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:1.6vh 2vw;font-size:clamp(18px,2.2vw,34px);font-weight:800;animation:pop .4s both}
+.rw .n{width:1.6em;height:1.6em;border-radius:50%;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:.8em}
+.rw .s{margin-left:auto;color:#ffd65a}
+.rw:nth-child(2){background:linear-gradient(90deg,rgba(245,183,0,.45),rgba(255,255,255,.12))}
+/* final */
+.podium{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2vw;padding-bottom:4vh}
+.pd{width:min(22vw,260px);text-align:center;animation:rise .8s cubic-bezier(.2,1.2,.4,1) both}
+.pd .nm{font-size:clamp(18px,2.2vw,34px);font-weight:900;margin-bottom:8px}
+.pd .sc{opacity:.85;font-weight:800;margin-bottom:10px;font-size:clamp(14px,1.4vw,22px)}
+.pd .blk{border-radius:20px 20px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:14px;font-size:clamp(40px,5vw,80px);font-weight:900}
+.p1 .blk{height:38vh;background:linear-gradient(#f5b700,#d18f00)}.p2 .blk{height:28vh;background:linear-gradient(#cfd8dc,#90a4ae)}.p3 .blk{height:20vh;background:linear-gradient(#ffab76,#c46a3a)}
+.p1{animation-delay:.6s}.p2{animation-delay:.3s}
+@keyframes rise{from{transform:translateY(60vh)}to{transform:none}}
+.conf{position:fixed;top:-20px;width:12px;height:18px;animation:fall linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.err{flex:1;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;text-align:center}
+.small{font-size:14px;opacity:.7}
+</style>
+</head>
+<body>
+<div id="app"><div class="err">Ulanmoqda…</div></div>
+<script>/*QRLIB*/</script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const code=location.pathname.split('/').pop(),T=new URLSearchParams(location.search).get('t');
+const joinUrl=location.origin+'/live/'+code,SH=['▲','◆','●','■'];
+let ws,st=null,skew=0,tick=null,lastPhase='',lastQi=-2;
+let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime,p=(f,s,d,v=.12)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='join')p(880,0,.12,.06);else if(t==='go'){p(523,0,.12);p(784,.12,.2)}else if(t==='end')[523,659,784,1046].forEach((f,i)=>p(f,i*.13,.4));else p(660,0,.08,.05)}catch(e){}}
+function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live/ws/'+code+'?role=host&t='+encodeURIComponent(T));
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t!=='state')return;skew=m.now-Date.now();const prev=st;st=m;if(prev&&m.players>prev.players&&m.phase==='lobby')beep('join');render()};
+  ws.onclose=e=>{if(e.code===1008||e.code===4403){$('app').innerHTML='<div class="err">Xona topilmadi yoki havola eskirgan.</div>';return}setTimeout(connect,1500)};}
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+const head=r=>`<div class="top"><div class="brand"><i>📊</i>Slayd Core · Jonli sinf</div>${r||''}</div>`;
+function render(){clearInterval(tick);const s=st,A=$('app');
+  if(s.phase!==lastPhase||s.qi!==lastQi){if(s.phase==='question')beep('go');if(s.phase==='final')beep('end');}
+  const changed=s.phase!==lastPhase||s.qi!==lastQi;lastPhase=s.phase;lastQi=s.qi;
+  if(s.phase==='lobby'){
+    if(!changed&&$('chips')){$('chips').innerHTML=chipsHtml(s);$('pc').textContent=s.players;$('go').disabled=!s.players;return}
+    A.innerHTML=head(`<div class="pill">${esc(s.title)} · ${s.total} savol</div>`)+`<div class="lobby"><div class="join"><h2>📱 Telefondan qo‘shiling</h2><div class="url">${esc(location.host)}/live</div><div class="code">${code}</div><div id="qr"></div><div class="small" style="color:#5b6170;margin-top:8px">QR-kodni kamera bilan skanerlang</div></div>
+    <div class="plist"><h2>👥 O‘quvchilar: <span id="pc">${s.players}</span></h2><div class="chips" id="chips">${chipsHtml(s)}</div><div style="display:flex;gap:14px;align-items:center;margin-top:2vh"><button class="btn gold" id="go" ${s.players?'':'disabled'}>▶ Boshlash</button><span class="wait">Ismni bosib — chiqarib yuborish mumkin</span></div></div></div>`;
+    try{const q=qrcode(0,'M');q.addData(joinUrl);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:2})}catch(e){}
+    $('go').onclick=()=>send({t:'next'});
+    $('chips').onclick=e=>{const c=e.target.closest('.chip');if(c&&confirm(c.textContent+' — chiqarilsinmi?'))send({t:'kick',id:c.dataset.id})};return}
+  if(s.phase==='question'||s.phase==='reveal'){const q=s.q,rev=s.phase==='reveal',tot=Math.max(1,s.counts.reduce((a,b)=>a+b,0));
+    A.innerHTML=head(`<div class="pill">Savol ${s.qi+1} / ${s.total}</div>`)+`<div class="qhead"><div class="pill">✋ Javob berdi: <b id="ans">${s.answered}</b> / ${s.players}</div>${rev?'':'<div class="timer" id="tm"><span id="tv"></span></div>'}</div>
+    <div class="qtext">${esc(q.q)}</div><div class="opts">${q.options.map((o,i)=>`<div class="opt o${i}${rev?(i===q.answer?' win':' dim'):''}"><span class="sh">${rev&&i===q.answer?'✔':SH[i]}</span><span>${esc(o)}</span>${rev?`<span class="cnt">${s.counts[i]}</span><span class="barf" style="width:${s.counts[i]/tot*100}%"></span>`:''}</div>`).join('')}</div>
+    <div class="foot"><span class="small">Bo‘sh joy — keyingi qadam · F — to‘liq ekran</span><button class="btn ${rev?'gold':''}" id="nx">${rev?'🏆 Reyting →':'Javobni ko‘rsatish'}</button></div>`;
+    $('nx').onclick=()=>send({t:rev?'board':'reveal'});
+    if(!rev){const upd=()=>{const left=Math.max(0,s.limit-(Date.now()+skew-s.startedAt)/1000);if(!$('tv'))return;$('tv').textContent=Math.ceil(left);$('tm').style.setProperty('--p',left/s.limit*100+'%');if(left<=5&&left>0&&Math.ceil(left)!==upd.l){upd.l=Math.ceil(left);beep()}};upd();tick=setInterval(upd,200)}
+    return}
+  if(s.phase==='board'){const last=s.qi+1>=s.total;
+    A.innerHTML=head(`<div class="pill">Savol ${s.qi+1} / ${s.total}</div>`)+`<div class="board"><h2>🏆 Reyting</h2>${s.rank.slice(0,5).map((r,i)=>`<div class="rw" style="animation-delay:${i*.08}s"><span class="n">${i+1}</span>${esc(r.name)}<span class="s">${r.score}</span></div>`).join('')||'<div class="wait">Hali hech kim yo‘q</div>'}</div>
+    <div class="foot"><span class="small">${s.players} o‘quvchi</span><button class="btn gold" id="nx">${last?'🎉 Natijalar':'Keyingi savol →'}</button></div>`;
+    $('nx').onclick=()=>send({t:last?'end':'next'});return}
+  if(s.phase==='final'){const r=s.rank,pd=(p,c,n)=>p?`<div class="pd ${c}"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score} ball</div><div class="blk">${n}</div></div>`:'';
+    A.innerHTML=head(`<div class="pill">${esc(s.title)}</div>`)+`<div class="podium">${pd(r[1],'p2',2)}${pd(r[0],'p1',1)}${pd(r[2],'p3',3)}</div><div class="foot"><span class="small">G‘olib: <b>${esc(r[0]?r[0].name:'—')}</b></span><button class="btn" id="re">↻ Qayta o‘ynash</button></div>`;
+    $('re').onclick=()=>{if(confirm('Ballar nolga tushiriladi. Qayta boshlaymizmi?'))send({t:'restart'})};
+    if(changed)confetti();return}
+}
+const chipsHtml=s=>s.rank.map(r=>`<span class="chip${r.on?'':' off'}" data-id="${esc(r.id)}">${esc(r.name)}</span>`).join('')||'<span class="wait">O‘quvchilar qo‘shilishini kutyapmiz…</span>';
+function confetti(){const C=['#f5b700','#e53935','#1e88e5','#43a047','#fff','#ab47bc'];for(let i=0;i<120;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=C[i%C.length];d.style.animationDuration=2.5+Math.random()*2.5+'s';d.style.animationDelay=Math.random()*1.5+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}}
+document.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}if(e.key===' '||e.key==='Enter'){const b=$('nx')||$('go');if(b&&!b.disabled){e.preventDefault();b.click()}}});
+connect();
+</script>
+</body>
+</html>

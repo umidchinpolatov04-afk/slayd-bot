@@ -14,5 +14,8 @@
     { "name": "slayd-jobs", "binding": "JOBS", "class_name": "JobFlow" },
     { "name": "slayd-broadcast", "binding": "BCAST", "class_name": "BroadcastFlow" }
   ],
+  // Jonli sinf rejimi: har bir xona — Durable Object (WebSocket)
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveRoom" }] },
+  "migrations": [{ "tag": "v1-live", "new_sqlite_classes": ["LiveRoom"] }],
   "observability": { "enabled": true }
 }

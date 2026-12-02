@@ -21,12 +21,28 @@ async function deliver(env, p, kind, f, store) {
   if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
   const fileId = r.result?.document?.file_id;
   const id = await addWork(env, p.userId, kind, f.title, fileId, f.name, store);
+  if (id) await setJob(env, p.userId, { work: id });
   if (id && store) await tg(env, "editMessageReplyMarkup", { chat_id: p.chatId, message_id: r.result.message_id,
-    reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${EDIT_COST(env)} kredit)`, callback_data: `ed:${id}` }]] } });
+    reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${EDIT_COST(env)} kredit)`, callback_data: `ed:${id}` }],
+      ...(env.LIVE && (kind === "oyin" || kind === "test") ? [[{ text: "🔴 Jonli sinf (o'quvchilar telefondan)", callback_data: `live:${id}` }]] : [])] } });
   return { title: f.title, n: f.n, workId: id };
 }
 
+// Ilova uchun ish holati: kv `job:<foydalanuvchi>` — bosqichlar ro'yxati, holat va tayyor ishlar
+export async function setJob(env, userId, patch) {
+  if (!userId) return;
+  try {
+    const k = `job:${userId}`, old = JSON.parse((await env.DB.prepare("SELECT v FROM kv WHERE k = ?").bind(k).first())?.v || "{}");
+    const j = { ...old, ...patch, at: Date.now() };
+    if (patch.step && (old.steps || []).at(-1) !== patch.step) j.steps = [...(old.steps || []), patch.step].slice(-10);
+    if (patch.work) j.works = [...(old.works || []).filter(w => w !== patch.work), patch.work].slice(-6);
+    delete j.step; delete j.work;
+    await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(k, JSON.stringify(j)).run();
+  } catch {}
+}
+
 async function progress(env, p, text) {
+  await setJob(env, p.userId, { status: "run", step: text });
   if (!p.waitMsgId) return;
   await tg(env, "editMessageText", { chat_id: p.chatId, message_id: p.waitMsgId, text: (p._pre || "") + text });
 }
@@ -188,6 +204,7 @@ export class JobFlow extends WorkflowEntrypoint {
     const env = this.env, p = event.payload;
     const k = KINDS[p.kind] || { label: "Tahrirlash", icon: "✏️" };
     if (p.sample) return this.sample(step, env, p);
+    await step.do("holat", ONCE, async () => { await setJob(env, p.userId, { id: event.instanceId || Date.now(), status: "run", kind: p.kind, topic: p.topic, steps: ["🚀 Ish boshlandi"], works: [], err: null, started: Date.now() }); return true; });
     try {
       let sent, cost = p.cost;
       if (p.kind === "edit") {
@@ -226,6 +243,7 @@ export class JobFlow extends WorkflowEntrypoint {
         if (sp?.refReward) await say(env, sp.refReward.to, `🎁 Siz taklif qilgan do'stingiz (${sp.refReward.friend || "yangi foydalanuvchi"}) birinchi ishini yasadi! Hisobingizga ${sp.refReward.bonus} kredit qo'shildi.`);
         if (p.rows?.length) await clearSources(env, p.userId);
         await unlockUser(env, p.userId);
+        await setJob(env, p.userId, { status: "done", step: "✅ Tayyor! Fayl chatga yuborildi" });
         if (p.waitMsgId) await tg(env, "deleteMessage", { chat_id: p.chatId, message_id: p.waitMsgId });
         const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(p.userId).first();
         const q = quota(env, u);
@@ -239,6 +257,7 @@ export class JobFlow extends WorkflowEntrypoint {
       await step.do("xato", ONCE, async () => {
         await logFail(env, p.userId, p.kind, p.topic, msg);
         await unlockUser(env, p.userId);
+        await setJob(env, p.userId, { status: "err", err: msg.slice(0, 200) });
         const busy = /high demand|overloaded|quota|exhausted|rate|band/i.test(msg);
         const text = busy
           ? "❌ Sun'iy intellekt hozir juda band. Kreditingiz yechilmadi.\nBir necha daqiqadan keyin qayta urinib ko'ring."

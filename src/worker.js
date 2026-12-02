@@ -17,6 +17,8 @@ import { handleClick, handlePayme } from "./pay.js";
 import { handleApp } from "./miniapp.js";
 
 export { JobFlow, BroadcastFlow } from "./flow.js";
+export { LiveRoom } from "./live/live.js";
+import { handleLive } from "./live/live.js";
 
 const text = (s, status = 200) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
@@ -40,6 +42,9 @@ export default {
       return text((r.ok ? "✅ Bot ulandi! Baza tayyor. Endi Telegramda botga /start yozing." : "❌ " + JSON.stringify(r)) +
         (problems.length ? "\n⚠️ " + problems.join("\n⚠️ ") : ""));
     }
+
+    // Jonli sinf rejimi
+    if (url.pathname === "/live" || url.pathname.startsWith("/live/")) return env.LIVE ? handleLive(request, env, url) : new Response("Jonli rejim ulanmagan", { status: 503 });
 
     // Mini App: ilova sahifasi, o'yinlar va API
     if (url.pathname === "/app" || url.pathname.startsWith("/play/") || url.pathname.startsWith("/api/")) return handleApp(request, env, url);

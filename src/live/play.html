@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Jonli sinf — Slayd Core</title>
+<style>
+:root{--ink:#16213a;--c0:#e53935;--c1:#1e88e5;--c2:#f5b700;--c3:#43a047;--violet:#5b3fd6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Manrope,Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:linear-gradient(160deg,#14234a,#2b2f7a 60%,#3d27a0);color:#fff;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px}
+.pill{background:rgba(255,255,255,.15);border-radius:20px;padding:6px 12px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.logo{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,#f5b700,#ff9f1a);display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 12px 30px -10px rgba(245,183,0,.8)}
+h1{font-size:26px;font-weight:800}
+p{opacity:.8;font-weight:600;line-height:1.45}
+input{width:100%;max-width:340px;border:0;border-radius:16px;padding:16px;font:inherit;font-size:22px;font-weight:800;text-align:center;color:var(--ink);outline:none}
+.btn{width:100%;max-width:340px;border:0;border-radius:16px;padding:16px;font:inherit;font-size:19px;font-weight:800;background:linear-gradient(135deg,#f5b700,#ff9f1a);color:#2a1d00;box-shadow:0 6px 0 rgba(0,0,0,.25);cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.q{background:#fff;color:var(--ink);border-radius:20px;padding:14px;font-weight:800;font-size:17px;text-align:center;margin:12px 0;line-height:1.3}
+.opts{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+.opt{border:0;border-radius:20px;font:inherit;color:#fff;font-weight:800;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;box-shadow:0 6px 0 rgba(0,0,0,.25);cursor:pointer;line-height:1.2}
+.opt .sh{font-size:34px}
+.opt:active{transform:translateY(3px)}
+.o0{background:var(--c0)}.o1{background:var(--c1)}.o2{background:var(--c2);color:#2a1d00}.o3{background:var(--c3)}
+.big{font-size:84px;line-height:1}
+.pts{font-size:34px;font-weight:900}
+.ok{background:linear-gradient(160deg,#1b8f4e,#2fbf71)}.no{background:linear-gradient(160deg,#b71c1c,#e53935)}
+.rk{font-size:18px;font-weight:800;background:rgba(0,0,0,.2);border-radius:14px;padding:8px 14px}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:#f5b700;transition:width .2s linear}
+.top5{width:100%;max-width:360px}.top5 div{display:flex;justify-content:space-between;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;margin:6px 0;font-weight:800}
+.me{outline:3px solid #f5b700}
+.err{color:#ffd0d0;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SH=['▲','◆','●','■'];
+let code=(location.pathname.split('/')[2]||'').replace(/\D/g,''),name=localStorage.getItem('lv_name')||'',pid=localStorage.getItem('lv_pid_'+code)||'',ws,st=null,skew=0,tick=null,retry=0,picked=null;
+function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+function askCode(err){$('app').innerHTML=`<div class="center"><div class="logo">📊</div><h1>Jonli sinf</h1><p>Doskadagi 5 xonali kodni kiriting</p><input id="c" inputmode="numeric" maxlength="5" placeholder="12345"><button class="btn" id="b">Davom etish →</button>${err?`<p class="err">${err}</p>`:''}</div>`;
+  $('b').onclick=()=>{const v=$('c').value.replace(/\D/g,'');if(v.length!==5)return;location.href='/live/'+v};$('c').focus()}
+function askName(err){$('app').innerHTML=`<div class="center"><div class="logo">👋</div><h1>Ismingiz?</h1><p>Kod: <b>${code}</b></p><input id="n" maxlength="20" placeholder="Ism Familiya" value="${esc(name)}"><button class="btn" id="b">Qo‘shilish 🚀</button>${err?`<p class="err">${err}</p>`:''}</div>`;
+  $('b').onclick=()=>{const v=$('n').value.trim();if(v.length<2)return;name=v;localStorage.setItem('lv_name',v);connect()};$('n').focus()}
+function connect(){$('app').innerHTML='<div class="center"><p>Ulanmoqda…</p></div>';
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live/ws/'+code+'?role=player&name='+encodeURIComponent(name)+'&pid='+encodeURIComponent(pid));
+  let opened=false;
+  ws.onopen=()=>{opened=true;retry=0};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t!=='state')return;skew=m.now-Date.now();if(m.pid&&m.pid!==pid){pid=m.pid;localStorage.setItem('lv_pid_'+code,pid)}const prev=st;st=m;if(prev&&prev.qi!==m.qi)picked=null;render(prev)};
+  ws.onclose=e=>{if(e.code===4001){$('app').innerHTML='<div class="center"><div class="big">🚪</div><h1>O‘qituvchi sizni chiqardi</h1></div>';return}
+    if(!opened){if(retry++>2)return askCode('Bunday xona topilmadi yoki tugagan.');}setTimeout(connect,1500)};}
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+function topBar(){return `<div class="top"><span class="pill">👤 ${esc(st.me?st.me.name:name)}</span><span class="pill">💎 ${st.me?st.me.score:0}</span></div>`}
+function render(prev){clearInterval(tick);const s=st,A=$('app');A.className='';document.body.className='';
+  if(s.phase==='lobby'){A.innerHTML=topBar()+`<div class="center"><div class="big">✅</div><h1>Siz qo‘shildingiz!</h1><p>«${esc(s.title)}»<br>O‘qituvchi o‘yinni boshlashini kuting…</p><span class="rk">👥 ${s.players} o‘quvchi</span></div>`;return}
+  if(s.phase==='question'){const ans=s.me&&s.me.answered!==undefined?s.me.answered:picked;
+    if(ans!==null&&ans!==undefined){A.innerHTML=topBar()+`<div class="center"><div class="big">⏳</div><h1>Javob qabul qilindi</h1><p>Boshqalarni kutamiz…</p><div class="opt o${ans}" style="width:120px;height:90px"><span class="sh">${SH[ans]}</span></div></div>`;return}
+    A.innerHTML=topBar()+`<div class="q">${esc(s.q.q)}</div><div class="bar"><i id="tb"></i></div><div class="opts" style="margin-top:12px">${s.q.options.map((o,i)=>`<button class="opt o${i}" data-i="${i}"><span class="sh">${SH[i]}</span>${esc(o)}</button>`).join('')}</div>`;
+    document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{picked=+b.dataset.i;vib(30);send({t:'ans',i:picked});render()});
+    const upd=()=>{const l=Math.max(0,s.limit-(Date.now()+skew-s.startedAt)/1000);if($('tb'))$('tb').style.width=l/s.limit*100+'%'};upd();tick=setInterval(upd,200);return}
+  if(s.phase==='reveal'||s.phase==='board'){const L=s.me&&s.me.last||{ok:false,pts:0,none:true};document.body.className=L.ok?'ok':'no';if(!prev||prev.phase==='question')vib(L.ok?[40,40,40]:200);
+    A.innerHTML=topBar()+`<div class="center"><div class="big">${L.ok?'🎉':L.none?'⌛':'😕'}</div><h1>${L.ok?'To‘g‘ri!':L.none?'Vaqt tugadi':'Noto‘g‘ri'}</h1>${L.ok?`<div class="pts">+${L.pts}</div>`:`<p>To‘g‘ri javob: <b>${esc(s.q.options[s.q.answer])}</b></p>`}<span class="rk">🏅 ${s.me?s.me.rank:'-'}-o‘rin · ${s.me?s.me.score:0} ball</span></div>`;return}
+  if(s.phase==='final'){const r=s.me?s.me.rank:0;
+    A.innerHTML=topBar()+`<div class="center"><div class="big">${r===1?'🥇':r===2?'🥈':r===3?'🥉':'🎓'}</div><h1>${r?r+'-o‘rin!':'O‘yin tugadi'}</h1><p>${s.me?s.me.score:0} ball</p><div class="top5">${(s.top||[]).map((t,i)=>`<div class="${s.me&&t.name===s.me.name?'me':''}"><span>${i+1}. ${esc(t.name)}</span><span>${t.score}</span></div>`).join('')}</div></div>`;return}
+}
+if(!code)askCode();else if(!name||!pid)askName();else connect();
+</script>
+</body>
+</html>

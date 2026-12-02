@@ -6,6 +6,7 @@ import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo, CARD_DESIGNS
 import { statsPanel } from "./panel.js";
 import { sendSample, sendGameSampleMenu, ensureFullSamples } from "./samples.js";
 import { GAMES } from "./game.js";
+import { roomFromWork } from "./live/live.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
@@ -304,15 +305,13 @@ async function onCheck(env, msg, u, src) {
   return say(env, msg.chat.id, `🧾 Chekingiz adminga yuborildi (#${id}).\n\n⏳ Admin to'lov kartaga tushganini tekshiradi. Tasdiqlangach, hisobingizga ${pkg.credits} kredit qo'shiladi va sizga xabar keladi.${env.SUPPORT ? `\n\nSavol bo'lsa: ${env.SUPPORT}` : ""}`, { reply_markup: MAIN_KB });
 }
 
-async function reviewCheck(env, cq, ok, id) {
-  const ack = (text = "") => tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text });
-  if (!env.ADMIN_ID || String(cq.from.id) !== String(env.ADMIN_ID)) return ack("Faqat admin uchun");
+// Chekni tasdiqlash/rad etish (chat tugmasi va Mini App admin paneli uchun umumiy)
+export async function decideCheck(env, id, ok) {
   const c = await env.DB.prepare("SELECT * FROM checks WHERE id = ?").bind(id).first();
-  if (!c) return ack("Chek topilmadi");
-  if (c.status !== "pending") return ack(`Bu chek allaqachon ${c.status === "ok" ? "tasdiqlangan" : "rad etilgan"}`);
+  if (!c) return { error: "Chek topilmadi" };
+  if (c.status !== "pending") return { error: `Bu chek allaqachon ${c.status === "ok" ? "tasdiqlangan" : "rad etilgan"}` };
   const upd = await env.DB.prepare("UPDATE checks SET status = ? WHERE id = ? AND status = 'pending'").bind(ok ? "ok" : "no", id).run();
-  if (!upd.meta?.changes) return ack("Bu chek allaqachon ko'rib chiqilgan");
-  const status = ok ? "✅ Tasdiqlandi" : "❌ Rad etildi";
+  if (!upd.meta?.changes) return { error: "Bu chek allaqachon ko'rib chiqilgan" };
   if (ok) {
     await addPayment(env, c.user_id, { id: c.pkg, credits: c.credits, stars: 0, som: c.som }, `card:${id}`, "card");
     const u = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(c.user_id).first();
@@ -320,8 +319,26 @@ async function reviewCheck(env, cq, ok, id) {
   } else {
     await say(env, c.user_id, `❌ Chek #${id} tasdiqlanmadi: to'lov topilmadi yoki summa mos kelmadi.${env.SUPPORT ? `\nSavol bo'lsa: ${env.SUPPORT}` : ""}`);
   }
-  await tg(env, "editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption || ""}\n\n${status}` });
-  return ack(status);
+  return { status: ok ? "✅ Tasdiqlandi" : "❌ Rad etildi" };
+}
+
+async function reviewCheck(env, cq, ok, id) {
+  const ack = (text = "") => tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text });
+  if (!env.ADMIN_ID || String(cq.from.id) !== String(env.ADMIN_ID)) return ack("Faqat admin uchun");
+  const r = await decideCheck(env, id, ok);
+  if (r.error) return ack(r.error);
+  await tg(env, "editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption || ""}\n\n${r.status}` });
+  return ack(r.status);
+}
+
+// Admin paneldan murojaatga matnli javob
+export async function adminReply(env, id, text) {
+  const r = await env.DB.prepare("SELECT * FROM support WHERE id = ?").bind(id).first();
+  if (!r) return { error: "Murojaat topilmadi" };
+  const res = await tg(env, "sendMessage", { chat_id: r.user_id, text: `💬 Admin javobi (#${id}):\n\n${text}`, reply_markup: { inline_keyboard: [[{ text: "💬 Yana yozish", callback_data: "support" }]] } });
+  if (!res.ok) return { error: res.description || "Yuborilmadi: foydalanuvchi botni bloklagan bo'lishi mumkin" };
+  await env.DB.prepare("UPDATE support SET status = 'answered', answer = ? WHERE id = ?").bind(text.slice(0, 2000), id).run();
+  return { ok: true };
 }
 
 // ---------------- Aloqa: foydalanuvchi ↔ admin ----------------
@@ -897,6 +914,14 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     await ack();
     await saveDraft(env, u.id, { kind: "promo", step: "promo", topic: "", opts: {} });
     return say(env, chatId, "🎟 Promokodni yozing:", { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "supcancel" }]] } });
+  }
+  if (data.startsWith("live:")) { // jonli sinf xonasi
+    await ack("Xona ochilmoqda...");
+    const r = await roomFromWork(env, data.slice(5), u.id);
+    if (r.error) return say(env, chatId, `❌ ${r.error}`);
+    const origin = String((await env.DB.prepare("SELECT v FROM kv WHERE k = 'app:url'").first())?.v || "").replace(/\/app$/, "");
+    return say(env, chatId, `🔴 Jonli sinf xonasi ochildi\n\n🔢 Kod: ${r.code}\n❓ ${r.n} ta savol\n\n1️⃣ «Doskada ochish» ni proyektor/kompyuterda oching.\n2️⃣ O'quvchilar telefondan ${origin}/live saytiga kirib kodni yozadi yoki doskadagi QR-kodni skanerlaydi.\n3️⃣ «▶ Boshlash» — har savolga 20 soniya, tez javob — ko'p ball.`,
+      { reply_markup: { inline_keyboard: [[{ text: "🖥 Doskada ochish", url: origin + r.host }], [{ text: "📱 O'quvchi havolasi", url: origin + r.join }]] } });
   }
   if (data.startsWith("auto:")) { // Click / Payme: buyurtma ochiladi, to'lov sahifasiga havola beriladi
     if (!autoPayOn(env)) return ack("Bu usul hozircha mavjud emas");
