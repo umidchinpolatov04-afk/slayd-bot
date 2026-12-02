@@ -1,6 +1,7 @@
 // Har bir xizmat uchun NAMUNA: tayyor fayl + nima qilish va nimalarga e'tibor berish haqida yo'riqnoma.
 // Namunalar AI'siz, oldindan yozilgan matndan yasaladi (kredit sarflanmaydi).
 // Birinchi marta yasalgan fayl Telegram'da saqlanadi va keyingi safar darhol qayta yuboriladi.
+import { geminiKeys } from "./ai.js";
 import { tg, sendFile, PPTX_MIME, DOCX_MIME } from "./tg.js";
 import { attachImages, buildPptx, getImage } from "./pptx.js";
 import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKonspekt, assembleTarqatma, assembleKartochka } from "./content.js";
@@ -542,6 +543,7 @@ let promoChecked = 0;
 export async function promoExport(env) {
   if (Date.now() - promoChecked < 60 * 1000) return; promoChecked = Date.now();
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:export'").first();
+  await promoTTS(env).catch(e => env.DB.prepare("UPDATE kv SET v = ? WHERE k = 'promo:tts'").bind("ERR " + String(e?.message || e)).run());
   if (!/^1(:|$)/.test(r?.v || "")) return;
   const only = (r.v.split(":")[1] || "").split(",").filter(Boolean);
   await env.DB.prepare("UPDATE kv SET v = 'busy' WHERE k = 'promo:export'").run();
@@ -556,6 +558,33 @@ export async function promoExport(env) {
     } catch (e) { done.push(`${kind}:ERR ${String(e?.message || e).slice(0, 100)}`); }
   }
   await env.DB.prepare("UPDATE kv SET v = ? WHERE k = 'promo:export'").bind("done " + done.join(" | ")).run();
+}
+
+// Reklama ovozi: admin bazaga promo:tts=1 va promo:tts:spec (JSON) qo'ysa, Gemini TTS bilan ovoz yasab bazaga yozadi
+export async function promoTTS(env) {
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:tts'").first();
+  if (r?.v !== "1") return;
+  await env.DB.prepare("UPDATE kv SET v = 'busy' WHERE k = 'promo:tts'").run();
+  const spec = JSON.parse((await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:tts:spec'").first())?.v || "[]");
+  const key = geminiKeys(env)[0], log = [];
+  for (const it of spec) {
+    let ok = false;
+    for (const model of it.models || ["gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"]) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({ contents: [{ parts: [{ text: it.text }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: it.voice || "Charon" } } } } }),
+        });
+        const j = await res.json().catch(() => ({}));
+        const d = j?.candidates?.[0]?.content?.parts?.find(x => x.inlineData)?.inlineData;
+        if (!res.ok || !d) { log.push(`${it.id}:${model}:${res.status} ${String(j?.error?.message || "").slice(0, 60)}`); continue; }
+        await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(`promo:a:${it.id}`, `${d.mimeType}|${model}|${d.data}`).run();
+        log.push(`${it.id}:ok:${model}`); ok = true; break;
+      } catch (e) { log.push(`${it.id}:${model}:ERR ${String(e?.message || e).slice(0, 60)}`); }
+    }
+    if (!ok) log.push(`${it.id}:FAIL`);
+  }
+  await env.DB.prepare("UPDATE kv SET v = ? WHERE k = 'promo:tts'").bind("done " + log.join(" | ")).run();
 }
 
 let samplesChecked = 0; // har 5 daqiqada bir marta tekshiriladi
