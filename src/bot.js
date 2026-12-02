@@ -26,7 +26,7 @@ export const MAIN_KB = {
 
 // Xizmatlar tanlash oynasi (tartib: o'qituvchilar uchun, keyin talabalar uchun)
 const SERVICE_ROWS = [["toplam"], ["pres", "oyin"], ["dars", "test"], ["tarqatma", "konspekt"], ["mustaqil", "referat"], ["kurs", "esse"]];
-const DESC = {
+export const DESC = {
   toplam: "ishlanma + prezentatsiya + test + tarqatma + o'yin, 8 kredit tejaladi",
   pres: "rasmli, sxemali, jadvalli PowerPoint", oyin: "11 xil interaktiv o'yin, g'olibga diplom", dars: "maqsadlar, bosqichlar jadvali",
   test: "variantlar, javoblar varaqasi va kaliti", tarqatma: "kesiladigan rasmli kartochkalar yoki ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
@@ -578,32 +578,33 @@ async function startEdit(env, chatId, u, d, instruction) {
 }
 
 // ---------------- Ishni boshlash ----------------
-async function startJob(env, chatId, u, d) {
+async function startJob(env, chatId, u, d, api = false) {
+  const stop = (text, extra) => api ? { error: text } : say(env, chatId, text, extra);
   const cost = costOf(env, d.kind), k = KINDS[d.kind];
   const editOr = (text, extra = {}) => d.msg_id
     ? tg(env, "editMessageText", { chat_id: chatId, message_id: d.msg_id, text, ...extra })
     : say(env, chatId, text, extra);
 
   if (!(await isSubscribed(env, u.id))) {
-    return say(env, chatId, "📢 Botdan foydalanish uchun kanalimizga obuna bo'ling, so'ng «🚀 Yasash» tugmasini qayta bosing.",
+    return stop("📢 Botdan foydalanish uchun kanalimizga obuna bo'ling, so'ng «🚀 Yasash» tugmasini qayta bosing.",
       { reply_markup: { inline_keyboard: [[{ text: "➕ Obuna bo'lish", url: `https://t.me/${String(env.CHANNEL).replace("@", "")}` }]] } });
   }
   const q = quota(env, u);
   if (q.total < cost) {
-    return say(env, chatId, `⏳ Kreditingiz yetarli emas: ${k.label} — ${cost} kredit, sizda ${q.total} ta.\n\n${q.daily ? `Ertaga yana ${q.daily} ta bepul kredit beriladi yoki paket sotib oling.` : "Davom etish uchun paket sotib oling 👇"}`,
+    return stop(`⏳ Kreditingiz yetarli emas: ${k.label} — ${cost} kredit, sizda ${q.total} ta.\n\n${q.daily ? `Ertaga yana ${q.daily} ta bepul kredit beriladi yoki paket sotib oling.` : "Davom etish uchun paket sotib oling 👇"}`,
       { reply_markup: { inline_keyboard: [[{ text: "💎 Paketlar", callback_data: "pkgs" }]] } });
   }
   if ((await countToday(env)) >= num(env.GLOBAL_DAILY, 300))
-    return say(env, chatId, "😔 Bugun bot juda band, kunlik umumiy limit tugadi. Iltimos, ertaga urinib ko'ring.");
+    return stop("😔 Bugun bot juda band, kunlik umumiy limit tugadi. Iltimos, ertaga urinib ko'ring.");
 
   const all = await pendingSources(env, u.id);
   const rows = all.filter(r => r.mime !== "note");
   const notes = all.filter(r => r.mime === "note").map(r => r.name).join(". ");
   const topic = [notes, d.topic].filter(Boolean).join(". ").slice(0, 300);
-  if (!rows.length && topic.length < 3) return say(env, chatId, "Mavzuni to'liqroq yozing 🙂");
+  if (!rows.length && topic.length < 3) return stop("Mavzuni to'liqroq yozing 🙂");
 
   if (!(await lockUser(env, u.id)))
-    return say(env, chatId, "⏳ Oldingi so'rovingiz hali tayyorlanmoqda. U tugagach, «🚀 Yasash» tugmasini qayta bosing.");
+    return stop("⏳ Oldingi so'rovingiz hali tayyorlanmoqda. U tugagach, «🚀 Yasash» tugmasini qayta bosing.");
 
   const long = d.kind === "kurs" || d.kind === "mustaqil" || d.kind === "toplam";
   const wait = await editOr(`⏳ ${k.icon} ${k.label} tayyorlanmoqda...\n📝 ${topic || "manba asosida"}\n\n${long ? "Bu 3–6 daqiqa davom etadi." : "Bu 30–90 soniya davom etadi."} Tayyor bo'lgach, fayl shu yerga keladi.`);
@@ -618,12 +619,35 @@ async function startJob(env, chatId, u, d) {
       },
     });
     await clearDraft(env, u.id);
+    return { ok: true };
   } catch (e) {
     await unlockUser(env, u.id);
     await say(env, chatId, `❌ Ishni boshlab bo'lmadi: ${String(e?.message || e).slice(0, 200)}`);
     if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `⚠️ Workflow xatosi: ${String(e?.message || e).slice(0, 500)}`);
+    return { error: "Ishni boshlab bo'lmadi" };
   }
 }
+
+// ---------------- Mini App uchun ----------------
+// Ilovadan kelgan buyurtma: xuddi «🚀 Yasash» bosilgandek ishlaydi, natija chatga keladi
+export async function appCreate(env, from, { kind, topic, opts }) {
+  await ensureSchema(env);
+  const u = await getUser(env, from);
+  if (u.blocked) return { error: "⛔ Siz bloklangansiz" };
+  if (!KINDS[kind] || !DEFAULTS[kind]) return { error: "Xizmat topilmadi" };
+  const clean = { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang };
+  for (const [k, v] of Object.entries(opts || {})) if (k in clean || ["design", "format", "teams", "players", "mp", "game", "level", "variants", "size", "count", "theme", "minutes", "quiz", "lang"].includes(k)) clean[k] = v;
+  if (clean.lang && LANGS[clean.lang]) await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(clean.lang, u.id).run();
+  const d = { kind, step: "options", topic: String(topic || "").trim().slice(0, 300), opts: clean };
+  if (kind === "pres" && d.topic) d.topic = parseLegacy(d.topic, d.opts);
+  return startJob(env, u.id, u, d, true);
+}
+// Karta orqali to'lov: chatga odatdagi yo'riqnoma (karta raqami, summa, chek) yuboriladi
+export async function appCardPay(env, from, pkgId) {
+  await ensureSchema(env);
+  return handleCallback(env, { id: "app", from, data: `cardpkg:${pkgId}`, message: { chat: { id: from.id }, message_id: 0 } });
+}
+export const appDefaults = () => DEFAULTS;
 
 // Xizmat tanlanganda: mavzu oldindan yozilgan bo'lsa — darhol sozlamalar, aks holda mavzuni so'raymiz
 async function chooseKind(env, chatId, u, kind, editId) {
@@ -734,7 +758,10 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
   // --- buyruqlar va menyu ---
   if (text.startsWith("/start")) {
     await say(env, chatId, help(env, u), { reply_markup: MAIN_KB });
-    return say(env, chatId, "👇 Boshlash uchun xizmatni tanlang:", { reply_markup: pickerKb() });
+    const appUrl = (await env.DB.prepare("SELECT v FROM kv WHERE k = 'app:url'").first())?.v;
+    const kb = pickerKb();
+    if (appUrl) kb.inline_keyboard.unshift([{ text: "📱 Ilovada ochish — qulayroq", web_app: { url: appUrl } }]);
+    return say(env, chatId, "👇 Boshlash uchun xizmatni tanlang:", { reply_markup: kb });
   }
   if (text === "❓ Yordam" || text === "ℹ️ Yordam" || text === "/help") return say(env, chatId, help(env, u), { reply_markup: helpKb(env) });
   if (text === "✨ Yangi ish yaratish" || text === "/yangi") { await clearDraft(env, u.id); return say(env, chatId, pickerText(), { reply_markup: pickerKb() }); }

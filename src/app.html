@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Slayd Core</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-secondary-bg-color,#f2f2f7);--card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#fff));--ink:var(--tg-theme-text-color,#1c1c1e);--mut:var(--tg-theme-hint-color,#8e8e93);--acc:var(--tg-theme-button-color,#2f6fed);--acc-t:var(--tg-theme-button-text-color,#fff);--line:rgba(127,127,127,.18);--gold:#f5b700}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif;font-size:15px;padding-bottom:84px;min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 0}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hd h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.bal{background:var(--card);border-radius:20px;padding:7px 13px;font-weight:700;font-size:14px;display:flex;gap:6px;align-items:center;cursor:pointer;box-shadow:0 1px 0 var(--line)}
+.sec{font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;margin:18px 4px 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kind{background:var(--card);border-radius:18px;padding:14px;cursor:pointer;border:2px solid transparent;transition:transform .12s,border-color .15s;position:relative}
+.kind:active{transform:scale(.97)}
+.kind .ic{font-size:30px;line-height:1}
+.kind b{display:block;margin-top:8px;font-size:15px}
+.kind small{display:block;color:var(--mut);font-size:12px;margin-top:3px;line-height:1.3}
+.kind .cost{position:absolute;top:10px;right:10px;font-size:12px;font-weight:800;background:rgba(245,183,0,.18);color:#9a6b00;padding:3px 8px;border-radius:12px}
+.kind.wide{grid-column:1/-1;background:linear-gradient(135deg,#2f6fed,#7b4dff);color:#fff}
+.kind.wide small{color:rgba(255,255,255,.85)}.kind.wide .cost{background:rgba(255,255,255,.22);color:#fff}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--acc);font-weight:600;cursor:pointer;margin-bottom:10px}
+.sel{display:flex;align-items:center;gap:12px}
+.sel .ic{font-size:34px}
+.sel b{font-size:18px}
+textarea{width:100%;min-height:86px;border:2px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:16px;background:transparent;color:var(--ink);resize:vertical;outline:none}
+textarea:focus{border-color:var(--acc)}
+.lbl{font-weight:700;margin:14px 0 8px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 13px;border-radius:20px;background:var(--bg);font-weight:600;cursor:pointer;border:2px solid transparent;font-size:14px;user-select:none}
+.chip.on{border-color:var(--acc);color:var(--acc);background:transparent}
+.sw{display:inline-flex;gap:2px;margin-right:6px;vertical-align:-2px}.sw i{width:10px;height:14px;border-radius:3px;display:inline-block}
+.games{display:flex;flex-direction:column;gap:8px}
+.g{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--bg);cursor:pointer;border:2px solid transparent}
+.g.on{border-color:var(--acc);background:transparent}
+.g .ic{font-size:26px;width:34px;text-align:center}
+.g b{font-size:15px}.g small{display:block;color:var(--mut);font-size:12.5px;line-height:1.3;margin-top:2px}
+.hint{color:var(--mut);font-size:13px;line-height:1.45;margin-top:8px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;font-size:16px;background:var(--acc);color:var(--acc-t);cursor:pointer;margin-top:10px}
+.btn.sec2{background:var(--bg);color:var(--ink)}
+.btn:disabled{opacity:.5}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+.tab{flex:1;text-align:center;padding:6px 0;border-radius:12px;cursor:pointer;color:var(--mut);font-size:12px;font-weight:600}
+.tab span{display:block;font-size:22px;margin-bottom:1px}
+.tab.on{color:var(--acc)}
+.pk{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pk .c{font-size:20px;font-weight:800}
+.pk .p{color:var(--mut);font-size:13px}
+.pk .best{background:#ff6b3d;color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:2px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row2 .btn{flex:1;margin-top:0;padding:11px;font-size:14.5px;min-width:120px}
+.big{font-size:40px;font-weight:800;text-align:center}
+.center{text-align:center}
+.inp{display:flex;gap:8px}.inp input{flex:1;border:2px solid var(--line);border-radius:12px;padding:11px;font:inherit;font-size:16px;background:transparent;color:var(--ink);text-transform:uppercase;outline:none}
+.inp .btn{width:auto;margin:0;padding:11px 18px}
+.mg{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.mg:last-child{border:0}
+.mg .ic{font-size:24px}.mg b{font-size:15px}.mg small{display:block;color:var(--mut);font-size:12px}
+.mg .go{margin-left:auto;color:var(--acc);font-weight:700;font-size:14px;white-space:nowrap}
+.player{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+.player iframe{flex:1;border:0;width:100%;background:#fff}
+.player .bar{display:flex;gap:8px;padding:8px;background:#111}
+.player .bar button{flex:1;border:0;border-radius:10px;padding:10px;font:inherit;font-weight:700;background:#2a2a2a;color:#fff}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#1c1c1e;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;z-index:60;display:none;max-width:90%;text-align:center}
+.ok{font-size:64px;text-align:center;margin:10px 0}
+.skel{height:80px;border-radius:18px;background:linear-gradient(90deg,var(--card),var(--bg),var(--card));background-size:200% 100%;animation:sk 1.2s infinite;margin-bottom:10px}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<div class="wrap" id="view"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+<div class="tabs" id="tabs">
+  <div class="tab on" data-t="create"><span>✨</span>Yaratish</div>
+  <div class="tab" data-t="games"><span>🎮</span>O‘yinlar</div>
+  <div class="tab" data-t="credits"><span>💎</span>Kredit</div>
+</div>
+<div class="player" id="player"><iframe id="frame" allow="fullscreen; autoplay"></iframe><div class="bar"><button id="pClose">✖ Yopish</button><button id="pOpen">🌐 Brauzerda ochish</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const TG=window.Telegram?Telegram.WebApp:null;
+if(TG){TG.ready();TG.expand();try{TG.setHeaderColor('secondary_bg_color')}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S=null,tab='create',kind=null,topic='',opts={},busy=false;
+function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',ms)}
+function haptic(t='light'){try{TG.HapticFeedback.impactOccurred(t)}catch(e){}}
+async function api(path,data={}){const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,initData:TG?TG.initData:''})});return r.json().catch(()=>({error:'Tarmoq xatosi'}))}
+async function load(){S=await api('/api/me');if(S.error){$('view').innerHTML=`<div class="card center"><div class="ok">📱</div><b>${esc(S.error)}</b><p class="hint">Ilovani botdagi «Ochish» tugmasi orqali oching.</p></div>`;return}render()}
+const balance=()=>`<div class="bal" onclick="go('credits')">💎 ${S.user.credits} kredit</div>`;
+function go(t){tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));if(t!=='create')mainBtn(null);render();window.scrollTo(0,0)}
+document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>{haptic();if(x.dataset.t==='create')kind=null;go(x.dataset.t)});
+function render(){if(!S)return;if(tab==='create')kind?renderForm():renderKinds();else if(tab==='games')renderGames();else renderCredits()}
+function mainBtn(text,fn){if(!TG)return;const m=TG.MainButton;if(mainBtn._fn){m.offClick(mainBtn._fn);mainBtn._fn=null}if(!text){m.hide();return}m.setText(text);mainBtn._fn=fn;m.onClick(fn);m.show();m.enable()}
+
+/* ---------- Yaratish ---------- */
+function renderKinds(){mainBtn(null);
+  $('view').innerHTML=`<div class="hd"><h1>Nima tayyorlaymiz?</h1>${balance()}</div><div class="grid">${S.meta.kinds.map(k=>`<div class="kind${k.id==='toplam'?' wide':''}" data-k="${k.id}"><span class="cost">${k.cost} kr</span><div class="ic">${k.icon}</div><b>${esc(k.label)}</b><small>${esc(k.desc)}</small></div>`).join('')}</div><p class="hint center" style="margin:14px 0">Tayyor fayl bot chatiga yuboriladi 📩</p>`;
+  document.querySelectorAll('.kind').forEach(e=>e.onclick=()=>{haptic();kind=S.meta.kinds.find(k=>k.id===e.dataset.k);opts={...kind.defaults,lang:S.user.lang||'uz'};render();window.scrollTo(0,0)});
+}
+function chips(key,list,label){return `<div class="lbl">${label}</div><div class="chips">${list.map(x=>`<span class="chip${String(opts[key]??'')===String(x.v)?' on':''}" data-key="${key}" data-v="${esc(x.v)}">${x.pre||''}${esc(x.l)}</span>`).join('')}</div>`}
+const sw=c=>`<span class="sw">${c.map(x=>`<i style="background:#${x}"></i>`).join('')}</span>`;
+function gameList(){return `<div class="lbl">O‘yin turi</div><div class="games">${S.meta.games.map(g=>`<div class="g${opts.game===g.id?' on':''}" data-game="${g.id}"><div class="ic">${g.icon}</div><div><b>${esc(g.label)}</b><small>${esc(g.about)}</small></div></div>`).join('')}</div>`}
+function renderForm(){
+  const k=kind.id,M=S.meta,L=[{v:'uz',l:'🇺🇿 O‘zbek'},{v:'ru',l:'🇷🇺 Русский'},{v:'en',l:'🇬🇧 English'},{v:'uzc',l:'Ўзбек'}];
+  let h=`<div class="back" id="back">‹ Orqaga</div><div class="card"><div class="sel"><div class="ic">${kind.icon}</div><div><b>${esc(kind.label)}</b><div class="hint" style="margin:0">${kind.cost} kredit · sizda ${S.user.credits}</div></div></div>
+  <div class="lbl">Mavzu</div><textarea id="topic" placeholder="Masalan: Amir Temur davlatining tashkil topishi">${esc(topic)}</textarea>
+  <p class="hint">📎 Darslik sahifasi (PDF, rasm) asosida yasash uchun faylni bot chatiga yuboring.</p></div><div class="card">`;
+  if(k==='pres'){h+=chips('count',[8,10,12,15].map(n=>({v:n,l:n+' slayd'})),'Slaydlar soni')+chips('theme',M.themes.map(t=>({v:t.v,l:t.l,pre:sw(t.c)})),'Dizayn')}
+  if(k==='oyin'||k==='toplam'){h+=gameList();const g=M.games.find(x=>x.id===opts.game);
+    if(k==='oyin'&&g&&g.teams)h+=chips('teams',[2,3,4].map(n=>({v:n,l:n+' jamoa'})),'Jamoalar');
+    if(k==='oyin'&&opts.game==='kim')h+=chips('players',[5,7,10].map(n=>({v:n,l:n+' o‘quvchi'})),'O‘quvchilar');
+    if(k==='oyin'&&opts.game==='mojiza')h+=chips('mp',[2,3,4].map(n=>({v:n,l:n+' o‘yinchi'})),'O‘yinchilar');}
+  if(k==='toplam')h+=chips('theme',M.themes.map(t=>({v:t.v,l:t.l,pre:sw(t.c)})),'Prezentatsiya dizayni');
+  if(k==='dars'||k==='toplam')h+=chips('minutes',[{v:45,l:'45 daqiqa'},{v:80,l:'80 daqiqa'}],'Dars davomiyligi');
+  if(k==='test')h+=chips('count',[10,20,30].map(n=>({v:n,l:n+' ta savol'})),'Savollar')+chips('variants',[1,2,4].map(n=>({v:n,l:n+' variant'})),'Variantlar')+chips('level',M.levels,'Daraja');
+  if(k==='tarqatma'){h+=chips('format',[{v:'cards',l:'🃏 Kesiladigan kartochkalar'},{v:'sheet',l:'📄 Ish varag‘i'}],'Format');if((opts.format||'cards')==='cards')h+=chips('design',[{v:'',l:'🎨 Avtomatik'},...M.designs.map(d=>({v:d.v,l:d.l,pre:d.icon+' '}))],'Dizayn')}
+  if(M.sizes[k])h+=chips('size',M.sizes[k],'Hajm');
+  h+=chips('lang',L,'Til')+`</div>`;
+  if(!TG)h+=`<button class="btn" id="mk">🚀 Yasash — ${kind.cost} kredit</button>`;
+  $('view').innerHTML=h;
+  $('back').onclick=()=>{kind=null;render()};
+  $('topic').oninput=e=>topic=e.target.value;
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{haptic();const key=c.dataset.key;let v=c.dataset.v;opts[key]=v===''?undefined:isNaN(v)?v:Number(v);renderForm()});
+  document.querySelectorAll('[data-game]').forEach(g=>g.onclick=()=>{haptic();opts.game=g.dataset.game;renderForm()});
+  if($('mk'))$('mk').onclick=create;
+  mainBtn(`🚀 Yasash — ${kind.cost} kredit`,create);
+}
+async function create(){if(busy)return;topic=($('topic')||{}).value||topic;
+  if(topic.trim().length<3){toast('Mavzuni yozing ✍️');$('topic')&&$('topic').focus();return}
+  if(S.user.credits<kind.cost){toast('Kredit yetarli emas — paket tanlang');go('credits');return}
+  busy=true;try{TG&&TG.MainButton.showProgress()}catch(e){}
+  const r=await api('/api/create',{kind:kind.id,topic,opts});busy=false;try{TG&&TG.MainButton.hideProgress()}catch(e){}
+  if(r.error){haptic('heavy');toast(r.error.split('\n')[0],4000);if(/Kredit/i.test(r.error))go('credits');return}
+  try{TG.HapticFeedback.notificationOccurred('success')}catch(e){}
+  S.user.credits-=0;mainBtn('✅ Chatga qaytish',()=>TG.close());
+  $('view').innerHTML=`<div class="card center" style="margin-top:20px"><div class="ok">⏳</div><b style="font-size:19px">${esc(kind.label)} tayyorlanmoqda</b><p class="hint">«${esc(topic)}»<br><br>${['kurs','mustaqil','toplam'].includes(kind.id)?'Bu 3–6 daqiqa':'Bu 30–90 soniya'} davom etadi. Tayyor fayl <b>bot chatiga</b> keladi — ilovani yopishingiz mumkin.</p>
+  <button class="btn sec2" id="more">✨ Yana bitta yaratish</button></div>`;
+  $('more').onclick=()=>{kind=null;topic='';load()};
+}
+
+/* ---------- O'yinlar ---------- */
+function renderGames(){
+  $('view').innerHTML=`<div class="hd"><h1>O‘yinlar</h1>${balance()}</div>
+  <div class="sec">Mening o‘yinlarim</div><div class="card">${S.games.length?S.games.map(g=>`<div class="mg" data-url="${esc(g.url)}"><div class="ic">🎮</div><div><b>${esc(g.title)}</b><small>${esc(g.created||'')}</small></div><div class="go">▶ O‘ynash</div></div>`).join(''):`<p class="hint" style="margin:0">Hali o‘yin yasamagansiz. «✨ Yaratish» → «🎮 Sinf o‘yini».</p>`}</div>
+  <div class="sec">Namunalar — ko‘rib chiqing</div><div class="card">${S.meta.games.map(g=>`<div class="mg" data-url="/play/sample/${g.id}"><div class="ic">${g.icon}</div><div><b>${esc(g.label)}</b><small>${esc(g.about)}</small></div><div class="go">Ochish</div></div>`).join('')}</div>
+  <p class="hint center" style="margin-bottom:14px">💡 Sinfda doskaga chiqarish uchun «🌐 Brauzerda ochish» ni bosing.</p>`;
+  document.querySelectorAll('.mg').forEach(e=>e.onclick=()=>{haptic();play(e.dataset.url)});
+}
+let curUrl='';
+function play(url){curUrl=location.origin+url;$('frame').src=url;$('player').style.display='flex';mainBtn(null)}
+$('pClose').onclick=()=>{$('player').style.display='none';$('frame').src='about:blank'};
+$('pOpen').onclick=()=>{if(TG)TG.openLink(curUrl);else window.open(curUrl)};
+
+/* ---------- Kredit ---------- */
+function renderCredits(){const P=S.pay,pk=S.packages.filter(p=>p.som||p.stars);const best=pk.reduce((a,p)=>p.som&&(!a||p.som/p.credits<a.som/a.credits)?p:a,null);
+  $('view').innerHTML=`<div class="hd"><h1>Kredit</h1></div><div class="card center"><div class="hint" style="margin:0">Balansingiz</div><div class="big">💎 ${S.user.credits}</div><div class="hint">Sotib olingan kreditlar muddatsiz</div></div>
+  <div class="sec">Paketlar</div>${pk.map(p=>`<div class="card"><div class="pk"><div><span class="c">${p.credits} kredit</span>${best&&p.id===best.id&&pk.length>1?'<span class="best">eng foydali</span>':''}<div class="p">${p.somText}${p.som?' · 1 kredit ≈ '+Math.round(p.som/p.credits).toLocaleString('ru-RU')+' so‘m':''}</div></div></div>
+  <div class="row2">${P.auto&&p.som?`<button class="btn" data-buy="auto" data-p="${p.id}">⚡ ${[P.click&&'Click',P.payme&&'Payme'].filter(Boolean).join(' / ')}</button>`:''}${P.card&&p.som?`<button class="btn${P.auto?' sec2':''}" data-buy="card" data-p="${p.id}">💳 Karta</button>`:''}${p.stars?`<button class="btn sec2" data-buy="stars" data-p="${p.id}">⭐ ${p.stars}</button>`:''}</div></div>`).join('')}
+  <div class="sec">Promokod</div><div class="card"><div class="inp"><input id="pc" placeholder="KOD" maxlength="24"><button class="btn" id="pcb">OK</button></div></div><div id="links"></div>`;
+  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy,b.dataset.p,b));
+  $('pcb').onclick=async()=>{const code=$('pc').value.trim();if(!code)return;const r=await api('/api/promo',{code});if(r.error)return toast(r.error);S.user.credits=r.credits;toast(`🎉 +${r.added} kredit!`);renderCredits()};
+}
+async function buy(method,pkg,btn){haptic();btn.disabled=true;const r=await api('/api/buy',{method,pkg});btn.disabled=false;
+  if(r.error)return toast(r.error,3500);
+  if(method==='stars'){if(TG&&TG.openInvoice)TG.openInvoice(r.invoice,st=>{if(st==='paid'){toast('🎉 To‘lov qabul qilindi!');setTimeout(load,1500)}});else window.open(r.invoice);return}
+  if(method==='card'){toast('💳 Yo‘riqnoma bot chatiga yuborildi',3000);setTimeout(()=>TG&&TG.close(),1200);return}
+  if(method==='auto'){$('links').innerHTML=`<div class="card"><b>🧾 Buyurtma №${r.order}</b><p class="hint">To‘lov tizimini tanlang. To‘lov o‘tishi bilan kredit avtomatik qo‘shiladi va chatga xabar keladi.</p>${r.links.map(l=>`<button class="btn" data-l="${esc(l.url)}">💳 ${esc(l.name)} orqali to‘lash</button>`).join('')}<button class="btn sec2" id="chk">🔄 Balansni yangilash</button></div>`;
+    document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{TG?TG.openLink(b.dataset.l):window.open(b.dataset.l)});$('chk').onclick=load;$('links').scrollIntoView({behavior:'smooth'})}
+}
+if(TG&&TG.BackButton){TG.onEvent('backButtonClicked',()=>{if($('player').style.display==='flex')$('pClose').onclick();else if(kind){kind=null;render()}else go('create')})}
+setInterval(()=>{if(!TG||!TG.BackButton)return;(kind||tab!=='create'||$('player').style.display==='flex')?TG.BackButton.show():TG.BackButton.hide()},300);
+load();
+</script>
+</body>
+</html>

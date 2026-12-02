@@ -14,6 +14,7 @@ import { ensureSchema } from "./db.js";
 import { handleMessage, handleCallback, handlePreCheckout } from "./bot.js";
 import { ensureFullSamples, promoExport } from "./samples.js";
 import { handleClick, handlePayme } from "./pay.js";
+import { handleApp } from "./miniapp.js";
 
 export { JobFlow, BroadcastFlow } from "./flow.js";
 
@@ -39,6 +40,9 @@ export default {
       return text((r.ok ? "✅ Bot ulandi! Baza tayyor. Endi Telegramda botga /start yozing." : "❌ " + JSON.stringify(r)) +
         (problems.length ? "\n⚠️ " + problems.join("\n⚠️ ") : ""));
     }
+
+    // Mini App: ilova sahifasi, o'yinlar va API
+    if (url.pathname === "/app" || url.pathname.startsWith("/play/") || url.pathname.startsWith("/api/")) return handleApp(request, env, url);
 
     // Avtomatik to'lov tizimlari (Click, Payme) shu manzillarga murojaat qiladi
     if (request.method === "POST" && (url.pathname === "/click/prepare" || url.pathname === "/click/complete" || url.pathname === "/payme")) {

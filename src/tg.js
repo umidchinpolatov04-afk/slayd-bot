@@ -78,6 +78,9 @@ export async function ensureWebhook(env, origin) {
   const au = info?.result?.allowed_updates || [];
   if (!ALLOWED_UPDATES.every(u => au.includes(u))) await setWebhook(env, origin);
   await tg(env, "setMyCommands", { commands: COMMANDS });
+  // Chat pastidagi menyu tugmasi Mini App'ni ochadi
+  await tg(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "Ochish", web_app: { url: `${origin}/app` } } });
+  if (env.DB) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('app:url', ?)").bind(`${origin}/app`).run();
   // Tavsiflar faqat /setup da o'rnatiladi — BotFather'da qo'lda yozilgan matn ustidan yozilmasin
   const me = await tg(env, "getMe", {});
   if (me?.result?.username && env.DB) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('bot:username', ?)").bind(me.result.username).run();

@@ -675,3 +675,6 @@ export async function sendSample(env, chatId, kind, cost, game = "kim") {
   const fid = r?.result?.document?.file_id;
   if (fid) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(key, fid).run();
 }
+
+// Mini App: o'yin namunasini ilovaning o'zida ochish uchun
+export const gameSample = g => buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 2, mp: 3, watermark: MARK }).html;
