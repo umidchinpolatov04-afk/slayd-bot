@@ -7,6 +7,10 @@ import KROSSVORD from "./games/krossvord.html";
 import MOJIZA from "./games/mojiza.html";
 import TOGRI from "./games/togri.html";
 import KARTOCHKA from "./games/kartochka.html";
+import MUZEY from "./games/muzey.html";
+import YASHIRIN from "./games/yashirin.html";
+import PLITKA from "./games/plitka.html";
+import KIMMEN from "./games/kimmen.html";
 
 const escHtml = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const S = v => String(v ?? "").trim();
@@ -47,8 +51,8 @@ JSON: {"title":"...","subtitle":"...","categories":[{"name":"...","questions":[{
   },
   arqon: {
     label: "Arqon tortish", icon: "🪢", tpl: ARQON,
-    about: "2 jamoa: to'g'ri javob arqonni o'z tomoniga tortadi",
-    schema: `20 ta tezkor test savoli: "q" — qisqa savol; "options" — 4 ta qisqa variant (1-5 so'z); "answer" — to'g'ri variant indeksi 0-3 (har xil o'rinlarda bo'lsin); "note" — 1 gaplik izoh.
+    about: "2 jamoa doskada: har biriga alohida savol, bir vaqtda bosib bellashadi",
+    schema: `30 ta tezkor test savoli (ekranda 2 jamoaga alohida-alohida chiqadi, shuning uchun savollar takrorlanmasin va qisqa bo'lsin — 3-12 so'z): "q" — qisqa savol; "options" — 4 ta qisqa variant (1-5 so'z); "answer" — to'g'ri variant indeksi 0-3 (har xil o'rinlarda bo'lsin); "note" — 1 gaplik izoh.
 JSON: {"title":"...","subtitle":"...","questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"note":"..."}]}`,
     check(d) {
       const qs = (d.questions || []).filter(q => q?.q && Array.isArray(q.options) && q.options.length >= 2)
@@ -103,6 +107,57 @@ JSON: {"title":"...","subtitle":"...","cards":[{"front":"...","back":"..."}]}`,
       return { data: { cards }, n: cards.length };
     },
   },
+  muzey: {
+    label: "Muzey yig'amiz", icon: "🏛", tpl: MUZEY,
+    about: "Jamoa buyumni tanlaydi, savolga javob berib uni o'z muzeyiga oladi (2–4 jamoa)",
+    schema: `12 ta muzey buyumi (mavzuga oid ashyo, obida, hujjat, qurol, kitob, tanga va h.k.): "name" — buyum nomi (1-4 so'z); "emoji" — unga mos BITTA emoji; "v" — qiymati: 4 tasi 100, 4 tasi 200, 4 tasi 300 (ball oshgani sari savol qiyinlashadi); "q" — shu buyum yoki mavzu bo'yicha savol; "options" — 4 ta qisqa variant; "answer" — to'g'ri variant indeksi 0-3 (har xil o'rinlarda); "note" — 1 gaplik qiziqarli ma'lumot.
+JSON: {"title":"...","subtitle":"...","items":[{"name":"...","emoji":"🏺","v":100,"q":"...","options":["...","...","...","..."],"answer":0,"note":"..."}]}`,
+    check(d) {
+      const items = (d.items || []).filter(x => x?.name && x?.q && Array.isArray(x.options) && x.options.length >= 2)
+        .map((x, i) => ({ name: S(x.name), emoji: S(x.emoji).slice(0, 8) || "🏺", v: [100, 200, 300].includes(Number(x.v)) ? Number(x.v) : [100, 200, 300][Math.floor(i / 4) % 3], q: S(x.q), options: x.options.slice(0, 4).map(S), answer: Math.min(Math.max(Number(x.answer) || 0, 0), Math.min(x.options.length, 4) - 1), note: S(x.note) }))
+        .slice(0, 16);
+      if (items.length < 6) throw new Error("AI yetarlicha buyum tuzmadi, qayta urinib ko'ring");
+      return { data: { items }, n: items.length };
+    },
+  },
+  yashirin: {
+    label: "Yashirin so'zlar", icon: "🔤", tpl: YASHIRIN,
+    about: "Harflar to'rida tarixiy so'zlar yashiringan, har so'zga savol-ishora",
+    schema: `10 ta so'z: "word" — BITTA so'z, bo'sh joysiz va chiziqchasiz, 3-10 harf (atama, shaxs, joy nomi); "clue" — shu so'zni topishga yordam beradigan savol-ishora (so'zning o'zini aytmasdan, 5-15 so'z).
+JSON: {"title":"...","subtitle":"...","words":[{"word":"...","clue":"..."}]}`,
+    check(d) {
+      const seen = new Set();
+      const words = (d.words || []).map(w => ({ word: oneWord(w.word), clue: S(w.clue) }))
+        .filter(w => w.word.length >= 3 && w.word.length <= 12 && w.clue && !seen.has(w.word.toUpperCase()) && seen.add(w.word.toUpperCase())).slice(0, 10);
+      if (words.length < 5) throw new Error("AI yetarlicha so'z tuzmadi, qayta urinib ko'ring");
+      return { data: { words }, n: words.length };
+    },
+  },
+  plitka: {
+    label: "Tarqoq plitkalar", icon: "🧩", tpl: PLITKA,
+    about: "Aralash harf plitkalaridan so'z tuziladi, kam ishora — ko'p ball",
+    schema: `10 ta so'z: "word" — BITTA so'z, bo'sh joysiz, 4-10 harf (atama, shaxs, joy nomi); "clue" — savol yoki ta'rif (so'zni aytmasdan, 6-15 so'z); "hints" — 2 ta qo'shimcha ishora (masalan davri, kimga tegishli, nechta bo'g'in); "note" — 1 gaplik izoh.
+JSON: {"title":"...","subtitle":"...","words":[{"word":"...","clue":"...","hints":["...","..."],"note":"..."}]}`,
+    check(d) {
+      const seen = new Set();
+      const words = (d.words || []).map(w => ({ word: oneWord(w.word), clue: S(w.clue), hints: (Array.isArray(w.hints) ? w.hints : []).slice(0, 3).map(S).filter(Boolean), note: S(w.note) }))
+        .filter(w => w.word.length >= 3 && w.word.length <= 12 && w.clue && !seen.has(w.word.toUpperCase()) && seen.add(w.word.toUpperCase())).slice(0, 12);
+      if (words.length < 5) throw new Error("AI yetarlicha so'z tuzmadi, qayta urinib ko'ring");
+      return { data: { words }, n: words.length };
+    },
+  },
+  kimmen: {
+    label: "Kim men?", icon: "❓", tpl: KIMMEN,
+    about: "Tarixiy shaxs 4 ta ishora aytadi, erta topgan jamoa ko'proq ball oladi",
+    schema: `6 ta tarixiy shaxs (mavzuga oid): "name" — to'liq ismi; "clues" — 4 ta ishora, BIRINCHI SHAXSDA ("Men ... edim"), qiyinidan osoniga: 1-ishora juda umumiy, 4-ishora deyarli aniq ko'rsatadi; ishoralarda ismning o'zi bo'lmasin; "note" — 1 gaplik qo'shimcha ma'lumot.
+JSON: {"title":"...","subtitle":"...","persons":[{"name":"...","clues":["...","...","...","..."],"note":"..."}]}`,
+    check(d) {
+      const persons = (d.persons || []).filter(p => p?.name && Array.isArray(p.clues) && p.clues.filter(Boolean).length >= 3)
+        .map(p => ({ name: S(p.name), clues: p.clues.filter(Boolean).slice(0, 4).map(S), note: S(p.note) })).slice(0, 8);
+      if (persons.length < 3) throw new Error("AI yetarlicha shaxs tuzmadi, qayta urinib ko'ring");
+      return { data: { persons }, n: persons.length };
+    },
+  },
 };
 
 // AI javobidan tayyor HTML yasash. opts: { players, teams, mp, watermark }
@@ -141,7 +196,7 @@ export function buildGame(gameId, d, opts = {}) {
   const g = GAMES[gameId] || GAMES.kim;
   const { data, n } = g.check(d);
   if (gameId === "kim") data.players = opts.players || 7;
-  if (gameId === "bellashuv") data.teams = opts.teams || 3;
+  if (["bellashuv", "muzey", "yashirin", "plitka", "kimmen"].includes(gameId)) data.teams = opts.teams || (gameId === "bellashuv" ? 3 : 2);
   if (gameId === "mojiza") data.players = opts.mp || 3;
   const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
   const wm = opts.watermark;

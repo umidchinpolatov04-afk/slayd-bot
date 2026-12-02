@@ -8,7 +8,7 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v12"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v13"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -189,7 +189,7 @@ Nimalarga e'tibor bering:
 
 Qanday yasaladi:
 1️⃣ «✨ Yangi ish yaratish» → «🎮 Sinf o'yini» ni tanlang va mavzuni yozing yoki darslik paragrafini yuboring.
-2️⃣ 7 xil o'yindan birini tanlang (va kerak bo'lsa o'quvchi/jamoa sonini) → «🚀 Yasash».
+2️⃣ 11 xil o'yindan birini tanlang (va kerak bo'lsa o'quvchi/jamoa sonini) → «🚀 Yasash».
 3️⃣ HTML fayl keladi: uni telefon yoki kompyuterda Chrome brauzerida oching. Internet kerak emas.
 
 O'yin qoidalari:
@@ -213,7 +213,11 @@ Nimalarga e'tibor bering:
 const GAME_RULES = {
   kim: "• Har bir o'quvchiga 10 ta savol: 3 ta oson, 4 ta o'rta, 3 ta qiyin.\n• Baholash zinapoyasi 2 → 5; 5- va 8-savoldan keyin baho 🔒 kafolatlanadi.\n• Yordamlar: 50:50, sinfdoshlar yordami, ikkinchi imkoniyat. Taymer — ixtiyoriy.",
   bellashuv: "• Sinf 2–4 jamoaga bo'linadi. Doskada 5 kategoriya × 100–500 ball jadvali.\n• Jamoa katak tanlaydi, savol ochiladi, o'qituvchi «Javobni ko'rsatish»ni bosadi.\n• To'g'ri javob bergan jamoaga ball qo'shiladi, xato uchun ayirish mumkin. Ko'p ball to'plagan jamoa g'olib.",
-  arqon: "• 2 jamoa. Har bir savolni ikkala jamoa eshitadi.\n• Birinchi bo'lib to'g'ri javob bergan jamoa tugmasini bosing — arqon o'sha tomonga bir qadam siljiydi.\n• Arqonni 5 qadam tortgan jamoa g'olib.",
+  arqon: "• 2 jamoa doskaga chiqadi: ekran ikkiga bo'linadi, har bir jamoaning o'z savoli bor.\n• Ikkala jamoa bir vaqtda javobni bosadi: to'g'ri javob — arqon o'z tomoniga bir qadam, xato — 2 soniya «muzlatish».\n• Arqonni 5, 7 yoki 10 qadam tortgan jamoa g'olib. Sensorli doska yoki proyektor + 2 sichqoncha uchun qulay.",
+  muzey: "• 2–4 jamoa navbat bilan muzey buyumini tanlaydi (100, 200 yoki 300 ball).\n• Buyum savoliga to'g'ri javob — buyum jamoa muzeyiga o'tadi va ball qo'shiladi.\n• Balli ko'p buyum — qiyinroq savol. Eng boy muzey yig'gan jamoa g'olib.",
+  yashirin: "• Harflar to'rida 10 ta tarixiy so'z yashiringan: gorizontal, vertikal, diagonal.\n• Har bir so'z uchun savol-ishora beriladi. Birinchi va oxirgi harfni bosing yoki barmoq bilan torting.\n• Topgan jamoa 100 ball oladi. Butun sinf bilan ham o'ynasa bo'ladi.",
+  plitka: "• Ekranda savol va aralash harf plitkalari chiqadi: plitkalarni bosib so'zni tuzing.\n• Har bir ishora (💡) 25 ball kamaytiradi: kamroq ishora — ko'proq ball.\n• Butun sinf yoki 2–4 jamoa navbat bilan.",
+  kimmen: "• Tarixiy shaxs o'zi haqida 4 ta ishora aytadi — qiyinidan osoniga.\n• Erta topgan jamoa ko'proq ball oladi: 4 → 3 → 2 → 1.\n• H tugmasini bosib tursangiz — javob faqat o'qituvchiga ko'rinadi.",
   krossvord: "• Mavzu atamalari, shaxslar va joylardan krossvord avtomatik tuziladi.\n• Ekranda yechish mumkin: «Tekshirish» to'g'ri kataklarni yashil qiladi.\n• «Chop etish» — bo'sh krossvord va savollarni qog'ozga chiqarish (tarqatma uchun).",
   mojiza: "• 2–4 o'yinchi yoki jamoa navbat bilan barabanni aylantiradi va harf aytadi.\n• Harf bor — ball va yana aylantirish; yo'q — navbat o'tadi. «Bankrot», «×2», «+» sektorlari bor.\n• So'zni to'liq aytsa +1000 ball. Bir necha raund, jami ball bo'yicha g'olib.",
   togri: "• Ekranda tarixiy tasdiq chiqadi: o'quvchilar «To'g'ri» yoki «Noto'g'ri» deydi.\n• Butun sinf bitta jamoa yoki 2 jamoa navbat bilan. 15 soniyalik taymer bor.\n• Har javobdan keyin izoh: noto'g'ri tasdiqning to'g'risi aytiladi.",
@@ -377,6 +381,42 @@ const OYIN = {
 };
 
 const GAME_SAMPLES = {
+  muzey: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi (XIV–XV asrlar)", items: [
+    { name: "Temur tuzuklari", emoji: "📜", v: 100, q: "«Temur tuzuklari» qanday asar?", options: ["Davlat boshqaruvi qoidalari", "She'rlar devoni", "Tibbiyot kitobi", "Astronomik jadval"], answer: 0, note: "Unda davlatni boshqarish va qo'shin tuzish qoidalari bayon etilgan." },
+    { name: "Ko'k saroy", emoji: "🏰", v: 100, q: "Amir Temur poytaxti qaysi shahar edi?", options: ["Buxoro", "Samarqand", "Termiz", "Xiva"], answer: 1, note: "1370-yildan Samarqand poytaxt bo'lgan." },
+    { name: "Temur tangasi", emoji: "🪙", v: 100, q: "Amir Temur qaysi yili tug'ilgan?", options: ["1320", "1336", "1360", "1370"], answer: 1, note: "Kesh yaqinidagi Xo'ja Ilg'or qishlog'ida tug'ilgan." },
+    { name: "Bibixonim gumbazi", emoji: "🕌", v: 100, q: "Bibixonim masjidi qaysi shaharda?", options: ["Samarqand", "Shahrisabz", "Hirot", "Buxoro"], answer: 0, note: "Hindiston yurishidan so'ng qurila boshlangan." },
+    { name: "Balx qurultoyi yorlig'i", emoji: "📯", v: 200, q: "Qaysi yili Balxda qurultoy bo'lib, Temur oliy hukmdor etib saylandi?", options: ["1360", "1365", "1370", "1380"], answer: 2, note: "Qurultoyda u Movarounnahrning amiri deb e'lon qilindi." },
+    { name: "Jangchi dubulg'asi", emoji: "⛑️", v: 200, q: "Temur qo'shini qanday tizimda tuzilgan?", options: ["Uchlik", "O'nlik", "Beshlik", "Yigirmalik"], answer: 1, note: "O'nlik, yuzlik, minglik va tumanlarga bo'lingan." },
+    { name: "Oq saroy peshtoqi", emoji: "🏛", v: 200, q: "Oq saroy qaysi shaharda qurilgan?", options: ["Samarqand", "Shahrisabz", "Toshkent", "Termiz"], answer: 1, note: "Peshtoqidagi yozuv: «Qudratimizni ko'rmoqchi bo'lsang, binolarimizga boq»." },
+    { name: "Karvon qo'ng'irog'i", emoji: "🔔", v: 200, q: "Temur davrida qaysi savdo yo'li qayta jonlandi?", options: ["Buyuk ipak yo'li", "Qahrabo yo'li", "Choy yo'li", "Tuz yo'li"], answer: 0, note: "Savdogarlar uchun karvonsaroylar qurilgan." },
+    { name: "Anqara jangi xaritasi", emoji: "🗺️", v: 300, q: "1402-yilgi Anqara jangida Temur kimni yengdi?", options: ["To'xtamishni", "Boyazid Yildirimni", "Misr sultonini", "Dehli sultonini"], answer: 1, note: "Bu g'alaba Yevropani Usmoniylar xavfidan vaqtincha qutqardi." },
+    { name: "Terek daryosi toshi", emoji: "🪨", v: 300, q: "1395-yilda Terek daryosi bo'yida Temur kimni tor-mor etdi?", options: ["Boyazidni", "To'xtamishni", "Ulug'bekni", "Husayn Boyqaroni"], answer: 1, note: "Shundan so'ng Oltin O'rda zaiflashdi." },
+    { name: "Elchi maktubi", emoji: "✉️", v: 300, q: "Temur saroyiga elchi bo'lib kelgan ispan Klavixo qaysi davlatdan edi?", options: ["Fransiya", "Kastiliya", "Angliya", "Venetsiya"], answer: 1, note: "Rui Gonsales de Klavixo 1404-yilda Samarqandga kelgan." },
+    { name: "Go'ri Amir maqbarasi", emoji: "⚱️", v: 300, q: "Amir Temur qayerda vafot etgan?", options: ["Samarqandda", "O'trorda", "Keshda", "Hirotda"], answer: 1, note: "1405-yilda Xitoy yurishi chog'ida O'trorda vafot etgan." }] },
+  yashirin: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi", words: [
+    { word: "Samarqand", clue: "Temur davlatining poytaxti" }, { word: "Qurultoy", clue: "1370-yilda Balxda o'tgan kengash" },
+    { word: "Tuzuklar", clue: "Davlat boshqaruvi qoidalari jamlangan asar: «Temur …»" }, { word: "Kesh", clue: "Temur tug'ilgan joy (hozirgi Shahrisabz)" },
+    { word: "Anqara", clue: "1402-yilgi mashhur jang bo'lgan joy" }, { word: "O'tror", clue: "Temur vafot etgan shahar" },
+    { word: "Boyazid", clue: "Anqara jangida yengilgan Usmoniy sulton" }, { word: "Klavixo", clue: "Samarqandga kelgan ispan elchisi" },
+    { word: "Mirzo", clue: "Temur avlodlarining unvoni" }, { word: "Shoh", clue: "Shohrux … — Temurning o'g'li" }] },
+  plitka: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi", words: [
+    { word: "Samarqand", clue: "Amir Temur davlatining poytaxti", hints: ["Zarafshon vodiysida joylashgan", "Registon maydoni shu yerda"], note: "Temur uni «yer yuzining sayqali» qilishni maqsad qilgan." },
+    { word: "Qurultoy", clue: "Davlat boshlig'ini saylagan kengash", hints: ["1370-yil, Balx", "Turkiy-mo'g'ul an'anasi"], note: "" },
+    { word: "Shahrisabz", clue: "Oq saroy qurilgan shahar", hints: ["Qadimgi nomi — Kesh", "Temurning vatani"], note: "" },
+    { word: "Tuzuklar", clue: "«Temur …» — boshqaruv qoidalari", hints: ["Ko'plik shaklida", "Davlat qonunlari to'plami"], note: "" },
+    { word: "Ulug'bek", clue: "Temurning olim nabirasi", hints: ["Rasadxona qurdirgan", "Shohruxning o'g'li"], note: "" },
+    { word: "Karvonsaroy", clue: "Savdogarlar tunab qoladigan bino", hints: ["Yo'l bo'yida quriladi", "Buyuk ipak yo'lida ko'p bo'lgan"], note: "" },
+    { word: "Anqara", clue: "1402-yilgi buyuk jang joyi", hints: ["Hozirgi Turkiya poytaxti", "Boyazid shu yerda yengilgan"], note: "" },
+    { word: "Madrasa", clue: "O'rta asrlardagi oliy o'quv yurti", hints: ["Registonda uchtasi bor", "Ilm o'rgatiladigan bino"], note: "" }] },
+  kimmen: { title: "Temuriylar davri shaxslari", subtitle: "Amir Temur va temuriylar davri", persons: [
+    { name: "Amir Temur", clues: ["Men XIV asrda Movarounnahrda yashaganman.", "Men 1370-yilda Balxdagi qurultoyda oliy hukmdor etib saylanganman.", "Men 1402-yilda Anqara jangida Boyazid Yildirimni yengganman.", "Mening «Tuzuklarim» bor, poytaxtim — Samarqand."], note: "1336–1405-yillarda yashagan." },
+    { name: "Mirzo Ulug'bek", clues: ["Men hukmdor bo'lsam ham, ko'proq olim sifatida tanilganman.", "Men Shohrux Mirzoning o'g'liman.", "Men 1018 ta yulduz o'rnini aniqlaganman.", "Samarqanddagi mashhur rasadxonani men qurdirganman."], note: "«Ziji Ko'ragoniy» asari muallifi." },
+    { name: "Alisher Navoiy", clues: ["Men Hirotda yashab ijod qilganman.", "Men Husayn Boyqaroning do'sti va vaziri bo'lganman.", "Men «Muhokamat ul-lug'atayn» asarini yozganman.", "«Xamsa» dostonlarining muallifiman."], note: "O'zbek mumtoz adabiyotining asoschisi." },
+    { name: "Shohrux Mirzo", clues: ["Men Amir Temurning kenja o'g'liman.", "Mening davrimda poytaxt Hirotga ko'chgan.", "Mening rafiqam Gavharshodbegim edi.", "Mirzo Ulug'bek mening o'g'lim."], note: "1409–1447-yillarda hukmronlik qilgan." },
+    { name: "Husayn Boyqaro", clues: ["Men temuriylar sulolasining so'nggi yirik hukmdorlaridan biriman.", "Mening saroyim ilm-fan va san'at markazi bo'lgan.", "Men Alisher Navoiyning yaqin do'stiman.", "Men Hirotda hukmronlik qilganman."], note: "1469–1506-yillarda hukmronlik qilgan." },
+    { name: "Kamoliddin Behzod", clues: ["Men san'at sohasida mashhur bo'lganman.", "Men Hirotda tug'ilganman.", "Men kitoblarga rasmlar chizganman.", "Men Sharq miniatyura maktabining eng mashhur ustasiman."], note: "XV–XVI asrlarda yashagan." }] },
+
   kim: OYIN,
   bellashuv: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi (XIV–XV asrlar)", categories: [
     { name: "Sanalar", questions: [{ v: 100, q: "Amir Temur qaysi yili tug'ilgan?", a: "1336-yilda" }, { v: 200, q: "Balx qurultoyi qaysi yili bo'lgan?", a: "1370-yilda" }, { v: 300, q: "Anqara jangi qaysi yili bo'lgan?", a: "1402-yilda" }, { v: 400, q: "Terek daryosi bo'yidagi jang qaysi yili bo'lgan?", a: "1395-yilda" }, { v: 500, q: "Amir Temur qaysi yili vafot etgan?", a: "1405-yilda" }] },
