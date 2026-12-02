@@ -537,6 +537,26 @@ async function fullSample(env, kind) {
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k = ?").bind(`samplefull:${kind}`).first();
   try { return r?.v ? JSON.parse(r.v) : null; } catch { return null; }
 }
+// Reklama uchun: admin bazada promo:export=1 qo'ysa, namunalar haqiqiy rasmlar bilan yasalib, bazaga yoziladi
+let promoChecked = 0;
+export async function promoExport(env) {
+  if (Date.now() - promoChecked < 60 * 1000) return; promoChecked = Date.now();
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:export'").first();
+  if (r?.v !== "1") return;
+  await env.DB.prepare("UPDATE kv SET v = 'busy' WHERE k = 'promo:export'").run();
+  const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const done = [];
+  for (const kind of ["pres", "tarqatma", "test", "dars", "kurs", "konspekt"]) {
+    try {
+      const f = await buildSample(env, kind, "kim", await fullSample(env, kind));
+      const t = b64(f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes)), N = 400000;
+      for (let i = 0; i * N < t.length; i++) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(`promo:f:${kind}:${i}`, t.slice(i * N, (i + 1) * N)).run();
+      done.push(`${kind}:${Math.ceil(t.length / N)}:${f.name || ""}`);
+    } catch (e) { done.push(`${kind}:ERR ${String(e?.message || e).slice(0, 100)}`); }
+  }
+  await env.DB.prepare("UPDATE kv SET v = ? WHERE k = 'promo:export'").bind("done " + done.join(" | ")).run();
+}
+
 let samplesChecked = 0; // har 5 daqiqada bir marta tekshiriladi
 export async function ensureFullSamples(env, force = false) {
   if (!force && Date.now() - samplesChecked < 5 * 60 * 1000) return;

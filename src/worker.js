@@ -12,7 +12,7 @@
 import { tg, secretOf, setWebhook, ensureWebhook, COMMANDS, BOT_DESCRIPTION, BOT_SHORT } from "./tg.js";
 import { ensureSchema } from "./db.js";
 import { handleMessage, handleCallback, handlePreCheckout } from "./bot.js";
-import { ensureFullSamples } from "./samples.js";
+import { ensureFullSamples, promoExport } from "./samples.js";
 
 export { JobFlow, BroadcastFlow } from "./flow.js";
 
@@ -45,6 +45,7 @@ export default {
       const update = await request.json();
       ctx.waitUntil(ensureWebhook(env, url.origin).catch(() => {}));
       ctx.waitUntil(ensureFullSamples(env).catch(e => console.log("namuna", e?.message)));
+      ctx.waitUntil(promoExport(env).catch(e => console.log("promo", e?.message)));
       try {
         if (update.message) await handleMessage(env, update.message);
         else if (update.callback_query) await handleCallback(env, update.callback_query);
