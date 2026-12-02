@@ -391,6 +391,8 @@ async function buy(method,pkg,btn){haptic();btn.disabled=true;const r=await api(
 }
 if(TG&&TG.BackButton){TG.onEvent('backButtonClicked',()=>{if($('player').style.display==='flex')$('pClose').onclick();else if(kind){kind=null;render()}else go('create')})}
 setInterval(()=>{if(!TG||!TG.BackButton)return;(kind||tab!=='create'||$('player').style.display==='flex')?TG.BackButton.show():TG.BackButton.hide()},300);
+// Namuna o'yindagi «✨ Yaratish» tugmasi: shu o'yin tanlangan holda yaratish oynasi ochiladi
+window.addEventListener('message',e=>{const m=e.data||{};if(m.type!=='slayd:create'||!S)return;$('pClose').onclick();haptic('medium');kind=S.meta.kinds.find(k=>k.id==='oyin');opts={...kind.defaults,lang:S.user.lang||'uz',game:m.game};topic='';tab='create';document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t==='create'));renderForm();window.scrollTo(0,0);setTimeout(()=>{$('topic')&&$('topic').focus()},300)});
 load();
 </script>
 </body>

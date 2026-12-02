@@ -667,16 +667,16 @@ export async function appCardPay(env, from, pkgId) {
 export const appDefaults = () => DEFAULTS;
 
 // Xizmat tanlanganda: mavzu oldindan yozilgan bo'lsa — darhol sozlamalar, aks holda mavzuni so'raymiz
-async function chooseKind(env, chatId, u, kind, editId) {
-  const d = await getDraft(env, u.id);
+async function chooseKind(env, chatId, u, kind, editId, extra = {}) {
+  const d = extra.fresh ? null : await getDraft(env, u.id);
   const hasSrc = (await pendingSources(env, u.id)).some(r => r.mime !== "note");
   if (d && !d.kind && (d.topic || hasSrc)) {
     const nd = { kind, step: "options", topic: d.topic || "", opts: { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang } };
     if (kind === "pres" && nd.topic) nd.topic = parseLegacy(nd.topic, nd.opts);
     return showOptions(env, chatId, u, nd, editId);
   }
-  await saveDraft(env, u.id, { kind, step: "topic", opts: { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang } });
-  const text = `${ASK_TOPIC[kind]}\n\n💳 Narxi: ${costOf(env, kind)} kredit`;
+  await saveDraft(env, u.id, { kind, step: "topic", opts: { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang, ...(extra.opts || {}) } });
+  const text = `${extra.note ? extra.note + "\n\n" : ""}${ASK_TOPIC[kind]}\n\n💳 Narxi: ${costOf(env, kind)} kredit`;
   const kb = { inline_keyboard: [[{ text: "👀 Namuna ko'rish", callback_data: `sample:${kind}` }, { text: "⬅️ Orqaga", callback_data: "new" }]] };
   if (editId) { const r = await tg(env, "editMessageText", { chat_id: chatId, message_id: editId, text, reply_markup: kb }); if (r.ok) return; }
   return say(env, chatId, text, { reply_markup: kb });
@@ -774,6 +774,8 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
 
   // --- buyruqlar va menyu ---
   if (text.startsWith("/start")) {
+    const gp = text.match(/^\/start\s+g_([a-z]+)/); // namuna o'yindagi «Yaratish» tugmasidan
+    if (gp && GAMES[gp[1]]) { await clearDraft(env, u.id); return chooseKind(env, chatId, u, "oyin", undefined, { fresh: true, opts: { game: gp[1] }, note: `${GAMES[gp[1]].icon} «${GAMES[gp[1]].label}» o'yinini yaratamiz!` }); }
     await say(env, chatId, help(env, u), { reply_markup: MAIN_KB });
     const appUrl = (await env.DB.prepare("SELECT v FROM kv WHERE k = 'app:url'").first())?.v;
     const kb = pickerKb();
@@ -914,6 +916,12 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     await ack();
     await saveDraft(env, u.id, { kind: "promo", step: "promo", topic: "", opts: {} });
     return say(env, chatId, "🎟 Promokodni yozing:", { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "supcancel" }]] } });
+  }
+  if (data.startsWith("mkg:")) { // namunadan «Shunday o'yin yaratish»
+    const g = data.slice(4); await ack();
+    if (!GAMES[g]) return;
+    await clearDraft(env, u.id);
+    return chooseKind(env, chatId, u, "oyin", undefined, { fresh: true, opts: { game: g }, note: `${GAMES[g].icon} «${GAMES[g].label}» o'yinini yaratamiz!` });
   }
   if (data.startsWith("live:")) { // jonli sinf xonasi
     await ack("Xona ochilmoqda...");

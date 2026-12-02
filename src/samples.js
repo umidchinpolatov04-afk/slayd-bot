@@ -8,7 +8,7 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v14"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v15"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -565,7 +565,8 @@ async function buildSample(env, kind, game, full = null) {
   if (kind === "konspekt") return { bytes: await assembleKonspekt(await withImg(KONSPEKT), { watermark: MARK }), name: "NAMUNA - Konspekt.docx", mime: DOCX_MIME };
   if (kind === "oyin") {
     const g = GAMES[game] ? game : "kim";
-    const { html } = buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 3, mp: 3, watermark: MARK });
+    const bot = (await env.DB.prepare("SELECT v FROM kv WHERE k = 'bot:username'").first())?.v;
+    const { html } = buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 3, mp: 3, watermark: MARK, bot });
     return { bytes: new TextEncoder().encode(html), name: `NAMUNA - ${GAMES[g].label.replace(/[?']/g, "")}.html`, mime: "text/html" };
   }
   throw new Error("Namuna topilmadi");
@@ -666,15 +667,18 @@ export async function sendSample(env, chatId, kind, cost, game = "kim") {
   const key = `sample:${kind}${kind === "oyin" ? ":" + game : ""}:${VERSION}${full ? ":full" : ""}`;
   const cached = await env.DB.prepare("SELECT v FROM kv WHERE k = ?").bind(key).first();
   const caption = `👀 NAMUNA — shunday ko'rinishda tayyorlanadi.\nO'zingiznikini yasash uchun mavzuni yozing.`;
+  const cta = async () => { if (kind !== "oyin") return; const g = GAMES[game] ? game : "kim";
+    await tg(env, "sendMessage", { chat_id: chatId, text: `🔴 Bu — NAMUNA o'yin.\nO'z mavzuingizga shunday ${GAMES[g].icon} «${GAMES[g].label}» o'yinini yaratmoqchi bo'lsangiz — pastdagi tugmani bosing.`, reply_markup: { inline_keyboard: [[{ text: `✨ Shunday o'yin yaratish`, callback_data: `mkg:${g}` }]] } }); };
   if (cached?.v) {
     const r = await tg(env, "sendDocument", { chat_id: chatId, document: cached.v, caption });
-    if (r.ok) return;
+    if (r.ok) return cta();
   }
   const f = await buildSample(env, kind, game, full);
   const r = await sendFile(env, chatId, f.bytes, f.name, caption, f.mime);
   const fid = r?.result?.document?.file_id;
   if (fid) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)").bind(key, fid).run();
+  await cta();
 }
 
 // Mini App: o'yin namunasini ilovaning o'zida ochish uchun
-export const gameSample = g => buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 2, mp: 3, watermark: MARK }).html;
+export const gameSample = (g, bot) => buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 2, mp: 3, watermark: MARK, bot }).html;

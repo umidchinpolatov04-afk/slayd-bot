@@ -62,7 +62,7 @@ export async function handleApp(request, env, url) {
     return new Response(r.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=600" } });
   }
   const sm = url.pathname.match(/^\/play\/sample\/([a-z]+)$/);
-  if (sm && GAMES[sm[1]]) return new Response(gameSample(sm[1]), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  if (sm && GAMES[sm[1]]) return new Response(gameSample(sm[1], (await env.DB.prepare("SELECT v FROM kv WHERE k = 'bot:username'").first())?.v), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
 
   // Admin: chek rasmini ko'rsatish (imzoli havola)
   const fm = url.pathname.match(/^\/api\/file\/(.+)$/);

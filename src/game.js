@@ -192,6 +192,19 @@ const DPL = {
 };
 const dipl = lang => { const x = DPL[lang] || DPL.uz; return DIPLOMA.replace("__D_TITLE__", x.title).replace("__D_L1__", x.l1).replace("__D_WIN__", x.win).replace("__D_L2__", x.l2).replace("__D_L3__", x.l3).replace("__D_L4__", x.l4).replace("__D_TEACHER__", x.teacher).replace("__D_PRINT__", x.print).replace("__D_CLOSE__", x.close).replace("__D_BTN__", x.btn); };
 
+// Namuna o'yinlar tepasidagi qizil ramkali ogohlantirish va «Yaratish» tugmasi.
+// Mini App ichida (iframe) — ilovaga xabar yuboradi; alohida faylda — botga havola (t.me/bot?start=g_<o'yin>).
+function sampleBanner(gameId, g, bot) {
+  const link = bot ? `https://t.me/${bot}?start=g_${gameId}` : "";
+  return `<div id="nmn" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483000;width:min(94vw,980px);background:#fff;border:3px solid #e53935;border-radius:18px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;box-shadow:0 12px 30px -10px rgba(229,57,53,.55);font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif;animation:nmnIn .5s both">
+<style>@keyframes nmnIn{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}#nmn button,#nmn a{font:inherit}@media(max-width:600px){#nmn .nt{order:3;flex-basis:100%!important}}@media print{#nmn{display:none}}</style>
+<span style="flex:0 0 auto;background:#e53935;color:#fff;font-weight:900;border-radius:10px;padding:6px 10px;font-size:15px;letter-spacing:1px;margin-right:auto">NAMUNA</span>
+<span class="nt" style="flex:1 1 300px;color:#c62828;font-weight:800;font-size:clamp(13px,1.5vw,17px);line-height:1.3">Bu namuna o'yin. O'zingizning mavzuingizga shunday ${escHtml(g.icon)} «${escHtml(g.label)}» o'yinini yaratmoqchi bo'lsangiz — «Yaratish» tugmasini bosing.</span>
+<a id="nmnGo" href="${link || "#"}" target="_blank" rel="noopener" style="flex:0 0 auto;background:linear-gradient(135deg,#e53935,#ff6b3d);color:#fff;text-decoration:none;font-weight:900;border-radius:12px;padding:10px 16px;font-size:clamp(14px,1.5vw,17px);white-space:nowrap">✨ Yaratish</a>
+<button onclick="document.getElementById('nmn').style.display='none';document.body.style.paddingTop='0'" title="Yopish" style="flex:0 0 auto;border:0;background:#f5f5f5;border-radius:10px;width:34px;height:34px;cursor:pointer;font-weight:900;color:#999">✕</button>
+<script>(function(){var n=document.getElementById('nmn'),pad=function(){if(n.style.display!=='none')document.body.style.paddingTop=(n.offsetHeight+18)+'px'};pad();addEventListener('resize',pad);var b=document.getElementById('nmnGo');b.addEventListener('click',function(e){if(window.parent!==window){e.preventDefault();try{window.parent.postMessage({type:'slayd:create',game:${JSON.stringify(gameId)}},'*')}catch(x){}}else if(!${JSON.stringify(!!link)}){e.preventDefault();alert("Botga qayting va «✨ Yangi ish yaratish» → «🎮 Sinf o'yini» ni tanlang.")}});})();<\/script></div>`;
+}
+
 export function buildGame(gameId, d, opts = {}) {
   const g = GAMES[gameId] || GAMES.kim;
   const { data, n } = g.check(d);
@@ -200,8 +213,9 @@ export function buildGame(gameId, d, opts = {}) {
   if (gameId === "mojiza") data.players = opts.mp || 3;
   const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
   const wm = opts.watermark;
+  const banner = wm ? sampleBanner(gameId, g, opts.bot) : "";
   const html = g.tpl
-    .replace("</body>", () => dipl(opts.lang).replace("__GAME__", escHtml(g.label)).replace("__TOPIC__", escHtml(d.title || "")) + "</body>")
+    .replace("</body>", () => banner + dipl(opts.lang).replace("__GAME__", escHtml(g.label)).replace("__TOPIC__", escHtml(d.title || "")) + "</body>")
     .replace("__DATA__", () => json)
     .replace("__TITLE__", () => escHtml((wm ? wm + ": " : "") + d.title))
     .replace("__SUB__", () => (wm ? `<b style="color:#ff8a80">${escHtml(wm)}</b> · ` : "") + escHtml(d.subtitle || d.title))
