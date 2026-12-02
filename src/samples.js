@@ -541,7 +541,7 @@ async function fullSample(env, kind) {
 // Reklama uchun: admin bazada promo:export=1 qo'ysa, namunalar haqiqiy rasmlar bilan yasalib, bazaga yoziladi
 let promoChecked = 0;
 export async function promoExport(env) {
-  if (Date.now() - promoChecked < 60 * 1000) return; promoChecked = Date.now();
+  if (Date.now() - promoChecked < 20 * 1000) return; promoChecked = Date.now();
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:export'").first();
   await promoTTS(env).catch(e => env.DB.prepare("UPDATE kv SET v = ? WHERE k = 'promo:tts'").bind("ERR " + String(e?.message || e)).run());
   if (!/^1(:|$)/.test(r?.v || "")) return;
@@ -562,12 +562,15 @@ export async function promoExport(env) {
 
 // Reklama ovozi: admin bazaga promo:tts=1 va promo:tts:spec (JSON) qo'ysa, Gemini TTS bilan ovoz yasab bazaga yozadi
 export async function promoTTS(env) {
+  const r0 = await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:tts'").first(); if (r0?.v === "busy") return;
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:tts'").first();
   if (r?.v !== "1") return;
   await env.DB.prepare("UPDATE kv SET v = 'busy' WHERE k = 'promo:tts'").run();
   const spec = JSON.parse((await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:tts:spec'").first())?.v || "[]");
-  const key = geminiKeys(env)[0], log = [];
-  for (const it of spec) {
+  const key = geminiKeys(env)[0], log = [(await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:tts:log'").first())?.v || ""];
+  const have = new Set(((await env.DB.prepare("SELECT k FROM kv WHERE k LIKE 'promo:a:%'").all()).results || []).map(x => x.k.slice(8)));
+  const todo = spec.filter(it => !have.has(String(it.id))).slice(0, 2); // waitUntil vaqti cheklangan — har safar 2 tadan
+  for (const it of todo) {
     let ok = false;
     for (const model of it.models || ["gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"]) {
       try {
@@ -584,7 +587,9 @@ export async function promoTTS(env) {
     }
     if (!ok) log.push(`${it.id}:FAIL`);
   }
-  await env.DB.prepare("UPDATE kv SET v = ? WHERE k = 'promo:tts'").bind("done " + log.join(" | ")).run();
+  await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('promo:tts:log', ?)").bind(log.join(" | ").slice(-3000)).run();
+  const left = spec.filter(it => !have.has(String(it.id)) && !todo.includes(it)).length + todo.filter(it => !log.some(l => l.startsWith(`${it.id}:ok`))).length;
+  await env.DB.prepare("UPDATE kv SET v = ? WHERE k = 'promo:tts'").bind(left && !log.some(l => /:FAIL$/.test(l) && todo.some(t => l.startsWith(`${t.id}:`))) ? "1" : "done").run();
 }
 
 let samplesChecked = 0; // har 5 daqiqada bir marta tekshiriladi
