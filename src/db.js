@@ -51,31 +51,44 @@ export async function ensureSchema(env) {
   }
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS logs_created ON logs(created)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS works_user ON works(user_id)").run();
+  await migrateSom(env);
   schemaReady = true;
 }
 
-// ---------------- Narxlar (kreditlarda) ----------------
+// Bir martalik o'tish: kreditdan so'mga (1 kredit = 1000 so'm). kv 'money' = 'som' bo'lsa qayta ishlamaydi.
+async function migrateSom(env) {
+  if (await env.DB.prepare("SELECT 1 FROM kv WHERE k = 'money'").first()) return;
+  const NOT = "NOT EXISTS (SELECT 1 FROM kv WHERE k = 'money')";
+  await env.DB.batch([
+    ...["users SET credits = credits * 1000", "promos SET credits = credits * 1000", "checks SET credits = credits * 1000",
+      "orders SET credits = credits * 1000", "payments SET credits = credits * 1000", "logs SET cost = cost * 1000"]
+      .map(q => env.DB.prepare(`UPDATE ${q} WHERE ${NOT}`)),
+    env.DB.prepare("INSERT OR IGNORE INTO kv (k, v) VALUES ('money', 'som')"),
+  ]);
+}
+
+// ---------------- Narxlar (so'mda). Balans users.credits ustunida so'mda saqlanadi ----------------
 export const KINDS = {
-  pres:     { label: "Prezentatsiya",    icon: "📊", cost: 3 },
-  dars:     { label: "Dars ishlanmasi",  icon: "📋", cost: 5 },
-  mustaqil: { label: "Mustaqil ish",     icon: "📝", cost: 7 },
-  kurs:     { label: "Kurs ishi",        icon: "📚", cost: 7 },
-  oyin:     { label: "Sinf o'yini",      icon: "🎮", cost: 10 },
-  test:     { label: "Test to'plami",    icon: "🧪", cost: 5 },
-  tarqatma: { label: "Tarqatma material", icon: "🗂", cost: 3 },
-  referat:  { label: "Referat",          icon: "📄", cost: 5 },
-  esse:     { label: "Esse",             icon: "✍️", cost: 3 },
-  konspekt: { label: "Konspekt",         icon: "📒", cost: 3 },
-  toplam:   { label: "Dars to'plami",     icon: "🎒", cost: 18 },
+  pres:     { label: "Prezentatsiya",    icon: "📊", cost: 3000 },
+  dars:     { label: "Dars ishlanmasi",  icon: "📋", cost: 5000 },
+  mustaqil: { label: "Mustaqil ish",     icon: "📝", cost: 7000 },
+  kurs:     { label: "Kurs ishi",        icon: "📚", cost: 7000 },
+  oyin:     { label: "Sinf o'yini",      icon: "🎮", cost: 10000 },
+  test:     { label: "Test to'plami",    icon: "🧪", cost: 3000 },
+  tarqatma: { label: "Tarqatma material", icon: "🗂", cost: 3000 },
+  referat:  { label: "Referat",          icon: "📄", cost: 5000 },
+  esse:     { label: "Esse",             icon: "✍️", cost: 2000 },
+  konspekt: { label: "Konspekt",         icon: "📒", cost: 2000 },
+  toplam:   { label: "Dars to'plami",     icon: "🎒", cost: 18000 },
 };
-// To'plam tarkibi: bitta mavzu bo'yicha 5 ta material (alohida olinsa 26 kredit)
+// To'plam tarkibi: bitta mavzu bo'yicha 5 ta material (alohida olinsa 24 000 so'm)
 export const BUNDLE = ["dars", "pres", "test", "tarqatma", "oyin"];
-export const EDIT_COST = env => num(env.EDIT_COST, 1);
-// Narxlar ro'yxati: "📊 Prezentatsiya — 3 kredit" ...
-export const priceList = env => Object.entries(KINDS).map(([k, v]) => `${v.icon} ${v.label} — ${costOf(env, k)} kredit`).join("\n");
+export const EDIT_COST = env => num(env.EDIT_SOM, 1000);
+// Narxlar ro'yxati: "📊 Prezentatsiya — 3 000 so'm" ...
+export const priceList = env => Object.entries(KINDS).map(([k, v]) => `${v.icon} ${v.label} — ${som(costOf(env, k))}`).join("\n");
 
 export function costOf(env, kind) {
-  try { const c = JSON.parse(env.COSTS || "{}"); if (c[kind] != null) return Number(c[kind]); } catch {}
+  try { const c = JSON.parse(env.PRICES || "{}"); if (c[kind] != null) return Number(c[kind]); } catch {}
   return KINDS[kind]?.cost ?? 1;
 }
 
@@ -96,9 +109,9 @@ export async function getUser(env, from) {
   return u;
 }
 
-// Kunlik bepul kredit (standart: 0) va yangi foydalanuvchiga bir martalik sovg'a (standart: 5)
-export const dailyFree = env => num(env.DAILY_FREE, 0);
-export const welcomeCredits = env => num(env.WELCOME_CREDITS, 5);
+// Kunlik bepul summa (standart: 0) va yangi foydalanuvchiga bir martalik sovg'a (standart: 5 000 so'm)
+export const dailyFree = env => num(env.DAILY_FREE_SOM, 0);
+export const welcomeCredits = env => num(env.WELCOME_SOM, 5000);
 
 export function quota(env, u) {
   const daily = dailyFree(env);
@@ -136,8 +149,8 @@ export async function spend(env, userId, kind, topic, slides, cost) {
   return {};
 }
 
-export const refBonus = env => num(env.REF_BONUS, 3);       // taklif qilganga
-export const refFriendBonus = env => num(env.REF_FRIEND, 2); // taklif qilinganga qo'shimcha sovg'a
+export const refBonus = env => num(env.REF_BONUS_SOM, 3000);       // taklif qilganga
+export const refFriendBonus = env => num(env.REF_FRIEND_SOM, 2000); // taklif qilinganga qo'shimcha sovg'a
 
 // ---------------- Mening ishlarim ----------------
 // data — qayta tahrirlash uchun ishning tuzilmasi (JSON). "_" bilan boshlanuvchi maydonlar (rasmlar) saqlanmaydi.
@@ -183,14 +196,16 @@ export async function addNote(env, userId, note) {
 }
 export const clearSources = (env, userId) => env.DB.prepare("DELETE FROM sources WHERE user_id = ?").bind(userId).run();
 
-// ---------------- Paketlar va to'lovlar (Telegram Stars) ----------------
+// ---------------- Hisobni to'ldirish summalari (credits = balansga qo'shiladigan so'm) ----------------
 export const DEFAULT_PACKAGES = [
-  { id: "p10", credits: 10, stars: 75, som: 15000 },
-  { id: "p30", credits: 30, stars: 200, som: 40000 },
-  { id: "p100", credits: 100, stars: 550, som: 120000 },
+  { id: "s5", credits: 5000, stars: 40, som: 5000 },
+  { id: "s10", credits: 10000, stars: 75, som: 10000 },
+  { id: "s20", credits: 20000, stars: 150, som: 20000 },
+  { id: "s50", credits: 50000, stars: 350, som: 50000 },
+  { id: "s100", credits: 100000, stars: 700, som: 100000 },
 ];
 export function packages(env) {
-  try { const p = JSON.parse(env.PACKAGES || "null"); if (Array.isArray(p) && p.length) return p; } catch {}
+  try { const p = JSON.parse(env.TOPUPS || "null"); if (Array.isArray(p) && p.length) return p; } catch {}
   return DEFAULT_PACKAGES;
 }
 export async function addPayment(env, userId, pkg, chargeId, method = "stars") {

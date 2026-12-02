@@ -39,7 +39,7 @@ body{background:var(--bg);color:var(--ink);font-family:Manrope,-apple-system,Bli
 .svc b{display:block;margin-top:12px;font-size:15px;font-weight:800;letter-spacing:-.2px}
 .svc small{display:block;color:var(--mut);font-size:12px;margin-top:3px;line-height:1.3}
 .svc .cost{position:absolute;top:12px;right:12px;font-size:12px;font-weight:800;color:var(--ink);background:var(--soft);padding:4px 9px;border-radius:12px}
-.svc .cost:before{content:"💎 ";font-size:10px}
+.svc .cost:after{content:" so‘m";font-size:10px;color:var(--mut)}
 .bar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .backb{width:40px;height:40px;border-radius:13px;background:var(--card);box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;cursor:pointer;flex:0 0 auto}
 .bar .tile{width:52px;height:52px;font-size:27px}
@@ -89,6 +89,7 @@ body.dark .tabs{background:rgba(26,32,48,.88);border-color:rgba(255,255,255,.06)
 .wallet:before{content:"";position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.18)}
 .wallet small{font-weight:800;color:#3a2600;letter-spacing:.5px}.wallet .n{font-size:46px;font-weight:800;color:#2a1d00;letter-spacing:-1px;margin:4px 0;position:relative}
 .wallet p{color:#4a3300;font-size:13px;font-weight:700;position:relative}
+.amts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.amt{background:var(--card);border-radius:16px;padding:13px 4px 10px;text-align:center;font-weight:800;font-size:18px;box-shadow:var(--sh);border:2px solid transparent;cursor:pointer}.amt small{display:block;font-size:11px;color:var(--mut);font-weight:700}.amt.on{border-color:#ff8a1a;background:#fff6ea}
 .pk{background:var(--card);border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:var(--sh);position:relative;border:2px solid transparent}
 .pk.best{border-color:var(--gold);margin-top:18px}
 .pk .rib{position:absolute;top:-12px;right:16px;background:linear-gradient(90deg,#ff6b3d,#ff9f1a);color:#fff;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:10px}
@@ -161,7 +162,7 @@ body.dark .tabs{background:rgba(26,32,48,.88);border-color:rgba(255,255,255,.06)
 <div class="tabs" id="tabs">
   <div class="tab on" data-t="create"><span>✨</span>Yaratish</div>
   <div class="tab" data-t="games"><span>🎮</span>O‘yinlar</div>
-  <div class="tab" data-t="credits"><span>💎</span>Kredit</div>
+  <div class="tab" data-t="credits"><span>💰</span>Hisob</div>
   <div class="tab" data-t="admin" id="admTab" style="display:none"><span>🛠</span>Admin</div>
 </div>
 <div class="player" id="player"><iframe id="frame" allow="fullscreen; autoplay"></iframe><div class="pb"><button id="pClose">✖ Yopish</button><button id="pOpen">🖥 Doskada ochish</button></div></div>
@@ -187,12 +188,12 @@ const first=()=>esc((S.user.name||'').split(' ')[0]||'ustoz');
 
 /* ---------- Yaratish ---------- */
 function renderKinds(){mainBtn(null);const K=S.meta.kinds,tp=K.find(k=>k.id==='toplam');
-  $('view').innerHTML=`<div class="fade"><div class="hero"><div class="top"><div class="logo"><i>📊</i>Slayd Core</div><div class="bal" onclick="go('credits')">💎 ${S.user.credits}</div></div>
+  $('view').innerHTML=`<div class="fade"><div class="hero"><div class="top"><div class="logo"><i>📊</i>Slayd Core</div><div class="bal" onclick="go('credits')">💰 ${sm(S.user.credits)}</div></div>
   <h1>Assalomu alaykum, ${first()}!</h1><p>Mavzuni yozing — material 2 daqiqada tayyor ✨</p></div>
   ${S.job&&S.job.status==='run'&&Date.now()-S.job.at<15*60e3?`<div class="live" onclick="showJob()"><span class="dot"></span><div><b>${esc(KI(S.job.kind).label)} tayyorlanmoqda</b><small>«${esc(S.job.topic||'')}» — bosib kuzating</small></div></div>`:''}
-  ${tp?`<div class="sec"><b>Eng foydali</b><span>bitta mavzu — hammasi</span></div><div class="feat" data-k="toplam"><div class="stack"><span>📊</span><span>🧪</span><span>🎮</span></div><div><b>${esc(tp.label)}</b><small>Ishlanma, prezentatsiya, test, tarqatma va o‘yin — birdaniga</small><span class="save">8 kredit tejaysiz</span></div><span class="pr">💎 ${tp.cost}</span></div>`:''}
+  ${tp?`<div class="sec"><b>Eng foydali</b><span>bitta mavzu — hammasi</span></div><div class="feat" data-k="toplam"><div class="stack"><span>📊</span><span>🧪</span><span>🎮</span></div><div><b>${esc(tp.label)}</b><small>Ishlanma, prezentatsiya, test, tarqatma va o‘yin — birdaniga</small><span class="save">6 000 so‘m tejaysiz</span></div><span class="pr">${sm(tp.cost)}</span></div>`:''}
   <div class="sec"><b>Xizmatlar</b><span>${K.length-1} xil</span></div>
-  <div class="grid">${K.filter(k=>k.id!=='toplam').map(k=>`<div class="svc" data-k="${k.id}"><span class="cost">${k.cost}</span><div class="tile" style="background:${TILE[k.id]||'#eef0f4'}">${k.icon}</div><b>${esc(k.label)}</b><small>${esc(k.desc)}</small></div>`).join('')}</div>
+  <div class="grid">${K.filter(k=>k.id!=='toplam').map(k=>`<div class="svc" data-k="${k.id}"><span class="cost">${fmtS(k.cost)}</span><div class="tile" style="background:${TILE[k.id]||'#eef0f4'}">${k.icon}</div><b>${esc(k.label)}</b><small>${esc(k.desc)}</small></div>`).join('')}</div>
   <p class="hint" style="text-align:center;margin:18px 0 4px">📩 Tayyor fayl bot chatiga yuboriladi</p></div>`;
   document.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{haptic();kind=S.meta.kinds.find(k=>k.id===e.dataset.k);opts={...kind.defaults,lang:S.user.lang||'uz'};render();window.scrollTo(0,0)});
 }
@@ -201,7 +202,7 @@ function themes(){return `<div class="lbl">🎨 Dizayn</div><div class="themes">
 function gameList(){return `<div class="lbl">🎮 O‘yin turi</div><div class="games">${S.meta.games.map(g=>`<div class="g${opts.game===g.id?' on':''}" data-game="${g.id}"><div class="ic">${g.icon}</div><b>${esc(g.label)}</b><small>${esc(g.about)}</small></div>`).join('')}</div>`}
 function renderForm(){
   const k=kind.id,M=S.meta,L=[{v:'uz',l:'🇺🇿 O‘zbek'},{v:'ru',l:'🇷🇺 Русский'},{v:'en',l:'🇬🇧 English'},{v:'uzc',l:'Ўзбек'}];
-  let h=`<div class="fade"><div class="bar"><div class="backb" id="back">‹</div><div class="tile" style="background:${TILE[k]||'#eef0f4'}">${kind.icon}</div><div><b>${esc(kind.label)}</b><small>💎 ${kind.cost} kredit · sizda ${S.user.credits}</small></div></div>
+  let h=`<div class="fade"><div class="bar"><div class="backb" id="back">‹</div><div class="tile" style="background:${TILE[k]||'#eef0f4'}">${kind.icon}</div><div><b>${esc(kind.label)}</b><small>💳 ${sm(kind.cost)} · hisobingizda ${sm(S.user.credits)}</small></div></div>
   <div class="card"><div class="lbl">✍️ Mavzu</div><textarea id="topic" placeholder="Masalan: Amir Temur davlatining tashkil topishi">${esc(topic)}</textarea>
   <div class="ideas">${IDEAS.map(i=>`<span class="idea">${esc(i)}</span>`).join('')}</div>
   <p class="hint">📎 Darslik sahifasidan (PDF, rasm) yasash uchun faylni bot chatiga yuboring.</p></div><div class="card">`;
@@ -216,7 +217,7 @@ function renderForm(){
   if(k==='tarqatma'){h+=chips('format',[{v:'cards',l:'🃏 Kartochkalar'},{v:'sheet',l:'📄 Ish varag‘i'}],'🗂 Format');if((opts.format||'cards')==='cards')h+=chips('design',[{v:'',l:'🎲 Avto'},...M.designs.map(d=>({v:d.v,l:d.l,pre:d.icon+' '}))],'🎨 Dizayn')}
   if(M.sizes[k])h+=chips('size',M.sizes[k],'📏 Hajm');
   h+=chips('lang',L,'🌐 Til')+`</div>`;
-  if(!TG)h+=`<button class="btn" id="mk">🚀 Yasash — ${kind.cost} kredit</button>`;
+  if(!TG)h+=`<button class="btn" id="mk">🚀 Yasash — ${sm(kind.cost)}</button>`;
   $('view').innerHTML=h+'</div>';
   $('back').onclick=()=>{haptic();kind=null;render()};
   $('topic').oninput=e=>topic=e.target.value;
@@ -225,15 +226,15 @@ function renderForm(){
   document.querySelectorAll('[data-theme]').forEach(t=>t.onclick=()=>{haptic();opts.theme=Number(t.dataset.theme);keep(renderForm)});
   document.querySelectorAll('[data-game]').forEach(g=>g.onclick=()=>{haptic();opts.game=g.dataset.game;keep(renderForm)});
   if($('mk'))$('mk').onclick=create;
-  mainBtn(`🚀 Yasash — ${kind.cost} kredit`,create);
+  mainBtn(`🚀 Yasash — ${sm(kind.cost)}`,create);
 }
 function keep(fn){const y=window.scrollY;fn();const f=document.querySelector('.fade');if(f)f.classList.remove('fade');window.scrollTo(0,y)}
 async function create(){if(busy)return;topic=($('topic')||{}).value||topic;
   if(topic.trim().length<3){toast('Mavzuni yozing ✍️');$('topic')&&$('topic').focus();return}
-  if(S.user.credits<kind.cost){toast('Kredit yetarli emas — paket tanlang');go('credits');return}
+  if(S.user.credits<kind.cost){toast('Mablag‘ yetarli emas — hisobni to‘ldiring');go('credits');return}
   busy=true;try{TG&&TG.MainButton.showProgress()}catch(e){}
   const r=await api('/api/create',{kind:kind.id,topic,opts});busy=false;try{TG&&TG.MainButton.hideProgress()}catch(e){}
-  if(r.error){haptic('heavy');toast(r.error.split('\n')[0],4000);if(/Kredit/i.test(r.error))go('credits');return}
+  if(r.error){haptic('heavy');toast(r.error.split('\n')[0],4000);if(/yetarli emas/i.test(r.error))go('credits');return}
   try{TG.HapticFeedback.notificationOccurred('success')}catch(e){}
   S.user.credits=Math.max(0,S.user.credits);showJob();
 }
@@ -248,7 +249,7 @@ const KI=id=>(S.meta.kinds.find(k=>k.id===id)||{icon:'✏️',label:'Tahrirlash'
 function renderJob(j){const k=KI(j.kind),run=j.status==='run',steps=j.steps||[];
   let h=`<div class="fade"><div class="bar"><div class="backb" onclick="tab='create';kind=null;go('create')">‹</div><div class="tile" style="background:${TILE[j.kind]||'#eef0f4'}">${k.icon}</div><div><b>${esc(k.label)}</b><small>«${esc(j.topic||'')}»</small></div></div>`;
   if(run)h+=`<div class="card done" style="padding-top:20px"><div class="ring"><div>${k.icon}</div></div><b>Tayyorlanmoqda…</b><div class="steps">${steps.map((t,i)=>`<div class="st ${i<steps.length-1?'ok':'cur'}"><i>${i<steps.length-1?'✓':''}</i>${esc(t)}</div>`).join('')}</div><p class="hint">Ilovani yopsangiz ham bo‘ladi — fayl bot chatiga keladi.</p></div>`;
-  else if(j.status==='err')h+=`<div class="card done"><div style="font-size:52px">😔</div><b>Yasab bo‘lmadi</b><p class="hint">${esc(j.err||'')}<br>Kreditingiz yechilmadi. Mavzuni boshqacharoq yozib, qayta urinib ko‘ring.</p><button class="btn" onclick="tab='create';go('create')">✨ Qayta urinish</button></div>`;
+  else if(j.status==='err')h+=`<div class="card done"><div style="font-size:52px">😔</div><b>Yasab bo‘lmadi</b><p class="hint">${esc(j.err||'')}<br>Hisobingizdan pul yechilmadi. Mavzuni boshqacharoq yozib, qayta urinib ko‘ring.</p><button class="btn" onclick="tab='create';go('create')">✨ Qayta urinish</button></div>`;
   else{h+=`<div class="card"><div class="res"><div class="tile" style="background:#e6f7ee">✅</div><div><b>Tayyor!</b><small>Fayl bot chatiga yuborildi 📩</small></div></div></div>`;
     for(const w of j.works||[])h+=workCard(w);
     h+=`<button class="btn ghost" onclick="kind=null;topic='';tab='create';go('create')">✨ Yana bitta yaratish</button>`;
@@ -320,7 +321,7 @@ function statsHtml(d){const T=d.totals,sum=a=>a.reduce((x,y)=>x+y,0),k=v=>v>=1e6
   <div class="sec"><b>Oxirgi ishlar</b><span></span></div><div class="card">${d.recent.map(x=>`<div class="lst"><b style="max-width:70%">${esc(x.topic||'')}</b><span>${esc((x.name||'').split(' ')[0])} · ${esc((x.created||'').slice(5,16))}</span></div>`).join('')||'<p class="hint">Hali yo‘q</p>'}</div>`}
 async function checksHtml(){const r=await api('/api/admin/checks');if(r.error)return `<div class="empty">${esc(r.error)}</div>`;
   if(!r.checks.length)return `<div class="empty">✅ Tekshirilmagan chek yo‘q.</div>`;
-  return r.checks.map(c=>`<div class="card chk"><div class="kv"><b>🧾 Chek #${c.id}</b><span>${esc((c.created||'').slice(5,16))}</span></div><div class="kv"><span>Foydalanuvchi</span>${esc(c.name||'')}${c.username?' @'+esc(c.username):''}</div><div class="kv"><span>Paket</span>${c.credits} kredit</div><div class="kv"><span>Kutilgan summa</span><b>${fmtS(c.som)} so‘m</b></div>
+  return r.checks.map(c=>`<div class="card chk"><div class="kv"><b>🧾 Chek #${c.id}</b><span>${esc((c.created||'').slice(5,16))}</span></div><div class="kv"><span>Foydalanuvchi</span>${esc(c.name||'')}${c.username?' @'+esc(c.username):''}</div><div class="kv"><span>Hisobga</span>${fmtS(c.credits)} so‘m</div><div class="kv"><span>Kutilgan summa</span><b>${fmtS(c.som)} so‘m</b></div>
   ${c.img?`<img src="${esc(c.img)}" alt="chek" loading="lazy">`:''}<p class="hint" style="margin-top:0">❗ Avval bank ilovangizda shu summa kartangizga tushganini tekshiring.</p>
   <div class="rowb"><button class="btn green" data-ck="${c.id}" data-ok="1">✅ Pul tushdi</button><button class="btn red" data-ck="${c.id}" data-ok="0">❌ Rad etish</button></div></div>`).join('')}
 async function supportHtml(){const r=await api('/api/admin/support');if(r.error)return `<div class="empty">${esc(r.error)}</div>`;
@@ -328,14 +329,14 @@ async function supportHtml(){const r=await api('/api/admin/support');if(r.error)
   return r.items.map(m=>`<div class="card"><div class="kv"><b>#${m.id} · ${esc(m.name||m.user_id)}</b><span>${m.status==='open'?'🔴 javobsiz':m.status==='answered'?'✅ javob berilgan':'yopilgan'}</span></div><div class="msg">${esc(m.text)}</div>${m.answer?`<div class="msg ans">↩️ ${esc(m.answer)}</div>`:''}
   ${m.status==='open'?`<textarea class="fi" id="rp${m.id}" placeholder="Javob yozing…" style="min-height:70px"></textarea><div class="rowb"><button class="btn" data-rp="${m.id}">↩️ Yuborish</button><button class="btn ghost" data-cl="${m.id}">Yopish</button></div>`:''}</div>`).join('')}
 async function toolsHtml(){const r=await api('/api/admin/promos');
-  return `<div class="card"><div class="lbl">🎟 Yangi promokod</div><input class="fi" id="pcode" placeholder="KOD (masalan USTOZ)" style="text-transform:uppercase"><div class="rowb"><input class="fi" id="pcr" inputmode="numeric" placeholder="Kredit (3)"><input class="fi" id="pus" inputmode="numeric" placeholder="Necha marta (100)"></div><button class="btn" id="pmk">Yaratish</button>
-  <div style="margin-top:10px">${(r.items||[]).map(p=>`<div class="lst"><b>${esc(p.code)}</b><span>${p.credits} kr · ishlatildi ${p.used} · qoldi ${p.uses_left}</span></div>`).join('')}</div></div>
+  return `<div class="card"><div class="lbl">🎟 Yangi promokod</div><input class="fi" id="pcode" placeholder="KOD (masalan USTOZ)" style="text-transform:uppercase"><div class="rowb"><input class="fi" id="pcr" inputmode="numeric" placeholder="Summa (3000)"><input class="fi" id="pus" inputmode="numeric" placeholder="Necha marta (100)"></div><button class="btn" id="pmk">Yaratish</button>
+  <div style="margin-top:10px">${(r.items||[]).map(p=>`<div class="lst"><b>${esc(p.code)}</b><span>${fmtS(p.credits)} so‘m · ishlatildi ${p.used} · qoldi ${p.uses_left}</span></div>`).join('')}</div></div>
   <div class="card"><div class="lbl">📣 Hammaga xabar</div><textarea class="fi" id="bct" placeholder="Xabar matni…" style="min-height:100px"></textarea><button class="btn gold" id="bcs">Yuborish</button><p class="hint">Rasm yoki video yubormoqchi bo‘lsangiz: botda xabarga javob qilib /xabar deb yozing.</p></div>`}
 function bindAdmin(){
-  document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=async()=>{const ok=b.dataset.ok==='1';if(!confirm(ok?'Pul kartangizga tushganini tekshirdingizmi? Kredit qo‘shiladi.':'Chek rad etilsinmi?'))return;b.disabled=true;const r=await api('/api/admin/check',{id:+b.dataset.ck,ok});if(r.error)toast(r.error);else{toast(r.status);try{TG.HapticFeedback.notificationOccurred('success')}catch(e){}}AD={};renderAdmin()});
+  document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=async()=>{const ok=b.dataset.ok==='1';if(!confirm(ok?'Pul kartangizga tushganini tekshirdingizmi? Foydalanuvchi hisobiga pul tushadi.':'Chek rad etilsinmi?'))return;b.disabled=true;const r=await api('/api/admin/check',{id:+b.dataset.ck,ok});if(r.error)toast(r.error);else{toast(r.status);try{TG.HapticFeedback.notificationOccurred('success')}catch(e){}}AD={};renderAdmin()});
   document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=async()=>{const t=$('rp'+b.dataset.rp).value.trim();if(!t)return toast('Javob yozing');b.disabled=true;const r=await api('/api/admin/reply',{id:+b.dataset.rp,text:t});toast(r.error||'✅ Javob yuborildi');AD={};renderAdmin()});
   document.querySelectorAll('[data-cl]').forEach(b=>b.onclick=async()=>{await api('/api/admin/close',{id:+b.dataset.cl});AD={};renderAdmin()});
-  if($('pmk'))$('pmk').onclick=async()=>{const r=await api('/api/admin/promo',{code:$('pcode').value,credits:$('pcr').value||3,uses:$('pus').value||100});toast(r.error||'✅ Promokod yaratildi');if(!r.error)renderAdmin()};
+  if($('pmk'))$('pmk').onclick=async()=>{const r=await api('/api/admin/promo',{code:$('pcode').value,credits:$('pcr').value||3000,uses:$('pus').value||100});toast(r.error||'✅ Promokod yaratildi');if(!r.error)renderAdmin()};
   if($('bcs'))$('bcs').onclick=async()=>{const text=$('bct').value.trim();const p=await api('/api/admin/broadcast',{text});if(p.error)return toast(p.error);if(!confirm(`Xabar ${p.n} ta foydalanuvchiga yuboriladi. Tasdiqlaysizmi?`))return;const r=await api('/api/admin/broadcast',{text,confirm:true});toast(r.error||`📣 Tarqatish boshlandi (${r.n} ta). Tugagach hisobot chatga keladi.`);if(!r.error)$('bct').value=''};
 }
 
@@ -355,7 +356,7 @@ async function startLive(workId){haptic();toast('⏳ Xona ochilmoqda…',1500);c
 
 /* ---------- O'yinlar ---------- */
 function renderGames(){const G=S.meta.games;
-  $('view').innerHTML=`<div class="fade"><div class="hero" style="padding-bottom:18px"><div class="top"><div class="logo"><i>🎮</i>Sinf o‘yinlari</div><div class="bal" onclick="go('credits')">💎 ${S.user.credits}</div></div><h1>${G.length} xil o‘yin</h1><p>Doskada, proyektorda yoki telefonda o‘ynang</p></div>
+  $('view').innerHTML=`<div class="fade"><div class="hero" style="padding-bottom:18px"><div class="top"><div class="logo"><i>🎮</i>Sinf o‘yinlari</div><div class="bal" onclick="go('credits')">💰 ${sm(S.user.credits)}</div></div><h1>${G.length} xil o‘yin</h1><p>Doskada, proyektorda yoki telefonda o‘ynang</p></div>
   <div class="sec"><b>Mening o‘yinlarim</b><span>${S.games.length} ta</span></div>
   ${S.games.length?`<div class="mine">${S.games.map((g,i)=>`<div class="mg" data-url="${esc(g.url)}" style="background:linear-gradient(135deg,${GGR[i%GGR.length]})"><b>${esc(g.title)}</b><div><small>▶ O‘ynash · ${esc((g.created||'').slice(0,10))}</small><span class="lv" data-live="${g.id}">🔴 Jonli sinf</span></div></div>`).join('')}</div>`:`<div class="empty">Hali o‘yin yasamagansiz. «✨ Yaratish» → «🎮 Sinf o‘yini» — mavzuni yozing, o‘yin tayyor.</div>`}
   <div class="sec"><b>Namunalar</b><span>bosib ko‘ring</span></div>
@@ -369,24 +370,28 @@ function play(url){curUrl=location.origin+url;$('frame').src=url;$('player').sty
 $('pClose').onclick=()=>{$('player').style.display='none';$('frame').src='about:blank'};
 $('pOpen').onclick=()=>{if(TG)TG.openLink(curUrl);else window.open(curUrl)};
 
-/* ---------- Kredit ---------- */
-function renderCredits(){const P=S.pay,pk=S.packages.filter(p=>p.som||p.stars);const best=pk.reduce((a,p)=>p.som&&(!a||p.som/p.credits<a.som/a.credits)?p:a,null);
-  const fmt=n=>Math.round(n).toLocaleString('ru-RU').replace(/\s|,/g,' ');
-  $('view').innerHTML=`<div class="fade"><div class="wallet"><small>BALANSINGIZ</small><div class="n">💎 ${S.user.credits}</div><p>Sotib olingan kreditlar muddatsiz · prezentatsiya 3, o‘yin 10 kredit</p></div>
-  <div class="sec"><b>Paketlar</b><span>${[P.auto&&'⚡ avtomatik',P.card&&'💳 karta','⭐ Stars'].filter(Boolean).join(' · ')}</span></div>
-  ${pk.map(p=>`<div class="pk${best&&p.id===best.id&&pk.length>1?' best':''}">${best&&p.id===best.id&&pk.length>1?'<span class="rib">🔥 Eng foydali</span>':''}
-  <div class="row"><div class="c">${p.credits} <span>kredit</span></div><div><div class="s">${p.somText||'⭐ '+p.stars}</div>${p.som?`<div class="u">1 kredit ≈ ${fmt(p.som/p.credits)} so‘m</div>`:''}</div></div>
-  <div class="pay">${P.auto&&p.som?`<button class="btn gold" data-buy="auto" data-p="${p.id}">⚡ ${[P.click&&'Click',P.payme&&'Payme'].filter(Boolean).join(' / ')}</button>`:''}${P.card&&p.som?`<button class="btn${P.auto?' ghost':''}" data-buy="card" data-p="${p.id}">💳 Karta</button>`:''}${p.stars?`<button class="btn ghost" data-buy="stars" data-p="${p.id}">⭐ ${p.stars}</button>`:''}</div></div>`).join('')}
+/* ---------- Hisob (so'm) ---------- */
+const sm=n=>fmtS(n)+' so‘m';
+let amt=null;
+function canMake(v){const by=id=>(S.meta.kinds.find(k=>k.id===id)||{}).cost||1;const a=Math.floor(v/by('pres')),b=Math.floor(v/by('oyin'));return a?`≈ ${a} ta prezentatsiya${b?` yoki ${b} ta o‘yin`:''}`:'Yangi ish uchun hisobni to‘ldiring'}
+function renderCredits(){const P=S.pay,pk=S.packages.filter(p=>p.som||p.stars);if(!pk.find(p=>p.id===amt))amt=(pk.find(p=>p.som===10000)||pk[0]||{}).id;const p=pk.find(x=>x.id===amt);
+  $('view').innerHTML=`<div class="fade"><div class="wallet"><small>BALANSINGIZ</small><div class="n">${fmtS(S.user.credits)} <span style="font-size:22px">so‘m</span></div><p>${canMake(S.user.credits)}</p></div>
+  <div class="sec"><b>Hisobni to‘ldirish</b><span>${[P.auto&&'⚡ avtomatik',P.card&&'💳 karta','⭐ Stars'].filter(Boolean).join(' · ')}</span></div>
+  <div class="amts">${pk.map(x=>`<div class="amt${x.id===amt?' on':''}" data-a="${x.id}">${fmtS(x.credits)}<small>so‘m</small></div>`).join('')}</div>
+  ${p?`<div class="pk" style="margin-top:12px"><div class="row"><div class="c" style="white-space:nowrap">+${fmtS(p.credits)} <span>so‘m</span></div><div class="u">${canMake(p.credits)}</div></div>
+  <div class="pay">${P.auto&&p.som?`<button class="btn gold" data-buy="auto" data-p="${p.id}">⚡ ${[P.click&&'Click',P.payme&&'Payme'].filter(Boolean).join(' / ')}</button>`:''}${P.card&&p.som?`<button class="btn${P.auto?' ghost':''}" data-buy="card" data-p="${p.id}">💳 Karta</button>`:''}${p.stars?`<button class="btn ghost" data-buy="stars" data-p="${p.id}">⭐ ${p.stars} Stars</button>`:''}</div></div>`:''}
   <div id="links"></div>
+  <div class="sec"><b>Narxlar</b><span>hisobdan yechiladi</span></div><div class="card">${S.meta.kinds.map(k=>`<div class="lst"><b>${k.icon} ${esc(k.label)}</b><span>${sm(k.cost)}</span></div>`).join('')}</div>
   <div class="sec"><b>Promokod</b><span>bormi?</span></div><div class="card"><div class="inp"><input id="pc" placeholder="KOD" maxlength="24"><button class="btn" id="pcb">OK</button></div></div></div>`;
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{haptic();amt=b.dataset.a;renderCredits()});
   document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy,b.dataset.p,b));
-  $('pcb').onclick=async()=>{const code=$('pc').value.trim();if(!code)return;const r=await api('/api/promo',{code});if(r.error)return toast(r.error);S.user.credits=r.credits;toast(`🎉 +${r.added} kredit!`);renderCredits()};
+  $('pcb').onclick=async()=>{const code=$('pc').value.trim();if(!code)return;const r=await api('/api/promo',{code});if(r.error)return toast(r.error);S.user.credits=r.credits;toast(`🎉 +${sm(r.added)}!`);renderCredits()};
 }
 async function buy(method,pkg,btn){haptic();btn.disabled=true;const r=await api('/api/buy',{method,pkg});btn.disabled=false;
   if(r.error)return toast(r.error,3500);
   if(method==='stars'){if(TG&&TG.openInvoice)TG.openInvoice(r.invoice,st=>{if(st==='paid'){toast('🎉 To‘lov qabul qilindi!');setTimeout(load,1500)}});else window.open(r.invoice);return}
   if(method==='card'){toast('💳 Yo‘riqnoma bot chatiga yuborildi',3000);setTimeout(()=>TG&&TG.close(),1200);return}
-  if(method==='auto'){$('links').innerHTML=`<div class="card fade"><div class="lbl">🧾 Buyurtma №${r.order}</div><p class="hint" style="margin-top:0">To‘lov tizimini tanlang. To‘lov o‘tishi bilan kredit avtomatik qo‘shiladi va chatga xabar keladi.</p>${r.links.map(l=>`<button class="btn gold" data-l="${esc(l.url)}">💳 ${esc(l.name)} orqali to‘lash</button>`).join('')}<button class="btn ghost" id="chk">🔄 Balansni yangilash</button></div>`;
+  if(method==='auto'){$('links').innerHTML=`<div class="card fade"><div class="lbl">🧾 Buyurtma №${r.order}</div><p class="hint" style="margin-top:0">To‘lov tizimini tanlang. To‘lov o‘tishi bilan pul hisobingizga avtomatik tushadi va chatga xabar keladi.</p>${r.links.map(l=>`<button class="btn gold" data-l="${esc(l.url)}">💳 ${esc(l.name)} orqali to‘lash</button>`).join('')}<button class="btn ghost" id="chk">🔄 Balansni yangilash</button></div>`;
     document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{TG?TG.openLink(b.dataset.l):window.open(b.dataset.l)});$('chk').onclick=load;$('links').scrollIntoView({behavior:'smooth'})}
 }
 if(TG&&TG.BackButton){TG.onEvent('backButtonClicked',()=>{if($('player').style.display==='flex')$('pClose').onclick();else if(kind){kind=null;render()}else go('create')})}

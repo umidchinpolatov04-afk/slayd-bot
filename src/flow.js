@@ -7,7 +7,7 @@ import { attachImages, buildPptx, THEMES, getImage } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
   makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, makeKartochka, assembleKartochka, TEST_LEVELS, editData, wikiFacts } from "./content.js";
-import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf } from "./db.js";
+import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf, som } from "./db.js";
 
 const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "6 minutes" };
 const ONCE = { retries: { limit: 0, delay: "1 second" }, timeout: "10 minutes" };
@@ -23,7 +23,7 @@ async function deliver(env, p, kind, f, store) {
   const id = await addWork(env, p.userId, kind, f.title, fileId, f.name, store);
   if (id) await setJob(env, p.userId, { work: id });
   if (id && store) await tg(env, "editMessageReplyMarkup", { chat_id: p.chatId, message_id: r.result.message_id,
-    reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${EDIT_COST(env)} kredit)`, callback_data: `ed:${id}` }],
+    reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${id}` }],
       ...(env.LIVE && (kind === "oyin" || kind === "test") ? [[{ text: "🔴 Jonli sinf (o'quvchilar telefondan)", callback_data: `live:${id}` }]] : [])] } });
   return { title: f.title, n: f.n, workId: id };
 }
@@ -230,7 +230,7 @@ export class JobFlow extends WorkflowEntrypoint {
           if (!done.length) throw new Error("To'plam materiallarini yasab bo'lmadi");
           if (failed.length) { // yasalmagan qism uchun haq olinmaydi
             cost = Math.min(p.cost, done.reduce((a, x) => a + costOf(env, x.sub), 0));
-            await step.do("to'plam ogohlantirish", ONCE, () => say(env, p.chatId, `⚠️ To'plamdan ${failed.map(f => KINDS[f].label).join(", ")} yasab bo'lmadi — buning uchun kredit yechilmaydi. Uni alohida qayta yasab olishingiz mumkin.`).then(() => true));
+            await step.do("to'plam ogohlantirish", ONCE, () => say(env, p.chatId, `⚠️ To'plamdan ${failed.map(f => KINDS[f].label).join(", ")} yasab bo'lmadi — buning uchun pul yechilmaydi. Uni alohida qayta yasab olishingiz mumkin.`).then(() => true));
           }
           sent = { title: done[0].r.title, n: done.length };
         } else {
@@ -240,16 +240,16 @@ export class JobFlow extends WorkflowEntrypoint {
 
       await step.do("yakun", ONCE, async () => {
         const sp = await spend(env, p.userId, p.kind, sent.title || p.topic, sent.n || 0, cost);
-        if (sp?.refReward) await say(env, sp.refReward.to, `🎁 Siz taklif qilgan do'stingiz (${sp.refReward.friend || "yangi foydalanuvchi"}) birinchi ishini yasadi! Hisobingizga ${sp.refReward.bonus} kredit qo'shildi.`);
+        if (sp?.refReward) await say(env, sp.refReward.to, `🎁 Siz taklif qilgan do'stingiz (${sp.refReward.friend || "yangi foydalanuvchi"}) birinchi ishini yasadi! Hisobingizga ${som(sp.refReward.bonus)} tushdi.`);
         if (p.rows?.length) await clearSources(env, p.userId);
         await unlockUser(env, p.userId);
         await setJob(env, p.userId, { status: "done", step: "✅ Tayyor! Fayl chatga yuborildi" });
         if (p.waitMsgId) await tg(env, "deleteMessage", { chat_id: p.chatId, message_id: p.waitMsgId });
         const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(p.userId).first();
         const q = quota(env, u);
-        await say(env, p.chatId, `💳 ${cost} kredit sarflandi. Qoldi: ${q.daily ? `bugungi bepul ${q.free} ta + ` : ""}balans ${q.credits} kredit.` +
+        await say(env, p.chatId, `💳 Hisobingizdan ${som(cost)} yechildi. Qoldi: ${q.daily ? `bugungi bepul ${som(q.free)} + ` : ""}${som(q.credits)}.` +
           `\n\n✏️ Biror joyini o'zgartirmoqchi bo'lsangiz — fayl ostidagi «Tahrirlash» tugmasini bosing.` +
-          (q.total < 1 ? "\n\n💎 Davom etish uchun «💎 Kredit olish» bo'limidan kredit oling." : ""));
+          (q.total < 2000 ? "\n\n💰 Davom etish uchun «💰 Hisobni to'ldirish» bo'limidan hisobingizni to'ldiring." : ""));
         return true;
       });
     } catch (e) {
@@ -260,8 +260,8 @@ export class JobFlow extends WorkflowEntrypoint {
         await setJob(env, p.userId, { status: "err", err: msg.slice(0, 200) });
         const busy = /high demand|overloaded|quota|exhausted|rate|band/i.test(msg);
         const text = busy
-          ? "❌ Sun'iy intellekt hozir juda band. Kreditingiz yechilmadi.\nBir necha daqiqadan keyin qayta urinib ko'ring."
-          : `❌ ${k.label} yasab bo'lmadi. Kreditingiz yechilmadi.\nSabab: ${msg.slice(0, 250)}\n\nQayta urinib ko'ring yoki ${p.kind === "edit" ? "iltimosni boshqacharoq yozing" : "mavzuni boshqacharoq yozing"}.`;
+          ? "❌ Sun'iy intellekt hozir juda band. Hisobingizdan pul yechilmadi.\nBir necha daqiqadan keyin qayta urinib ko'ring."
+          : `❌ ${k.label} yasab bo'lmadi. Hisobingizdan pul yechilmadi.\nSabab: ${msg.slice(0, 250)}\n\nQayta urinib ko'ring yoki ${p.kind === "edit" ? "iltimosni boshqacharoq yozing" : "mavzuni boshqacharoq yozing"}.`;
         if (p.waitMsgId) await tg(env, "editMessageText", { chat_id: p.chatId, message_id: p.waitMsgId, text });
         else await say(env, p.chatId, text);
         if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `⚠️ Xatolik (${p.userId}, ${p.kind}, "${String(p.topic).slice(0, 60)}"):\n${msg.slice(0, 600)}`);

@@ -1,11 +1,12 @@
 // Har bir xizmat uchun NAMUNA: tayyor fayl + nima qilish va nimalarga e'tibor berish haqida yo'riqnoma.
-// Namunalar AI'siz, oldindan yozilgan matndan yasaladi (kredit sarflanmaydi).
+// Namunalar AI'siz, oldindan yozilgan matndan yasaladi (pul yechilmaydi).
 // Birinchi marta yasalgan fayl Telegram'da saqlanadi va keyingi safar darhol qayta yuboriladi.
 import { geminiKeys } from "./ai.js";
 import { tg, sendFile, PPTX_MIME, DOCX_MIME } from "./tg.js";
 import { attachImages, buildPptx, getImage } from "./pptx.js";
 import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKonspekt, assembleTarqatma, assembleKartochka } from "./content.js";
 import { buildGame, GAMES } from "./game.js";
+import { som } from "./db.js";
 
 const MARK = "NAMUNA";
 const VERSION = "v15"; // namuna matni o'zgarsa — raqamni oshiring
@@ -26,8 +27,8 @@ Qanday yasaladi:
 2️⃣ Mavzuni sinf bilan yozing yoki darslik paragrafini yuboring.
 3️⃣ O'yin turini tanlang → «🚀 Yasash». 5–8 daqiqada 5 ta fayl ketma-ket keladi.
 
-💰 Alohida olinsa 26 kredit, to'plamda — {cost} kredit.
-Biror material yasalmay qolsa, uning uchun kredit yechilmaydi.
+💰 Alohida olinsa 24 000 so'm, to'plamda — {cost}.
+Biror material yasalmay qolsa, uning uchun pul yechilmaydi.
 
 Har bir material namunasini quyidagi tugmalar orqali ko'ring 👇`,
 
@@ -47,7 +48,7 @@ Nimalarga e'tibor bering:
 • Faylni PowerPoint, WPS Office yoki Google Slides'da ochib, istalgan matnni o'zgartirishingiz mumkin.
 • Test slaydi va javoblar oxirida — darsni mustahkamlash uchun.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   dars: `📋 DARS ISHLANMASI — NAMUNA
 
@@ -64,7 +65,7 @@ Nimalarga e'tibor bering:
 • «Yangi mavzu bayoni» darslik bilan mos kelishini tekshiring.
 • Muassasangizda maxsus shakl bo'lsa, ma'lumotlarni Word'da o'sha shaklga ko'chirish oson.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   mustaqil: `📝 MUSTAQIL ISH — NAMUNA
 
@@ -80,7 +81,7 @@ Nimalarga e'tibor bering:
 • Ish antiplagiat tizimida tekshirilsa, ba'zi gaplarni o'z so'zlaringiz bilan qayta yozing.
 • Shrift va hoshiyalar standartga mos: Times New Roman 14, 1,5 interval.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   kurs: `📚 KURS ISHI — NAMUNA
 
@@ -99,7 +100,7 @@ Nimalarga e'tibor bering:
 • Ilmiy rahbaringiz talablarini (bet soni, adabiyotlar soni, ilovalar) solishtiring.
 • Himoyaga tayyorlanish uchun ishni to'liq o'qib chiqing va kirishdagi maqsad va vazifalarni yodlang.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   test: `🧪 TEST TO'PLAMI — NAMUNA
 
@@ -116,7 +117,7 @@ Nimalarga e'tibor bering:
 • Darslik paragrafidan yasasangiz, savollar faqat o'tilgan mavzu bo'yicha bo'ladi.
 • Har bir savolni bir ko'zdan kechiring — AI ba'zan adashishi mumkin.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   tarqatma: `🗂 TARQATMA MATERIAL — NAMUNA
 
@@ -138,7 +139,7 @@ Nimalarga e'tibor bering:
 • Qalinroq qog'ozga chop etsangiz, kartalar uzoq xizmat qiladi.
 • Rasmlar Wikipedia'dan yoki AI chizgan — tarixiy aniqligini ko'zdan kechiring.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   referat: `📄 REFERAT — NAMUNA
 
@@ -153,7 +154,7 @@ Nimalarga e'tibor bering:
 • Matnni o'qib chiqing va o'z so'zlaringiz bilan to'ldiring — antiplagiat tekshiruvi bo'lishi mumkin.
 • Standart: Times New Roman 14, 1,5 interval.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   esse: `✍️ ESSE — NAMUNA
 
@@ -169,7 +170,7 @@ Nimalarga e'tibor bering:
 • Esse — shaxsiy fikr: o'z misollaringiz va tajribangizni qo'shing.
 • Imtihon yoki tanlovga topshirishdan oldin o'z uslubingizga moslang.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   konspekt: `📒 KONSPEKT — NAMUNA
 
@@ -183,7 +184,7 @@ Nimalarga e'tibor bering:
 • Darslik paragrafidan yasasangiz, konspekt aynan o'sha matnga tayanadi.
 • Imtihonga tayyorlanish va tez takrorlash uchun qulay.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 
   oyin: `🎮 SINF O'YINI «KIM A'LOCHI BO'LADI?» — NAMUNA
 
@@ -206,7 +207,7 @@ Nimalarga e'tibor bering:
 • O'z savollaringiz bo'lsa — matnini chatga yuboring, o'yin aynan shulardan tuziladi.
 • O'yin oxirida «🎖 G'olibga diplom» tugmasi chiqadi: ismni yozib, chop etasiz.
 
-💳 Narxi: {cost} kredit`,
+💳 Narxi: {cost}`,
 };
 
 // O'yinlar uchun qisqa qoidalar
@@ -652,7 +653,7 @@ export async function ensureFullSamples(env, force = false) {
 }
 
 export async function sendSample(env, chatId, kind, cost, game = "kim") {
-  let guide = (GUIDES[kind] || "").replace("{cost}", cost);
+  let guide = (GUIDES[kind] || "").replace("{cost}", som(cost));
   if (kind === "toplam") return tg(env, "sendMessage", { chat_id: chatId, text: guide, reply_markup: { inline_keyboard: [
     [{ text: "📋 Dars ishlanmasi", callback_data: "sample:dars" }, { text: "📊 Prezentatsiya", callback_data: "sample:pres" }],
     [{ text: "🧪 Test", callback_data: "sample:test" }, { text: "🗂 Tarqatma", callback_data: "sample:tarqatma" }],

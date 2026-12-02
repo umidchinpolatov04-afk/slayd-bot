@@ -40,15 +40,15 @@ export const COMMANDS = [
   { command: "start", description: "Bosh menyu" },
   { command: "yangi", description: "Yangi ish yaratish" },
   { command: "ishlarim", description: "Mening ishlarim" },
-  { command: "hisob", description: "Hisobim va limit" },
-  { command: "paketlar", description: "Kredit olish" },
+  { command: "hisob", description: "Hisobim va balans" },
+  { command: "paketlar", description: "Hisobni to'ldirish" },
   { command: "taklif", description: "Do'stlarni taklif qilish" },
   { command: "bekor", description: "Joriy so'rovni bekor qilish" },
   { command: "terms", description: "Foydalanish qoidalari" },
   { command: "support", description: "Aloqa" },
 ];
 
-export const BOT_SHORT = "🎓 O'qituvchilar uchun AI: prezentatsiya, dars ishlanmasi, test va sinf o'yinlari 2 daqiqada. 🎁 5 kredit sovg'a!";
+export const BOT_SHORT = "🎓 O'qituvchilar uchun AI: prezentatsiya, dars ishlanmasi, test va sinf o'yinlari 2 daqiqada. 🎁 5 000 so'm sovg'a!";
 export const BOT_DESCRIPTION = `🎓 Slayd Core — o'qituvchilar uchun AI yordamchi
 
 Mavzuni yozing — 2 daqiqada tayyor fayl:
@@ -61,7 +61,7 @@ Mavzuni yozing — 2 daqiqada tayyor fayl:
 🎒 Dars to'plami — 5 ta material birdan
 ✏️ Tayyor faylni tahrirlash
 
-🎁 Ro'yxatdan o'tganga 5 kredit sovg'a!
+🎁 Ro'yxatdan o'tganga hisobingizga 5 000 so'm sovg'a!
 👇 «Boshlash» tugmasini bosing`;
 
 export async function setWebhook(env, origin) {
@@ -82,6 +82,11 @@ export async function ensureWebhook(env, origin) {
   await tg(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "Ochish", web_app: { url: `${origin}/app` } } });
   if (env.DB) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('app:url', ?)").bind(`${origin}/app`).run();
   // Tavsiflar faqat /setup da o'rnatiladi — BotFather'da qo'lda yozilgan matn ustidan yozilmasin
+  if (env.DB && !(await env.DB.prepare("SELECT 1 FROM kv WHERE k = 'desc:som'").first())) {
+    await tg(env, "setMyDescription", { description: BOT_DESCRIPTION });
+    await tg(env, "setMyShortDescription", { short_description: BOT_SHORT });
+    await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('desc:som', '1')").run();
+  }
   const me = await tg(env, "getMe", {});
   if (me?.result?.username && env.DB) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('bot:username', ?)").bind(me.result.username).run();
 }

@@ -1,4 +1,4 @@
-// Telegram Mini App: ish yaratish, o'yinlarni ilovada o'ynash, kredit va to'lov.
+// Telegram Mini App: ish yaratish, o'yinlarni ilovada o'ynash, balans (so'm) va to'lov.
 // Ilova sahifasi: GET /app ; API: POST /api/* (Telegram initData imzosi bilan tekshiriladi)
 import APP_HTML from "./app.html";
 import { tg } from "./tg.js";
@@ -112,7 +112,7 @@ export async function handleApp(request, env, url) {
         return json({ ok: true, order: order.id, links: await payLinks(env, order) });
       }
       if (body.method === "stars") {
-        const r = await tg(env, "createInvoiceLink", { title: `${pkg.credits} kredit`, description: `${pkg.credits} ta kredit: prezentatsiya, dars ishlanmasi, test, o'yin va boshqa materiallar uchun. Muddatsiz.`, payload: `${pkg.id}:${u.id}`, provider_token: "", currency: "XTR", prices: [{ label: `${pkg.credits} kredit`, amount: pkg.stars }] });
+        const r = await tg(env, "createInvoiceLink", { title: `Hisobga ${som(pkg.credits)}`, description: `Slayd Core hisobiga ${som(pkg.credits)}: prezentatsiya, dars ishlanmasi, test, o'yin va boshqa materiallar uchun. Muddatsiz.`, payload: `${pkg.id}:${u.id}`, provider_token: "", currency: "XTR", prices: [{ label: `Hisobga ${som(pkg.credits)}`, amount: pkg.stars }] });
         return r.ok ? json({ ok: true, invoice: r.result }) : json({ error: r.description || "To'lov oynasini ochib bo'lmadi" });
       }
       if (body.method === "card") {
@@ -201,7 +201,7 @@ async function adminApi(env, action, b) {
   if (action === "promo") {
     const c = String(b.code || "").trim().toUpperCase();
     if (!/^[A-Z0-9_]{3,20}$/.test(c)) return json({ error: "Kod: 3–20 ta lotin harf yoki raqam" });
-    const cr = Math.max(0, Math.min(1000, Number(b.credits) || 0)), uses = Math.max(0, Math.min(100000, Number(b.uses) || 0));
+    const cr = Math.max(0, Math.min(1000000, Number(b.credits) || 0)), uses = Math.max(0, Math.min(100000, Number(b.uses) || 0));
     await env.DB.prepare("INSERT INTO promos (code, credits, uses_left, used, created) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO UPDATE SET credits = excluded.credits, uses_left = excluded.uses_left")
       .bind(c, cr, uses, new Date().toISOString().slice(0, 16)).run();
     return json({ ok: true });

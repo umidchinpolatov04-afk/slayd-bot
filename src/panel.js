@@ -113,11 +113,11 @@ ${tile("Kutilayotgan cheklar", fmt(t.checks), "karta orqali to'lov")}
 <div class="card"><h2>Daromad (karta orqali) — kunlik, so'm</h2>${columns("c3", revenue, "so'm")}</div>
 <div class="two">
 <div class="card"><h2>Xizmatlar bo'yicha (jami ishlar)</h2>${kinds.length ? hbars(kinds, "ta") : '<div class="muted">Hali ma\'lumot yo\'q</div>'}</div>
-<div class="card"><h2>Sarflangan kreditlar — xizmatlar bo'yicha</h2>${kinds.length ? hbars(kinds.map(k => ({ l: k.l, v: k.s })).sort((a, b) => b.v - a.v), "kredit") : '<div class="muted">Hali ma\'lumot yo\'q</div>'}</div>
+<div class="card"><h2>Balansdan sarflangan — xizmatlar bo'yicha (so'm)</h2>${kinds.length ? hbars(kinds.map(k => ({ l: k.l, v: k.s })).sort((a, b) => b.v - a.v), "so'm") : '<div class="muted">Hali ma\'lumot yo\'q</div>'}</div>
 </div>
 <div class="two">
 <div class="card"><h2>Mashhur mavzular (30 kun)</h2>${table(["Mavzu", "Soni"], topics.map(r => [esc(r.topic), r.c]))}</div>
-<div class="card"><h2>Eng faol foydalanuvchilar</h2>${table(["Ism", "Ishlar", "Balans"], topUsers.map(r => [esc(r.name || "") + (r.username ? ` <span class="muted">@${esc(r.username)}</span>` : ""), r.total || 0, r.credits || 0]))}</div>
+<div class="card"><h2>Eng faol foydalanuvchilar</h2>${table(["Ism", "Ishlar", "Balans (so'm)"], topUsers.map(r => [esc(r.name || "") + (r.username ? ` <span class="muted">@${esc(r.username)}</span>` : ""), r.total || 0, r.credits || 0]))}</div>
 </div>
 <div class="card"><h2>Oxirgi xatolar</h2>${table(["Vaqt", "Xizmat", "Mavzu", "Sabab"], errs.map(r => [esc(r.created), esc(KINDS[r.kind]?.label || r.kind || ""), esc(r.topic), esc(r.err || "—")]))}</div>
 <div id="tip"></div>

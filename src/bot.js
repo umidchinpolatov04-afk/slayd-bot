@@ -18,7 +18,7 @@ export const MAIN_KB = {
   keyboard: [
     [{ text: "✨ Yangi ish yaratish" }],
     [{ text: "📂 Mening ishlarim" }, { text: "👤 Hisobim" }],
-    [{ text: "💎 Kredit olish" }, { text: "🎁 Do'stlarni taklif" }],
+    [{ text: "💰 Hisobni to'ldirish" }, { text: "🎁 Do'stlarni taklif" }],
     [{ text: "❓ Yordam" }, { text: "💬 Aloqa" }],
   ],
   resize_keyboard: true,
@@ -28,7 +28,7 @@ export const MAIN_KB = {
 // Xizmatlar tanlash oynasi (tartib: o'qituvchilar uchun, keyin talabalar uchun)
 const SERVICE_ROWS = [["toplam"], ["pres", "oyin"], ["dars", "test"], ["tarqatma", "konspekt"], ["mustaqil", "referat"], ["kurs", "esse"]];
 export const DESC = {
-  toplam: "ishlanma + prezentatsiya + test + tarqatma + o'yin, 8 kredit tejaladi",
+  toplam: "ishlanma + prezentatsiya + test + tarqatma + o'yin, 6 000 so'm tejaladi",
   pres: "rasmli, sxemali, jadvalli PowerPoint", oyin: "11 xil interaktiv o'yin, g'olibga diplom", dars: "maqsadlar, bosqichlar jadvali",
   test: "variantlar, javoblar varaqasi va kaliti", tarqatma: "kesiladigan rasmli kartochkalar yoki ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
   mustaqil: "titul, reja, 10–15 bet", referat: "titul, reja, 10–15 bet", kurs: "titul, mundarija, 25–35 bet", esse: "1–5 betlik fikr-mulohaza",
@@ -59,7 +59,7 @@ Qanday ishlaydi — 3 qadam:
 ✏️ Tayyor faylni «Tahrirlash» tugmasi bilan o'zgartirasiz: «3-slaydni qisqartir», «yana 5 ta savol qo'sh».
 👀 Har bir xizmatda «Namuna ko'rish» tugmasi bor.
 💬 Savol yoki taklif bo'lsa — «💬 Aloqa» tugmasi orqali adminga yozing.
-${u ? `\n💎 Balansingiz: ${quota(env, u).total} kredit` : ""}`;
+${u ? `\n💰 Balansingiz: ${som(quota(env, u).total)}` : ""}`;
 
 const helpKb = env => ({ inline_keyboard: [
   [{ text: "✨ Yangi ish yaratish", callback_data: "new" }],
@@ -69,16 +69,16 @@ const helpKb = env => ({ inline_keyboard: [
 
 const servicesText = env => `📋 Xizmatlar va narxlar
 
-${SERVICE_ROWS.flat().map(k => `${KINDS[k].icon} ${KINDS[k].label} — ${DESC[k]} · ${costOf(env, k)} kredit`).join("\n")}
+${SERVICE_ROWS.flat().map(k => `${KINDS[k].icon} ${KINDS[k].label} — ${DESC[k]} · ${som(costOf(env, k))}`).join("\n")}
 
-${dailyFree(env) ? `🎁 Har kuni ${dailyFree(env)} kredit bepul.` : `🎁 Yangi foydalanuvchiga ${welcomeCredits(env)} kredit sovg'a.`} Kredit olish — «💎 Kredit olish».`;
+${dailyFree(env) ? `🎁 Har kuni ${som(dailyFree(env))} bepul.` : `🎁 Yangi foydalanuvchiga ${som(welcomeCredits(env))} sovg'a.`} Hisobni to'ldirish — «💰 Hisobni to'ldirish».`;
 
 const terms = env => `📜 Foydalanish qoidalari
 
 1. Bot materiallarni sun'iy intellekt yordamida yaratadi.
 2. AI ba'zan xato qilishi mumkin: sanalar, raqamlar, adabiyotlar ro'yxati va rasmlarni foydalanishdan oldin tekshirib chiqing.
 3. Kurs va mustaqil ishlar namuna va yordam sifatida beriladi — ularni o'qib, o'z fikringiz bilan to'ldiring.
-4. Yangi foydalanuvchiga sinov uchun bir martalik bepul kredit beriladi. Sotib olingan kreditlar muddatsiz.
+4. Yangi foydalanuvchiga sinov uchun bir martalik bepul ${som(welcomeCredits(env))} beriladi. Hisobga to'langan pul muddatsiz saqlanadi.
 5. Botdan noqonuniy, haqoratli yoki siyosiy tashviqot mazmunidagi materiallar uchun foydalanish taqiqlanadi.
 ${env.SUPPORT ? `\nSavollar uchun: ${env.SUPPORT}` : ""}`;
 
@@ -146,7 +146,7 @@ function optionsView(env, d, nSources, info) {
   const head = `${k.icon} ${k.label}
 📝 Mavzu: ${d.topic || "darslik faylidan aniqlanadi"}${nSources ? `\n📎 Manba: ${nSources} ta (fayl yoki matn)` : ""}
 ⚙️ ${summaryOf(d)}${NEEDS_TITUL.has(d.kind) ? `\n🧾 ${d.kind === "dars" || d.kind === "toplam" ? "O'qituvchi" : "Titul"}: ${hasInfo ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan"}` : ""}
-💳 Narxi: ${costOf(env, d.kind)} kredit`;
+💳 Narxi: ${som(costOf(env, d.kind))}`;
   if (!o._adv) {
     const rows = [];
     if (d.kind === "tarqatma") rows.push([["cards", "🃏 Kesiladigan kartochkalar"], ["sheet", "📄 Ish varag'i"]].map(([k, l]) => ({ text: mark((o.format || "cards") === k, l), callback_data: `c:format:${k}` })));
@@ -223,7 +223,7 @@ async function accountText(env, u) {
   const q = quota(env, u);
   return `👤 Hisobim
 
-${q.daily ? `🎁 Bugungi bepul: ${q.free} / ${q.daily} kredit\n` : ""}💎 Balans: ${q.credits} kredit
+${q.daily ? `🎁 Bugungi bepul: ${som(q.free)} / ${som(q.daily)}\n` : ""}💰 Balans: ${som(q.credits)}
 🗂 Jami yaratilgan: ${u.total || 0}
 
 💳 Narxlar:
@@ -235,34 +235,33 @@ function packagesView(env) {
   const auto = autoPayOn(env), pk = packages(env), online = !!env.PAY_TOKEN || auto;
   const prov = auto ? [clickOn(env) && "Click", paymeOn(env) && "Payme"].filter(Boolean).join(" / ") : env.PAY_NAME || "Click / Payme";
   const rows = [];
-  if (auto) pk.filter(p => p.som).forEach(p => rows.push([{ text: `⚡ ${p.credits} kredit — ${som(p.som)}`, callback_data: `auto:${p.id}` }]));
-  else if (online) pk.forEach(p => rows.push([{ text: `⚡ ${p.credits} kredit — ${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
+  if (auto) pk.filter(p => p.som).forEach(p => rows.push([{ text: `⚡ ${som(p.som)}`, callback_data: `auto:${p.id}` }]));
+  else if (online) pk.forEach(p => rows.push([{ text: `⚡ ${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
   if (env.CARD_INFO) {
     if (online) rows.push([{ text: "💳 Karta o'tkazmasi (chek bilan)", callback_data: "card" }]);
-    else pk.forEach(p => rows.push([{ text: `💳 ${p.credits} kredit — ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]));
+    else pk.forEach(p => rows.push([{ text: `💳 ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]));
   }
   rows.push([{ text: "⭐ Telegram Stars bilan", callback_data: "stars" }]);
   rows.push([{ text: "🎟 Promokod kiritish", callback_data: "promo" }]);
-  const best = pk.reduce((a, p) => (p.som / p.credits < a.som / a.credits ? p : a), pk[0]);
   return {
-    text: `💎 Kredit olish
+    text: `💰 Hisobni to'ldirish
 
-${pk.map(p => `• ${p.credits} kredit — ${som(p.som)}  (1 kredit ≈ ${som(Math.round(p.som / p.credits))})${p.id === best.id && pk.length > 1 ? " 🔥 eng foydali" : ""}`).join("\n")}
+Hisobingizga qancha to'lasangiz, shuncha so'm tushadi. Har bir ish narxi balansdan yechiladi.
 
 Narxlar:
 ${priceList(env)}
 
-Sotib olingan kreditlar muddatsiz.
+Hisobdagi pul muddatsiz saqlanadi.
 
 To'lash usullari:
-${online ? `⚡ ${prov} — darhol, kredit avtomatik qo'shiladi (chek shart emas)\n` : ""}${env.CARD_INFO ? "💳 Karta o'tkazmasi — chek yuborasiz, admin tasdiqlagach qo'shiladi\n" : ""}⭐ Telegram Stars — darhol`,
+${online ? `⚡ ${prov} — darhol, pul hisobga avtomatik tushadi (chek shart emas)\n` : ""}${env.CARD_INFO ? "💳 Karta o'tkazmasi — chek yuborasiz, admin tasdiqlagach qo'shiladi\n" : ""}⭐ Telegram Stars — darhol`,
     reply_markup: { inline_keyboard: rows },
   };
 }
 
 const starsView = env => ({
   text: "⭐ Telegram Stars bilan to'lash\n\nStars'ni Telegram ichida (Google Play, App Store yoki @PremiumBot orqali) sotib olish mumkin.",
-  reply_markup: { inline_keyboard: [...packages(env).map(p => [{ text: `⭐ ${p.stars} — ${p.credits} kredit`, callback_data: `buy:${p.id}` }]), [{ text: "⬅️ Orqaga", callback_data: "pkgs" }]] },
+  reply_markup: { inline_keyboard: [...packages(env).map(p => [{ text: `⭐ ${p.stars} — ${som(p.credits)}`, callback_data: `buy:${p.id}` }]), [{ text: "⬅️ Orqaga", callback_data: "pkgs" }]] },
 });
 
 // ---------------- Karta orqali to'lov (chek bilan) ----------------
@@ -270,9 +269,9 @@ const CHECK_TTL = 3 * 3600e3;
 
 function cardPackagesView(env) {
   return {
-    text: "💳 Karta orqali to'lov\n\nQaysi paketni olasiz?",
+    text: "💳 Karta orqali to'lov\n\nHisobingizga qancha to'ldirasiz?",
     reply_markup: { inline_keyboard: [
-      ...packages(env).filter(p => p.som).map(p => [{ text: `${p.credits} kredit — ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]),
+      ...packages(env).filter(p => p.som).map(p => [{ text: som(p.som), callback_data: `cardpkg:${p.id}` }]),
       [{ text: "⬅️ Orqaga", callback_data: "pkgs" }],
     ] },
   };
@@ -282,7 +281,7 @@ async function onCheck(env, msg, u, src) {
   const pkg = packages(env).find(p => p.id === u.pending_pkg);
   if (!pkg) {
     await env.DB.prepare("UPDATE users SET pending_pkg = NULL, pending_at = 0 WHERE id = ?").bind(u.id).run();
-    return say(env, msg.chat.id, "Paket topilmadi, «💎 Kredit olish» dan qayta tanlang.");
+    return say(env, msg.chat.id, "Summa topilmadi, «💰 Hisobni to'ldirish» dan qayta tanlang.");
   }
   if (!/^image\//.test(src.mime) && src.mime !== "application/pdf")
     return say(env, msg.chat.id, "🧾 Chekni rasm (skrinshot) yoki PDF ko'rinishida yuboring.");
@@ -297,12 +296,12 @@ async function onCheck(env, msg, u, src) {
   if (env.ADMIN_ID) {
     const prev = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(status = 'ok') AS ok FROM checks WHERE user_id = ? AND id < ?").bind(u.id, id).first();
     const hist = prev?.n ? `\n📋 Bu foydalanuvchining oldingi cheklari: ${prev.n} ta (tasdiqlangan: ${prev.ok || 0})` : "";
-    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 ${pkg.credits} kredit\n💰 Kutilgan summa: ${som(cardAmount(pkg, u.id))} (aynan shu summa)${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha kredit qo'shilmaydi.`;
+    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 Hisobga: ${som(pkg.credits)}\n💰 Kutilgan summa: ${som(cardAmount(pkg, u.id))} (aynan shu summa)${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha hisobga pul tushmaydi.`;
     const kb = { inline_keyboard: [[{ text: "✅ Pul tushdi — tasdiqlash", callback_data: `chk:ok:${id}` }], [{ text: "❌ Pul tushmagan — rad etish", callback_data: `chk:no:${id}` }]] };
     const isPhoto = !!msg.photo;
     await tg(env, isPhoto ? "sendPhoto" : "sendDocument", { chat_id: Number(env.ADMIN_ID), [isPhoto ? "photo" : "document"]: src.file_id, caption, reply_markup: kb });
   }
-  return say(env, msg.chat.id, `🧾 Chekingiz adminga yuborildi (#${id}).\n\n⏳ Admin to'lov kartaga tushganini tekshiradi. Tasdiqlangach, hisobingizga ${pkg.credits} kredit qo'shiladi va sizga xabar keladi.${env.SUPPORT ? `\n\nSavol bo'lsa: ${env.SUPPORT}` : ""}`, { reply_markup: MAIN_KB });
+  return say(env, msg.chat.id, `🧾 Chekingiz adminga yuborildi (#${id}).\n\n⏳ Admin to'lov kartaga tushganini tekshiradi. Tasdiqlangach, hisobingizga ${som(pkg.credits)} tushadi va sizga xabar keladi.${env.SUPPORT ? `\n\nSavol bo'lsa: ${env.SUPPORT}` : ""}`, { reply_markup: MAIN_KB });
 }
 
 // Chekni tasdiqlash/rad etish (chat tugmasi va Mini App admin paneli uchun umumiy)
@@ -315,7 +314,7 @@ export async function decideCheck(env, id, ok) {
   if (ok) {
     await addPayment(env, c.user_id, { id: c.pkg, credits: c.credits, stars: 0, som: c.som }, `card:${id}`, "card");
     const u = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(c.user_id).first();
-    await say(env, c.user_id, `🎉 To'lovingiz tasdiqlandi! Hisobingizga ${c.credits} kredit qo'shildi.\n💎 Balans: ${u?.credits ?? c.credits} kredit`);
+    await say(env, c.user_id, `🎉 To'lovingiz tasdiqlandi! Hisobingizga ${som(c.credits)} tushdi.\n💰 Balans: ${som(u?.credits ?? c.credits)}`);
   } else {
     await say(env, c.user_id, `❌ Chek #${id} tasdiqlanmadi: to'lov topilmadi yoki summa mos kelmadi.${env.SUPPORT ? `\nSavol bo'lsa: ${env.SUPPORT}` : ""}`);
   }
@@ -342,7 +341,7 @@ export async function adminReply(env, id, text) {
 }
 
 // ---------------- Aloqa: foydalanuvchi ↔ admin ----------------
-const MENU_TEXTS = new Set(["✨ Yangi ish yaratish", "📂 Mening ishlarim", "👤 Hisobim", "💎 Kredit olish", "🎁 Do'stlarni taklif", "❓ Yordam", "💬 Aloqa"]);
+const MENU_TEXTS = new Set(["✨ Yangi ish yaratish", "📂 Mening ishlarim", "👤 Hisobim", "💎 Kredit olish", "💰 Hisobni to'ldirish", "🎁 Do'stlarni taklif", "❓ Yordam", "💬 Aloqa"]);
 
 async function startSupport(env, chatId, u) {
   await saveDraft(env, u.id, { kind: "support", step: "support", topic: "", opts: {} });
@@ -362,7 +361,7 @@ async function sendSupport(env, msg, u) {
   const r = await env.DB.prepare("INSERT INTO support (user_id, text, created) VALUES (?, ?, ?)").bind(u.id, body, Date.now()).run();
   const id = r.meta?.last_row_id;
   const admin = Number(env.ADMIN_ID), q = quota(env, u);
-  await say(env, admin, `💬 Murojaat #${id}\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id} · 💎 ${q.total} kredit · 🗂 ${u.total || 0} ta ish`);
+  await say(env, admin, `💬 Murojaat #${id}\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id} · 💰 ${som(q.total)} · 🗂 ${u.total || 0} ta ish`);
   const c = await tg(env, "copyMessage", { chat_id: admin, from_chat_id: chatId, message_id: msg.message_id,
     reply_markup: { inline_keyboard: [[{ text: "↩️ Javob berish", callback_data: `rep:${u.id}:${id}` }]] } });
   if (c.ok) await env.DB.prepare("UPDATE support SET admin_msg = ? WHERE id = ?").bind(c.result.message_id, id).run();
@@ -406,15 +405,15 @@ async function showInvite(env, chatId, u) {
   const st = await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(ref_paid), 0) AS p FROM users WHERE ref_by = ?").bind(u.id).first();
   const text = `🎁 Do'stlaringizni taklif qiling!
 
-Har bir do'stingiz uchun — ${refBonus(env)} kredit (do'stingiz birinchi ishini yasaganda).
-Do'stingizga ham ${refFriendBonus(env)} kredit qo'shimcha sovg'a + ${welcomeCredits(env)} kredit boshlang'ich sovg'a.
+Har bir do'stingiz uchun — ${som(refBonus(env))} (do'stingiz birinchi ishini yasaganda).
+Do'stingizga ham ${som(refFriendBonus(env))} qo'shimcha sovg'a + ${som(welcomeCredits(env))} boshlang'ich sovg'a.
 
 🔗 Sizning havolangiz:
 ${link}
 
 👥 Taklif qilganlaringiz: ${st.c} ta
-✅ Bonus berilgani: ${st.p} ta (${st.p * refBonus(env)} kredit)`;
-  const share = un ? `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("O'qituvchi va talabalar uchun AI yordamchi: prezentatsiya, dars ishlanmasi, test, sinf o'yinlari — bir necha daqiqada! 🎁 Havola orqali kirsangiz, bonus kredit olasiz.")}` : null;
+✅ Bonus berilgani: ${st.p} ta (${som(st.p * refBonus(env))})`;
+  const share = un ? `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("O'qituvchi va talabalar uchun AI yordamchi: prezentatsiya, dars ishlanmasi, test, sinf o'yinlari — bir necha daqiqada! 🎁 Havola orqali kirsangiz, hisobingizga bonus pul tushadi.")}` : null;
   return say(env, chatId, text, share ? { reply_markup: { inline_keyboard: [[{ text: "📤 Do'stlarga yuborish", url: share }]] } } : {});
 }
 
@@ -473,13 +472,13 @@ ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
     const [, code, cr, uses] = text.split(/\s+/);
     if (!code) {
       const rows = (await env.DB.prepare("SELECT * FROM promos ORDER BY created DESC LIMIT 20").all()).results;
-      return say(env, chatId, `🎟 Promokodlar:\n${rows.map(r => `• ${r.code} — ${r.credits} kredit, ishlatildi ${r.used}, qoldi ${r.uses_left}`).join("\n") || "hali yo'q"}\n\nYangi: /promo KOD KREDIT SONI\nMasalan: /promo USTOZ 3 100\nO'chirish: /promo KOD 0 0`);
+      return say(env, chatId, `🎟 Promokodlar:\n${rows.map(r => `• ${r.code} — ${som(r.credits)}, ishlatildi ${r.used}, qoldi ${r.uses_left}`).join("\n") || "hali yo'q"}\n\nYangi: /promo KOD SUMMA SONI\nMasalan: /promo USTOZ 3000 100\nO'chirish: /promo KOD 0 0`);
     }
     const c = code.toUpperCase();
     if (!/^[A-Z0-9_]{3,20}$/.test(c)) return say(env, chatId, "❌ Kod faqat lotin harf va raqamlardan (3–20 belgi) bo'lsin.");
     await env.DB.prepare("INSERT INTO promos (code, credits, uses_left, used, created) VALUES (?, ?, ?, 0, ?) ON CONFLICT(code) DO UPDATE SET credits = excluded.credits, uses_left = excluded.uses_left")
       .bind(c, Number(cr) || 0, Number(uses ?? 100) || 0, new Date().toISOString().slice(0, 16)).run();
-    return say(env, chatId, Number(uses) === 0 ? `🗑 ${c} o'chirildi.` : `✅ Promokod ${c}: ${Number(cr) || 0} kredit, ${Number(uses ?? 100)} marta ishlatish mumkin.\nFoydalanuvchilar «💎 Kredit olish» → «🎟 Promokod kiritish» orqali kiritadi.`);
+    return say(env, chatId, Number(uses) === 0 ? `🗑 ${c} o'chirildi.` : `✅ Promokod ${c}: ${som(Number(cr) || 0)}, ${Number(uses ?? 100)} marta ishlatish mumkin.\nFoydalanuvchilar «💰 Hisobni to'ldirish» → «🎟 Promokod kiritish» orqali kiritadi.`);
   }
   if (cmd === "/namunalar") { // referat, mustaqil, kurs namunalarini qaytadan to'liq yasash
     await env.DB.prepare("DELETE FROM kv WHERE k LIKE 'samplefull:%' OR k LIKE 'samplegen:%'").run();
@@ -497,8 +496,8 @@ ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
   if (cmd === "/add" && a && b) {
     await env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(Number(b), Number(a)).run();
     const u = await env.DB.prepare("SELECT name, credits FROM users WHERE id = ?").bind(Number(a)).first();
-    if (u) await say(env, Number(a), `🎁 Hisobingizga ${b} kredit qo'shildi! Balans: ${u.credits}`);
-    return say(env, chatId, u ? `✅ ${u.name}: balans ${u.credits}` : "❌ Bunday foydalanuvchi topilmadi");
+    if (u && Number(b) > 0) await say(env, Number(a), `🎁 Hisobingizga ${som(b)} tushdi! Balans: ${som(u.credits)}`);
+    return say(env, chatId, u ? `✅ ${u.name}: balans ${som(u.credits)}` : "❌ Bunday foydalanuvchi topilmadi");
   }
   if ((cmd === "/block" || cmd === "/unblock") && a) {
     await env.DB.prepare("UPDATE users SET blocked = ? WHERE id = ?").bind(cmd === "/block" ? 1 : 0, Number(a)).run();
@@ -508,18 +507,19 @@ ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
     return say(env, chatId, `🛠 Admin buyruqlari:
 /stat — qisqa statistika
 /murojaatlar — javobsiz murojaatlar (aloqa)
-/promo — promokodlar (yaratish: /promo KOD KREDIT SONI)
+/promo — promokodlar (yaratish: /promo KOD SUMMA SONI)
 /panel — grafikli to'liq statistika paneli (HTML)
 /xabar matn — barcha foydalanuvchilarga xabar tarqatish
-/add ID SON — foydalanuvchiga kredit qo'shish (masalan karta orqali to'lov uchun)
+/add ID SUMMA — foydalanuvchi hisobiga so'm qo'shish (masalan /add 12345 10000; ayirish: /add 12345 -3000)
 /block ID — bloklash
 /unblock ID — blokdan chiqarish
 
 Sozlamalar (Cloudflare → Variables, ixtiyoriy):
-WELCOME_CREDITS — yangi foydalanuvchiga bir martalik kredit (hozir ${welcomeCredits(env)})
-DAILY_FREE — kunlik bepul kredit (hozir ${dailyFree(env)})
-PACKAGES — paketlar, masalan [{"id":"p10","credits":10,"stars":75,"som":15000}]
-COSTS — narxlar, masalan {"pres":3,"dars":5,"mustaqil":7,"kurs":7,"oyin":10}
+WELCOME_SOM — yangi foydalanuvchiga sovg'a (hozir ${som(welcomeCredits(env))})
+DAILY_FREE_SOM — kunlik bepul summa (hozir ${som(dailyFree(env))})
+TOPUPS — to'ldirish summalari, masalan [{"id":"s10","credits":10000,"som":10000,"stars":75}]
+PRICES — narxlar so'mda, masalan {"pres":3000,"oyin":10000}
+EDIT_SOM, REF_BONUS_SOM, REF_FRIEND_SOM — tahrirlash narxi va taklif bonuslari
 CARD_INFO — karta raqami va egasi (karta orqali to'lov uchun)
 CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY — Click avtomatik to'lovi (${clickOn(env) ? "✅ ulangan" : "o'chiq"})
 PAYME_MERCHANT_ID, PAYME_KEY — Payme avtomatik to'lovi (${paymeOn(env) ? "✅ ulangan" : "o'chiq"})`);
@@ -580,7 +580,7 @@ const EDIT_HINTS = {
 async function startEdit(env, chatId, u, d, instruction) {
   const cost = EDIT_COST(env);
   if (quota(env, u).total < cost)
-    return say(env, chatId, `⏳ Tahrirlash uchun ${cost} kredit kerak, sizda ${quota(env, u).total} ta.`, { reply_markup: { inline_keyboard: [[{ text: "💎 Kredit olish", callback_data: "pkgs" }]] } });
+    return say(env, chatId, `⏳ Tahrirlash uchun ${som(cost)} kerak, hisobingizda ${som(quota(env, u).total)}.`, { reply_markup: { inline_keyboard: [[{ text: "💰 Hisobni to'ldirish", callback_data: "pkgs" }]] } });
   if (!(await lockUser(env, u.id)))
     return say(env, chatId, "⏳ Oldingi so'rovingiz hali tayyorlanmoqda. U tugagach, qayta yozing.");
   const wait = await say(env, chatId, `✏️ O'zgartirilmoqda...\n«${instruction.slice(0, 120)}»\n\nBu 30–90 soniya davom etadi.`);
@@ -608,8 +608,8 @@ async function startJob(env, chatId, u, d, api = false) {
   }
   const q = quota(env, u);
   if (q.total < cost) {
-    return stop(`⏳ Kreditingiz yetarli emas: ${k.label} — ${cost} kredit, sizda ${q.total} ta.\n\n${q.daily ? `Ertaga yana ${q.daily} ta bepul kredit beriladi yoki paket sotib oling.` : "Davom etish uchun paket sotib oling 👇"}`,
-      { reply_markup: { inline_keyboard: [[{ text: "💎 Paketlar", callback_data: "pkgs" }]] } });
+    return stop(`⏳ Hisobingizda mablag' yetarli emas: ${k.label} — ${som(cost)}, hisobingizda ${som(q.total)}.\n\nYana ${som(cost - q.total)} kerak. Hisobni to'ldiring 👇`,
+      { reply_markup: { inline_keyboard: [[{ text: "💰 Hisobni to'ldirish", callback_data: "pkgs" }]] } });
   }
   if ((await countToday(env)) >= num(env.GLOBAL_DAILY, 300))
     return stop("😔 Bugun bot juda band, kunlik umumiy limit tugadi. Iltimos, ertaga urinib ko'ring.");
@@ -676,7 +676,7 @@ async function chooseKind(env, chatId, u, kind, editId, extra = {}) {
     return showOptions(env, chatId, u, nd, editId);
   }
   await saveDraft(env, u.id, { kind, step: "topic", opts: { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang, ...(extra.opts || {}) } });
-  const text = `${extra.note ? extra.note + "\n\n" : ""}${ASK_TOPIC[kind]}\n\n💳 Narxi: ${costOf(env, kind)} kredit`;
+  const text = `${extra.note ? extra.note + "\n\n" : ""}${ASK_TOPIC[kind]}\n\n💳 Narxi: ${som(costOf(env, kind))}`;
   const kb = { inline_keyboard: [[{ text: "👀 Namuna ko'rish", callback_data: `sample:${kind}` }, { text: "⬅️ Orqaga", callback_data: "new" }]] };
   if (editId) { const r = await tg(env, "editMessageText", { chat_id: chatId, message_id: editId, text, reply_markup: kb }); if (r.ok) return; }
   return say(env, chatId, text, { reply_markup: kb });
@@ -709,7 +709,7 @@ export async function handleMessage(env, msg) {
       const r = await usePromo(env, u.id, text);
       if (r.error) return say(env, chatId, r.error, { reply_markup: { inline_keyboard: [[{ text: "🎟 Qayta kiritish", callback_data: "promo" }]] } });
       const nu = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(u.id).first();
-      return say(env, chatId, `🎉 Promokod qabul qilindi! +${r.credits} kredit.\n💎 Balans: ${nu?.credits} kredit`, { reply_markup: MAIN_KB });
+      return say(env, chatId, `🎉 Promokod qabul qilindi! +${som(r.credits)}.\n💰 Balans: ${som(nu?.credits)}`, { reply_markup: MAIN_KB });
     }
   }
   if (d0?.step === "support") {
@@ -732,8 +732,8 @@ export async function handleMessage(env, msg) {
     if (inviter) {
       const fb = refFriendBonus(env);
       await env.DB.prepare("UPDATE users SET ref_by = ?, credits = credits + ? WHERE id = ?").bind(inviter.id, fb, u.id).run();
-      await say(env, chatId, `🎁 Siz do'stingiz taklifi bilan keldingiz — qo'shimcha ${fb} kredit sovg'a!`);
-      await say(env, inviter.id, `👋 Havolangiz orqali yangi do'st qo'shildi: ${u.name || "foydalanuvchi"}. U birinchi ishini yasagach, sizga ${refBonus(env)} kredit beriladi.`);
+      await say(env, chatId, `🎁 Siz do'stingiz taklifi bilan keldingiz — qo'shimcha ${som(fb)} sovg'a!`);
+      await say(env, inviter.id, `👋 Havolangiz orqali yangi do'st qo'shildi: ${u.name || "foydalanuvchi"}. U birinchi ishini yasagach, hisobingizga ${som(refBonus(env))} tushadi.`);
     }
   }
 
@@ -770,6 +770,7 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
   }
 
   // --- eski menyu tugmasi bosilsa — yangi menyuni ham yuboramiz ---
+  if (text === "💎 Kredit olish") await say(env, chatId, "💰 Yangilik: kredit o'rniga endi hisob so'mda! Avvalgi har bir kreditingiz 1 000 so'mga aylantirildi.", { reply_markup: MAIN_KB });
   if (OLD_BUTTONS.has(text)) await say(env, chatId, "✨ Menyu yangilandi — endi hammasi «✨ Yangi ish yaratish» tugmasida.", { reply_markup: MAIN_KB });
 
   // --- buyruqlar va menyu ---
@@ -777,6 +778,7 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
     const gp = text.match(/^\/start\s+g_([a-z]+)/); // namuna o'yindagi «Yaratish» tugmasidan
     if (gp && GAMES[gp[1]]) { await clearDraft(env, u.id); return chooseKind(env, chatId, u, "oyin", undefined, { fresh: true, opts: { game: gp[1] }, note: `${GAMES[gp[1]].icon} «${GAMES[gp[1]].label}» o'yinini yaratamiz!` }); }
     await say(env, chatId, help(env, u), { reply_markup: MAIN_KB });
+    if (u._new && welcomeCredits(env) > 0) await say(env, chatId, `🎁 Xush kelibsiz! Sizga sovg'a — hisobingizga ${som(welcomeCredits(env))} tushdi.\nBu pulga, masalan, ${Math.floor(welcomeCredits(env) / costOf(env, "pres"))} ta prezentatsiya yoki ${Math.floor(welcomeCredits(env) / costOf(env, "dars"))} ta dars ishlanmasi yasay olasiz.`);
     const appUrl = (await env.DB.prepare("SELECT v FROM kv WHERE k = 'app:url'").first())?.v;
     const kb = pickerKb();
     if (appUrl) kb.inline_keyboard.unshift([{ text: "📱 Ilovada ochish — qulayroq", web_app: { url: appUrl } }]);
@@ -789,8 +791,8 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
   if (text === "📂 Mening ishlarim" || text === "/ishlarim") return showWorks(env, chatId, u, 0);
   if (text === "🎁 Do'stlarni taklif" || text === "/taklif") return showInvite(env, chatId, u);
   if (text === "👤 Hisobim" || text === "📊 Limitim" || text === "/hisob" || text === "/balans")
-    return say(env, chatId, await accountText(env, u), { reply_markup: { inline_keyboard: [[{ text: "💎 Kredit olish", callback_data: "pkgs" }], [{ text: "📋 Xizmatlar va narxlar", callback_data: "svc" }]] } });
-  if (text === "💎 Kredit olish" || text === "💎 Paketlar" || text === "/paketlar") { const v = packagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
+    return say(env, chatId, await accountText(env, u), { reply_markup: { inline_keyboard: [[{ text: "💰 Hisobni to'ldirish", callback_data: "pkgs" }], [{ text: "📋 Xizmatlar va narxlar", callback_data: "svc" }]] } });
+  if (text === "💰 Hisobni to'ldirish" || text === "💎 Kredit olish" || text === "💎 Paketlar" || text === "/paketlar") { const v = packagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (text === "/bekor") {
     await clearSources(env, u.id); await clearDraft(env, u.id);
     return say(env, chatId, "🗑 Joriy so'rov va yuborilgan fayllar o'chirildi.", { reply_markup: MAIN_KB });
@@ -898,7 +900,7 @@ export async function handleCallback(env, cq) {
 Iltimosingizni oddiy so'z bilan yozing. Masalan:
 ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
 
-💳 Narxi: ${EDIT_COST(env)} kredit. Yangi fayl alohida keladi, eskisi ham saqlanib qoladi.`, { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "edcancel" }]] } });
+💳 Narxi: ${som(EDIT_COST(env))}. Yangi fayl alohida keladi, eskisi ham saqlanib qoladi.`, { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "edcancel" }]] } });
   }
   if (data === "edcancel") { await clearDraft(env, u.id); await ack("Bekor qilindi"); return tg(env, "editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: "❌ Tahrirlash bekor qilindi." }); }
   if (data.startsWith("wp:")) { await ack(); return showWorks(env, chatId, u, Number(data.slice(3)) || 0, cq.message.message_id); }
@@ -907,7 +909,7 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     if (!w) return ack("Fayl topilmadi");
     await ack();
     const r = await tg(env, "sendDocument", { chat_id: chatId, document: w.file_id, caption: `📂 ${w.title}\n🕓 ${w.created}`,
-      ...(w.data ? { reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${EDIT_COST(env)} kredit)`, callback_data: `ed:${w.id}` }]] } } : {}) });
+      ...(w.data ? { reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${w.id}` }]] } } : {}) });
     if (!r.ok) return say(env, chatId, "❌ Faylni qayta yuborib bo'lmadi. Uni qaytadan yasashingiz kerak bo'ladi.");
     return;
   }
@@ -937,9 +939,9 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     await ack();
     if (!order) return;
     const links = await payLinks(env, order);
-    return say(env, chatId, `⚡ ${order.pkg.credits} kredit — ${som(order.pkg.som)}
+    return say(env, chatId, `⚡ Hisobni to'ldirish — ${som(order.pkg.som)}
 
-Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'lang. To'lov o'tishi bilan kredit hisobingizga avtomatik qo'shiladi — chek yuborish shart emas.
+Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'lang. To'lov o'tishi bilan pul hisobingizga avtomatik tushadi — chek yuborish shart emas.
 
 🧾 Buyurtma №${order.id}`, { reply_markup: { inline_keyboard: [...links.map(l => [{ text: `💳 ${l.name} orqali to'lash — ${som(order.pkg.som)}`, url: l.url }]), [{ text: "⬅️ Orqaga", callback_data: "pkgs" }]] } });
   }
@@ -948,10 +950,10 @@ Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'la
     if (!pkg || !env.PAY_TOKEN) return ack("Bu usul hozircha mavjud emas");
     await ack();
     const r = await tg(env, "sendInvoice", {
-      chat_id: chatId, title: `${pkg.credits} kredit — Slayd Core`,
-      description: `${pkg.credits} ta kredit: prezentatsiya, dars ishlanmasi, test, o'yin va boshqa materiallar uchun. Muddatsiz.`,
+      chat_id: chatId, title: `Hisobni to'ldirish — ${som(pkg.credits)}`,
+      description: `Slayd Core hisobiga ${som(pkg.credits)}: prezentatsiya, dars ishlanmasi, test, o'yin va boshqa materiallar uchun. Muddatsiz.`,
       payload: `uzs:${pkg.id}:${u.id}`, provider_token: env.PAY_TOKEN, currency: "UZS",
-      prices: [{ label: `${pkg.credits} kredit`, amount: Math.round(pkg.som * 100) }],
+      prices: [{ label: `Hisobga ${som(pkg.credits)}`, amount: Math.round(pkg.som * 100) }],
     });
     if (!r.ok) return say(env, chatId, `❌ To'lov oynasini ochib bo'lmadi: ${r.description || ""}\nKarta orqali to'lashingiz mumkin.`, { reply_markup: { inline_keyboard: [[{ text: "💳 Karta orqali", callback_data: "card" }]] } });
     return;
@@ -971,13 +973,13 @@ Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'la
     if (cardNo) kb.push([{ text: `📋 Karta raqamini nusxalash`, copy_text: { text: cardNo } }]);
     kb.push([{ text: `📋 Summani nusxalash (${som(amt)})`, copy_text: { text: String(amt) } }]);
     kb.push([{ text: "❌ Bekor qilish", callback_data: "cardcancel" }]);
-    return say(env, chatId, `💳 ${pkg.credits} kredit — ${som(amt)}
+    return say(env, chatId, `💳 Hisobga ${som(pkg.credits)} — to'lov ${som(amt)}
 
 ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Karta raqami va summani tugmalar bilan nusxalang, Click yoki Payme ilovasida «Kartaga o'tkazma» qiling"}:
 💳 ${env.CARD_INFO}
 💰 Summa: aynan ${som(amt)}
 
-2️⃣ To'lov chekini (skrinshot) shu yerga yuboring — admin tasdiqlagach kredit qo'shiladi.
+2️⃣ To'lov chekini (skrinshot) shu yerga yuboring — admin tasdiqlagach pul hisobingizga tushadi.
 
 ℹ️ Summaning oxirgi raqamlari (${String(amt).slice(-2)}) to'lovingizni tez tanib olish uchun.`, { reply_markup: { inline_keyboard: kb } });
   }
@@ -992,10 +994,10 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
     if (!pkg) return ack("Paket topilmadi");
     await ack();
     const r = await tg(env, "sendInvoice", {
-      chat_id: chatId, title: `${pkg.credits} kredit`,
-      description: `${pkg.credits} ta kredit: prezentatsiya, dars ishlanmasi, mustaqil va kurs ishlari uchun. Muddatsiz.`,
+      chat_id: chatId, title: `Hisobga ${som(pkg.credits)}`,
+      description: `Slayd Core hisobiga ${som(pkg.credits)}: prezentatsiya, dars ishlanmasi, o'yin, mustaqil va kurs ishlari uchun. Muddatsiz.`,
       payload: `${pkg.id}:${u.id}`, provider_token: "", currency: "XTR",
-      prices: [{ label: `${pkg.credits} kredit`, amount: pkg.stars }],
+      prices: [{ label: `Hisobga ${som(pkg.credits)}`, amount: pkg.stars }],
     });
     if (!r.ok) return say(env, chatId, `❌ To'lov oynasini ochib bo'lmadi: ${r.description || ""}`);
     return;
@@ -1041,7 +1043,7 @@ export async function handlePreCheckout(env, pq) {
     : pq.currency === "XTR" && Number(pq.total_amount) === Number(pkg.stars));
   return tg(env, "answerPreCheckoutQuery", ok
     ? { pre_checkout_query_id: pq.id, ok: true }
-    : { pre_checkout_query_id: pq.id, ok: false, error_message: "Paket narxi o'zgargan. Iltimos, «💎 Paketlar» dan qayta tanlang." });
+    : { pre_checkout_query_id: pq.id, ok: false, error_message: "Paket narxi o'zgargan. Iltimos, «💰 Hisobni to'ldirish» dan qayta tanlang." });
 }
 
 async function onPaid(env, msg) {
@@ -1052,6 +1054,6 @@ async function onPaid(env, msg) {
   await getUser(env, msg.from);
   const added = await addPayment(env, msg.from.id, uzs ? { ...pkg, som: sp.total_amount / 100 } : pkg, sp.telegram_payment_charge_id, uzs ? "online" : "stars");
   const u = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(msg.from.id).first();
-  if (added) await say(env, chatId, `🎉 To'lov qabul qilindi! Hisobingizga ${pkg.credits} kredit qo'shildi.\n💎 Balans: ${u?.credits ?? pkg.credits} kredit`, { reply_markup: MAIN_KB });
-  if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `💰 Yangi to'lov: ${msg.from.first_name || ""} (${msg.from.id}) — ${uzs ? som(sp.total_amount / 100) + " (onlayn)" : sp.total_amount + " ⭐"}, ${pkg.credits} kredit`);
+  if (added) await say(env, chatId, `🎉 To'lov qabul qilindi! Hisobingizga ${som(pkg.credits)} tushdi.\n💰 Balans: ${som(u?.credits ?? pkg.credits)}`, { reply_markup: MAIN_KB });
+  if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `💰 Yangi to'lov: ${msg.from.first_name || ""} (${msg.from.id}) — ${uzs ? som(sp.total_amount / 100) + " (onlayn)" : sp.total_amount + " ⭐"}, hisobga ${som(pkg.credits)}`);
 }
