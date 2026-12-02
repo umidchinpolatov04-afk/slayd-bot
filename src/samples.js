@@ -7,7 +7,7 @@ import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKo
 import { buildGame, GAMES } from "./game.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v11"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v12"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -507,7 +507,7 @@ async function buildSample(env, kind, game, full = null) {
     const { bytes } = await buildPptx(data, { theme: 0, lang: "uz", quiz: true, watermark: MARK });
     return { bytes, name: "NAMUNA - Prezentatsiya.pptx", mime: PPTX_MIME };
   }
-  const withImg = async d => { const c = structuredClone(d); try { c._img = await getImage(env, d.image_query, null); } catch {} return c; };
+  const withImg = async d => { const c = structuredClone(d); try { c._img = await getImage(env, d.image_query, d.image_prompt || `${d.image_query}, detailed educational illustration`); } catch {} return c; };
   if (kind === "dars") return { bytes: await assembleLessonPlan(await withImg(DARS), { lang: "uz", minutes: 45, info: { name: "Aliyeva Mohinur" }, watermark: MARK }), name: "NAMUNA - Dars ishlanmasi.docx", mime: DOCX_MIME };
   const info = { name: "Karimova Dilnoza", group: "21-01", institution: "Toshkent pedagogika texnikumi", teacher: "Rahimov A.", city: "Toshkent" };
   if (kind === "mustaqil") return { bytes: await assembleDoc({ kind, ...(full || MUSTAQIL), info, lang: "uz", watermark: MARK }), name: "NAMUNA - Mustaqil ish.docx", mime: DOCX_MIME };
@@ -515,7 +515,7 @@ async function buildSample(env, kind, game, full = null) {
   if (kind === "test") return { bytes: await assembleTest(structuredClone(TEST), { lang: "uz", watermark: MARK, variants: 2 }), name: "NAMUNA - Test toplami.docx", mime: DOCX_MIME };
   if (kind === "tarqatma") {
     const k = structuredClone(KARTOCHKA);
-    await Promise.all(k.fact_cards.map(async x => { try { x._img = await getImage(env, x.image_query, null); } catch {} }));
+    for (const x of k.fact_cards) { try { x._img = await getImage(env, x.image_query, x.image_prompt || `${x.name}, detailed educational illustration`); } catch {} }
     return { bytes: await assembleKartochka(k, { watermark: MARK, design: 0 }), name: "NAMUNA - Tarqatma kartochkalar.docx", mime: DOCX_MIME };
   }
   if (kind === "ishvaragi") return { bytes: await assembleTarqatma(await withImg(TARQATMA), { watermark: MARK }), name: "NAMUNA - Ish varagi.docx", mime: DOCX_MIME };
@@ -542,11 +542,12 @@ let promoChecked = 0;
 export async function promoExport(env) {
   if (Date.now() - promoChecked < 60 * 1000) return; promoChecked = Date.now();
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'promo:export'").first();
-  if (r?.v !== "1") return;
+  if (!/^1(:|$)/.test(r?.v || "")) return;
+  const only = (r.v.split(":")[1] || "").split(",").filter(Boolean);
   await env.DB.prepare("UPDATE kv SET v = 'busy' WHERE k = 'promo:export'").run();
   const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
   const done = [];
-  for (const kind of ["pres", "tarqatma", "test", "dars", "kurs", "konspekt"]) {
+  for (const kind of only.length ? only : ["pres", "tarqatma", "test", "dars", "kurs", "konspekt"]) {
     try {
       const f = await buildSample(env, kind, "kim", await fullSample(env, kind));
       const t = b64(f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes)), N = 400000;

@@ -144,7 +144,9 @@ const GEN = {
     async file(env, p, d, o, lang) {
       if ((o.format || "cards") === "cards" && d.fact_cards) {
         await progress(env, p, "🖼 Kartochkalar uchun rasmlar tayyorlanmoqda...");
-        await Promise.all((d.fact_cards || []).slice(0, 8).map(async x => { x._img = await docImage(env, x); }));
+        // Vikipediya ko'p so'rovni bir vaqtda rad etadi — 3 tadan yuklaymiz; topilmasa AI chizadi
+        const fc = (d.fact_cards || []).slice(0, 8);
+        for (let i = 0; i < fc.length; i += 3) await Promise.all(fc.slice(i, i + 3).map(async x => { x._img = await docImage(env, { image_query: x.image_query, image_prompt: x.image_prompt || `${x.name}, ${p.topic}` }); }));
         const bytes = await assembleKartochka(d, { lang, design: Number.isInteger(o.design) ? o.design : undefined });
         const n = (d.fact_cards || []).length + (d.task_cards || []).length + (d.question_cards || []).length + (d.pairs || []).length * 2;
         return { bytes, mime: DOCX_MIME, name: `${safeName(d.title || p.topic)} - kartochkalar.docx`, title: d.title || p.topic, n,
