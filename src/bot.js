@@ -428,7 +428,7 @@ async function adminCommand(env, chatId, text, msg) {
     const active = await one("SELECT COUNT(DISTINCT user_id) AS c FROM logs WHERE created >= ?", today);
     const all = await one("SELECT COUNT(*) AS c FROM logs WHERE ok = 1");
     const fails = await one("SELECT COUNT(*) AS c FROM logs WHERE ok = 0 AND created >= ?", today);
-    const byKind = (await env.DB.prepare("SELECT kind, COUNT(*) AS c FROM logs WHERE ok = 1 GROUP BY kind").all()).results
+    const byKind = (await env.DB.prepare("SELECT COALESCE(NULLIF(kind, ''), 'pres') AS kind, COUNT(*) AS c FROM logs WHERE ok = 1 GROUP BY 1 ORDER BY c DESC").all()).results
       .map(r => `${KINDS[r.kind || "pres"]?.icon || "•"} ${KINDS[r.kind || "pres"]?.label || r.kind}: ${r.c}`).join("\n");
     const pay = await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(stars),0) AS s, COALESCE(SUM(som),0) AS m FROM payments").first();
     const waiting = await one("SELECT COUNT(*) AS c FROM checks WHERE status = 'pending'");
