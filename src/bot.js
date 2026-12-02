@@ -5,7 +5,7 @@ import { THEMES } from "./pptx.js";
 import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo, CARD_DESIGNS } from "./content.js";
 import { statsPanel } from "./panel.js";
 import { sendSample, sendGameSampleMenu, ensureFullSamples } from "./samples.js";
-import { GAMES } from "./game.js";
+import { GAMES, TEAM_GAMES } from "./game.js";
 import { roomFromWork } from "./live/live.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import {
@@ -29,7 +29,7 @@ export const MAIN_KB = {
 const SERVICE_ROWS = [["toplam"], ["pres", "oyin"], ["dars", "test"], ["tarqatma", "konspekt"], ["mustaqil", "referat"], ["kurs", "esse"]];
 export const DESC = {
   toplam: "ishlanma + prezentatsiya + test + tarqatma + o'yin, 6 000 so'm tejaladi",
-  pres: "rasmli, sxemali, jadvalli PowerPoint", oyin: "11 xil interaktiv o'yin, g'olibga diplom", dars: "maqsadlar, bosqichlar jadvali",
+  pres: "rasmli, sxemali, jadvalli PowerPoint", oyin: `${Object.keys(GAMES).length} xil interaktiv o'yin, g'olibga diplom`, dars: "maqsadlar, bosqichlar jadvali",
   test: "variantlar, javoblar varaqasi va kaliti", tarqatma: "kesiladigan rasmli kartochkalar yoki ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
   mustaqil: "titul, reja, 10–15 bet", referat: "titul, reja, 10–15 bet", kurs: "titul, mundarija, 25–35 bet", esse: "1–5 betlik fikr-mulohaza",
 };
@@ -93,7 +93,7 @@ const ASK_TOPIC = {
   esse: "✍️ Esse mavzusini yozing.\nMasalan: Tarixni bilmagan kelajakni qura olmaydi",
   konspekt: "📒 Konspekt mavzusini yozing yoki darslik paragrafini yuboring.\nMasalan: Amir Temur davlatining tashkil topishi",
   toplam: "🎒 Dars to'plami — bitta mavzu bo'yicha 5 ta material birdan:\n📋 dars ishlanmasi · 📊 prezentatsiya · 🧪 test (2 variant) · 🗂 tarqatma · 🎮 sinf o'yini\n\nDars mavzusini yozing, sinfni ham qo'shsangiz yaxshi.\nMasalan: 7-sinf. Amir Temur davlatining tashkil topishi\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring.",
-  oyin: "🎮 O'yin mavzusini yozing.\nMasalan: Amir Temurning harbiy yurishlari\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring — savollar faqat shu matndan tuziladi.\n\nKeyingi qadamda 11 xil o'yindan birini tanlaysiz.\n\n📋 O'z savollaringiz bo'lsa — ularni shu yerga yozib (nusxalab) yuboring, o'yin aynan shulardan tuziladi.",
+  oyin: `🎮 O'yin mavzusini yozing.\nMasalan: Amir Temurning harbiy yurishlari\n\n📖 Yoki darslik paragrafini (PDF, Word, rasm) yuboring — savollar faqat shu matndan tuziladi.\n\nKeyingi qadamda ${Object.keys(GAMES).length} xil o'yindan birini tanlaysiz.\n\n📋 O'z savollaringiz bo'lsa — ularni shu yerga yozib (nusxalab) yuboring, o'yin aynan shulardan tuziladi.`,
 };
 
 const DEFAULTS = {
@@ -129,7 +129,7 @@ const mark = (on, label) => (on ? `✅ ${label}` : label);
 function summaryOf(d) {
   const o = d.opts, lang = LANGS[o.lang]?.label || "O‘zbek", parts = [];
   if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz");
-  if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (["bellashuv", "muzey", "yashirin", "plitka", "kimmen"].includes(o.game)) parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
+  if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (TEAM_GAMES.includes(o.game)) parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
   if (d.kind === "dars") parts.push(`${o.minutes} daqiqa`);
   if (d.kind === "tarqatma") parts.push(o.format === "sheet" ? "📄 Ish varag'i" : `🃏 Rasmli kartochkalar · ${Number.isInteger(o.design) && CARD_DESIGNS[o.design] ? `${CARD_DESIGNS[o.design].icon} ${CARD_DESIGNS[o.design].name} dizayn` : "🎨 dizayn mavzuga qarab"}`);
   if (d.kind === "test") parts.push(`${o.count} ta savol`, `${o.variants || 1} variant`, `${TEST_LEVELS[o.level]?.label || "Aralash"} daraja`);
@@ -177,7 +177,7 @@ function fullOptions(env, d, head, info) {
     for (let i = 0; i < ids.length; i += 2)
       rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
     if (o.game === "kim") rows.push([5, 7, 10].map(n => ({ text: mark(o.players === n, `${n} o'quvchi`), callback_data: `c:players:${n}` })));
-    if (["bellashuv", "muzey", "yashirin", "plitka", "kimmen"].includes(o.game)) rows.push([2, 3, 4].map(n => ({ text: mark(o.teams === n, `${n} jamoa`), callback_data: `c:teams:${n}` })));
+    if (TEAM_GAMES.includes(o.game)) rows.push([2, 3, 4].map(n => ({ text: mark(o.teams === n, `${n} jamoa`), callback_data: `c:teams:${n}` })));
     if (o.game === "mojiza") rows.push([2, 3, 4].map(n => ({ text: mark(o.mp === n, `${n} o'yinchi`), callback_data: `c:mp:${n}` })));
   } else if (d.kind === "toplam") {
     const ids = Object.keys(GAMES);

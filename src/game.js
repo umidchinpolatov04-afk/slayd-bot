@@ -11,10 +11,28 @@ import MUZEY from "./games/muzey.html";
 import YASHIRIN from "./games/yashirin.html";
 import PLITKA from "./games/plitka.html";
 import KIMMEN from "./games/kimmen.html";
+import SIRLI from "./games/sirli.html";
+import CHARX from "./games/charx.html";
+import POYGA from "./games/poyga.html";
+import MOSLASH from "./games/moslash.html";
+import XRONOLOGIYA from "./games/xronologiya.html";
+import XO from "./games/xo.html";
 
 const escHtml = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const S = v => String(v ?? "").trim();
 const oneWord = w => S(w).replace(/\s+/g, "");
+
+// 4 variantli test savollari (sirli, charx, poyga, xo uchun umumiy)
+const mcqSchema = (n, hint) => `${n} ta test savoli (${hint}): "q" — savol (3-15 so'z); "options" — 4 ta qisqa variant (1-6 so'z); "answer" — to'g'ri variant indeksi 0-3 (har xil o'rinlarda bo'lsin); "note" — 1 gaplik qiziqarli izoh.
+JSON: {"title":"...","subtitle":"...","questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"note":"..."}]}`;
+const mcqCheck = min => d => {
+  const qs = (d.questions || []).filter(q => q?.q && Array.isArray(q.options) && q.options.length >= 2)
+    .map(q => ({ q: S(q.q), options: q.options.slice(0, 4).map(S), answer: Math.min(Math.max(Number(q.answer) || 0, 0), Math.min(q.options.length, 4) - 1), note: S(q.note) }));
+  if (qs.length < min) throw new Error("AI yetarlicha savol tuzmadi, qayta urinib ko'ring");
+  return { data: { questions: qs }, n: qs.length };
+};
+// Jamoa sonini tanlash mumkin bo'lgan o'yinlar
+export const TEAM_GAMES = ["bellashuv", "muzey", "yashirin", "plitka", "kimmen", "sirli", "charx", "poyga", "moslash", "xronologiya"];
 
 const mcq = arr => (arr || [])
   .filter(x => x && x.q && x.correct && Array.isArray(x.wrong) && x.wrong.length >= 3)
@@ -158,6 +176,55 @@ JSON: {"title":"...","subtitle":"...","persons":[{"name":"...","clues":["...",".
       return { data: { persons }, n: persons.length };
     },
   },
+  sirli: {
+    label: "Sirli qutilar", icon: "🎁", tpl: SIRLI,
+    about: "Quti tanlanadi, savolga javob berilsa ochiladi: ball, ×2, o'g'irlash, bomba, sovg'a…",
+    schema: mcqSchema(20, "har xil qiyinlikda, takrorlanmasin"),
+    check: mcqCheck(8),
+  },
+  charx: {
+    label: "Omad charxi", icon: "🎡", tpl: CHARX,
+    about: "Charx aylantiriladi: 100–500 ball, ×2, bankrot, sovg'a — keyin savol",
+    schema: mcqSchema(20, "har xil qiyinlikda, takrorlanmasin"),
+    check: mcqCheck(8),
+  },
+  poyga: {
+    label: "Karvon poygasi", icon: "🐪", tpl: POYGA,
+    about: "Jamoalar karvoni Ipak yo'li bo'ylab: birinchi to'g'ri javob — bir qadam oldinga",
+    schema: mcqSchema(25, "qisqa va tez javob beriladigan, takrorlanmasin"),
+    check: mcqCheck(10),
+  },
+  xo: {
+    label: "X va O", icon: "⭕", tpl: XO,
+    about: "2 jamoa: katak tanlab savolga javob beradi, 3 ta belgini qatorga tizgan yutadi",
+    schema: mcqSchema(27, "har xil qiyinlikda, takrorlanmasin"),
+    check: mcqCheck(9),
+  },
+  moslash: {
+    label: "Juftini top", icon: "🔗", tpl: MOSLASH,
+    about: "Atama va uning jufti (sana, shaxs, ta'rif) moslashtiriladi, tezlik bonusi bilan",
+    schema: `15 ta juftlik: "a" — atama, shaxs, sana yoki voqea (1-5 so'z); "b" — uning jufti: ta'rifi, sanasi, asari, joyi yoki natijasi (1-8 so'z). Juftliklar bir-biriga aralashib ketmasin — har "b" faqat bitta "a"ga mos bo'lsin.
+JSON: {"title":"...","subtitle":"...","pairs":[{"a":"...","b":"..."}]}`,
+    check(d) {
+      const seen = new Set();
+      const pairs = (d.pairs || []).filter(p => p?.a && p?.b).map(p => ({ a: S(p.a), b: S(p.b) }))
+        .filter(p => !seen.has(p.b.toLowerCase()) && seen.add(p.b.toLowerCase())).slice(0, 20);
+      if (pairs.length < 5) throw new Error("AI yetarlicha juftlik tuzmadi, qayta urinib ko'ring");
+      return { data: { pairs }, n: pairs.length };
+    },
+  },
+  xronologiya: {
+    label: "Tarix tasmasi", icon: "📜", tpl: XRONOLOGIYA,
+    about: "Aralash voqealarni to'g'ri tartibda tasmaga joylash (sanalar keyin ochiladi)",
+    schema: `15 ta voqea yoki bosqich (mavzuga oid): "text" — voqea qisqacha (3-10 so'z, sanasiz!); "label" — ko'rsatiladigan sana yoki bosqich (masalan "1370-yil", "XIV asr oxiri", "3-bosqich"); "n" — tartiblash uchun SON (yil, masalan 1370; miloddan avvalgilar manfiy, masalan -329; tarixiy bo'lmagan mavzuda jarayon bosqichi tartib raqami). Har xil "n" bo'lsin.
+JSON: {"title":"...","subtitle":"...","events":[{"text":"...","label":"...","n":1370}]}`,
+    check(d) {
+      const events = (d.events || []).filter(e => e?.text && e.n != null && !isNaN(Number(e.n)))
+        .map(e => ({ text: S(e.text), label: S(e.label) || String(e.n), n: Number(e.n) })).slice(0, 24);
+      if (new Set(events.map(e => e.n)).size < 5) throw new Error("AI yetarlicha voqea tuzmadi, qayta urinib ko'ring");
+      return { data: { events }, n: events.length };
+    },
+  },
 };
 
 // AI javobidan tayyor HTML yasash. opts: { players, teams, mp, watermark }
@@ -209,7 +276,8 @@ export function buildGame(gameId, d, opts = {}) {
   const g = GAMES[gameId] || GAMES.kim;
   const { data, n } = g.check(d);
   if (gameId === "kim") data.players = opts.players || 7;
-  if (["bellashuv", "muzey", "yashirin", "plitka", "kimmen"].includes(gameId)) data.teams = opts.teams || (gameId === "bellashuv" ? 3 : 2);
+  if (TEAM_GAMES.includes(gameId)) data.teams = opts.teams || (gameId === "bellashuv" ? 3 : 2);
+  if (gameId === "xo") data.teams = 2;
   if (gameId === "mojiza") data.players = opts.mp || 3;
   const json = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
   const wm = opts.watermark;

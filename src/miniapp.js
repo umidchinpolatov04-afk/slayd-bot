@@ -4,7 +4,7 @@ import APP_HTML from "./app.html";
 import { tg } from "./tg.js";
 import { ensureSchema, getUser, KINDS, costOf, packages, usePromo, som } from "./db.js";
 import { appCreate, appCardPay, appDefaults, DESC, decideCheck, adminReply } from "./bot.js";
-import { GAMES, buildGame } from "./game.js";
+import { GAMES, buildGame, TEAM_GAMES } from "./game.js";
 import { THEMES } from "./pptx.js";
 import { DOC_SIZES, ESSE_SIZES, TEST_LEVELS, CARD_DESIGNS } from "./content.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
@@ -36,7 +36,7 @@ const gameToken = async (env, id, uid) => hex(await hmac(env.BOT_TOKEN, `game:${
 
 function meta(env) {
   const D = appDefaults(), sz = o => Object.entries(o).map(([k, v]) => ({ v: k, l: v.label }));
-  const teamGames = ["bellashuv", "muzey", "yashirin", "plitka", "kimmen"];
+  const teamGames = TEAM_GAMES;
   return {
     kinds: ["toplam", "pres", "oyin", "dars", "test", "tarqatma", "konspekt", "mustaqil", "referat", "kurs", "esse"].filter(k => KINDS[k])
       .map(k => ({ id: k, label: KINDS[k].label, icon: KINDS[k].icon, cost: costOf(env, k), desc: DESC[k] || "", defaults: D[k] })),

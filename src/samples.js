@@ -190,7 +190,7 @@ Nimalarga e'tibor bering:
 
 Qanday yasaladi:
 1️⃣ «✨ Yangi ish yaratish» → «🎮 Sinf o'yini» ni tanlang va mavzuni yozing yoki darslik paragrafini yuboring.
-2️⃣ 11 xil o'yindan birini tanlang (va kerak bo'lsa o'quvchi/jamoa sonini) → «🚀 Yasash».
+2️⃣ 17 xil o'yindan birini tanlang (va kerak bo'lsa o'quvchi/jamoa sonini) → «🚀 Yasash».
 3️⃣ HTML fayl keladi: uni telefon yoki kompyuterda Chrome brauzerida oching. Internet kerak emas.
 
 O'yin qoidalari:
@@ -212,6 +212,12 @@ Nimalarga e'tibor bering:
 
 // O'yinlar uchun qisqa qoidalar
 const GAME_RULES = {
+  sirli: "• 2–4 jamoa navbat bilan raqamli sirli qutini tanlaydi va savolga javob beradi.\n• To'g'ri javob — quti ochiladi: 💰 100–500 ball yoki kutilmagan narsa: ✨ ballar ×2, 🦊 yetakchidan o'g'irlash, 💣 bomba, 🎁 sovg'a, 🤝 saxiylik, 🔄 almashtirish.\n• Xato javobda quti yopiq qoladi — boshqa jamoa uni olishi mumkin.",
+  charx: "• Jamoa charxni aylantiradi: strelka to'xtagan joydagi ball (100–500) savolga to'g'ri javob uchun beriladi.\n• ×2 — ballaringiz ikki baravar, 🎁 — savolsiz +200, ⏭ — navbat o'tadi, 💀 Bankrot — ballning yarmi yonadi.\n• Aylanish ovozi va animatsiyasi bilan — sinf hayajonda bo'ladi!",
+  poyga: "• Har bir jamoaning karvoni 🐪 Buyuk ipak yo'li bo'ylab yo'lga chiqadi.\n• Ekranda savol chiqadi — birinchi to'g'ri javob bergan jamoa tugmasini o'qituvchi bosadi (yoki 1–4 klavishlari), karvon bir qadam yuradi.\n• Har 4-savol ⚡ turbo: +2 qadam. Marraga birinchi yetgan jamoa g'olib.",
+  xo: "• 2 jamoa: X va O. Navbatdagi jamoa katakni tanlab, savolga javob beradi.\n• To'g'ri — katakka belgisi qo'yiladi, xato — katak bo'sh qoladi, navbat o'tadi.\n• 3 ta belgini qatorga (yotiq, tik, qiya) birinchi tizgan jamoa raundni yutadi. Savollar tugaguncha raundlar davom etadi.",
+  moslash: "• Har raundda 5 ta juftlik: chapdagi atamani, keyin o'ngdagi juftini bosing.\n• To'g'ri juftlik bir rangga bo'yaladi; har juftlik +100, xato −20, tez yechsangiz tezlik bonusi.\n• Jamoalar navbat bilan raund o'ynaydi yoki butun sinf birga.",
+  xronologiya: "• Har raundda 5 ta voqea aralash beriladi: ularni «oldin → keyin» tartibida tasmaga joylang.\n• «Tekshirish» bosilganda sanalar ochiladi: har to'g'ri joy +100, hammasi to'g'ri bo'lsa +200 bonus.\n• Jamoalar navbat bilan raund o'ynaydi yoki butun sinf birga.",
   kim: "• Har bir o'quvchiga 10 ta savol: 3 ta oson, 4 ta o'rta, 3 ta qiyin.\n• Baholash zinapoyasi 2 → 5; 5- va 8-savoldan keyin baho 🔒 kafolatlanadi.\n• Yordamlar: 50:50, sinfdoshlar yordami, ikkinchi imkoniyat. Taymer — ixtiyoriy.",
   bellashuv: "• Sinf 2–4 jamoaga bo'linadi. Doskada 5 kategoriya × 100–500 ball jadvali.\n• Jamoa katak tanlaydi, savol ochiladi, o'qituvchi «Javobni ko'rsatish»ni bosadi.\n• To'g'ri javob bergan jamoaga ball qo'shiladi, xato uchun ayirish mumkin. Ko'p ball to'plagan jamoa g'olib.",
   arqon: "• 2 jamoa doskaga chiqadi: ekran ikkiga bo'linadi, har bir jamoaning o'z savoli bor.\n• Ikkala jamoa bir vaqtda javobni bosadi: to'g'ri javob — arqon o'z tomoniga bir qadam, xato — 2 soniya «muzlatish».\n• Arqonni 5, 7 yoki 10 qadam tortgan jamoa g'olib. Sensorli doska yoki proyektor + 2 sichqoncha uchun qulay.",
@@ -470,6 +476,43 @@ const GAME_SAMPLES = {
   ] },
 };
 
+// Yangi o'yinlar: savollar arqon namunasidan, juftlik va voqealar alohida
+
+GAME_SAMPLES.moslash = { title: "Amir Temur va temuriylar", subtitle: "Shaxslar, joylar va sanalar", pairs: [
+  { a: "Amir Temur tug'ilgan yil", b: "1336-yil" },
+  { a: "Balx qurultoyi", b: "1370-yil, Temur oliy hukmdor" },
+  { a: "Anqara jangi (1402)", b: "Boyazid Yildirim mag'lub bo'ldi" },
+  { a: "Terek daryosi bo'yidagi jang", b: "To'xtamishxon ustidan g'alaba" },
+  { a: "Ruy Gonsales de Klavixo", b: "Kastiliya qirolining elchisi" },
+  { a: "Mirzo Ulug'bek", b: "Samarqanddagi rasadxona" },
+  { a: "Bibixonim", b: "Samarqanddagi jome masjidi" },
+  { a: "Oqsaroy", b: "Shahrisabzdagi saroy" },
+  { a: "Go'ri Amir", b: "Temuriylar maqbarasi" },
+  { a: "«Temur tuzuklari»", b: "Davlat boshqaruvi qoidalari" },
+  { a: "Shohrux Mirzo", b: "Poytaxtni Hirotga ko'chirdi" },
+  { a: "Alisher Navoiy", b: "«Xamsa» muallifi" },
+  { a: "Zahiriddin Muhammad Bobur", b: "«Boburnoma» muallifi" },
+  { a: "Ali Qushchi", b: "Ulug'bekning shogirdi, astronom" },
+  { a: "Amir Temur vafoti", b: "1405-yil, O'trorda" },
+] };
+GAME_SAMPLES.xronologiya = { title: "Temuriylar davri", subtitle: "Amir Temur va temuriylar davri voqealari", events: [
+  { text: "Amir Temur tug'ildi", label: "1336-yil", n: 1336 },
+  { text: "Balx qurultoyida oliy hukmdor etib saylandi", label: "1370-yil", n: 1370 },
+  { text: "«Uch yillik» yurish boshlandi", label: "1386-yil", n: 1386 },
+  { text: "Qunduzcha jangida To'xtamishga zarba berildi", label: "1391-yil", n: 1391 },
+  { text: "Terek daryosi bo'yidagi jang", label: "1395-yil", n: 1395 },
+  { text: "Hindiston yurishi", label: "1398-yil", n: 1398 },
+  { text: "Bibixonim masjidi qurila boshlandi", label: "1399-yil", n: 1399 },
+  { text: "Anqara jangi: Boyazid Yildirim asir olindi", label: "1402-yil", n: 1402 },
+  { text: "Klavixo Samarqandga keldi", label: "1404-yil", n: 1404 },
+  { text: "Amir Temur O'trorda vafot etdi", label: "1405-yil", n: 1405 },
+  { text: "Shohrux Mirzo hokimiyatni egalladi", label: "1409-yil", n: 1409 },
+  { text: "Samarqandda Ulug'bek madrasasi qurildi", label: "1417–1420", n: 1418 },
+  { text: "Ulug'bek rasadxonasi qurildi", label: "1428–1429", n: 1428 },
+  { text: "Ulug'bek taxtga o'tirdi", label: "1447-yil", n: 1447 },
+  { text: "Mirzo Ulug'bek halok bo'ldi", label: "1449-yil", n: 1449 },
+] };
+
 export async function sendGameSampleMenu(env, chatId) {
   const ids = Object.keys(GAMES), rows = [];
   for (let i = 0; i < ids.length; i += 2) rows.push(ids.slice(i, i + 2).map(id => ({ text: `${GAMES[id].icon} ${GAMES[id].label}`, callback_data: `sample:g:${id}` })));
@@ -683,3 +726,12 @@ export async function sendSample(env, chatId, kind, cost, game = "kim") {
 
 // Mini App: o'yin namunasini ilovaning o'zida ochish uchun
 export const gameSample = (g, bot) => buildGame(g, GAME_SAMPLES[g], { players: 7, teams: 2, mp: 3, watermark: MARK, bot }).html;
+
+const POOL = (() => { // arqon + muzey + test namunalaridan umumiy savollar to'plami
+  const seen = new Set();
+  return [...GAME_SAMPLES.arqon.questions,
+    ...(GAME_SAMPLES.muzey?.items || []).map(({ q, options, answer, note }) => ({ q, options, answer, note })),
+    ...TEST.questions.map(({ q, options, answer }) => ({ q, options, answer, note: "" }))]
+    .filter(x => x.q && !/moslashtir|quyidagi|jadval/i.test(x.q) && !x.options.some(o => /^\d-[a-z]/i.test(o)) && !seen.has(x.q) && seen.add(x.q));
+})();
+for (const g of ["sirli", "charx", "poyga", "xo"]) GAME_SAMPLES[g] = { ...GAME_SAMPLES.arqon, questions: POOL };
