@@ -13,6 +13,7 @@ import { tg, secretOf, setWebhook, ensureWebhook, COMMANDS, BOT_DESCRIPTION, BOT
 import { ensureSchema } from "./db.js";
 import { handleMessage, handleCallback, handlePreCheckout } from "./bot.js";
 import { ensureFullSamples, promoExport } from "./samples.js";
+import { handleClick, handlePayme } from "./pay.js";
 
 export { JobFlow, BroadcastFlow } from "./flow.js";
 
@@ -37,6 +38,12 @@ export default {
       await tg(env, "setMyShortDescription", { short_description: BOT_SHORT });
       return text((r.ok ? "✅ Bot ulandi! Baza tayyor. Endi Telegramda botga /start yozing." : "❌ " + JSON.stringify(r)) +
         (problems.length ? "\n⚠️ " + problems.join("\n⚠️ ") : ""));
+    }
+
+    // Avtomatik to'lov tizimlari (Click, Payme) shu manzillarga murojaat qiladi
+    if (request.method === "POST" && (url.pathname === "/click/prepare" || url.pathname === "/click/complete" || url.pathname === "/payme")) {
+      await ensureSchema(env);
+      return url.pathname === "/payme" ? handlePayme(request, env) : handleClick(request, env, url.pathname.split("/")[2]);
     }
 
     if (url.pathname === "/webhook" && request.method === "POST") {

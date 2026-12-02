@@ -6,6 +6,7 @@ import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo, CARD_DESIGNS
 import { statsPanel } from "./panel.js";
 import { sendSample, sendGameSampleMenu, ensureFullSamples } from "./samples.js";
 import { GAMES } from "./game.js";
+import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
   getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som, refBonus, refFriendBonus, EDIT_COST, cardAmount, usePromo,
@@ -230,9 +231,11 @@ ${priceList(env)}
 }
 
 function packagesView(env) {
-  const pk = packages(env), online = !!env.PAY_TOKEN, prov = env.PAY_NAME || "Click / Payme";
+  const auto = autoPayOn(env), pk = packages(env), online = !!env.PAY_TOKEN || auto;
+  const prov = auto ? [clickOn(env) && "Click", paymeOn(env) && "Payme"].filter(Boolean).join(" / ") : env.PAY_NAME || "Click / Payme";
   const rows = [];
-  if (online) pk.forEach(p => rows.push([{ text: `⚡ ${p.credits} kredit — ${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
+  if (auto) pk.filter(p => p.som).forEach(p => rows.push([{ text: `⚡ ${p.credits} kredit — ${som(p.som)}`, callback_data: `auto:${p.id}` }]));
+  else if (online) pk.forEach(p => rows.push([{ text: `⚡ ${p.credits} kredit — ${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
   if (env.CARD_INFO) {
     if (online) rows.push([{ text: "💳 Karta o'tkazmasi (chek bilan)", callback_data: "card" }]);
     else pk.forEach(p => rows.push([{ text: `💳 ${p.credits} kredit — ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]));
@@ -251,7 +254,7 @@ ${priceList(env)}
 Sotib olingan kreditlar muddatsiz.
 
 To'lash usullari:
-${online ? `⚡ ${prov} — darhol, Telegram ichida, kredit avtomatik qo'shiladi\n` : ""}${env.CARD_INFO ? "💳 Karta o'tkazmasi — chek yuborasiz, admin tasdiqlagach qo'shiladi\n" : ""}⭐ Telegram Stars — darhol`,
+${online ? `⚡ ${prov} — darhol, kredit avtomatik qo'shiladi (chek shart emas)\n` : ""}${env.CARD_INFO ? "💳 Karta o'tkazmasi — chek yuborasiz, admin tasdiqlagach qo'shiladi\n" : ""}⭐ Telegram Stars — darhol`,
     reply_markup: { inline_keyboard: rows },
   };
 }
@@ -500,7 +503,9 @@ WELCOME_CREDITS — yangi foydalanuvchiga bir martalik kredit (hozir ${welcomeCr
 DAILY_FREE — kunlik bepul kredit (hozir ${dailyFree(env)})
 PACKAGES — paketlar, masalan [{"id":"p10","credits":10,"stars":75,"som":15000}]
 COSTS — narxlar, masalan {"pres":3,"dars":5,"mustaqil":7,"kurs":7,"oyin":10}
-CARD_INFO — karta raqami va egasi (karta orqali to'lov uchun)`);
+CARD_INFO — karta raqami va egasi (karta orqali to'lov uchun)
+CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY — Click avtomatik to'lovi (${clickOn(env) ? "✅ ulangan" : "o'chiq"})
+PAYME_MERCHANT_ID, PAYME_KEY — Payme avtomatik to'lovi (${paymeOn(env) ? "✅ ulangan" : "o'chiq"})`);
   }
   return null;
 }
@@ -865,6 +870,18 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     await ack();
     await saveDraft(env, u.id, { kind: "promo", step: "promo", topic: "", opts: {} });
     return say(env, chatId, "🎟 Promokodni yozing:", { reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "supcancel" }]] } });
+  }
+  if (data.startsWith("auto:")) { // Click / Payme: buyurtma ochiladi, to'lov sahifasiga havola beriladi
+    if (!autoPayOn(env)) return ack("Bu usul hozircha mavjud emas");
+    const order = await createOrder(env, u.id, data.slice(5));
+    await ack();
+    if (!order) return;
+    const links = await payLinks(env, order);
+    return say(env, chatId, `⚡ ${order.pkg.credits} kredit — ${som(order.pkg.som)}
+
+Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'lang. To'lov o'tishi bilan kredit hisobingizga avtomatik qo'shiladi — chek yuborish shart emas.
+
+🧾 Buyurtma №${order.id}`, { reply_markup: { inline_keyboard: [...links.map(l => [{ text: `💳 ${l.name} orqali to'lash — ${som(order.pkg.som)}`, url: l.url }]), [{ text: "⬅️ Orqaga", callback_data: "pkgs" }]] } });
   }
   if (data.startsWith("uzs:")) {
     const pkg = packages(env).find(p => p.id === data.slice(4));

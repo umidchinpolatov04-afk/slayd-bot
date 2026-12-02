@@ -22,6 +22,11 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS promo_uses (code TEXT, user_id INTEGER, created TEXT, PRIMARY KEY (code, user_id))`,
   `CREATE TABLE IF NOT EXISTS checks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT, credits INTEGER,
      som INTEGER, file_id TEXT, status TEXT DEFAULT 'pending', created TEXT)`,
+  `CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, pkg TEXT, credits INTEGER,
+     som INTEGER, status TEXT DEFAULT 'new', method TEXT, created TEXT, paid_at TEXT)`,
+  `CREATE TABLE IF NOT EXISTS paytx (id INTEGER PRIMARY KEY AUTOINCREMENT, provider TEXT, ext_id TEXT, order_id INTEGER,
+     amount INTEGER, state INTEGER, create_time INTEGER, perform_time INTEGER, cancel_time INTEGER, reason INTEGER, payme_time INTEGER,
+     UNIQUE (provider, ext_id))`,
 ];
 // Eski versiyadan qolgan jadvallarda yetishmayotgan ustunlar avtomatik qo'shiladi
 const COLUMNS = {
