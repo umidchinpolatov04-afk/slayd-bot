@@ -1,4 +1,4 @@
-// Sun'iy intellekt: avval Google Gemini, u ishlamasa — Cloudflare Workers AI (kalit kerak emas)
+// Sun'iy intellekt: avval Google Gemini, u ishlamasa — Groq, OpenRouter, so'ng Cloudflare Workers AI
 import { tidy, docxText } from "./util.js";
 import { pdfText, docxRead } from "./docread.js";
 import { tg, DOCX_MIME } from "./tg.js";
@@ -98,6 +98,59 @@ async function workersAI(env, { prompt, json, source, maxTokens }) {
   throw new Error(lastErr || "Workers AI javob bermadi");
 }
 
+// ---------------- Zaxira: Groq va OpenRouter (OpenAI formatidagi API, bepul darajalar) ----------------
+// Kalitlar faqat Cloudflare Secrets'da: GROQ_KEY, OPENROUTER_KEY. Mavjud modellar ro'yxati kuniga bir marta olinadi.
+const PREFER = [/gpt-oss-120b/, /deepseek.*(v3|v4|chat|r1)/, /qwen3?.*(235|480|coder|32b|max)/, /kimi|k2/, /llama-3\.3-70b|llama-4/, /gemma-3-27b|gemma/, /mistral|nemo/];
+const rankModel = id => { const i = PREFER.findIndex(re => re.test(id)); return i < 0 ? 99 : i; };
+async function cachedModels(env, kind, fetcher) {
+  const day = new Date().toISOString().slice(0, 10), k = `models:${kind}:${day}`;
+  try { const r = await env.DB?.prepare("SELECT v FROM kv WHERE k = ?").bind(k).first(); if (r?.v) return JSON.parse(r.v); } catch {}
+  let list = []; try { list = await fetcher(); } catch (e) { console.log(kind, "models", e?.message); }
+  if (list.length) try { await env.DB?.prepare("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, JSON.stringify(list)).run(); } catch {}
+  return list;
+}
+const PROVIDERS = {
+  groq: {
+    base: "https://api.groq.com/openai/v1", keyOf: env => env.GROQ_KEY, tag: "groq", maxOut: 8000,
+    models: env => env.GROQ_MODELS ? env.GROQ_MODELS.split(",").map(x => x.trim()) : cachedModels(env, "groq", async () => {
+      const j = await (await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${env.GROQ_KEY}` } })).json();
+      return (j.data || []).map(m => m.id).filter(id => !/whisper|tts|guard|embed|vision|orpheus|compound|distil/i.test(id)).sort((a, b) => rankModel(a) - rankModel(b)).slice(0, 4);
+    }),
+  },
+  openrouter: {
+    base: "https://openrouter.ai/api/v1", keyOf: env => env.OPENROUTER_KEY, tag: "or", maxOut: 8000,
+    headers: { "HTTP-Referer": "https://t.me/Slayd_yasovchi_uz_bot", "X-Title": "Slayd Core" },
+    models: env => env.OPENROUTER_MODELS ? env.OPENROUTER_MODELS.split(",").map(x => x.trim()) : cachedModels(env, "openrouter", async () => {
+      const j = await (await fetch("https://openrouter.ai/api/v1/models")).json();
+      return (j.data || []).filter(m => /:free$/.test(m.id) && (m.context_length || 0) >= 32000 && /->text$/.test(m.architecture?.modality || "text->text"))
+        .map(m => m.id).sort((a, b) => rankModel(a) - rankModel(b)).slice(0, 4);
+    }),
+  },
+};
+async function openaiCompat(env, name, { prompt, json, source, maxTokens }) {
+  const P = PROVIDERS[name], key = P.keyOf(env);
+  if (!key) throw new Error(`${name}: kalit yo'q`);
+  const models = await P.models(env);
+  if (!models.length) throw new Error(`${name}: model topilmadi`);
+  const user = (source ? `MANBA:\n${source.slice(0, 60000)}\n\n` : "") + tidy(prompt);
+  const sys = json ? "Faqat to'g'ri JSON qaytar, boshqa hech narsa yozma." : "Faqat so'ralgan matnni yoz, izoh qo'shma.";
+  let lastErr = "";
+  for (const model of models) {
+    try {
+      const r = await fetch(`${P.base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json", Authorization: `Bearer ${key}`, ...(P.headers || {}) },
+        body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, { role: "user", content: user }], max_tokens: Math.min(maxTokens, P.maxOut), temperature: 0.6 }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { lastErr = `${model}: ${String(j?.error?.message || `HTTP ${r.status}`).slice(0, 120)}`; if (r.status === 401) break; continue; }
+      const txt = String(j?.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+      if (!txt) { lastErr = `${model}: bo'sh javob`; continue; }
+      if (json) parseJsonLoose(txt);
+      await noteModel(env, `${P.tag}:${model.replace(/:free$/, "")}`);
+      return txt;
+    } catch (e) { lastErr = `${model}: ${String(e?.message || e).slice(0, 120)}`; }
+  }
+  throw new Error(lastErr || `${name} javob bermadi`);
+}
+
 // Umumiy chaqiruv. parts — Gemini formatidagi manba qismlari; key — manba yuklangan Gemini kaliti.
 export async function llm(env, { prompt, json = true, parts = [], key = null, maxTokens = 8192 }) {
   try {
@@ -105,8 +158,14 @@ export async function llm(env, { prompt, json = true, parts = [], key = null, ma
   } catch (e) {
     const source = parts.filter(p => typeof p.text === "string").map(p => p.text).join("\n");
     if (parts.some(p => p.inlineData || p.fileData) && !source.trim()) throw e; // PDF/rasmni faqat Gemini o'qiy oladi
+    // Zaxira tartibi: Groq → OpenRouter → Cloudflare Workers AI
+    const errs = [e.message];
+    for (const name of ["groq", "openrouter"]) {
+      if (!PROVIDERS[name].keyOf(env)) continue;
+      try { return await openaiCompat(env, name, { prompt, json, source, maxTokens }); } catch (e2) { errs.push(e2.message); }
+    }
     try { return await workersAI(env, { prompt, json, source, maxTokens: Math.min(maxTokens, 8000) }); }
-    catch (e2) { throw new Error(`${e.message} | Zaxira AI: ${e2.message}`); }
+    catch (e2) { throw new Error(`${errs.join(" | ")} | Zaxira AI: ${e2.message}`); }
   }
 }
 
