@@ -236,4 +236,7 @@ export async function usePromo(env, userId, code) {
   return { credits: p.credits };
 }
 
+// BotFather'dagi SINOV (test) to'lov tokeni: haqiqiy pul yechilmaydi — hisobga ham tushmasligi kerak
+export const payTest = env => /:TEST:/i.test(String(env.PAY_TOKEN || ""));
+
 export const som = n => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";

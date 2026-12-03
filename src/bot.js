@@ -11,6 +11,7 @@ import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
   getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som, refBonus, refFriendBonus, EDIT_COST, cardAmount, usePromo,
+  payTest,
 } from "./db.js";
 
 // ---------------- Klaviatura va matnlar ----------------
@@ -231,12 +232,13 @@ ${priceList(env)}
 🆔 ID raqamingiz: ${u.id}`;
 }
 
-function packagesView(env) {
-  const auto = autoPayOn(env), pk = packages(env), online = !!env.PAY_TOKEN || auto;
+function packagesView(env, u) {
+  const test = payTest(env), admin = !!env.ADMIN_ID && String(u?.id) === String(env.ADMIN_ID);
+  const auto = autoPayOn(env), pk = packages(env), online = (!!env.PAY_TOKEN && (!test || admin)) || auto;
   const prov = auto ? [clickOn(env) && "Click", paymeOn(env) && "Payme"].filter(Boolean).join(" / ") : env.PAY_NAME || "Click / Payme";
   const rows = [];
   if (auto) pk.filter(p => p.som).forEach(p => rows.push([{ text: `⚡ ${som(p.som)}`, callback_data: `auto:${p.id}` }]));
-  else if (online) pk.forEach(p => rows.push([{ text: `⚡ ${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
+  else if (online) pk.forEach(p => rows.push([{ text: `${test ? "🧪 SINOV · " : "⚡ "}${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
   if (env.CARD_INFO) {
     if (online) rows.push([{ text: "💳 Karta o'tkazmasi (chek bilan)", callback_data: "card" }]);
     else pk.forEach(p => rows.push([{ text: `💳 ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]));
@@ -792,7 +794,7 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
   if (text === "🎁 Do'stlarni taklif" || text === "/taklif") return showInvite(env, chatId, u);
   if (text === "👤 Hisobim" || text === "📊 Limitim" || text === "/hisob" || text === "/balans")
     return say(env, chatId, await accountText(env, u), { reply_markup: { inline_keyboard: [[{ text: "💰 Hisobni to'ldirish", callback_data: "pkgs" }], [{ text: "📋 Xizmatlar va narxlar", callback_data: "svc" }]] } });
-  if (text === "💰 Hisobni to'ldirish" || text === "💎 Kredit olish" || text === "💎 Paketlar" || text === "/paketlar") { const v = packagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
+  if (text === "💰 Hisobni to'ldirish" || text === "💎 Kredit olish" || text === "💎 Paketlar" || text === "/paketlar") { const v = packagesView(env, u); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (text === "/bekor") {
     await clearSources(env, u.id); await clearDraft(env, u.id);
     return say(env, chatId, "🗑 Joriy so'rov va yuborilgan fayllar o'chirildi.", { reply_markup: MAIN_KB });
@@ -947,7 +949,7 @@ Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'la
   }
   if (data.startsWith("uzs:")) {
     const pkg = packages(env).find(p => p.id === data.slice(4));
-    if (!pkg || !env.PAY_TOKEN) return ack("Bu usul hozircha mavjud emas");
+    if (!pkg || !env.PAY_TOKEN || (payTest(env) && String(u.id) !== String(env.ADMIN_ID))) return ack("Bu usul hozircha mavjud emas");
     await ack();
     const r = await tg(env, "sendInvoice", {
       chat_id: chatId, title: `Hisobni to'ldirish — ${som(pkg.credits)}`,
@@ -958,7 +960,7 @@ Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'la
     if (!r.ok) return say(env, chatId, `❌ To'lov oynasini ochib bo'lmadi: ${r.description || ""}\nKarta orqali to'lashingiz mumkin.`, { reply_markup: { inline_keyboard: [[{ text: "💳 Karta orqali", callback_data: "card" }]] } });
     return;
   }
-  if (data === "pkgs") { await ack(); const v = packagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
+  if (data === "pkgs") { await ack(); const v = packagesView(env, u); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (data === "card") { await ack(); const v = cardPackagesView(env); return say(env, chatId, v.text, { reply_markup: v.reply_markup }); }
   if (data.startsWith("cardpkg:")) {
     const pkg = packages(env).find(p => p.id === data.slice(8));
@@ -1038,6 +1040,8 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
 export async function handlePreCheckout(env, pq) {
   const parts = String(pq.invoice_payload || "").split(":"), uzs = parts[0] === "uzs";
   const pkg = packages(env).find(p => p.id === (uzs ? parts[1] : parts[0]));
+  if (uzs && payTest(env) && String(pq.from?.id) !== String(env.ADMIN_ID))
+    return tg(env, "answerPreCheckoutQuery", { pre_checkout_query_id: pq.id, ok: false, error_message: "Onlayn to'lov hozircha sinov rejimida. Karta o'tkazmasi orqali to'lang." });
   const ok = !!pkg && (uzs
     ? pq.currency === "UZS" && Number(pq.total_amount) === Math.round(pkg.som * 100)
     : pq.currency === "XTR" && Number(pq.total_amount) === Number(pkg.stars));
@@ -1052,6 +1056,10 @@ async function onPaid(env, msg) {
   const pid = uzs ? parts[1] : parts[0];
   const pkg = packages(env).find(p => p.id === pid) || { id: pid, credits: 0, stars: sp.total_amount };
   await getUser(env, msg.from);
+  if (uzs && payTest(env)) { // sinov to'lovi: pul yechilmagan — hisobga ham qo'shilmaydi
+    await say(env, chatId, `🧪 Bu SINOV to'lovi edi (test token). Kartadan pul yechilmaydi, shuning uchun hisobga ham hech narsa qo'shilmadi.\nHaqiqiy to'lov uchun BotFather'dan «Live» token olib, PAY_TOKEN ga qo'ying.`, { reply_markup: MAIN_KB });
+    return;
+  }
   const added = await addPayment(env, msg.from.id, uzs ? { ...pkg, som: sp.total_amount / 100 } : pkg, sp.telegram_payment_charge_id, uzs ? "online" : "stars");
   const u = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(msg.from.id).first();
   if (added) await say(env, chatId, `🎉 To'lov qabul qilindi! Hisobingizga ${som(pkg.credits)} tushdi.\n💰 Balans: ${som(u?.credits ?? pkg.credits)}`, { reply_markup: MAIN_KB });
