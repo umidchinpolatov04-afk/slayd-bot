@@ -4,6 +4,7 @@ import { esc, HDR, zip, b64ToBytes } from "./util.js";
 const W = 12192000, H = 6858000, IN = 914400;
 
 export const THEMES = [
+  { name: "Muzey",     dark: "161616", accent: "A07D55", light: "E7E6E3", text: "1A1A1A", muted: "6A6A6A", soft: "D3D2CD", sub: "C9C6BE", style: "museum" },
   { name: "Tarixiy",   dark: "1F3A5F", accent: "C9A227", light: "F7F4EC", text: "1E1E1E", muted: "5B6472", soft: "E9E1CC", sub: "E8D9A8" },
   { name: "Zamonaviy", dark: "0F4C5C", accent: "F59E0B", light: "F8FAFC", text: "1F2937", muted: "64748B", soft: "DCEFF2", sub: "FDE7B0" },
   { name: "Klassik",   dark: "6B1D1D", accent: "D4A373", light: "FFFBF5", text: "292524", muted: "78716C", soft: "F3E3D3", sub: "FDE7D0" },
@@ -337,6 +338,10 @@ class Slide {
     const fr = w / h, ir = img.w / img.h;
     let l = 0, t = 0;
     if (ir > fr) l = R((1 - fr / ir) / 2 * 100000); else t = R((1 - ir / fr) / 2 * 100000);
+    if (frame?.geom) { // shakl bo'yicha kesilgan rasm (ark, doira...) — soyasiz, hoshiyasiz
+      this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="${frame.geom}"><a:avLst>${frame.adj || ""}</a:avLst></a:prstGeom>${frame.line ? `<a:ln w="${frame.lineW ?? 38100}"><a:solidFill><a:srgbClr val="${frame.line}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>"}</p:spPr></p:pic>`);
+      return;
+    }
     this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm>${frame
       ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${frame.r ?? 6000}"/></a:avLst></a:prstGeom>${frame.lineW === 0 ? "<a:ln><a:noFill/></a:ln>" : `<a:ln w="${frame.lineW ?? 38100}"><a:solidFill><a:srgbClr val="${frame.line || "FFFFFF"}"/></a:solidFill></a:ln>`}<a:effectLst><a:outerShdw blurRad="190500" dist="63500" dir="5400000" algn="t" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="30000"/></a:srgbClr></a:outerShdw></a:effectLst>`
       : `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`}</p:spPr></p:pic>`);
@@ -348,11 +353,18 @@ class Slide {
 
 // ---------------- Slayd turlari ----------------
 function header(s, t, title, n, total) {
+  if (t.style === "museum") {
+    s.text(0.8 * IN, 0.38 * IN, 6 * IN, 0.3 * IN, [{ t: String(t._eb || "").slice(0, 60), sz: 1100, b: true, color: t.text }], { inset: 0 });
+    s.text(0.8 * IN, 0.66 * IN, W - 2.6 * IN, 0.85 * IN, [{ t: title, sz: String(title || "").length > 48 ? 2600 : 3000, b: true, color: t.dark, font: "Georgia" }], { anchor: "t", inset: 0 });
+    s.shape(W - 2.2 * IN, 0.52 * IN, 1.4 * IN, 0.015 * IN, { color: t.muted });
+    footer(s, t, n, total); return;
+  }
   s.shape(0.55 * IN, 0.55 * IN, 0.12 * IN, 0.75 * IN, { color: t.accent });
   s.text(0.8 * IN, 0.4 * IN, W - 1.6 * IN, 1.05 * IN, [{ t: title, sz: 3400, b: true, color: t.dark, font: "Georgia" }], { anchor: "ctr" });
   footer(s, t, n, total);
 }
 function footer(s, t, n, total) {
+  if (t.style === "museum") { s.text(W - 1.9 * IN, H - 0.45 * IN, 1.5 * IN, 0.3 * IN, [{ t: `${String(n).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, sz: 1000, b: true, color: t.muted, align: "r" }], { anchor: "ctr", inset: 0 }); return; }
   s.text(W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: t.muted, align: "r" }], { anchor: "ctr" });
 }
 const bulletSize = arr => { const c = arr.join("").length; return c > 600 ? 1600 : c > 460 ? 1800 : 2000; };
@@ -373,7 +385,109 @@ function credit(s, img, x, y, w, light) {
   s.text(x, y, w, 0.3 * IN, [{ t: STR.credit || "Rasm: Wikimedia Commons", sz: 900, color: light ? "FFFFFF" : "8A8A8A", align: "r" }], { anchor: "ctr", inset: 0 });
 }
 
+// ================= «Muzey» uslubi: och kulrang fon, qora bloklar, ark va doira rasmlar, serif sarlavhalar =================
+const ARCH = { geom: "round2SameRect", adj: '<a:gd name="adj1" fmla="val 50000"/><a:gd name="adj2" fmla="val 0"/>' };
+const CIRC = { geom: "ellipse" };
+const RRECT = { geom: "roundRect", adj: '<a:gd name="adj" fmla="val 9000"/>' };
+const BLK = "141414";
+const dots = (s, x, y, c) => { for (let i = 0; i < 3; i++) s.shape(x + i * 0.13 * IN, y, 0.06 * IN, 0.06 * IN, { geom: "ellipse", color: c }); };
+const goBtn = (s, x, y, label, light) => { // «Batafsil →» tugmasi
+  s.shape(x, y, 0.36 * IN, 0.36 * IN, { geom: "ellipse", line: light ? "FFFFFF" : "161616", lineW: 12700 });
+  s.text(x, y, 0.36 * IN, 0.36 * IN, [{ t: "→", sz: 1200, b: true, color: light ? "FFFFFF" : "161616", align: "ctr" }], { anchor: "ctr", inset: 0 });
+  if (label) s.text(x + 0.45 * IN, y, 2.2 * IN, 0.36 * IN, [{ t: label, sz: 1100, b: true, color: light ? "FFFFFF" : "161616" }], { anchor: "ctr", inset: 0 });
+};
+function museumTitle(t, d) {
+  const s = new Slide(t.light), pw = 5.2 * IN;
+  s.shape(0, 0, pw, H, { color: BLK });
+  if (d._img) s.image(d._img, -1.1 * IN, 0.55 * IN, 5.9 * IN, 5.9 * IN, CIRC); else s.shape(-1.1 * IN, 0.55 * IN, 5.9 * IN, 5.9 * IN, { geom: "ellipse", color: "2A2A2A" });
+  dots(s, 0.6 * IN, H - 0.78 * IN, "FFFFFF");
+  s.text(1.15 * IN, H - 0.95 * IN, pw - 1.4 * IN, 0.4 * IN, [{ t: STR.present || "Taqdimot", sz: 1100, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0 });
+  const tl = String(d.title || "").length, tsz = tl > 60 ? 3600 : tl > 36 ? 4400 : 5400;
+  s.text(pw + 0.6 * IN, 0.9 * IN, W - pw - 1.1 * IN, 2.9 * IN, [{ t: d.title, sz: tsz, b: true, color: t.dark, font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.text(pw + 0.6 * IN, 3.9 * IN, W - pw - 1.1 * IN, 0.7 * IN, [{ t: d.subtitle || "", sz: 1500, b: true, color: t.text }], { inset: 0 });
+  const second = (d.slides || []).find(x => x._img && x._img !== d._img && ["image", "hero"].includes(x.layout))?._img;
+  if (second) s.image(second, pw + 0.6 * IN, 4.75 * IN, 1.55 * IN, 2.3 * IN, ARCH); else s.shape(pw + 0.6 * IN, 4.75 * IN, 1.55 * IN, 2.3 * IN, { ...ARCH, color: BLK });
+  const rj = (d.reja || []).slice(0, 2);
+  rj.forEach((r, i) => { dots(s, pw + 2.45 * IN, 4.95 * IN + i * 0.85 * IN, t.dark); s.text(pw + 2.45 * IN, 5.07 * IN + i * 0.85 * IN, 3.6 * IN, 0.6 * IN, [{ t: r, sz: 1300, b: true, color: t.dark }], { inset: 0 }); });
+  goBtn(s, pw + 2.45 * IN, 6.6 * IN);
+  return s;
+}
+function museumImage(t, d, n, total, bullets, sz) {
+  const s = new Slide(t.light), v = n % 3, img = d._img;
+  const body = (x, y, w, h, light) => { if (d._icons) iconRows(s, light ? { ...t, text: "F2F2F2" } : t, x, y, w, h, bullets, d._icons, sz - 100); else { const _a = s.mark(); s.text(x, y, w, h, bullets.map(b => ({ t: b, sz: sz - 100, color: light ? "F2F2F2" : t.text, bullet: light ? "FFFFFF" : t.dark, space: 1100 }))); s.anim(_a); } };
+  if (v === 0) { // o'ngda qora ustun, ustida ark rasm
+    s.shape(W - 3.0 * IN, 0, 3.0 * IN, H, { color: BLK });
+    header(s, t, d.title, n, total);
+    { const _a = s.mark(); s.image(img, W - 5.6 * IN, 1.15 * IN, 3.9 * IN, 5.6 * IN, ARCH); s.anim(_a); }
+    body(0.8 * IN, 1.75 * IN, W - 7.0 * IN, 5.0 * IN);
+  } else if (v === 1) { // chapda katta doira rasm, pastda qora lenta, o'ngda matn
+    s.shape(0, H - 2.4 * IN, W * 0.5, 2.4 * IN, { color: BLK });
+    header(s, t, d.title, n, total);
+    { const _a = s.mark(); s.image(img, 0.7 * IN, 1.7 * IN, 5.0 * IN, 5.0 * IN, CIRC); s.anim(_a); }
+    dots(s, 0.8 * IN, H - 0.45 * IN, "FFFFFF");
+    body(6.4 * IN, 1.75 * IN, W - 7.1 * IN, 5.1 * IN);
+  } else { // o'ngda yumaloq to'rtburchak rasm, ortida qora blok, chapda matn
+    s.shape(W - 4.6 * IN, 2.2 * IN, 4.6 * IN, H - 2.2 * IN, { color: BLK });
+    header(s, t, d.title, n, total);
+    { const _a = s.mark(); s.image(img, W - 6.2 * IN, 1.4 * IN, 5.0 * IN, 4.8 * IN, RRECT); s.anim(_a); }
+    goBtn(s, W - 4.0 * IN, H - 0.85 * IN, STR.more || "Batafsil", true);
+    body(0.8 * IN, 1.75 * IN, W - 7.6 * IN, 5.0 * IN);
+  }
+  credit(s, img, 0.8 * IN, H - 0.45 * IN, 3 * IN);
+  return s;
+}
+function museumSection(t, d, n, total) {
+  const s = new Slide(t.light), pw = 4.9 * IN;
+  s.shape(0, 0, pw, H, { color: BLK });
+  if (d._img) s.image(d._img, 0.75 * IN, 0.9 * IN, pw - 1.5 * IN, H - 1.8 * IN, ARCH);
+  s.text(pw + 0.7 * IN, 1.2 * IN, 3 * IN, 0.4 * IN, [{ t: `${STR.section || "Bo‘lim"} ${d.num || 1}`, sz: 1300, b: true, color: t.text }], { inset: 0 });
+  s.text(pw + 0.65 * IN, 1.55 * IN, 4 * IN, 2.0 * IN, [{ t: String(d.num || 1).padStart(2, "0"), sz: 11000, b: true, color: t.dark, font: "Georgia" }], { anchor: "t", inset: 0 });
+  s.text(pw + 0.7 * IN, 3.75 * IN, W - pw - 1.3 * IN, 2.0 * IN, [{ t: d.title || "", sz: d.title?.length > 40 ? 3400 : 4200, b: true, color: t.dark, font: "Georgia" }], { anchor: "t", inset: 0 });
+  dots(s, pw + 0.72 * IN, H - 1.0 * IN, t.dark);
+  return s;
+}
+function museumHero(t, d, n, total) {
+  const s = new Slide(t.light);
+  s.image(d._img, W * 0.42, 0.45 * IN, W * 0.58 - 0.5 * IN, 4.6 * IN, RRECT);
+  s.shape(0, 4.55 * IN, W, H - 4.55 * IN, { color: BLK });
+  s.text(0.8 * IN, 0.45 * IN, 4.8 * IN, 0.3 * IN, [{ t: String(t._eb || ""), sz: 1100, b: true, color: t.text }], { inset: 0 });
+  s.text(0.8 * IN, 0.8 * IN, W * 0.42 - 1.2 * IN, 3.5 * IN, [{ t: d.title, sz: 3400, b: true, color: t.dark, font: "Georgia" }], { anchor: "t", inset: 0 });
+  const txt = d.text || (d.bullets || []).slice(0, 2).join(" ");
+  s.text(0.8 * IN, 4.95 * IN, W - 4.2 * IN, 1.9 * IN, [{ t: txt, sz: txt.length > 200 ? 1500 : 1700, color: "EFEFEF" }], { anchor: "t", inset: 0 });
+  goBtn(s, W - 3.0 * IN, H - 1.0 * IN, STR.more || "Batafsil", true);
+  s.text(W - 1.9 * IN, H - 0.45 * IN, 1.5 * IN, 0.3 * IN, [{ t: `${String(n).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, sz: 1000, b: true, color: "BBBBBB", align: "r" }], { anchor: "ctr", inset: 0 });
+  credit(s, d._img, W - 4.0 * IN, 0.12 * IN, 3.4 * IN);
+  return s;
+}
+function museumGallery(t, d, n, total, items) {
+  const s = new Slide(t.light);
+  s.shape(0, 4.35 * IN, W, 1.25 * IN, { color: BLK });
+  header(s, t, d.title, n, total);
+  const k = items.length, gap = 0.45 * IN, x0 = 0.9 * IN, cw = (W - 2 * x0 - gap * (k - 1)) / k;
+  items.forEach((it, i) => {
+    const _a = s.mark(), cx = x0 + i * (cw + gap), aw = Math.min(cw, 3.4 * IN), ax = cx + (cw - aw) / 2;
+    if (it._img) s.image(it._img, ax, 1.65 * IN, aw, 3.45 * IN, ARCH); else s.shape(ax, 1.65 * IN, aw, 3.45 * IN, { ...ARCH, color: "2A2A2A" });
+    s.text(cx, 5.15 * IN, cw, 0.42 * IN, [{ t: it.name, sz: 1700, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr", inset: 0 });
+    s.text(cx, 5.75 * IN, cw, 1.2 * IN, [{ t: it.text || "", sz: 1300, color: t.text, align: "ctr" }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+function museumEnd(t, d) {
+  const s = new Slide(t.light);
+  s.text(0.8 * IN, 0.7 * IN, 7 * IN, 1.6 * IN, [{ t: STR.thx || STR.thanks, sz: 6600, b: true, color: t.dark, font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.text(0.85 * IN, 2.35 * IN, 7 * IN, 0.9 * IN, [{ t: STR.thanks, sz: 1500, b: true, color: t.text }, { t: d.title, sz: 1300, color: t.muted, space: 300 }], { inset: 0 });
+  s.shape(0, 3.7 * IN, W * 0.62, H - 3.7 * IN, { color: BLK });
+  const imgs = [d._img, ...(d.slides || []).filter(x => x._img && ["image", "hero"].includes(x.layout)).map(x => x._img)].filter(Boolean).slice(0, 3);
+  imgs.slice(0, 2).forEach((im, i) => s.image(im, 0.8 * IN + i * 1.95 * IN, 4.2 * IN, 1.75 * IN, 2.6 * IN, ARCH));
+  if (imgs[2]) s.image(imgs[2], W * 0.62 + 0.4 * IN, 1.0 * IN, W * 0.38 - 1.0 * IN, 5.6 * IN, RRECT);
+  if ((d._credits || []).length) s.text(4.9 * IN, 4.3 * IN, W * 0.62 - 5.3 * IN, 2.4 * IN, [{ t: `${STR.photos || "Fotosuratlar"}: ${d._credits.join(", ")}`, sz: 1000, color: "AAAAAA" }], { inset: 0 });
+  goBtn(s, 4.9 * IN, H - 0.85 * IN, null, true);
+  return s;
+}
+
 function titleSlide(t, d) {
+  if (t.style === "museum") return museumTitle(t, d);
   const s = new Slide(t.dark);
   const tl = String(d.title || "").length, tsz = tl > 70 ? 3800 : tl > 45 ? 4400 : 5200;
   if (d._img) {
@@ -395,6 +509,7 @@ function titleSlide(t, d) {
 // Butun slayd rasm, pastda sarlavha va qisqa izoh
 function heroSlide(t, d, n, total) {
   if (!d._img) return imageSlide(t, { ...d, bullets: d.bullets || (d.text ? [d.text] : []) }, n, total);
+  if (t.style === "museum") return museumHero(t, d, n, total);
   const s = new Slide(t.dark);
   s.image(d._img, 0, 0, W, H);
   s.grad(0, H * 0.3, W, H * 0.7, [[0, "000000", 0], [55, "000000", 55], [100, "000000", 85]], 90);
@@ -411,6 +526,7 @@ function heroSlide(t, d, n, total) {
 function gallerySlide(t, d, n, total) {
   const items = (d.items || []).filter(x => x?.name).slice(0, 3);
   if (items.length < 2) return imageSlide(t, { title: d.title, bullets: items.map(x => `${x.name} — ${x.text || ""}`) }, n, total);
+  if (t.style === "museum") return museumGallery(t, d, n, total, items);
   const s = new Slide(t.light);
   header(s, t, d.title, n, total);
   const k = items.length, gap = 0.4 * IN, x0 = 0.75 * IN, cw = (W - 2 * x0 - gap * (k - 1)) / k, y = 1.75 * IN, ih = 3.0 * IN;
@@ -436,6 +552,7 @@ function imageSlide(t, d, n, total) {
   const s = new Slide(t.light);
   const bullets = (d.bullets || []).slice(0, 5);
   const sz = bulletSize(bullets);
+  if (t.style === "museum" && d._img && d._img.src !== "drawn") return museumImage(t, d, n, total, bullets, sz);
   if (d._img?.src === "drawn") { // AI tushuntiruvchi chizma: rasm to'liq (kesilmaydi), yonida ikonkali punktlar
     header(s, t, d.title, n, total);
     const right = n % 2 === 0, ar = (d._img.w || 4) / (d._img.h || 3), ih = 5.35 * IN, iw = Math.min(ih * ar, W * 0.56), ih2 = iw / ar;
@@ -611,6 +728,7 @@ function quoteSlide(t, d, n, total) {
 }
 
 function endSlide(t, d) {
+  if (t.style === "museum") return museumEnd(t, d);
   const s = new Slide(t.dark);
   if (d._img) { s.image(d._img, 0, 0, W, H); s.grad(0, 0, W, H, [[0, t.dark, 88], [100, t.dark, 70]], 90); }
   s.shape(W / 2 - 0.6 * IN, 2.55 * IN, 1.2 * IN, 0.07 * IN, { color: t.accent });
@@ -696,10 +814,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar" },
-  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар" },
-  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии" },
-  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos" },
+  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", more: "Batafsil", thx: "Rahmat!" },
+  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", more: "Батафсил", thx: "Раҳмат!" },
+  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", more: "Подробнее", thx: "Спасибо!" },
+  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", more: "Learn more", thx: "Thank you!" },
 };
 let STR = STRINGS.uz;
 
@@ -1425,6 +1543,7 @@ function regionsSlide(t, d, n, total) {
 
 // ---------------- Bo'lim slaydi va rasmli infografikalar ----------------
 function sectionSlide(t, d, n, total) {
+  if (t.style === "museum") return museumSection(t, d, n, total);
   const s = new Slide(t.dark);
   if (d._img) { s.image(d._img, 0, 0, W, H); s.grad(0, 0, W, H, [[0, t.dark, 92], [55, t.dark, 75], [100, t.dark, 25]], 0); }
   else s.shape(W * 0.55, -1.5 * IN, 7 * IN, 7 * IN, { geom: "ellipse", color: t.accent, alpha: 14 });
@@ -1580,10 +1699,13 @@ export async function buildPptx(data, opts = {}) {
 
   const slides = [titleSlide(t, data)];
   const notes = [data.notes || data.subtitle || ""];
+  const B = data.bolimlar || []; let sec = "";
   data.slides.forEach((d, i) => {
     const fn = LAYOUTS[d.layout] || imageSlide;
+    if (d.layout === "section") sec = d.title; else if (B[Math.round(Number(d.bolim)) - 1]?.nomi) sec = B[Math.round(Number(d.bolim)) - 1].nomi;
+    const tt = t.style ? { ...t, _eb: sec || data.title } : t;
     let sl;
-    try { sl = fn(t, d, i + 1, total); } catch { sl = imageSlide(t, { title: d.title, bullets: d.bullets || [] }, i + 1, total); }
+    try { sl = fn(tt, d, i + 1, total); } catch { sl = imageSlide(t, { title: d.title, bullets: d.bullets || [] }, i + 1, total); }
     slides.push(sl); notes.push(d.notes || "");
   });
   let n = data.slides.length;
