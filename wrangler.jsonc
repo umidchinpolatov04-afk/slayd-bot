@@ -19,5 +19,7 @@
   "migrations": [{ "tag": "v1-live", "new_sqlite_classes": ["LiveRoom"] }],
   // Rasmli kartalar: resvg (wasm) va Nunito shriftlari
   "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+  // Maxsus 3D ikonkalar bazasi (public/icons) — kod hajmiga kirmaydi
+  "assets": { "directory": "./public", "binding": "ASSETS" },
   "observability": { "enabled": true }
 }

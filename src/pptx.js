@@ -193,6 +193,7 @@ export async function getImage(env, query, prompt, style, big) {
 
 import { chartXml, chartXlsx } from "./pptchart.js";
 import { ICON3D, EMOJI3D } from "./icons3d.js";
+import { loadCustomIcons } from "./iconbase.js";
 import { geoMapSvg, hasGeo, regionsSvg } from "./geomap.js";
 import { pdfImages, docxRead, imgSize } from "./docread.js";
 import { geminiKeys, noteModel } from "./ai.js";
@@ -239,6 +240,7 @@ const ICON_DEF = ["bulb", "star", "target", "flag", "sparkles"];
 function guessIcon(text, i) { for (const [re, n] of ICON_KW) if (re.test(text || "")) return n; return ICON_DEF[i % ICON_DEF.length]; }
 export async function attachImages(env, data, opts = {}) {
   usedImages.clear(); credits.clear();
+  await loadCustomIcons(env, data);
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
   const museum = th.style === "museum";
   // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
@@ -448,7 +450,7 @@ function footer(s, t, n, total) {
 const bulletSize = arr => { const c = arr.join("").length; return c > 600 ? 1600 : c > 460 ? 1800 : 2000; };
 // Ikonkali punktlar: har band — rangli ikonka + matn (oddiy nuqta o'rniga)
 function iconRows(s, t, x, y, w, h, bullets, icons, sz) {
-  const k = bullets.length, rh = Math.min(1.25 * IN, h / Math.max(k, 1)), ic = Math.min(0.62 * IN, rh - 0.18 * IN);
+  const k = bullets.length, rh = Math.min(1.35 * IN, h / Math.max(k, 1)), ic = Math.min(0.9 * IN, rh * 0.78);
   bullets.forEach((b, i) => {
     const _a = s.mark(), yy = y + i * rh;
     if (icons[i]) s.image(icons[i], x, yy + (rh - ic) / 2, ic, ic);

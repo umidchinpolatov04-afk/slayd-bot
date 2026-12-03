@@ -2,6 +2,7 @@
 import { ICONS } from "./icons.js";
 import { ILLUS } from "./illus.js";
 import { ICON3D, EMOJI3D } from "./icons3d.js";
+import { CUSTOM_ICONS } from "./iconlist.js";
 import { findMethod, VIS } from "./methods.js";
 
 let W = 1200; const PAD = 40;
@@ -353,7 +354,7 @@ export function methodVisualSvg(mt, idx = 0, width = 1300) {
 }
 
 // ================= Prezentatsiya infografikalari (rasm sifatida) =================
-export const ICON_NAMES = [...new Set([...Object.keys(ICONS), ...Object.keys(ICON3D)])].filter(k => k !== "hat");
+export const ICON_NAMES = [...new Set([...CUSTOM_ICONS, ...Object.keys(ICONS), ...Object.keys(ICON3D)])].filter(k => k !== "hat");
 const hexIn = c => "#" + String(c || "333333").replace("#", "");
 // Punkt yonidagi ikonka: rangli doira ichida oq belgi
 export function iconBadgeSvg(name, color, size = 160) {
