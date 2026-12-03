@@ -298,7 +298,7 @@ async function onCheck(env, msg, u, src) {
   if (env.ADMIN_ID) {
     const prev = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(status = 'ok') AS ok FROM checks WHERE user_id = ? AND id < ?").bind(u.id, id).first();
     const hist = prev?.n ? `\n📋 Bu foydalanuvchining oldingi cheklari: ${prev.n} ta (tasdiqlangan: ${prev.ok || 0})` : "";
-    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 Hisobga: ${som(pkg.credits)}\n💰 Kutilgan summa: ${som(cardAmount(pkg, u.id))} (aynan shu summa)${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha hisobga pul tushmaydi.`;
+    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 Hisobga: ${som(pkg.credits)}\n💰 Kutilgan summa: ${som(cardAmount(pkg, u.id))}${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha hisobga pul tushmaydi.`;
     const kb = { inline_keyboard: [[{ text: "✅ Pul tushdi — tasdiqlash", callback_data: `chk:ok:${id}` }], [{ text: "❌ Pul tushmagan — rad etish", callback_data: `chk:no:${id}` }]] };
     const isPhoto = !!msg.photo;
     await tg(env, isPhoto ? "sendPhoto" : "sendDocument", { chat_id: Number(env.ADMIN_ID), [isPhoto ? "photo" : "document"]: src.file_id, caption, reply_markup: kb });
@@ -975,15 +975,15 @@ Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'la
     if (cardNo) kb.push([{ text: `📋 Karta raqamini nusxalash`, copy_text: { text: cardNo } }]);
     kb.push([{ text: `📋 Summani nusxalash (${som(amt)})`, copy_text: { text: String(amt) } }]);
     kb.push([{ text: "❌ Bekor qilish", callback_data: "cardcancel" }]);
-    return say(env, chatId, `💳 Hisobga ${som(pkg.credits)} — to'lov ${som(amt)}
+    const H = x => String(x ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const cardLine = H(env.CARD_INFO).replace(/\d[\d ]{14,22}\d/, m => `<b>${m}</b>`);
+    return say(env, chatId, `💳 Hisobni to'ldirish — <b>${H(som(amt))}</b>${amt !== pkg.credits ? ` (hisobga ${H(som(pkg.credits))})` : ""}
 
 ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Karta raqami va summani tugmalar bilan nusxalang, Click yoki Payme ilovasida «Kartaga o'tkazma» qiling"}:
-💳 ${env.CARD_INFO}
-💰 Summa: aynan ${som(amt)}
+💳 ${cardLine}
+💰 Summa: <b>${H(som(amt))}</b>
 
-2️⃣ To'lov chekini (skrinshot) shu yerga yuboring — admin tasdiqlagach pul hisobingizga tushadi.
-
-ℹ️ Summaning oxirgi raqamlari (${String(amt).slice(-2)}) to'lovingizni tez tanib olish uchun.`, { reply_markup: { inline_keyboard: kb } });
+2️⃣ To'lov chekini (skrinshot) shu yerga yuboring — admin tasdiqlagach pul hisobingizga tushadi.`, { parse_mode: "HTML", reply_markup: { inline_keyboard: kb } });
   }
   if (data === "cardcancel") {
     await env.DB.prepare("UPDATE users SET pending_pkg = NULL, pending_at = 0 WHERE id = ?").bind(u.id).run();

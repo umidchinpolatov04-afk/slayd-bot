@@ -220,7 +220,8 @@ export async function addPayment(env, userId, pkg, chargeId, method = "stars") {
 }
 
 // Karta o'tkazmasida har bir foydalanuvchiga xos summa: oxirgi 2 raqam to'lovni tanib olishga yordam beradi
-export const cardAmount = (pkg, userId) => (pkg.som || 0) + (Number(userId) % 89) + 11;
+// Karta o'tkazmasi: aynan paket summasi (yaxlit), qo'shimcha tiyinlarsiz
+export const cardAmount = (pkg) => pkg.som || 0;
 
 // Promokod: bir foydalanuvchi bitta kodni bir marta ishlatadi
 export async function usePromo(env, userId, code) {
