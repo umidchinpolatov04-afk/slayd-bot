@@ -234,7 +234,7 @@ ${priceList(env)}
 
 function packagesView(env, u) {
   const test = payTest(env), admin = !!env.ADMIN_ID && String(u?.id) === String(env.ADMIN_ID);
-  const auto = autoPayOn(env), pk = packages(env), online = (!!env.PAY_TOKEN && (!test || admin)) || auto;
+  const auto = autoPayOn(env), pk = packages(env), online = (!!env.PAY_TOKEN && !test) || auto; // sinov kaliti bo'lsa onlayn tugmalar umuman ko'rinmaydi
   const prov = auto ? [clickOn(env) && "Click", paymeOn(env) && "Payme"].filter(Boolean).join(" / ") : env.PAY_NAME || "Click / Payme";
   const rows = [];
   if (auto) pk.filter(p => p.som).forEach(p => rows.push([{ text: `⚡ ${som(p.som)}`, callback_data: `auto:${p.id}` }]));
@@ -949,7 +949,7 @@ Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'la
   }
   if (data.startsWith("uzs:")) {
     const pkg = packages(env).find(p => p.id === data.slice(4));
-    if (!pkg || !env.PAY_TOKEN || (payTest(env) && String(u.id) !== String(env.ADMIN_ID))) return ack("Bu usul hozircha mavjud emas");
+    if (!pkg || !env.PAY_TOKEN || payTest(env)) return ack("Bu usul hozircha mavjud emas");
     await ack();
     const r = await tg(env, "sendInvoice", {
       chat_id: chatId, title: `Hisobni to'ldirish — ${som(pkg.credits)}`,
@@ -1040,7 +1040,7 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
 export async function handlePreCheckout(env, pq) {
   const parts = String(pq.invoice_payload || "").split(":"), uzs = parts[0] === "uzs";
   const pkg = packages(env).find(p => p.id === (uzs ? parts[1] : parts[0]));
-  if (uzs && payTest(env) && String(pq.from?.id) !== String(env.ADMIN_ID))
+  if (uzs && payTest(env))
     return tg(env, "answerPreCheckoutQuery", { pre_checkout_query_id: pq.id, ok: false, error_message: "Onlayn to'lov hozircha sinov rejimida. Karta o'tkazmasi orqali to'lang." });
   const ok = !!pkg && (uzs
     ? pq.currency === "UZS" && Number(pq.total_amount) === Math.round(pkg.som * 100)
