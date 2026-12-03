@@ -55,13 +55,13 @@ async function findImage(query, big) {
 }
 
 // AI rasm chizadi (Cloudflare Workers AI): avval FLUX.2 [klein], xato bo'lsa FLUX.1 schnell
-// AI tushuntiruvchi chizma (NotebookLM uslubi) — Gemini rasm modeli ("Nano Banana")
+// AI tushuntiruvchi chizma — Gemini rasm modeli ("Nano Banana")
 const IMG_MODELS = env => (env.IMAGE_MODELS || "gemini-nano-banana-2.1,gemini-3.1-flash-image,gemini-2.5-flash-image").split(",").map(x => x.trim()).filter(Boolean);
 async function explainImage(env, sl, data, lang) {
   const keys = geminiKeys(env); if (!keys.length) return null;
   const ch = sl.chizma || {}, labels = (Array.isArray(ch.yozuvlar) ? ch.yozuvlar : []).map(String).filter(x => x && x.length <= 40).slice(0, 5);
   const what = ch.tasvir || `Explain visually: ${sl.title}. Key ideas: ${(sl.bullets || []).slice(0, 4).join("; ")}`;
-  const prompt = `Educational explainer illustration for a school lesson slide, in the style of Google NotebookLM slide visuals.
+  const prompt = `Educational explainer illustration for a school lesson slide, modern explainer slide visual.
 Lesson topic: ${data.title}. Slide: ${sl.title}.
 What to draw: ${what}
 Style: clean light warm background, friendly glossy 3D-style objects and icons, soft shadows, clear visual diagram with arrows / steps / comparison where it fits, consistent pastel color palette, landscape 4:3, generous margins.

@@ -163,7 +163,7 @@ function optionsView(env, d, nSources, info) {
       for (let i = 0; i < ids.length; i += 2)
         rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
     }
-    if (d.kind === "pres") rows.push([{ text: o.illus ? `✅ 🎨 AI chizmalar (+${som(illusSom(env))})` : `🎨 AI chizmalar — NotebookLM uslubi (+${som(illusSom(env))})`, callback_data: "c:illus" }]);
+    if (d.kind === "pres") rows.push([{ text: o.illus ? `✅ 🎨 AI chizmalar (+${som(illusSom(env))})` : `🎨 AI tushuntiruvchi chizmalar (+${som(illusSom(env))})`, callback_data: "c:illus" }]);
     rows.push(QUICK_LANGS.map(([key, label]) => ({ text: mark(o.lang === key, label), callback_data: `c:lang:${key}` })));
     rows.push([{ text: "🚀 Yasash", callback_data: "go" }], [{ text: "⚙️ Sozlamalarni o'zgartirish", callback_data: "adv" }]);
     if (NEEDS_TITUL.has(d.kind) && !hasInfo) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 Ismingiz va fan (ixtiyoriy)" : d.kind === "esse" ? "🧾 Ism va guruh (ixtiyoriy)" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
