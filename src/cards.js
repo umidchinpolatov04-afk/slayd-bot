@@ -34,7 +34,7 @@ async function personCard(d, photo, colors) {
   const mime = photo?.bytes ? (photo.bytes[0] === 0x89 ? "png" : photo.bytes[0] === 0xff ? "jpeg" : null) : null;
   const pic = mime ? img(`data:image/${mime};base64,${b64(photo.bytes)}`, { width: 340, height: 340, borderRadius: 170, objectFit: "cover", border: `10px solid ${c1}` })
     : h("div", { width: 340, height: 340, borderRadius: 170, background: c2, alignItems: "center", justifyContent: "center", border: `10px solid ${c1}` }, img(iconUri("user", "#ffffff"), { width: 160, height: 160 }));
-  const left = h("div", { flexDirection: "column", alignItems: "center", justifyContent: "center", width: 470, height: H - 20, padding: "30px 20px", background: c2, borderRadius: 36, color: "#fff" },
+  const left = h("div", { flexDirection: "column", alignItems: "center", justifyContent: "center", width: 470, height: H - 20 - 60, padding: "30px 20px", background: c2, borderRadius: 36, color: "#fff" },
     pic,
     h("div", { fontSize: 46, fontWeight: 800, marginTop: 26, textAlign: "center", lineHeight: 1.1 }, String(d.name || d.title || "")),
     d.years ? h("div", { marginTop: 14, padding: "6px 22px", borderRadius: 30, background: c1, color: c2, fontSize: 28, fontWeight: 800 }, String(d.years)) : null,
@@ -43,9 +43,9 @@ async function personCard(d, photo, colors) {
     (() => { const nm = ICONS[f.icon] || ICON3D[f.icon] ? f.icon : ["star", "bulb", "flag", "book"][i], d3 = icon3dUri(nm);
       return d3 ? h("div", { width: 84, height: 84, minWidth: 84, borderRadius: 42, background: i % 2 ? "#eef2f7" : "#fbf3dc", alignItems: "center", justifyContent: "center", marginRight: 22 }, img(d3, { width: 64, height: 64 }))
         : h("div", { width: 78, height: 78, minWidth: 78, borderRadius: 39, background: i % 2 ? c2 : c1, alignItems: "center", justifyContent: "center", marginRight: 24 }, img(iconUri(nm, "#ffffff"), { width: 44, height: 44 })); })(),
-    h("div", { fontSize: facts.length > 3 ? 27 : 30, color: "#263238", lineHeight: 1.3, width: 1060 - 52 - 102 - 12 }, String(f.text || ""))));
+    h("div", { fontSize: facts.length > 3 ? 27 : 30, color: "#263238", lineHeight: 1.3, width: 1000 - 52 - 106 - 20 }, String(f.text || ""))));
   const quote = d.quote ? h("div", { marginTop: 4, padding: "16px 26px", borderLeft: `8px solid ${c1}`, background: "#fbf6e6", borderRadius: 16, fontSize: 27, fontStyle: "normal", color: "#37474f", fontWeight: 800 }, `«${String(d.quote).replace(/^[«"“]+|[»"”]+$/g, "")}»`) : null;
-  const right = h("div", { flexDirection: "column", width: 1060, marginLeft: 36, justifyContent: "center" }, ...rows, quote);
+  const right = h("div", { flexDirection: "column", width: 1000, marginLeft: 36, justifyContent: "center" }, ...rows, quote);
   return render(h("div", { width: W, height: H, padding: 10, fontFamily: "Nunito" }, left, right), W, H);
 }
 
@@ -54,9 +54,9 @@ export async function factCardsSvg(items, colors) {
   const it = items.filter(x => x && (x.fact || x.text)).slice(0, 4), W = 1600;
   const pal = [hex(colors?.[0]), hex(colors?.[1]), "#43a047", "#8e24aa"];
   const sz = it.length > 3 ? 29 : 33, cw = (W - 6 - 28 * (it.length - 1)) / Math.max(1, it.length) - 60, cpl = Math.max(8, Math.floor(cw / (sz * 0.5)));
-  const lines = Math.max(...it.map(x => Math.ceil(String(x.fact || x.text).length / cpl) + 1)), H = Math.round(66 + 92 + 50 + lines * sz * 1.32 + 40);
-  return render(h("div", { width: W, height: H, fontFamily: "Nunito", alignItems: "stretch", paddingTop: 66, paddingBottom: 6, paddingLeft: 3, paddingRight: 3 },
-    ...it.map((x, i) => h("div", { flex: 1, flexDirection: "column", alignItems: "center", background: "#ffffff", borderRadius: 34, border: `4px solid ${pal[i]}55`, marginLeft: i ? 28 : 0, padding: "92px 26px 26px", position: "relative" },
+  const lines = Math.max(...it.map(x => Math.ceil(String(x.fact || x.text).length * 1.15 / cpl) + 1)), H = Math.round(66 + 92 + 60 + lines * sz * 1.4 + 60);
+  return render(h("div", { width: W, height: H, fontFamily: "Nunito", alignItems: "flex-start", paddingTop: 66, paddingLeft: 3, paddingRight: 3 },
+    ...it.map((x, i) => h("div", { flex: 1, height: H - 66 - 10 - 118 - 8, flexDirection: "column", alignItems: "center", background: "#ffffff", borderRadius: 34, border: `4px solid ${pal[i]}55`, marginLeft: i ? 28 : 0, padding: "92px 26px 26px", position: "relative" },
       (() => { const nm = ICONS[x.icon] || ICON3D[x.icon] ? x.icon : "bulb", d3 = icon3dUri(nm);
         return d3 ? h("div", { position: "absolute", top: -62, width: 124, height: 124, borderRadius: 62, background: "#ffffff", border: `6px solid ${pal[i]}`, alignItems: "center", justifyContent: "center" }, img(d3, { width: 84, height: 84 }))
           : h("div", { position: "absolute", top: -62, width: 124, height: 124, borderRadius: 62, background: pal[i], border: "8px solid #ffffff", alignItems: "center", justifyContent: "center" }, img(iconUri(nm, "#ffffff"), { width: 62, height: 62 })); })(),
