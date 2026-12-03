@@ -1198,6 +1198,212 @@ function percentsSlide(t, d, n, total) {
   return s;
 }
 
+// ---------------- Qo'shimcha infografikalar (2-to'plam) ----------------
+const items3 = (d, min = 2, max = 8) => (d.items || d.steps || []).filter(x => x && (x.name || x.title || x.text)).slice(0, max).map(x => ({ ...x, name: x.name || x.title || "" }));
+const icoIn = (s, name, x, y, sz) => { const ic = iconImg(name); if (ic) s.image(ic, x, y, sz, sz); return !!ic; };
+const RND = v => `<a:gd name="adj" fmla="val ${v}"/>`;
+
+// Yo'l xaritasi: egri-bugri yo'l (asfalt, o'rtada uzuq chiziq), bekatlarda 3D ikonka va izoh
+function roadmapSlide(t, d, n, total) {
+  const it = items3(d, 3, 6); if (it.length < 3) return processSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const k = it.length, x0 = 0.5 * IN, x1 = W - 0.5 * IN, mid = 4.45 * IN, amp = 0.55 * IN, waves = 1.5;
+  const yAt = x => mid + amp * Math.sin((x - x0) / (x1 - x0) * Math.PI * 2 * waves);
+  const pts = []; for (let i = 0; i <= 60; i++) { const x = x0 + (x1 - x0) * i / 60; pts.push([x, yAt(x)]); }
+  s.curve(pts, "5A6270", 0.55 * IN); s.curve(pts, "FFFFFF", 0.04 * IN, "dash");
+  const step = (x1 - x0 - 0.6 * IN) / k;
+  it.forEach((x, i) => {
+    const _a = s.mark(), px = x0 + 0.3 * IN + step * (i + 0.5), py = yAt(px), up = i % 2 === 0, col = palette(t)[i % 4];
+    // pin: doira ichida ikonka, ostida ignasi yo'l ustida
+    const ph = 0.8 * IN, pinTop = up ? py - 1.35 * IN : py + 0.55 * IN;
+    s.line(px, up ? pinTop + ph : py, px, up ? py : pinTop, col, 25400);
+    s.shape(px - 0.1 * IN, py - 0.1 * IN, 0.2 * IN, 0.2 * IN, { geom: "ellipse", color: col, line: "FFFFFF", lineW: 19050 });
+    s.shape(px - ph / 2, pinTop, ph, ph, { geom: "ellipse", color: "FFFFFF", line: col, lineW: 50800, shadow: true });
+    icoIn(s, x.icon, px - 0.27 * IN, pinTop + 0.13 * IN, 0.54 * IN);
+    const bw = Math.min(2.7 * IN, step + 0.5 * IN), bx = Math.max(0.3 * IN, Math.min(W - bw - 0.3 * IN, px - bw / 2));
+    const ty = up ? pinTop - 1.35 * IN : pinTop + ph + 0.08 * IN;
+    s.text(bx, ty, bw, 0.42 * IN, [{ t: `${String(i + 1).padStart(2, "0")}  ${x.name}`, sz: 1600, b: true, color: col, align: "ctr" }], { inset: 0, anchor: up ? "b" : "t" });
+    s.text(bx, ty + 0.42 * IN, bw, 0.9 * IN, [{ t: x.text || "", sz: 1200, color: t.text, align: "ctr" }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Ilonsimon vaqt chizig'i (biografiya): 2 qator, o'ngda U-burilish, har voqea ustida ikonka
+function snakeSlide(t, d, n, total) {
+  const ev = (d.events || []).filter(e => e && (e.year || e.text)).slice(0, 8);
+  if (ev.length < 4) return timelineSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const per = Math.ceil(ev.length / 2), x0 = 0.9 * IN, x1 = W - 1.5 * IN, r1 = 3.05 * IN, r2 = 5.95 * IN, R_ = (r2 - r1) / 2, col = t.accent;
+  const pts = [[0.5 * IN, r1]]; pts.push([x1, r1]);
+  for (let i = 1; i < 16; i++) { const a = -Math.PI / 2 + Math.PI * i / 16; pts.push([x1 + R_ * Math.cos(a), (r1 + r2) / 2 + R_ * Math.sin(a)]); }
+  pts.push([x1, r2], [0.5 * IN, r2]);
+  // to'g'ri qismlar egri bo'lib ketmasligi uchun oraliq nuqtalar
+  const dense = []; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], m = Math.hypot(b[0] - a[0], b[1] - a[1]) > IN ? 6 : 1; for (let j = 0; j < m; j++) dense.push([a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m]); } dense.push(pts[pts.length - 1]);
+  s.curve(dense, mixHex(col, "FFFFFF", 0.25), 0.1 * IN);
+  ev.forEach((e, i) => {
+    const _a = s.mark(), row = i < per ? 0 : 1, j = row ? i - per : i, cnt = row ? ev.length - per : per, step = (x1 - x0) / cnt;
+    const cx = row ? x1 - step * (j + 0.5) : x0 + step * (j + 0.5), cy = row ? r2 : r1, colr = i % 2 ? t.dark : t.accent;
+    s.shape(cx - 0.13 * IN, cy - 0.13 * IN, 0.26 * IN, 0.26 * IN, { geom: "ellipse", color: "FFFFFF", line: colr, lineW: 38100 });
+    icoIn(s, e.icon, cx - 0.36 * IN, cy - 0.95 * IN, 0.72 * IN);
+    s.text(cx - step / 2, cy + 0.2 * IN, step, 0.38 * IN, [{ t: String(e.year || ""), sz: 1500, b: true, color: colr, align: "ctr" }], { inset: 0 });
+    s.text(cx - step / 2 + 0.05 * IN, cy + 0.55 * IN, step - 0.1 * IN, 0.95 * IN, [{ t: e.text || e.title || "", sz: 1100, color: t.text, align: "ctr" }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// So'zlar buluti: muhim tushunchalar, vazniga qarab o'lcham (spiral bo'yicha joylashadi)
+function wordcloudSlide(t, d, n, total) {
+  const ws = (d.words || []).map(w => typeof w === "string" ? { text: w, weight: 2 } : w).filter(w => w?.text).slice(0, 22).sort((a, b) => (b.weight || 1) - (a.weight || 1));
+  if (ws.length < 5) return clusterSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const cx = W / 2, cy = 4.35 * IN, boxes = [], pal = palette(t), hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const _a = s.mark();
+  ws.forEach((w, i) => {
+    const wt = Math.max(1, Math.min(5, Number(w.weight) || 2)), sz = [0, 1800, 2400, 3200, 4200, 5600][wt], bw = String(w.text).length * sz / 100 * 0.56 / 72 * IN + 0.15 * IN, bh = sz / 100 / 72 * IN * 1.25;
+    for (let k = 0; k < 900; k++) {
+      const a = k * 0.3, r = 0.05 * IN * a, b = { x: cx + r * 2.1 * Math.cos(a) - bw / 2, y: cy + r * 0.85 * Math.sin(a) - bh / 2, w: bw, h: bh };
+      if (b.x < 0.5 * IN || b.x + bw > W - 0.5 * IN || b.y < 1.6 * IN || b.y + bh > H - 0.5 * IN) continue;
+      if (boxes.some(o => hit(b, o))) continue;
+      boxes.push(b); s.text(b.x, b.y, bw, bh, [{ t: w.text, sz, b: wt >= 3, color: wt >= 4 ? (i % 2 ? t.accent : t.dark) : pal[i % pal.length], align: "ctr", font: wt >= 4 ? "Georgia" : "Calibri" }], { anchor: "ctr", inset: 0 }); break;
+    }
+  });
+  s.anim(_a);
+  return s;
+}
+
+// Asalari uyasi: olti burchakli kataklar qatori (navbat bilan yuqori/past), ichida 3D ikonka, izohlar tashqarida
+function hexagonsSlide(t, d, n, total) {
+  const it = items3(d, 3, 7); if (it.length < 3) return processSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const k = it.length, hw = Math.min(1.7 * IN, (W - 1.6 * IN) / (k * 0.78 + 0.3)), hh = hw * 0.88, x0 = (W - hw * (0.78 * (k - 1) + 1)) / 2, mid = 4.3 * IN, pal = palette(t);
+  it.forEach((x, i) => {
+    const _a = s.mark(), up = i % 2 === 0, hx = x0 + i * hw * 0.78, hy = up ? mid - hh * 0.78 : mid - hh * 0.22, col = pal[i % pal.length];
+    s.shape(hx, hy, hw, hh, { geom: "hexagon", grad: [[0, mixHex(col, "FFFFFF", 0.2)], [100, col]], line: "FFFFFF", lineW: 50800, shadow: true, adj: RND(25000) + '<a:gd name="vf" fmla="val 115470"/>' });
+    icoIn(s, x.icon, hx + hw / 2 - hh * 0.28, hy + hh * 0.22, hh * 0.56);
+    const tw = Math.max(hw * 1.25, 1.9 * IN), tx = hx + hw / 2 - tw / 2, ty = up ? Math.max(1.55 * IN, hy - 1.5 * IN) : hy + hh + 0.1 * IN;
+    const paras = [{ t: x.name, sz: 1500, b: true, color: col, align: "ctr" }, ...(x.text ? [{ t: x.text, sz: 1100, color: t.text, align: "ctr", space: 200 }] : [])];
+    s.text(tx, ty, tw, up ? hy - ty - 0.05 * IN : 1.5 * IN, paras, { inset: 0, anchor: up ? "b" : "t" });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Gul barglari: markazda asosiy tushuncha, atrofida rangli barglar (ikonka), izohlar chap va o'ng ustunda
+function petalsSlide(t, d, n, total) {
+  const it = items3(d, 4, 8); if (it.length < 3) return cycleSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const k = it.length, cx = W / 2, cy = 4.4 * IN, R0 = 1.55 * IN, pw = 1.2 * IN, ph = 1.6 * IN, pal = palette(t);
+  const _c = s.mark();
+  it.forEach((x, i) => {
+    const a = -90 + 360 * i / k, rad = a * Math.PI / 180, px = cx + Math.cos(rad) * R0 * 0.78, py = cy + Math.sin(rad) * R0 * 0.78, col = pal[i % pal.length];
+    s.shapeRot(px - pw / 2, py - ph / 2, pw, ph, { geom: "ellipse", color: col, line: "FFFFFF", lineW: 38100 }, a + 90);
+    const ix = cx + Math.cos(rad) * R0 * 1.02, iy = cy + Math.sin(rad) * R0 * 1.02; icoIn(s, x.icon, ix - 0.27 * IN, iy - 0.27 * IN, 0.54 * IN);
+  });
+  s.shape(cx - 0.95 * IN, cy - 0.95 * IN, 1.9 * IN, 1.9 * IN, { geom: "ellipse", color: "FFFFFF", shadow: true });
+  s.text(cx - 0.85 * IN, cy - 0.7 * IN, 1.7 * IN, 1.4 * IN, [{ t: d.center || d.title, sz: 1500, b: true, color: t.dark, align: "ctr" }], { anchor: "ctr", inset: 0 });
+  s.anim(_c);
+  const half = Math.ceil(k / 2), colW = 3.7 * IN;
+  it.forEach((x, i) => {
+    const _a = s.mark(), right = i < half, j = right ? i : i - half, cnt = right ? half : k - half, rh = Math.min(1.25 * IN, 4.8 * IN / cnt), y = 1.75 * IN + j * rh + (4.8 * IN - rh * cnt) / 2, col = pal[i % pal.length];
+    const tx = right ? W - colW - 0.5 * IN : 0.5 * IN;
+    s.shape(right ? tx : tx + colW - 0.42 * IN, y + 0.05 * IN, 0.42 * IN, 0.42 * IN, { geom: "ellipse", color: col });
+    s.text(right ? tx : tx + colW - 0.42 * IN, y + 0.05 * IN, 0.42 * IN, 0.42 * IN, [{ t: String(i + 1), sz: 1300, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+    const ttx = right ? tx + 0.55 * IN : tx, tw = colW - 0.6 * IN, al = right ? "l" : "r";
+    s.text(ttx, y, tw, 0.45 * IN, [{ t: x.name, sz: 1500, b: true, color: col, align: al }], { inset: 0, anchor: "ctr" });
+    s.text(ttx, y + 0.45 * IN, tw, rh - 0.5 * IN, [{ t: x.text || "", sz: 1100, color: t.text, align: al }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Lentali strelkalar: har qator — rangli strelka (raqam, ikonka), yonida sarlavha va izoh
+function arrowsSlide(t, d, n, total) {
+  const it = items3(d, 3, 5); if (it.length < 2) return numberedSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const k = it.length, y0 = 1.8 * IN, rh = Math.min(1.15 * IN, (H - y0 - 0.6 * IN) / k), aw = 4.3 * IN, pal = palette(t);
+  it.forEach((x, i) => {
+    const _a = s.mark(), y = y0 + i * rh, col = pal[i % pal.length], h = rh - 0.18 * IN, ax = 0.7 * IN + (i % 2) * 0.35 * IN;
+    s.shape(ax, y, aw, h, { geom: "homePlate", grad: [[0, mixHex(col, "FFFFFF", 0.15)], [100, col]], shadow: true, adj: RND(32000) });
+    s.text(ax + 0.2 * IN, y, 0.9 * IN, h, [{ t: String(i + 1).padStart(2, "0"), sz: 2600, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0 });
+    s.text(ax + 1.05 * IN, y, aw - 2.1 * IN, h, [{ t: x.name, sz: 1700, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0 });
+    s.shape(ax + aw - 1.2 * IN, y + h / 2 - 0.33 * IN, 0.66 * IN, 0.66 * IN, { geom: "ellipse", color: "FFFFFF" });
+    icoIn(s, x.icon, ax + aw - 1.12 * IN, y + h / 2 - 0.25 * IN, 0.5 * IN);
+    s.text(ax + aw + 0.35 * IN, y, W - ax - aw - 1.0 * IN, h, [{ t: x.text || "", sz: 1400, color: t.text }], { anchor: "ctr", inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Markaziy g'oya: o'rtada katta 3D ikonka, chap va o'ngda bandlar chiziqlar bilan bog'langan
+function hubSlide(t, d, n, total) {
+  const it = items3(d, 4, 6); if (it.length < 3) return clusterSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const k = it.length, cx = W / 2, cy = 4.3 * IN, half = Math.ceil(k / 2), pal = palette(t);
+  const _c = s.mark();
+  s.shape(cx - 1.45 * IN, cy - 1.45 * IN, 2.9 * IN, 2.9 * IN, { geom: "ellipse", color: SOFT(t) });
+  s.shape(cx - 1.1 * IN, cy - 1.1 * IN, 2.2 * IN, 2.2 * IN, { geom: "ellipse", color: "FFFFFF", shadow: true });
+  if (!icoIn(s, d.icon || "bulb", cx - 0.6 * IN, cy - 0.85 * IN, 1.2 * IN)) icoIn(s, "bulb", cx - 0.6 * IN, cy - 0.85 * IN, 1.2 * IN);
+  s.text(cx - 1.0 * IN, cy + 0.35 * IN, 2.0 * IN, 0.6 * IN, [{ t: d.center || "", sz: 1300, b: true, color: t.dark, align: "ctr" }], { anchor: "t", inset: 0 });
+  s.anim(_c);
+  it.forEach((x, i) => {
+    const _a = s.mark(), left = i < half, j = left ? i : i - half, cnt = left ? half : k - half, rh = 4.9 * IN / cnt, y = 1.85 * IN + j * rh + rh / 2, col = pal[i % pal.length];
+    const icx = left ? cx - 2.5 * IN : cx + 2.5 * IN;
+    s.line(left ? icx + 0.4 * IN : cx + 1.45 * IN * 0.85, y, left ? cx - 1.45 * IN * 0.85 : icx - 0.4 * IN, y + (cy - y) * 0.5, mixHex(col, "FFFFFF", 0.4), 19050);
+    s.shape(icx - 0.4 * IN, y - 0.4 * IN, 0.8 * IN, 0.8 * IN, { geom: "ellipse", color: col });
+    icoIn(s, x.icon, icx - 0.27 * IN, y - 0.27 * IN, 0.54 * IN);
+    const tw = 3.2 * IN, tx = left ? icx - 0.55 * IN - tw : icx + 0.55 * IN, al = left ? "r" : "l";
+    s.text(tx, y - 0.48 * IN, tw, 0.42 * IN, [{ t: x.name, sz: 1500, b: true, color: col, align: al }], { inset: 0, anchor: "b" });
+    s.text(tx, y - 0.04 * IN, tw, rh - 0.45 * IN, [{ t: x.text || "", sz: 1100, color: t.text, align: al }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Nishon (maqsad): konsentrik halqalar, markazga yo'nalgan bayroqchalar, o'ngda bandlar
+function targetSlide(t, d, n, total) {
+  const it = items3(d, 3, 5); if (it.length < 2) return numberedSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const cx = 3.3 * IN, cy = 4.4 * IN, pal = palette(t);
+  const _c = s.mark();
+  [[2.4, t.dark], [1.9, "FFFFFF"], [1.4, t.accent], [0.9, "FFFFFF"], [0.45, t.dark]].forEach(([r, c]) => s.shape(cx - r * IN, cy - r * IN, 2 * r * IN, 2 * r * IN, { geom: "ellipse", color: c, shadow: r === 2.4 }));
+  if (d.goal) s.text(cx - 2.4 * IN, cy + 2.45 * IN, 4.8 * IN, 0.5 * IN, [{ t: d.goal, sz: 1600, b: true, color: t.dark, align: "ctr" }], { inset: 0 });
+  s.anim(_c);
+  const k = it.length, x0 = 6.6 * IN, rh = Math.min(1.25 * IN, 5.2 * IN / k), y0 = 1.75 * IN + (5.2 * IN - rh * k) / 2;
+  it.forEach((x, i) => {
+    const _a = s.mark(), y = y0 + i * rh + rh / 2, col = pal[(i + 1) % pal.length], ang = -55 + 110 * i / Math.max(1, k - 1), rad = ang * Math.PI / 180;
+    const ex = cx + Math.cos(rad) * 0.3 * IN, ey = cy + Math.sin(rad) * 0.3 * IN, sx = cx + Math.cos(rad) * 2.85 * IN, sy = cy + Math.sin(rad) * 2.85 * IN;
+    s.line(sx, sy, ex, ey, col, 28575);
+    s.shape(sx - 0.05 * IN, sy - 0.3 * IN, 0.55 * IN, 0.32 * IN, { geom: "flowChartPunchedTape", color: col });
+    s.line(sx + 0.5 * IN, sy - 0.12 * IN, x0 - 0.15 * IN, y, mixHex(col, "FFFFFF", 0.55), 12700);
+    s.shape(x0, y - 0.3 * IN, 0.6 * IN, 0.6 * IN, { geom: "ellipse", color: col });
+    s.text(x0, y - 0.3 * IN, 0.6 * IN, 0.6 * IN, [{ t: String(i + 1).padStart(2, "0"), sz: 1400, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+    s.text(x0 + 0.8 * IN, y - rh / 2 + 0.05 * IN, W - x0 - 1.4 * IN, 0.42 * IN, [{ t: x.name, sz: 1600, b: true, color: col }], { inset: 0, anchor: "b" });
+    s.text(x0 + 0.8 * IN, y - rh / 2 + 0.48 * IN, W - x0 - 1.4 * IN, rh - 0.5 * IN, [{ t: x.text || "", sz: 1200, color: t.text }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Raqamli kartochkalar: katta raqam, sarlavha, izoh (3–6 ta, 3 ustunli to'r)
+function tilesSlide(t, d, n, total) {
+  const it = items3(d, 3, 6); if (it.length < 2) return numberedSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const k = it.length, cols = k === 4 ? 2 : Math.min(3, k), rows = Math.ceil(k / cols), gap = 0.3 * IN, x0 = 0.8 * IN, y0 = 1.8 * IN;
+  const cw = (W - 1.6 * IN - gap * (cols - 1)) / cols, ch = (H - y0 - 0.6 * IN - gap * (rows - 1)) / rows, pal = palette(t);
+  it.forEach((x, i) => {
+    const _a = s.mark(), r = Math.floor(i / cols), c = i % cols, bx = x0 + c * (cw + gap), by = y0 + r * (ch + gap), col = pal[i % pal.length], nw = Math.min(1.5 * IN, ch * 0.9);
+    s.shape(bx, by, cw, ch, { geom: "roundRect", color: "FFFFFF", shadow: true, adj: RND(8000) });
+    s.shape(bx, by, nw, ch, { geom: "roundRect", grad: [[0, mixHex(col, "FFFFFF", 0.15)], [100, col]], adj: RND(16000) });
+    s.text(bx, by, nw, ch, [{ t: String(i + 1), sz: Math.min(7200, Math.round(ch / IN * 3800)), b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr", inset: 0 });
+    s.text(bx + nw + 0.2 * IN, by + 0.15 * IN, cw - nw - 0.35 * IN, 0.5 * IN, [{ t: x.name, sz: 1600, b: true, color: col }], { inset: 0, anchor: "t" });
+    s.text(bx + nw + 0.2 * IN, by + 0.65 * IN, cw - nw - 0.35 * IN, ch - 0.75 * IN, [{ t: x.text || "", sz: k > 4 ? 1100 : 1300, color: t.text }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
 // Viloyatlar xaritasi: chapda rangli xarita (rasm), o'ngda reyting
 function regionsSlide(t, d, n, total) {
   const s = new Slide(t.light); header(s, t, d.title, n, total);
@@ -1340,7 +1546,7 @@ export function addLessonSlides(data) {
   return data;
 }
 
-const LAYOUTS = { ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+const LAYOUTS = { roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
