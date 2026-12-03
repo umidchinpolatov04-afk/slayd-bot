@@ -293,6 +293,50 @@ const NS = `xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmln
 const GRP = `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>`;
 const R = Math.round;
 
+// ---- Matnni qutiga moslash (o'zi o'zgaradigan shrift) ----
+// sz — 1/100 pt; 1 pt = 12700 EMU. Belgining o'rtacha kengligi em ulushida.
+const BOOST = 1.3, BODY_MIN = 800, BODY_MAX = 2400, GROW_CAP = 3200;
+const charW = p => (/Georgia|Times|Serif/i.test(p.font || "") ? 0.56 : 0.5) + (p.b ? 0.04 : 0);
+function measure(paras, w, inset, k) {
+  let hgt = 0;
+  for (const p of paras) {
+    const fs = p.sz * k * 127, avail = Math.max(1, w - 2 * inset - (p.bullet ? 400050 : 0));
+    const cw = fs * charW(p);
+    let lines = 0;
+    for (const raw of String(p.t ?? "").split("\n")) {
+      let cur = 0; lines++;
+      for (const word of raw.split(/\s+/).filter(Boolean)) {
+        const ww = word.length * cw, sp = cur ? cw * 0.55 : 0;
+        if (cur && cur + sp + ww > avail) { lines += 1 + Math.floor(ww / avail); cur = ww % avail; }
+        else if (!cur && ww > avail) { lines += Math.floor(ww / avail); cur = ww % avail; }
+        else cur += sp + ww;
+      }
+    }
+    hgt += lines * fs * 1.2 + (p.bullet ? (p.space ?? 1200) : (p.space ?? 0)) * k * 127;
+  }
+  return hgt + inset;
+}
+function fitParas(paras, w, h, inset) {
+  if (!paras.length || !paras.some(p => String(p.t ?? "").trim())) return paras;
+  // 1) oddiy matnni kattalashtirish (sahifa raqami, manba kabi mayda yozuvlar tegilmaydi)
+  const big = h >= 0.33 * 914400;
+  let ps = paras.map(p => big && p.sz >= BODY_MIN && p.sz <= BODY_MAX ? { ...p, sz: Math.min(GROW_CAP, R(p.sz * BOOST / 100) * 100) } : { ...p });
+  // eng uzun so'z ham bir qatorga sig'ishi shart (so'z bo'linmasin)
+  const wordOk = k => ps.every(p => { const avail = w - 2 * inset - (p.bullet ? 400050 : 0), lw = Math.max(0, ...String(p.t ?? "").split(/\s+/).map(x => x.length)); return lw * p.sz * k * 127 * charW(p) <= avail; });
+  const fits = k => measure(ps, w, inset, k) <= h && wordOk(k);
+  let k = 1;
+  if (!fits(1)) { let lo = 0.4, hi = 1; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; } k = lo; }
+  else if (h > 0.8 * 914400 && ps.every(p => p.sz <= BODY_MAX * BOOST) && measure(ps, w, inset, 1) < h * 0.5) {
+    // bo'sh joy ko'p — matnni biroz kattalashtiramiz (eng katta qism GROW_CAP dan oshmaydi)
+    const top = Math.max(...ps.map(p => p.sz));
+    let lo = 1, hi = Math.max(1, Math.min(2, GROW_CAP / top));
+    for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (measure(ps, w, inset, m) <= h * 0.7 && wordOk(m)) lo = m; else hi = m; }
+    k = lo;
+  }
+  if (k !== 1) ps = ps.map(p => ({ ...p, sz: Math.max(800, R(p.sz * k / 50) * 50), space: p.space != null ? R(p.space * Math.min(k, 1)) : p.space }));
+  return ps;
+}
+
 class Slide {
   constructor(bg) { this.bg = bg; this.shapes = []; this.images = []; this.charts = []; this.id = 2; this.anims = []; }
   mark() { return this.id; }
@@ -342,7 +386,9 @@ class Slide {
     this.shapes.push(`<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${this.id++}" name="L"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="${R(x1)}" y="${R(y1)}"/><a:ext cx="${R(x2 - x1)}" cy="${R(y2 - y1)}"/></a:xfrm><a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="${w}"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:ln></p:spPr></p:cxnSp>`);
   }
   // paras: [{t, sz, color, b, i, align, bullet}]
-  text(x, y, w, h, paras, { anchor = "t", color: boxColor, alpha, inset = 91440 } = {}) {
+  // fit: matn kattalashtiriladi (BOOST), so'ng qutiga sig'guncha kichraytiriladi yoki bo'sh joy ko'p bo'lsa kattalashadi
+  text(x, y, w, h, paras, { anchor = "t", color: boxColor, alpha, inset = 91440, fit = true } = {}) {
+    if (fit) paras = fitParas(paras, w, h, inset);
     const ps = paras.map(p => {
       const bu = p.bullet
         ? `<a:pPr marL="400050" indent="-400050" algn="${p.align || "l"}"><a:spcBef><a:spcPts val="${p.space ?? 1200}"/></a:spcBef><a:buClr><a:srgbClr val="${p.bullet}"/></a:buClr><a:buFont typeface="Arial"/><a:buChar char="●"/></a:pPr>`

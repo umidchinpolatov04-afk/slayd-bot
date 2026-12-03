@@ -31,9 +31,9 @@ const IG_RULE = (n) => `"infographics" — ${n} ta infografika/sxema, mavzuga en
   {"type":"cause_effect","title":"...","causes":["2-3 ta sabab, 3-8 so'z"],"event":"markaziy voqea 2-5 so'z","effects":["2-3 ta oqibat, 3-8 so'z"]}
   {"type":"process","title":"...","steps":["3-5 bosqich, har biri 2-6 so'z"]}
   {"type":"compare","title":"...","columns":["Mezon","A","B"],"rows":[["mezon","A haqida","B haqida"]]}  — 3-5 qator, qiyoslash jadvali
-  {"type":"timeline","title":"...","events":[{"year":"...","text":"3-8 so'z"}]}  — 3-6 ta
+  {"type":"timeline","title":"...","events":[{"year":"...","text":"6-14 so'z"}]}  — 3-6 ta
   {"type":"bars","title":"...","unit":"...","items":[{"label":"...","value":0}]}  — 3-6 ta, FAQAT ishonchli sonlar bo'lsa
-  {"type":"cluster","title":"...","center":"1-3 so'z","branches":[{"name":"1-3 so'z","text":"3-8 so'z"}]}  — 4-8 ta shox`;
+  {"type":"cluster","title":"...","center":"1-3 so'z","branches":[{"name":"1-3 so'z","text":"6-14 so'z"}]}  — 4-8 ta shox`;
 
 export function igBlocks(ig, { blank = false, lang = "uz" } = {}) {
   const tt = TRL(lang);
@@ -99,47 +99,47 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "image": rasm + 3-4 ta punkt. Kamida 3 ta slayd shu bo'lsin.
 - "hero": butun slayd katta rasm, ustida sarlavha va 1-2 gaplik "text" (25-45 so'z). Eng ta'sirli voqea, shaxs yoki obida uchun. 8+ slaydli prezentatsiyada 1-2 ta bo'lsin.
 - "gallery": 3 ta rasmli kartochka — "items": [{name — 1-4 so'z, text — 8-16 so'z, image_query, image_prompt}]. Mavzuda 3 ta aniq shaxs, obida, shahar yoki buyum bo'lsa, 1 ta qo'sh.
-- "timeline": xronologiya, 3-6 ta voqea (year — qisqa yil/sana, text — 4-10 so'z). Tarixiy mavzuda albatta 1 ta bo'lsin.
+- "timeline": xronologiya, 3-6 ta voqea (year — qisqa yil/sana, text — 7-16 so'z). Tarixiy mavzuda albatta 1 ta bo'lsin.
 - "process": jarayon bosqichlari, 3-5 ta qadam (name — 1-3 so'z, text — 8-16 so'z).
 - "cause_effect": sabab → voqea → oqibat sxemasi (event — markaziy voqea 2-5 so'z, causes va effects — har biri 2-3 ta, 4-10 so'z).
 - "structure": tuzilma/ierarxiya sxemasi (root — bosh bo'g'in, children — 2-5 ta {name, text}).
 - "stats": 3-4 ta katta raqam/fakt kartochkasi (value — qisqa: "1370", "27 ta", "35 yil"; label — 2-6 so'z).
 - "chart": ustunli diagramma, 3-7 ta element (value — faqat son). Faqat ishonchli sonli ma'lumot bo'lsa.
-- "comparison": ikki ustunli taqqoslash (left/right, har birida title va 2-4 punkt).
+- "comparison": ikki ustunli taqqoslash (left/right, har birida title va 3-4 punkt, har biri 5-12 so'z).
 - "table": jadval — 2-4 ustun ("columns" — ustun nomlari), 3-6 qator ("rows"; katakchalar qisqa, 1-8 so'z). Masalan: hukmdor — hukmronlik yillari — asosiy ishlari; atama — ta'rif.
 - "quote": mashhur, haqiqiy iqtibos va muallifi.
 INFOGRAFIKA va SXEMALAR (ko'rgazmalilik uchun eng muhimi):
-- "cluster": klaster / aqliy xarita — "center" (markaziy tushuncha, 1-4 so'z) va "branches": 4-6 ta {name — 1-3 so'z, text — 5-12 so'z}. Tushunchaning tarkibiy qismlari, xususiyatlari uchun.
-- "cycle": aylanma jarayon — "center" (1-3 so'z) va "steps": 3-6 ta {name, text — 6-14 so'z}. Takrorlanuvchi jarayonlar (suv aylanishi, iqtisodiy sikl, hayot sikli).
+- "cluster": klaster / aqliy xarita — "center" (markaziy tushuncha, 1-4 so'z) va "branches": 4-6 ta {name — 1-3 so'z, text — 8-18 so'z}. Tushunchaning tarkibiy qismlari, xususiyatlari uchun.
+- "cycle": aylanma jarayon — "center" (1-3 so'z) va "steps": 3-6 ta {name, text — 8-18 so'z}. Takrorlanuvchi jarayonlar (suv aylanishi, iqtisodiy sikl, hayot sikli).
 - "pyramid": piramida — "levels": 3-5 ta {name — 1-3 so'z, text — 8-16 so'z}, tepadan (eng yuqori/eng kichik) pastga. Ijtimoiy tabaqalar, boshqaruv ierarxiyasi, ehtiyojlar.
-- "venn": Venn diagrammasi — "left" va "right" {title, bullets: 2-3 ta qisqa (3-7 so'z)}, "common": 2-3 ta umumiy jihat (2-5 so'z). Ikki narsani taqqoslash.
+- "venn": Venn diagrammasi — "left" va "right" {title, bullets: 3-4 ta (5-12 so'z)}, "common": 2-3 ta umumiy jihat (2-5 so'z). Ikki narsani taqqoslash.
 - "donut": halqa diagramma — "items": 2-6 ta {label, value — son}, "unit" ("%" yoki birlik), "center_value" va "center_label" (ixtiyoriy). Ulushlar, foizlar, tarkib. Faqat ishonchli sonlar bilan.
 - "hbar": gorizontal ustunlar — "items": 3-6 ta {label, value — son}, "unit". Reyting, taqqoslash (aholi, maydon, yillar). Faqat ishonchli sonlar bilan.
 - "funnel": voronka — "stages": 3-5 ta {name — 1-3 so'z, text — 8-16 so'z}, kengdan torga. Saralash, qaror qabul qilish, tanlov jarayoni.
 - "swot": 2×2 matritsa — "quadrants": aynan 4 ta {title, bullets: 2-3 ta qisqa}, "letters" (ixtiyoriy, masalan ["S","W","O","T"]). Kuchli/zaif tomonlar, imkoniyat/xavf yoki 4 ta guruhga ajratish.
-- "stairs": zinapoya — "steps": 3-5 ta {name — qisqa (yil yoki 1-3 so'z), text — 4-10 so'z}, pastdan yuqoriga. O'sish, yuksalish, rivojlanish bosqichlari.
-- "rings": foiz halqalari — "items": 2-4 ta {label, value — 0-100 foiz, text — 3-8 so'z}. Faqat ishonchli foizlar bilan.
-- "proscons": afzallik va kamchiliklar — "pros": 2-4, "cons": 2-4 (har biri 3-10 so'z), "pros_title", "cons_title" (ixtiyoriy).
-- "numbered": raqamli ro'yxat 01, 02... — "items": 3-6 ta {name — 1-3 so'z, text — 5-12 so'z}. Asosiy qoidalar, g'oyalar, xususiyatlar.
+- "stairs": zinapoya — "steps": 3-5 ta {name — qisqa (yil yoki 1-3 so'z), text — 7-16 so'z}, pastdan yuqoriga. O'sish, yuksalish, rivojlanish bosqichlari.
+- "rings": foiz halqalari — "items": 2-4 ta {label, value — 0-100 foiz, text — 8-18 so'z}. Faqat ishonchli foizlar bilan.
+- "proscons": afzallik va kamchiliklar — "pros": 2-4, "cons": 2-4 (har biri 6-14 so'z), "pros_title", "cons_title" (ixtiyoriy).
+- "numbered": raqamli ro'yxat 01, 02... — "items": 3-6 ta {name — 1-3 so'z, text — 8-18 so'z}. Asosiy qoidalar, g'oyalar, xususiyatlar.
 ZAMONAVIY INFOGRAFIKALAR (raqamli ma'lumot bo'lsa — albatta ishlat; faqat ISHONCHLI raqamlar):
 - "kpi": bir qarashda — "items": 3-4 ta {value — katta son/qisqa ("37,5 mln", "+48%", "1370"), label — 2-5 so'z, icon}, "text" (ixtiyoriy 1 gap). Mavzuning asosiy raqamlari.
 - "ranking": reyting — "items": 3-6 ta {name, value — son, note — ixtiyoriy 2-5 so'z}, "unit", "total": {value, label} (ixtiyoriy). Eng katta shaharlar, viloyatlar, davlatlar, hosil va h.k.
 - "glass_bars": katta ustunlar — "items": 3-5 ta {label — 2-4 so'z, value — son, display — ko'rinadigan matn ("+48%")}, "subtitle". O'sish, natija, solishtirish.
 - "trend": vaqt bo'yicha o'zgarish — "points": 4-10 ta {x — yil, y — son}, "unit", "subtitle" ("1991 – 2024"), "text" (1 gap xulosa), "kpis": 2-3 ta {value, label, icon} (ixtiyoriy). Aholi, ishlab chiqarish, hudud o'zgarishi.
 - "before_after": oldin/keyin — "a_name", "b_name" (masalan "1913", "1940"), "groups": 2-5 ta {label, a — son, b — son}, "unit".
-- "milestones": to'lqinli vaqt chizig'i — "events": 4-6 ta {year, title — 1-4 so'z, text — ixtiyoriy 2-6 so'z, icon}. Asosiy sanalar (oddiy "timeline" dan ko'ra ko'proq ishlat).
-- "steps": bosqichlar — "steps": 3-5 ta {name — 1-3 so'z, text — 4-10 so'z, icon, metric — ixtiyoriy son, metric_label — 1-2 so'z}, "subtitle". Jarayon, tartib, qonun qabul qilish, tajriba bosqichlari.
+- "milestones": to'lqinli vaqt chizig'i — "events": 4-6 ta {year, title — 1-4 so'z, text — 4-10 so'z, icon}. Asosiy sanalar (oddiy "timeline" dan ko'ra ko'proq ishlat).
+- "steps": bosqichlar — "steps": 3-5 ta {name — 1-3 so'z, text — 7-16 so'z, icon, metric — ixtiyoriy son, metric_label — 1-2 so'z}, "subtitle". Jarayon, tartib, qonun qabul qilish, tajriba bosqichlari.
 - "percents": foiz halqalari — "items": 2-4 ta {label, value — 0-100 orasidagi son, note — ixtiyoriy}. Ulushlar, foiz ko'rsatkichlari.
 - "regions": O'ZBEKISTON VILOYATLARI rangli xaritasi — "regions": 6-14 ta {name — viloyat nomi (Samarqand, Buxoro, Xorazm, Qoraqalpog'iston, Toshkent shahri, Toshkent viloyati, Farg'ona, Andijon, Namangan, Sirdaryo, Jizzax, Qashqadaryo, Surxondaryo, Navoiy), value — son}, "unit", "legend" (ko'rsatkich nomi). Faqat O'zbekiston viloyatlari bo'yicha ma'lumot bo'lsa.
 SXEMALI INFOGRAFIKALAR (matnli g'oyalar uchun — oddiy ro'yxat o'rniga ishlat):
-- "roadmap": yo'l xaritasi — "items": 3-6 ta {name — joy/bosqich 1-3 so'z, text — 3-8 so'z, icon}. Sayohat, yo'nalish, rivojlanish yo'li, savdo yo'li.
-- "snake": ilonsimon vaqt chizig'i — "events": 4-8 ta {year, text — 3-8 so'z, icon}. Shaxs biografiyasi, ko'p sanali voqealar.
+- "roadmap": yo'l xaritasi — "items": 3-6 ta {name — joy/bosqich 1-3 so'z, text — 6-14 so'z, icon}. Sayohat, yo'nalish, rivojlanish yo'li, savdo yo'li.
+- "snake": ilonsimon vaqt chizig'i — "events": 4-8 ta {year, text — 6-14 so'z, icon}. Shaxs biografiyasi, ko'p sanali voqealar.
 - "wordcloud": so'zlar buluti — "words": 10-18 ta {text — 1-2 so'z, weight — 1-5 (muhimligi)}. Mavzuning kalit tushunchalari, takrorlash.
 - "hexagons": olti burchakli kataklar — "items": 3-6 ta {name, text — 2-5 so'z, icon}. Tarmoqlar, sohalar, tarkibiy qismlar.
 - "petals": gul barglari — "center" (markaziy tushuncha), "items": 4-7 ta {name, text — 2-6 so'z, icon}. Bitta tushunchaning qirralari (ijod, meros, xususiyatlar).
-- "arrows": lentali strelkalar — "items": 3-5 ta {name — 1-2 so'z, text — 5-12 so'z, icon}. Islohotlar, chora-tadbirlar, yo'nalishlar.
+- "arrows": lentali strelkalar — "items": 3-5 ta {name — 1-2 so'z, text — 8-18 so'z, icon}. Islohotlar, chora-tadbirlar, yo'nalishlar.
 - "hub": markaziy g'oya — "center", "icon", "items": 4-6 ta {name, text — 2-6 so'z, icon}. Ahamiyati, ta'siri, bog'liqliklar.
-- "target": maqsad nishoni — "goal" (bosh maqsad), "items": 3-5 ta {name, text — 4-10 so'z}. Dars maqsadlari, vazifalar.
+- "target": maqsad nishoni — "goal" (bosh maqsad), "items": 3-5 ta {name, text — 7-16 so'z}. Dars maqsadlari, vazifalar.
 - "tiles": raqamli kartochkalar — "items": 3-6 ta {name — 1-3 so'z, text — 3-10 so'z}. Sabablar, omillar, qoidalar.
 RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ishlat):
 - "tree": sulola / shajara / tasnif daraxti — "nodes": 3-10 ta {name — 1-3 so'z, years — ixtiyoriy ("1370–1405"), note — 2-6 so'z, parent — ota tugun indeksi (birinchisi -1)}. Sulolalar, hukmdorlar avlodi, tasnif.
@@ -264,7 +264,7 @@ export async function reviewPresentation(env, data, { lang, parts = [], key, wik
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia) ---\n${wiki}` }] : [];
   const prompt = `Sen tajribali muharrir, tarix/fan o'qituvchisi va prezentatsiya dizaynerisan. Quyidagi JSON — o'quv prezentatsiyasi. Uni sinchiklab tekshir va TUZAT:
 1. Faktlar: sanalar, ismlar, joylar, raqamlar to'g'rimi? ${parts.length || ref.length ? "Yuqoridagi manbalar bilan solishtir." : ""} Shubhali raqamni olib tashla yoki to'g'risiga almashtir. "chart", "donut", "hbar" dagi sonlar ishonchli bo'lsin, aks holda shu slaydni boshqa layoutga (process, cluster, comparison) almashtir.
-2. Matn: imlo va grammatika (${(LANGS[lang] || LANGS.uz).label}), bir xil fikr takrorlanmasin, punktlar aniq va to'liq bo'lsin; juda uzun matnni qisqartir (punkt 25 so'zdan oshmasin, sxema kataklarida 12 so'zdan oshmasin).
+2. Matn: imlo va grammatika (${(LANGS[lang] || LANGS.uz).label}), bir xil fikr takrorlanmasin, punktlar aniq va to'liq bo'lsin; juda uzun matnni qisqartir (punkt 25 so'zdan oshmasin, sxema kataklarida 18 so'zdan oshmasin).
 3. Tuzilma: layoutlar xilma-xil bo'lsin, bir xil layout ketma-ket 2 martadan ortiq kelmasin; har layout talab qilgan maydonlar to'liq bo'lsin (masalan venn — ikkala doira va umumiy qism, cycle — 4-6 bosqich).
 4. Test savollari (bo'lsa) to'g'ri javobi aniq to'g'ri bo'lsin.
 ${langRule(lang)}
@@ -778,7 +778,7 @@ export async function makeKonspekt(env, { topic, lang, parts, key, wiki }) {
 ${langRule(lang)}
 ${srcRule(parts.length > 0)}
 "sections" — 4-6 ta bo'lim, har birida 3-6 ta qisqa, lekin mazmunli punkt (8-20 so'z). "dates" — 4-10 ta muhim sana va voqea (sanasi yo'q mavzuda bo'sh ro'yxat). "terms" — 5-10 ta asosiy tushuncha va qisqa ta'rifi. "summary" — 3-4 gaplik xulosa. "questions" — 5 ta takrorlash savoli.
-"cluster" — mavzuning klaster sxemasi: {center — 1-4 so'z, branches: 4-6 ta {name — 1-3 so'z, text — 4-10 so'z}}.
+"cluster" — mavzuning klaster sxemasi: {center — 1-4 so'z, branches: 4-6 ta {name — 1-3 so'z, text — 7-16 so'z}}.
 ${IG_RULE("3-4")} (konspektni ko'rgazmali qilish uchun; cause_effect va timeline yoki compare albatta bo'lsin)
 "remember" — «Eslab qoling»: 3-4 ta eng muhim fakt (har biri 1 gap). "fact" — 1 ta qiziqarli fakt (1-2 gap, ishonchli).
 "image_query" — inglizcha Wikipedia maqolasi nomi (asosiy shaxs/obida/hodisa/xarita) yoki null; "image_prompt" — inglizcha rasm tavsifi (20-40 so'z, educational illustration, no text).
