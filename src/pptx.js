@@ -115,10 +115,25 @@ export async function getImage(env, query, prompt, style, big) {
 
 import { chartXml, chartXlsx } from "./pptchart.js";
 import { geoMapSvg, hasGeo } from "./geomap.js";
+import { pdfImages, docxRead } from "./docread.js";
+import { tg, DOCX_MIME } from "./tg.js";
 import { personCardSvg, factCardsSvg } from "./cards.js";
 import { methodVisualSvg, iconBadgeSvg, ICON_NAMES, treeSvg, pictoSvg, mapSvg, factsSvg, illusSvg, guessIllus } from "./visuals.js";
 import { svgPng } from "./render.js";
 const IMAGE_LAYOUTS = new Set(["image", "quote", "hero"]);
+async function sourceImages(env, rows) {
+  const out = [];
+  for (const r of (rows || []).filter(r => r.mime === "application/pdf" || r.mime === DOCX_MIME).slice(0, 3)) {
+    try {
+      const info = await tg(env, "getFile", { file_id: r.file_id }); if (!info.ok) continue;
+      const bytes = new Uint8Array(await (await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${info.result.file_path}`)).arrayBuffer());
+      const ims = r.mime === DOCX_MIME ? (await docxRead(bytes, { wantImages: true })).images : await pdfImages(bytes);
+      // bir xil rangli (bo'sh) rasmlarni tashlaymiz
+      out.push(...ims.filter(i => i.bytes.length / Math.max(1, i.w * i.h) > 0.012 && i.h / i.w <= 1.35 && i.w / i.h <= 2.6));
+    } catch (e) { console.log("source images", e?.message); }
+  }
+  return out.slice(0, 10);
+}
 // Mavzu bo'yicha oldindan yig'iladigan rasm havzasi (slaydning o'z rasmi topilmasa shu yerdan olinadi)
 async function imagePool(query) {
   if (!query) return [];
@@ -146,6 +161,8 @@ export async function attachImages(env, data, opts = {}) {
   usedImages.clear(); credits.clear();
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
   const pool = await imagePool(data.image_query || data.title);
+  // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
+  const docPool = await sourceImages(env, opts.rows);
   // slayd rasmi: aniq so'rov → havza → AI chizadi
   const img = async (q, prompt, big, pq) => (await findImage(q, big)) || (await stockPhoto(env, pq, big)) || (await fromPool(pool)) || (await drawImage(env, prompt ? `${prompt}${style ? `, ${style}` : ""}` : null, big));
   const png = async (fn, w = 1600, bg = "#" + th.light) => { try { const v = fn(); return v ? await svgPng(v.svg, w, bg) : null; } catch (e) { console.log("png", e?.message); return null; } };
@@ -154,7 +171,9 @@ export async function attachImages(env, data, opts = {}) {
   for (const s of data.slides) {
     if (IMAGE_LAYOUTS.has(s.layout) || s.layout === "section" || !LAYOUTS[s.layout]) {
       const prompt = s.image_prompt || (s.title ? `${s.title}, ${data.title}, detailed educational illustration` : null);
-      jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section", s.photo_query).then(async x => { s._img = x || (s.layout === "image" ? await png(() => illusSvg(guessIllus(`${s.title} ${(s.bullets || []).join(" ")}`, s.illus), cols[0]), 900) : null); }));
+      const fromDoc = s.layout === "image" && docPool.length ? docPool.shift() : null;
+      if (fromDoc) s._img = fromDoc;
+      else jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section", s.photo_query).then(async x => { s._img = x || (s.layout === "image" ? await png(() => illusSvg(guessIllus(`${s.title} ${(s.bullets || []).join(" ")}`, s.illus), cols[0]), 900) : null); }));
     }
     if (s.layout === "image" && !(Array.isArray(s.icons) && s.icons.length)) s.icons = (s.bullets || []).map((b, i) => guessIcon(b, i));
     if (s.layout === "image" && Array.isArray(s.icons) && s.icons.length) {

@@ -17,7 +17,7 @@ import {
 // ---------------- Klaviatura va matnlar ----------------
 export const MAIN_KB = {
   keyboard: [
-    [{ text: "✨ Yangi ish yaratish" }],
+    [{ text: "✨ Yangi ish yaratish" }, { text: "📄 Fayldan yaratish" }],
     [{ text: "📂 Mening ishlarim" }, { text: "👤 Hisobim" }],
     [{ text: "💰 Hisobni to'ldirish" }, { text: "🎁 Do'stlarni taklif" }],
     [{ text: "❓ Yordam" }, { text: "💬 Aloqa" }],
@@ -39,7 +39,9 @@ const pickerText = topic => `${topic ? `📝 «${topic}»\n\n` : ""}Nima tayyorl
 
 🎒 Dars to'plami — bitta mavzuga hamma narsa birdan
 👩‍🏫 O'qituvchilar uchun — keyingi 3 qator
-🎓 Talabalar uchun — pastdagi 2 qator`;
+🎓 Talabalar uchun — pastdagi 2 qator
+
+📄 Darslik faylingiz bo'lsa (PDF, Word, rasm) — shunchaki shu chatga yuboring.`;
 
 const KIND_BY_TEXT = {
   "📊 Prezentatsiya": "pres", "📋 Dars ishlanmasi": "dars", "📝 Mustaqil ish": "mustaqil", "📚 Kurs ishi": "kurs", "🎮 Sinf o'yini": "oyin",
@@ -343,7 +345,7 @@ export async function adminReply(env, id, text) {
 }
 
 // ---------------- Aloqa: foydalanuvchi ↔ admin ----------------
-const MENU_TEXTS = new Set(["✨ Yangi ish yaratish", "📂 Mening ishlarim", "👤 Hisobim", "💎 Kredit olish", "💰 Hisobni to'ldirish", "🎁 Do'stlarni taklif", "❓ Yordam", "💬 Aloqa"]);
+const MENU_TEXTS = new Set(["✨ Yangi ish yaratish", "📄 Fayldan yaratish", "📂 Mening ishlarim", "👤 Hisobim", "💎 Kredit olish", "💰 Hisobni to'ldirish", "🎁 Do'stlarni taklif", "❓ Yordam", "💬 Aloqa"]);
 
 async function startSupport(env, chatId, u) {
   await saveDraft(env, u.id, { kind: "support", step: "support", topic: "", opts: {} });
@@ -795,6 +797,22 @@ yoki shunchaki "tayyor" deb yuboring — mavzu fayldan aniqlanadi.`);
   }
   if (text === "❓ Yordam" || text === "ℹ️ Yordam" || text === "/help") return say(env, chatId, help(env, u), { reply_markup: helpKb(env) });
   if (text === "✨ Yangi ish yaratish" || text === "/yangi") { await clearDraft(env, u.id); return say(env, chatId, pickerText(), { reply_markup: pickerKb() }); }
+  if (text === "📄 Fayldan yaratish" || text === "/fayl") {
+    await clearDraft(env, u.id); await saveDraft(env, u.id, { kind: null, step: "pick", topic: "", opts: {} });
+    return say(env, chatId, `📄 <b>Fayldan yaratish</b>
+
+Darslik paragrafini, qo'llanma yoki konspektni yuboring — bot faktlarni AYNAN shu matndan oladi, o'zidan to'qimaydi.
+
+📎 Qabul qilinadi:
+• PDF (matnli yoki skanerlangan)
+• Word (.docx) — sarlavha va jadvallari bilan
+• .txt fayl
+• Darslik sahifasining surati (rasm)
+
+Bitta ish uchun ${MAX_SOURCES} tagacha fayl yuborish mumkin. Fayl ichidagi rasmlar prezentatsiya slaydlariga ham qo'yiladi 🖼
+
+Faylni hozir shu chatga yuboring 👇 (izohga mavzuni yoki "3-paragraf" deb yozsangiz ham bo'ladi)`, { parse_mode: "HTML" });
+  }
   if (text === "📜 Qoidalar" || text === "/terms") return say(env, chatId, terms(env));
   if (text === "💬 Aloqa" || text === "/support") return startSupport(env, chatId, u);
   if (text === "📂 Mening ishlarim" || text === "/ishlarim") return showWorks(env, chatId, u, 0);

@@ -1,5 +1,6 @@
 // Sun'iy intellekt: avval Google Gemini, u ishlamasa — Cloudflare Workers AI (kalit kerak emas)
 import { tidy, docxText } from "./util.js";
+import { pdfText, docxRead } from "./docread.js";
 import { tg, DOCX_MIME } from "./tg.js";
 
 // GEMINI_KEY ichida bir nechta kalit bo'lishi mumkin: vergul bilan ajrating.
@@ -164,11 +165,18 @@ export async function buildSourceParts(env, rows) {
     if (!info.ok) throw new Error(`"${r.name}" faylini olib bo'lmadi (20 MB dan katta bo'lishi mumkin)`);
     const bytes = new Uint8Array(await (await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${info.result.file_path}`)).arrayBuffer());
     parts.push({ text: `--- MANBA: ${r.name} ---` });
-    if (r.mime === DOCX_MIME) parts.push({ text: (await docxText(bytes)).slice(0, 80000) });
-    else if (r.mime === "text/plain") parts.push({ text: new TextDecoder().decode(bytes).slice(0, 80000) });
+    if (r.mime === DOCX_MIME) {
+      // mammoth: sarlavhalar, ro'yxatlar va jadvallar saqlanadi; xato bo'lsa oddiy o'quvchi
+      let t = ""; try { t = (await docxRead(bytes)).text; } catch (e) { console.log("mammoth", e?.message); }
+      parts.push({ text: (t || await docxText(bytes)).slice(0, 80000) });
+    } else if (r.mime === "text/plain") parts.push({ text: new TextDecoder().decode(bytes).slice(0, 80000) });
+    else if (r.mime === "application/pdf" && await (async () => {
+      // PDF matnini o'zimiz o'qiymiz (har qanday AI model bilan ishlaydi); skaner bo'lsa — Gemini o'qiydi
+      try { const pt = await pdfText(bytes); if (pt.scanned) return false; parts.push({ text: `(${pt.pages} bet)\n${pt.text}` }); return true; } catch (e) { console.log("unpdf", e?.message); return false; }
+    })()) continue;
     else {
       key = key || geminiKeys(env)[0];
-      if (!key) throw new Error("PDF va rasm manbalarni o'qish uchun GEMINI_KEY kerak. Word (.docx) yoki .txt fayl yuboring.");
+      if (!key) throw new Error("Skanerlangan PDF va rasmlarni o'qish uchun GEMINI_KEY kerak. Matnli PDF, Word (.docx) yoki .txt fayl yuboring.");
       parts.push(await geminiUpload(bytes, r.mime, r.name, key));
     }
   }

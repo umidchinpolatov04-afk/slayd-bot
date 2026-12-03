@@ -60,7 +60,7 @@ const GEN = {
       await progress(env, p, "🖼 Matn tayyor. Rasmlar va sxemalar chizilmoqda...");
       if (!d._sec) { addSections(d); d._sec = true; }
       if (o.metod !== false && !d._lesson) { addLessonSlides(d); d._lesson = true; }
-      await attachImages(env, d, { theme: o.theme || 0 });
+      await attachImages(env, d, { theme: o.theme || 0, rows: p.rows });
       const { bytes, count } = await buildPptx(d, { theme: o.theme || 0, lang, notes: false, quiz: !!o.quiz && d.quiz?.length });
       return { bytes, mime: PPTX_MIME, name: `${safeName(d.title || p.topic)}.pptx`, title: d.title || p.topic, n: count,
         caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.metod !== false && d._lesson ? " · kreativ metodlar bilan" : ""}${o.quiz && d.quiz?.length ? " · test bilan" : ""}${d._stats ? `\n🖼 ${d._stats.photos} ta rasm · 📈 ${d._stats.infographics} ta infografika` : ""}` };
