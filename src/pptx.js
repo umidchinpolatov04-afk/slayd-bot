@@ -26,32 +26,63 @@ async function wikiPages(api) {
 }
 const usedImages = new Set(); // bitta prezentatsiyada bir xil rasm takrorlanmasin
 
-async function findImage(query, big) {
+// Rasm faqat SHU obyektga tegishli bo'lishi kerak: tasodifiy qidiruv natijasi olinmaydi
+const BAD_FILE = /(flag|coat[_ ]of|arms|emblem|logo|icon|symbol|locator|location[_ ]map|signature|seal|commons-|wiki|edit-|disambig|question|portal|stub|ambox|padlock|pog|blank|placeholder|\.svg|\.gif|\.tif)/i;
+const STOP = new Set(["the", "of", "and", "in", "on", "a", "an", "de", "la", "al", "el", "von", "van", "der", "battle", "history", "empire", "city"]);
+const toks = q => String(q).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(w => w.length >= 3 && !STOP.has(w));
+// sarlavha so'rovga mosmi: so'rovdagi muhim so'zlarning kamida 2/3 qismi sarlavhada bo'lsin
+const titleMatch = (query, title) => { const q = toks(query), tt = toks(title).join(" "); if (!q.length) return false; const hit = q.filter(w => tt.includes(w.slice(0, Math.max(4, w.length - 2)))).length; return hit / q.length >= 0.66; };
+async function grabThumb(url, w, h) {
+  if (!url || usedImages.has(url)) return null;
+  const ir = await fetch(url, { headers: UA }); if (!ir.ok) return null;
+  const type = ir.headers.get("content-type") || "", ext = type.includes("png") ? "png" : /jpe?g/.test(type) ? "jpeg" : null; if (!ext) return null;
+  const bytes = new Uint8Array(await ir.arrayBuffer()); if (bytes.length > 2_500_000 || bytes.length < 9000) return null;
+  usedImages.add(url); return { bytes, ext, w, h, src: "wiki" };
+}
+// Maqoladagi barcha rasmlar (bayroq, gerb, belgilarsiz)
+async function articleImages(title, size) {
+  try {
+    const r = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&titles=${encodeURIComponent(title)}&generator=images&gimlimit=40&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=${size}`, { headers: UA });
+    const d = await r.json();
+    return Object.values(d?.query?.pages || {}).filter(p => !BAD_FILE.test(p.title) && p.imageinfo?.[0] && /jpeg|png/.test(p.imageinfo[0].mime) && p.imageinfo[0].width >= 500 && p.imageinfo[0].height >= 350)
+      .map(p => ({ url: p.imageinfo[0].thumburl, w: p.imageinfo[0].thumbwidth, h: p.imageinfo[0].thumbheight, big: p.imageinfo[0].width * p.imageinfo[0].height })).sort((a, b) => b.big - a.big);
+  } catch { return []; }
+}
+async function commonsImages(query, size) {
+  try {
+    const r = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${encodeURIComponent(query + " filetype:bitmap")}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=${size}`, { headers: UA });
+    const d = await r.json();
+    return Object.values(d?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0))
+      .filter(p => !BAD_FILE.test(p.title) && titleMatch(query, p.title.replace(/^File:/, "")) && p.imageinfo?.[0] && /jpeg|png/.test(p.imageinfo[0].mime) && p.imageinfo[0].width >= 500)
+      .map(p => ({ url: p.imageinfo[0].thumburl, w: p.imageinfo[0].thumbwidth, h: p.imageinfo[0].thumbheight }));
+  } catch { return []; }
+}
+// alts > 0 bo'lsa — shu maqoladan qo'shimcha rasmlar ham (kollaj uchun)
+async function findImage(query, big, alts = 0) {
   if (!query) return null;
   const size = big ? 1600 : 1100;
-  const base = `https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=${size}`;
+  const base = `https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail|name&pithumbsize=${size}`;
   try {
-    // 1) aniq maqola nomi, 2) qidiruv
-    const pages = [
-      ...(await wikiPages(`${base}&redirects=1&titles=${encodeURIComponent(query)}`)),
-      ...(await wikiPages(`${base}&generator=search&gsrlimit=4&gsrsearch=${encodeURIComponent(query)}`)),
-    ];
-    for (const p of pages) {
-      const th = p.thumbnail;
-      if (!th?.source || usedImages.has(th.source)) continue;
-      if (!/\.(jpe?g|png)$/i.test(th.source.split("?")[0]) && !/\.svg\.png$/i.test(th.source)) continue;
-      if (th.width < 300 || th.height < 220) continue;
-      const ir = await fetch(th.source, { headers: UA });
-      if (!ir.ok) continue;
-      const type = ir.headers.get("content-type") || "";
-      const ext = type.includes("png") ? "png" : type.includes("jpeg") || type.includes("jpg") ? "jpeg" : null;
-      if (!ext) continue;
-      const bytes = new Uint8Array(await ir.arrayBuffer());
-      if (bytes.length > 2_500_000) continue;
-      usedImages.add(th.source);
-      return { bytes, ext, w: th.width, h: th.height, src: "wiki" };
+    let title = null, cands = [];
+    // 1) aniq maqola (yo'naltirishlar bilan)
+    const exact = (await wikiPages(`${base}&redirects=1&titles=${encodeURIComponent(query)}`)).find(p => !p.missing && p.pageid);
+    if (exact) title = exact.title;
+    else { // 2) qidiruv — faqat sarlavhasi so'rovga mos maqola
+      const found = (await wikiPages(`${base}&generator=search&gsrlimit=5&gsrsearch=${encodeURIComponent(query)}`)).find(p => titleMatch(query, p.title));
+      if (found) title = found.title, cands.push(...(found.thumbnail && !BAD_FILE.test(found.pageimage || "") ? [{ url: found.thumbnail.source, w: found.thumbnail.width, h: found.thumbnail.height }] : []));
     }
-  } catch (e) { /* rasm topilmasa — AI chizadi */ }
+    if (exact?.thumbnail && !BAD_FILE.test(exact.pageimage || "") && /\.(jpe?g|png)$/i.test(exact.thumbnail.source.split("?")[0])) cands.push({ url: exact.thumbnail.source, w: exact.thumbnail.width, h: exact.thumbnail.height });
+    if (title) cands.push(...await articleImages(title, size));
+    if (!cands.filter(c => !usedImages.has(c.url)).length) cands.push(...await commonsImages(query, size)); // 3) Commons — nomi mos fayllar
+    let main = null; const extra = [];
+    for (const c of cands) {
+      if (usedImages.has(c.url) || (c.w || 0) < 300 || (c.h || 0) < 220) continue;
+      const img = await grabThumb(c.url, c.w, c.h); if (!img) continue;
+      if (!main) { main = img; if (!alts) break; } else { extra.push(img); if (extra.length >= alts) break; }
+    }
+    if (main && extra.length) main.alts = extra;
+    return main;
+  } catch (e) { /* topilmasa — AI chizadi */ }
   return null;
 }
 
@@ -209,12 +240,12 @@ function guessIcon(text, i) { for (const [re, n] of ICON_KW) if (re.test(text ||
 export async function attachImages(env, data, opts = {}) {
   usedImages.clear(); credits.clear();
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
-  const pool = await imagePool(data.image_query || data.title);
+  const museum = th.style === "museum";
   // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
   const docPool = await sourceImages(env, opts.rows);
   let drawnLeft = Number(env.ILLUS_MAX) || 12;
   // slayd rasmi: aniq so'rov → havza → AI chizadi
-  const img = async (q, prompt, big, pq) => (await findImage(q, big)) || (await stockPhoto(env, pq, big)) || (await fromPool(pool)) || (await drawImage(env, prompt ? `${prompt}${style ? `, ${style}` : ""}` : null, big));
+  const img = async (q, prompt, big, pq, alts = 0) => (await findImage(q, big, alts)) || (await stockPhoto(env, pq, big)) || (await drawImage(env, prompt ? `${prompt}${style ? `, ${style}` : ""}` : null, big));
   const png = async (fn, w = 1600, bg = "#" + th.light) => { try { const v = fn(); return v ? await svgPng(v.svg, w, bg) : null; } catch (e) { console.log("png", e?.message); return null; } };
   const icon3d = name => { const c = ICON3D[name]; return c && EMOJI3D[c] ? { bytes: b64ToBytes(EMOJI3D[c]), ext: "png", w: 128, h: 128 } : null; };
   const iconCache = new Map(), iconPng = (name, color) => { const t3 = icon3d(name); if (t3) return Promise.resolve(t3); const k = name + color; if (!iconCache.has(k)) iconCache.set(k, png(() => ({ svg: iconBadgeSvg(name, color) }), 160)); return iconCache.get(k); };
@@ -225,7 +256,7 @@ export async function attachImages(env, data, opts = {}) {
       const fromDoc = s.layout === "image" && docPool.length ? docPool.shift() : null;
       if (fromDoc) s._img = fromDoc;
       else if (opts.illus && s.layout === "image" && drawnLeft-- > 0) jobs.push(explainImage(env, s, data, opts.lang).then(async x => { s._img = x || await img(s.image_query, prompt, false, s.photo_query); }));
-      else jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section", s.photo_query).then(async x => { s._img = x || (s.layout === "image" ? await png(() => illusSvg(guessIllus(`${s.title} ${(s.bullets || []).join(" ")}`, s.illus), cols[0]), 900) : null); }));
+      else jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section", s.photo_query, museum && ["image", "hero"].includes(s.layout) ? 2 : 0).then(async x => { s._img = x || (s.layout === "image" ? await png(() => illusSvg(guessIllus(`${s.title} ${(s.bullets || []).join(" ")}`, s.illus), cols[0]), 900) : null); }));
     }
     if (s.layout === "image" && !(Array.isArray(s.icons) && s.icons.length)) s.icons = (s.bullets || []).map((b, i) => guessIcon(b, i));
     if (s.layout === "image" && Array.isArray(s.icons) && s.icons.length) {
@@ -354,6 +385,7 @@ class Slide {
 // ---------------- Slayd turlari ----------------
 function header(s, t, title, n, total) {
   if (t.style === "museum") {
+    museumDeco(s, t, n);
     s.text(0.8 * IN, 0.38 * IN, 6 * IN, 0.3 * IN, [{ t: String(t._eb || "").slice(0, 60), sz: 1100, b: true, color: t.text }], { inset: 0 });
     s.text(0.8 * IN, 0.66 * IN, W - 2.6 * IN, 0.85 * IN, [{ t: title, sz: String(title || "").length > 48 ? 2600 : 3000, b: true, color: t.dark, font: "Georgia" }], { anchor: "t", inset: 0 });
     s.shape(W - 2.2 * IN, 0.52 * IN, 1.4 * IN, 0.015 * IN, { color: t.muted });
@@ -396,10 +428,21 @@ const goBtn = (s, x, y, label, light) => { // «Batafsil →» tugmasi
   s.text(x, y, 0.36 * IN, 0.36 * IN, [{ t: "→", sz: 1200, b: true, color: light ? "FFFFFF" : "161616", align: "ctr" }], { anchor: "ctr", inset: 0 });
   if (label) s.text(x + 0.45 * IN, y, 2.2 * IN, 0.36 * IN, [{ t: label, sz: 1100, b: true, color: light ? "FFFFFF" : "161616" }], { anchor: "ctr", inset: 0 });
 };
+// Fon bezaklari: o'ngda qora chiziq, burchakda nozik halqalar, sarlavha ostida nuqtalar
+function museumDeco(s, t, n) {
+  // shakllar fon sifatida — slaydning eng orqasiga qo'yiladi
+  const before = s.shapes.length;
+  const left = n % 2 === 0, cx = left ? -1.6 * IN : W - 2.4 * IN, cy = H - 2.2 * IN;
+  [4.4, 3.5, 2.6].forEach(r => s.shape(cx - (r - 4.4) / 2 * IN, cy - (r - 4.4) / 2 * IN, r * IN, r * IN, { geom: "ellipse", line: "D2D1CC", lineW: 9525 }));
+  s.shape(W - 0.2 * IN, 0, 0.2 * IN, H, { color: BLK });
+  const deco = s.shapes.splice(before); s.shapes.unshift(...deco);
+}
 function museumTitle(t, d) {
   const s = new Slide(t.light), pw = 5.2 * IN;
   s.shape(0, 0, pw, H, { color: BLK });
+  [7.2, 6.6].forEach(r => s.shape(-1.1 * IN + (5.9 - r) / 2 * IN, 0.55 * IN + (5.9 - r) / 2 * IN, r * IN, r * IN, { geom: "ellipse", line: "3A3A3A", lineW: 9525 }));
   if (d._img) s.image(d._img, -1.1 * IN, 0.55 * IN, 5.9 * IN, 5.9 * IN, CIRC); else s.shape(-1.1 * IN, 0.55 * IN, 5.9 * IN, 5.9 * IN, { geom: "ellipse", color: "2A2A2A" });
+  s.shape(W - 0.2 * IN, 0, 0.2 * IN, H, { color: BLK });
   dots(s, 0.6 * IN, H - 0.78 * IN, "FFFFFF");
   s.text(1.15 * IN, H - 0.95 * IN, pw - 1.4 * IN, 0.4 * IN, [{ t: STR.present || "Taqdimot", sz: 1100, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0 });
   const tl = String(d.title || "").length, tsz = tl > 60 ? 3600 : tl > 36 ? 4400 : 5400;
@@ -415,23 +458,26 @@ function museumTitle(t, d) {
 function museumImage(t, d, n, total, bullets, sz) {
   const s = new Slide(t.light), v = n % 3, img = d._img;
   const body = (x, y, w, h, light) => { if (d._icons) iconRows(s, light ? { ...t, text: "F2F2F2" } : t, x, y, w, h, bullets, d._icons, sz - 100); else { const _a = s.mark(); s.text(x, y, w, h, bullets.map(b => ({ t: b, sz: sz - 100, color: light ? "F2F2F2" : t.text, bullet: light ? "FFFFFF" : t.dark, space: 1100 }))); s.anim(_a); } };
-  if (v === 0) { // o'ngda qora ustun, ustida ark rasm
-    s.shape(W - 3.0 * IN, 0, 3.0 * IN, H, { color: BLK });
+  const alts = img.alts || [];
+  const ring = (im, x, y, r) => { s.shape(x - 0.06 * IN, y - 0.06 * IN, r + 0.12 * IN, r + 0.12 * IN, { geom: "ellipse", color: t.light }); s.image(im, x, y, r, r, CIRC); };
+  if (v === 0) { // o'ngda qora ustun, ustida ark rasm, pastida kichik doiralar
+    s.shape(W - 3.2 * IN, 0, 3.2 * IN, H, { color: BLK });
     header(s, t, d.title, n, total);
-    { const _a = s.mark(); s.image(img, W - 5.6 * IN, 1.15 * IN, 3.9 * IN, 5.6 * IN, ARCH); s.anim(_a); }
-    body(0.8 * IN, 1.75 * IN, W - 7.0 * IN, 5.0 * IN);
-  } else if (v === 1) { // chapda katta doira rasm, pastda qora lenta, o'ngda matn
-    s.shape(0, H - 2.4 * IN, W * 0.5, 2.4 * IN, { color: BLK });
+    { const _a = s.mark(); s.image(img, W - 6.0 * IN, 1.15 * IN, 3.9 * IN, alts.length ? 4.3 * IN : 5.6 * IN, ARCH); alts.slice(0, 2).forEach((a, i) => ring(a, W - 5.9 * IN + i * 1.75 * IN, 5.6 * IN, 1.5 * IN)); s.anim(_a); }
+    goBtn(s, W - 2.5 * IN, H - 0.85 * IN, STR.more || "Batafsil", true);
+    body(0.8 * IN, 1.75 * IN, W - 7.4 * IN, 5.0 * IN);
+  } else if (v === 1) { // chapda katta doira rasm, pastda qora lenta, yonida kichik doiralar, o'ngda matn
+    s.shape(0, H - 2.4 * IN, W * 0.52, 2.4 * IN, { color: BLK });
     header(s, t, d.title, n, total);
-    { const _a = s.mark(); s.image(img, 0.7 * IN, 1.7 * IN, 5.0 * IN, 5.0 * IN, CIRC); s.anim(_a); }
+    { const _a = s.mark(); s.image(img, 0.7 * IN, 1.7 * IN, 4.9 * IN, 4.9 * IN, CIRC); alts.slice(0, 2).forEach((a, i) => ring(a, 4.9 * IN + i * 0.2 * IN, 1.75 * IN + i * 1.7 * IN, 1.55 * IN)); s.anim(_a); }
     dots(s, 0.8 * IN, H - 0.45 * IN, "FFFFFF");
-    body(6.4 * IN, 1.75 * IN, W - 7.1 * IN, 5.1 * IN);
-  } else { // o'ngda yumaloq to'rtburchak rasm, ortida qora blok, chapda matn
-    s.shape(W - 4.6 * IN, 2.2 * IN, 4.6 * IN, H - 2.2 * IN, { color: BLK });
+    body(7.0 * IN, 1.75 * IN, W - 7.6 * IN, 5.1 * IN);
+  } else { // o'ngda yumaloq rasm, ortida qora blok, yonida kichik ark, chapda matn
+    s.shape(W - 4.8 * IN, 2.2 * IN, 4.8 * IN, H - 2.2 * IN, { color: BLK });
     header(s, t, d.title, n, total);
-    { const _a = s.mark(); s.image(img, W - 6.2 * IN, 1.4 * IN, 5.0 * IN, 4.8 * IN, RRECT); s.anim(_a); }
-    goBtn(s, W - 4.0 * IN, H - 0.85 * IN, STR.more || "Batafsil", true);
-    body(0.8 * IN, 1.75 * IN, W - 7.6 * IN, 5.0 * IN);
+    { const _a = s.mark(); s.image(img, W - 6.4 * IN, 1.4 * IN, alts.length ? 3.9 * IN : 5.0 * IN, 4.8 * IN, RRECT); if (alts[0]) s.image(alts[0], W - 2.3 * IN, 1.4 * IN, 1.7 * IN, 2.6 * IN, ARCH); if (alts[1]) ring(alts[1], W - 2.25 * IN, 4.25 * IN, 1.6 * IN); s.anim(_a); }
+    goBtn(s, W - 6.2 * IN, H - 0.85 * IN, STR.more || "Batafsil", true);
+    body(0.8 * IN, 1.75 * IN, W - 7.8 * IN, 5.0 * IN);
   }
   credit(s, img, 0.8 * IN, H - 0.45 * IN, 3 * IN);
   return s;
@@ -453,8 +499,9 @@ function museumHero(t, d, n, total) {
   s.text(0.8 * IN, 0.45 * IN, 4.8 * IN, 0.3 * IN, [{ t: String(t._eb || ""), sz: 1100, b: true, color: t.text }], { inset: 0 });
   s.text(0.8 * IN, 0.8 * IN, W * 0.42 - 1.2 * IN, 3.5 * IN, [{ t: d.title, sz: 3400, b: true, color: t.dark, font: "Georgia" }], { anchor: "t", inset: 0 });
   const txt = d.text || (d.bullets || []).slice(0, 2).join(" ");
-  s.text(0.8 * IN, 4.95 * IN, W - 4.2 * IN, 1.9 * IN, [{ t: txt, sz: txt.length > 200 ? 1500 : 1700, color: "EFEFEF" }], { anchor: "t", inset: 0 });
-  goBtn(s, W - 3.0 * IN, H - 1.0 * IN, STR.more || "Batafsil", true);
+  s.text(0.8 * IN, 4.95 * IN, W - 4.6 * IN, 1.9 * IN, [{ t: txt, sz: txt.length > 200 ? 1500 : 1700, color: "EFEFEF" }], { anchor: "t", inset: 0 });
+  (d._img.alts || []).slice(0, 2).forEach((a, i) => s.image(a, W - 3.3 * IN + i * 1.45 * IN, 4.8 * IN, 1.3 * IN, 1.3 * IN, CIRC));
+  goBtn(s, W - 3.3 * IN, H - 0.95 * IN, STR.more || "Batafsil", true);
   s.text(W - 1.9 * IN, H - 0.45 * IN, 1.5 * IN, 0.3 * IN, [{ t: `${String(n).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, sz: 1000, b: true, color: "BBBBBB", align: "r" }], { anchor: "ctr", inset: 0 });
   credit(s, d._img, W - 4.0 * IN, 0.12 * IN, 3.4 * IN);
   return s;
