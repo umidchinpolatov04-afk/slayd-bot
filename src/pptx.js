@@ -57,7 +57,25 @@ async function findImage(query, big) {
 // AI rasm chizadi (Cloudflare Workers AI): avval FLUX.2 [klein], xato bo'lsa FLUX.1 schnell
 // AI tushuntiruvchi chizma — Gemini rasm modeli ("Nano Banana")
 const IMG_MODELS = env => (env.IMAGE_MODELS || "gemini-nano-banana-2.1,gemini-3.1-flash-image,gemini-2.5-flash-image").split(",").map(x => x.trim()).filter(Boolean);
+// Bepul yo'l: Cloudflare Workers AI FLUX.2 [klein] — yozuvsiz tushuntiruvchi 3D chizma (kuniga ~90 ta bepul)
+async function fluxExplain(env, sl, data) {
+  if (!env.AI) return null;
+  const ch = sl.chizma || {}, what = ch.tasvir || `${sl.title}: ${(sl.bullets || []).slice(0, 3).join("; ")}`;
+  const prompt = `Educational explainer illustration for a school lesson about ${data.title}. Scene: ${what}. Style: clean modern 3D render, glossy friendly objects, soft studio lighting, light warm pastel background, clear composition that explains the idea visually (arrows, steps, parts), isometric diagram feel${data.visual_style ? `, ${data.visual_style}` : ""}. No text, no letters, no numbers, no captions, no watermark.`;
+  try {
+    const form = new FormData(); form.append("prompt", prompt); form.append("width", "1024"); form.append("height", "768");
+    const fr = new Response(form);
+    const out = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", { multipart: { body: fr.body, contentType: fr.headers.get("content-type") } });
+    if (out?.image) { const bytes = b64ToBytes(out.image); await noteModel(env, "cf:flux-2-klein-4b"); return { bytes, ext: bytes[0] === 0x89 ? "png" : "jpeg", w: 1024, h: 768, src: "drawn" }; }
+  } catch (e) { console.log("fluxExplain", e?.message); }
+  return null;
+}
+// ILLUS_ENGINE: "flux" (standart, bepul) yoki "gemini" (yorliqli, pullik kalit kerak; bo'lmasa FLUX'ga o'tadi)
 async function explainImage(env, sl, data, lang) {
+  if ((env.ILLUS_ENGINE || "flux") !== "gemini") return fluxExplain(env, sl, data);
+  return (await geminiExplain(env, sl, data, lang)) || fluxExplain(env, sl, data);
+}
+async function geminiExplain(env, sl, data, lang) {
   const keys = geminiKeys(env); if (!keys.length) return null;
   const ch = sl.chizma || {}, labels = (Array.isArray(ch.yozuvlar) ? ch.yozuvlar : []).map(String).filter(x => x && x.length <= 40).slice(0, 5);
   const what = ch.tasvir || `Explain visually: ${sl.title}. Key ideas: ${(sl.bullets || []).slice(0, 4).join("; ")}`;

@@ -88,7 +88,7 @@ export const EDIT_COST = env => num(env.EDIT_SOM, 1000);
 export const priceList = env => Object.entries(KINDS).map(([k, v]) => `${v.icon} ${v.label} — ${som(costOf(env, k))}`).join("\n");
 
 // AI chizmalar qo'shimcha narxi
-export const illusSom = env => num(env.ILLUS_SOM, 3000);
+export const illusSom = env => num(env.ILLUS_SOM, 0);
 
 export function costOf(env, kind) {
   try { const c = JSON.parse(env.PRICES || "{}"); if (c[kind] != null) return Number(c[kind]); } catch {}

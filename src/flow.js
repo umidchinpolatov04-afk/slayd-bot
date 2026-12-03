@@ -239,7 +239,7 @@ export class JobFlow extends WorkflowEntrypoint {
         } else {
           sent = await runOne(step, env, p, p.kind, ctx, p.opts);
           // AI chizmalar umuman chizilmagan bo'lsa (masalan, rasm modeli kalitda yo'q) — qo'shimcha haq olinmaydi
-          if (p.kind === "pres" && p.opts?.illus && sent.drawn === 0) {
+          if (p.kind === "pres" && p.opts?.illus && sent.drawn === 0 && illusSom(env) > 0) {
             cost = Math.max(0, p.cost - illusSom(env));
             await step.do("chizma ogohlantirish", ONCE, () => say(env, p.chatId, `ℹ️ AI chizmalarni hozir chizib bo'lmadi, shuning uchun ularning qo'shimcha narxi (${som(illusSom(env))}) yechilmadi. Slaydlarga oddiy rasmlar qo'yildi.`).then(() => true));
           }
