@@ -5,3 +5,5 @@ Vendored third-party code and data:
 - countries-50m.json — world-atlas (ISC), data from Natural Earth (public domain)
 - water-50m.json — simplified Natural Earth rivers & lakes 1:50m (public domain) via @geo-maps (MIT)
 - docread.mjs — unpdf 2.2 (MIT, serverless PDF.js — Apache-2.0) + mammoth 1.13 browser build (BSD-2-Clause), bundled with esbuild
+- src/icons3d.js — Microsoft Fluent Emoji 3D (MIT), via @lobehub/fluent-emoji-3d, 128px PNG
+- src/illus.js — Microsoft Fluent Emoji Flat (MIT), via @iconify-json/fluent-emoji-flat

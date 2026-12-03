@@ -23,7 +23,7 @@ export function parseJsonLoose(txt) {
 }
 
 // Qaysi AI modeli ishlatilganini sanash (admin /stat da ko'radi)
-async function noteModel(env, model) {
+export async function noteModel(env, model) {
   try {
     const day = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
     await env.DB?.prepare("INSERT INTO kv (k, v) VALUES (?, '1') ON CONFLICT(k) DO UPDATE SET v = CAST(v AS INTEGER) + 1").bind(`aiuse:${day}:${model}`).run();

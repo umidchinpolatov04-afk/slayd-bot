@@ -55,6 +55,34 @@ async function findImage(query, big) {
 }
 
 // AI rasm chizadi (Cloudflare Workers AI): avval FLUX.2 [klein], xato bo'lsa FLUX.1 schnell
+// AI tushuntiruvchi chizma (NotebookLM uslubi) — Gemini rasm modeli ("Nano Banana")
+const IMG_MODELS = env => (env.IMAGE_MODELS || "gemini-nano-banana-2.1,gemini-3.1-flash-image,gemini-2.5-flash-image").split(",").map(x => x.trim()).filter(Boolean);
+async function explainImage(env, sl, data, lang) {
+  const keys = geminiKeys(env); if (!keys.length) return null;
+  const ch = sl.chizma || {}, labels = (Array.isArray(ch.yozuvlar) ? ch.yozuvlar : []).map(String).filter(x => x && x.length <= 40).slice(0, 5);
+  const what = ch.tasvir || `Explain visually: ${sl.title}. Key ideas: ${(sl.bullets || []).slice(0, 4).join("; ")}`;
+  const prompt = `Educational explainer illustration for a school lesson slide, in the style of Google NotebookLM slide visuals.
+Lesson topic: ${data.title}. Slide: ${sl.title}.
+What to draw: ${what}
+Style: clean light warm background, friendly glossy 3D-style objects and icons, soft shadows, clear visual diagram with arrows / steps / comparison where it fits, consistent pastel color palette, landscape 4:3, generous margins.
+${labels.length ? `Text: ONLY these short labels, written EXACTLY character by character as given (${lang === "ru" ? "Russian" : lang === "en" ? "English" : "Uzbek"}): ${labels.map(l => `"${l}"`).join(", ")}. No other words, no title, no paragraphs.` : "No text, no letters, no labels."}${data.visual_style ? `
+Art direction: ${data.visual_style}` : ""}`;
+  for (const model of IMG_MODELS(env)) for (const key of keys.slice(0, 2)) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:3" } } }) });
+      if (r.status === 404 || r.status === 400) break; // bu model yo'q — keyingisi
+      if (!r.ok) continue;
+      const j = await r.json(), part = (j.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data || p.inline_data?.data);
+      const inl = part?.inlineData || part?.inline_data; if (!inl) continue;
+      const bytes = b64ToBytes(inl.data), sz = imgSize(bytes);
+      await noteModel(env, model);
+      return { bytes, ext: bytes[0] === 0x89 ? "png" : "jpeg", w: sz.w || 1200, h: sz.h || 900, src: "drawn" };
+    } catch (e) { console.log("explainImage", model, e?.message); }
+  }
+  return null;
+}
+
 // Fotobanklar: Pexels va Unsplash (kalitlar faqat Cloudflare Secrets'da: PEXELS_KEY, UNSPLASH_KEY)
 const credits = new Set();
 async function stockPhoto(env, query, big) {
@@ -114,8 +142,10 @@ export async function getImage(env, query, prompt, style, big) {
 }
 
 import { chartXml, chartXlsx } from "./pptchart.js";
+import { ICON3D, EMOJI3D } from "./icons3d.js";
 import { geoMapSvg, hasGeo } from "./geomap.js";
-import { pdfImages, docxRead } from "./docread.js";
+import { pdfImages, docxRead, imgSize } from "./docread.js";
+import { geminiKeys, noteModel } from "./ai.js";
 import { tg, DOCX_MIME } from "./tg.js";
 import { personCardSvg, factCardsSvg } from "./cards.js";
 import { methodVisualSvg, iconBadgeSvg, ICON_NAMES, treeSvg, pictoSvg, mapSvg, factsSvg, illusSvg, guessIllus } from "./visuals.js";
@@ -163,16 +193,19 @@ export async function attachImages(env, data, opts = {}) {
   const pool = await imagePool(data.image_query || data.title);
   // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
   const docPool = await sourceImages(env, opts.rows);
+  let drawnLeft = Number(env.ILLUS_MAX) || 12;
   // slayd rasmi: aniq so'rov → havza → AI chizadi
   const img = async (q, prompt, big, pq) => (await findImage(q, big)) || (await stockPhoto(env, pq, big)) || (await fromPool(pool)) || (await drawImage(env, prompt ? `${prompt}${style ? `, ${style}` : ""}` : null, big));
   const png = async (fn, w = 1600, bg = "#" + th.light) => { try { const v = fn(); return v ? await svgPng(v.svg, w, bg) : null; } catch (e) { console.log("png", e?.message); return null; } };
-  const iconCache = new Map(), iconPng = (name, color) => { const k = name + color; if (!iconCache.has(k)) iconCache.set(k, png(() => ({ svg: iconBadgeSvg(name, color) }), 160)); return iconCache.get(k); };
+  const icon3d = name => { const c = ICON3D[name]; return c && EMOJI3D[c] ? { bytes: b64ToBytes(EMOJI3D[c]), ext: "png", w: 128, h: 128 } : null; };
+  const iconCache = new Map(), iconPng = (name, color) => { const t3 = icon3d(name); if (t3) return Promise.resolve(t3); const k = name + color; if (!iconCache.has(k)) iconCache.set(k, png(() => ({ svg: iconBadgeSvg(name, color) }), 160)); return iconCache.get(k); };
   const jobs = [img(data.image_query, data.image_prompt, true).then(x => { data._img = x; })];
   for (const s of data.slides) {
     if (IMAGE_LAYOUTS.has(s.layout) || s.layout === "section" || !LAYOUTS[s.layout]) {
       const prompt = s.image_prompt || (s.title ? `${s.title}, ${data.title}, detailed educational illustration` : null);
       const fromDoc = s.layout === "image" && docPool.length ? docPool.shift() : null;
       if (fromDoc) s._img = fromDoc;
+      else if (opts.illus && s.layout === "image" && drawnLeft-- > 0) jobs.push(explainImage(env, s, data, opts.lang).then(async x => { s._img = x || await img(s.image_query, prompt, false, s.photo_query); }));
       else jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section", s.photo_query).then(async x => { s._img = x || (s.layout === "image" ? await png(() => illusSvg(guessIllus(`${s.title} ${(s.bullets || []).join(" ")}`, s.illus), cols[0]), 900) : null); }));
     }
     if (s.layout === "image" && !(Array.isArray(s.icons) && s.icons.length)) s.icons = (s.bullets || []).map((b, i) => guessIcon(b, i));
@@ -201,6 +234,7 @@ export async function attachImages(env, data, opts = {}) {
   data._stats = { photos: data.slides.filter(s => s._img && s._img.src && !["tree", "pictogram", "map", "facts", "method", "person"].includes(s.layout)).length + data.slides.reduce((a, s) => a + (s.items || []).filter(i => i?._img).length + (s.events || []).filter(e => e?._img).length, 0),
     infographics: data.slides.filter(s => !["image", "hero", "quote", "section", "question", "agenda", "closing"].includes(s.layout)).length };
   for (const s of data.slides) if (s.layout === "person" && s._img) data._stats.photos++;
+  data._stats.drawn = data.slides.filter(s => s._img?.src === "drawn").length;
 }
 
 // ---------------- XML yordamchilari ----------------
@@ -368,7 +402,16 @@ function imageSlide(t, d, n, total) {
   const s = new Slide(t.light);
   const bullets = (d.bullets || []).slice(0, 5);
   const sz = bulletSize(bullets);
-  if (d._img && n % 3 === 2) { // ramkali rasm varianti
+  if (d._img?.src === "drawn") { // AI tushuntiruvchi chizma: rasm to'liq (kesilmaydi), yonida ikonkali punktlar
+    header(s, t, d.title, n, total);
+    const right = n % 2 === 0, ar = (d._img.w || 4) / (d._img.h || 3), ih = 5.35 * IN, iw = Math.min(ih * ar, W * 0.56), ih2 = iw / ar;
+    const ix = right ? W - iw - 0.55 * IN : 0.55 * IN, iy = 1.5 * IN + (ih - ih2) / 2;
+    s.shape(ix - 0.08 * IN, iy - 0.08 * IN, iw + 0.16 * IN, ih2 + 0.16 * IN, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 4000"/>' });
+    { const _a = s.mark(); s.image(d._img, ix, iy, iw, ih2, {}); s.anim(_a); }
+    const tx = right ? 0.7 * IN : ix + iw + 0.45 * IN, tw = W - iw - 1.75 * IN, bsz = Math.min(sz - 200, bullets.join("").length > 360 ? 1500 : 1700);
+    if (d._icons) iconRows(s, t, tx, 1.6 * IN, tw, 5.2 * IN, bullets, d._icons, bsz);
+    else { const _a = s.mark(); s.text(tx, 1.7 * IN, tw, 5.0 * IN, bullets.map(b => ({ t: b, sz: bsz, color: t.text, bullet: t.accent, space: 1200 }))); s.anim(_a); }
+  } else if (d._img && n % 3 === 2) { // ramkali rasm varianti
     const right = n % 2 === 0, iw = W * 0.4, ih = 4.9 * IN, ix = right ? W - iw - 0.7 * IN : 0.7 * IN, iy = 1.55 * IN;
     header(s, t, d.title, n, total);
     s.shape(right ? ix + 0.25 * IN : ix - 0.25 * IN, iy + 0.25 * IN, iw, ih, { geom: "roundRect", color: t.accent, alpha: 35, adj: '<a:gd name="adj" fmla="val 6000"/>' });

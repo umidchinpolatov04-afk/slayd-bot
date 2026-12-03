@@ -7,7 +7,7 @@ import { attachImages, buildPptx, THEMES, getImage, addLessonSlides, addSections
 import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
   makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, makeKartochka, assembleKartochka, TEST_LEVELS, editData, wikiFacts } from "./content.js";
-import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf, som } from "./db.js";
+import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf, som, illusSom } from "./db.js";
 
 const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "6 minutes" };
 const ONCE = { retries: { limit: 0, delay: "1 second" }, timeout: "10 minutes" };
@@ -25,7 +25,7 @@ async function deliver(env, p, kind, f, store) {
   if (id && store) await tg(env, "editMessageReplyMarkup", { chat_id: p.chatId, message_id: r.result.message_id,
     reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${id}` }],
       ...(env.LIVE && (kind === "oyin" || kind === "test") ? [[{ text: "🔴 Jonli sinf (o'quvchilar telefondan)", callback_data: `live:${id}` }]] : [])] } });
-  return { title: f.title, n: f.n, workId: id };
+  return { title: f.title, n: f.n, workId: id, drawn: f.drawn ?? null };
 }
 
 // Ilova uchun ish holati: kv `job:<foydalanuvchi>` — bosqichlar ro'yxati, holat va tayyor ishlar
@@ -53,17 +53,18 @@ const GEN = {
     async make(step, env, p, ctx, o, tag) {
       return step.do(`${tag}matn`, AI_STEP, async () => {
         await progress(env, p, "📊 Slaydlar matni yozilmoqda...");
-        return makePresentationData(env, { ...ctx, count: Math.min(30, Math.max(18, Number(o.count) || 18)), notes: false, quiz: !!o.quiz, methods: o.metod !== false });
+        return makePresentationData(env, { ...ctx, count: Math.min(30, Math.max(18, Number(o.count) || 18)), notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus });
       });
     },
     async file(env, p, d, o, lang) {
       await progress(env, p, "🖼 Matn tayyor. Rasmlar va sxemalar chizilmoqda...");
       if (!d._sec) { addSections(d); d._sec = true; }
       if (o.metod !== false && !d._lesson) { addLessonSlides(d); d._lesson = true; }
-      await attachImages(env, d, { theme: o.theme || 0, rows: p.rows });
+      if (o.illus) await progress(env, p, "🎨 AI tushuntiruvchi chizmalarni chizmoqda (1–2 daqiqa)...");
+      await attachImages(env, d, { theme: o.theme || 0, rows: p.rows, illus: !!o.illus, lang });
       const { bytes, count } = await buildPptx(d, { theme: o.theme || 0, lang, notes: false, quiz: !!o.quiz && d.quiz?.length });
-      return { bytes, mime: PPTX_MIME, name: `${safeName(d.title || p.topic)}.pptx`, title: d.title || p.topic, n: count,
-        caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.metod !== false && d._lesson ? " · kreativ metodlar bilan" : ""}${o.quiz && d.quiz?.length ? " · test bilan" : ""}${d._stats ? `\n🖼 ${d._stats.photos} ta rasm · 📈 ${d._stats.infographics} ta infografika` : ""}` };
+      return { bytes, mime: PPTX_MIME, name: `${safeName(d.title || p.topic)}.pptx`, title: d.title || p.topic, n: count, drawn: d._stats?.drawn || 0,
+        caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.metod !== false && d._lesson ? " · kreativ metodlar bilan" : ""}${o.quiz && d.quiz?.length ? " · test bilan" : ""}${d._stats ? `\n🖼 ${d._stats.photos} ta rasm${d._stats.drawn ? ` (🎨 ${d._stats.drawn} ta AI chizma)` : ""} · 📈 ${d._stats.infographics} ta infografika` : ""}` };
     },
   },
   doc: {
@@ -237,6 +238,11 @@ export class JobFlow extends WorkflowEntrypoint {
           sent = { title: done[0].r.title, n: done.length };
         } else {
           sent = await runOne(step, env, p, p.kind, ctx, p.opts);
+          // AI chizmalar umuman chizilmagan bo'lsa (masalan, rasm modeli kalitda yo'q) — qo'shimcha haq olinmaydi
+          if (p.kind === "pres" && p.opts?.illus && sent.drawn === 0) {
+            cost = Math.max(0, p.cost - illusSom(env));
+            await step.do("chizma ogohlantirish", ONCE, () => say(env, p.chatId, `ℹ️ AI chizmalarni hozir chizib bo'lmadi, shuning uchun ularning qo'shimcha narxi (${som(illusSom(env))}) yechilmadi. Slaydlarga oddiy rasmlar qo'yildi.`).then(() => true));
+          }
         }
       }
 

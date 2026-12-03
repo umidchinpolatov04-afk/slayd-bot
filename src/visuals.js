@@ -1,6 +1,7 @@
 // Dars ishlanmasi uchun rasmli kartalar: har metod o'ziga xos uslubda (SVG → PNG).
 import { ICONS } from "./icons.js";
 import { ILLUS } from "./illus.js";
+import { ICON3D, EMOJI3D } from "./icons3d.js";
 import { findMethod, VIS } from "./methods.js";
 
 let W = 1200; const PAD = 40;
@@ -352,7 +353,7 @@ export function methodVisualSvg(mt, idx = 0, width = 1300) {
 }
 
 // ================= Prezentatsiya infografikalari (rasm sifatida) =================
-export const ICON_NAMES = Object.keys(ICONS).filter(k => k !== "hat");
+export const ICON_NAMES = [...new Set([...Object.keys(ICONS), ...Object.keys(ICON3D)])].filter(k => k !== "hat");
 const hexIn = c => "#" + String(c || "333333").replace("#", "");
 // Punkt yonidagi ikonka: rangli doira ichida oq belgi
 export function iconBadgeSvg(name, color, size = 160) {
@@ -385,7 +386,8 @@ export function pictoSvg(items, colors) {
   it.forEach((x, i) => { const col = hexIn(colors?.[i % (colors?.length || 1)] || PALETTE[i]), v = Number(String(x.value).replace(/[^\d.]/g, "")) || 0, y = i * rowH;
     const unit = v <= 20 ? 1 : [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000, 1e6, 1e7].find(u => v / u <= 20) || 1e8, cnt = Math.min(20, Math.max(1, Math.round(v / unit))), ic = ICONS[x.icon] ? x.icon : "user";
     s += box(0, y, Wd, rowH - 20, 26, tint(col, 0.9)) + T(40, y + 22, String(x.value), { size: 66, bold: true, fill: col }) + T(42, y + 104, wrap(x.label || "", 360, 25, true, 2), { size: 25, bold: true, fill: "#37474f" });
-    for (let k = 0; k < cnt; k++) { const cx = 440 + (k % 20) * 56; s += `<circle cx="${cx + 22}" cy="${y + 85}" r="25" fill="${col}"/>` + icon(ic, cx + 6, y + 69, 32, "#fff", 2); }
+    const d3 = ICON3D[x.icon] && EMOJI3D[ICON3D[x.icon]];
+    for (let k = 0; k < cnt; k++) { const cx = 440 + (k % 20) * 56; s += d3 ? `<image href="data:image/png;base64,${d3}" x="${cx - 2}" y="${y + 59}" width="52" height="52"/>` : `<circle cx="${cx + 22}" cy="${y + 85}" r="25" fill="${col}"/>` + icon(ic, cx + 6, y + 69, 32, "#fff", 2); }
     if (unit > 1) s += T(Wd - 40, y + rowH - 62, [`1 belgi = ${unit.toLocaleString("ru-RU")}`], { size: 20, bold: true, fill: "#78909c", anchor: "end" }); });
   return svgWrap(Wd, H, s);
 }

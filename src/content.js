@@ -15,6 +15,7 @@ export const LANGS = {
 };
 const langRule = l => (LANGS[l] || LANGS.uz).rule;
 // Javob tili haqida yakuniy eslatma — prompt oxirida (uzun o'zbekcha topshiriqdan keyin ham til to'g'ri bo'lsin)
+const LANGS_NAME = l => ({ uz: "o'zbek (lotin)", uzc: "o'zbek (kirill)", ru: "rus", en: "ingliz", kk: "qozoq", kaa: "qoraqalpoq" })[l] || "o'zbek (lotin)";
 const LANG_END = l => l === "ru" ? "\n\nНАПОМИНАНИЕ: все текстовые значения в ответе — ТОЛЬКО на русском языке (ключи JSON не меняй)."
   : l === "en" ? "\n\nREMINDER: every text value in the answer must be in ENGLISH only (keep JSON keys unchanged)."
   : l === "uzc" ? "\n\nESLATMA: barcha matn faqat o'zbek KIRILL yozuvida bo'lsin (JSON kalitlarini o'zgartirma)." : "";
@@ -83,7 +84,7 @@ const srcRule = hasSrc => hasSrc
   : "Faktlar aniq va ishonchli bo'lsin, sanalar va raqamlarni o'ylab topma.";
 
 // ---------------- Prezentatsiya ----------------
-export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz, methods }) {
+export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz, methods, illus }) {
   const task = hasSrc
     ? `Yuqoridagi MANBA(lar) (darslik, qo'llanma yoki konspekt) asosida ${count} ta asosiy slayddan iborat chiroyli, ko'rgazmali o'quv prezentatsiyasi tuz.
 ${topic ? `O'qituvchining izohi / mavzu: "${topic}"` : "Mavzuni manbaning o'zidan aniqla."}
@@ -131,7 +132,8 @@ Oxirgi slayd "Xulosa" (layout "image").
 NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram", "person" dan mavzuga mosini (kamida 2 tasini) va 1 ta "facts" ishlat. Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
 BO'LIMLAR: "bolimlar" — prezentatsiyani 3-5 ta mantiqiy bo'limga ajrat: [{"nomi": bo'lim nomi 2-6 so'z, "image_query": inglizcha Wikipedia nomi yoki null, "image_prompt": inglizcha rasm tavsifi}]. Har bir slaydga "bolim": shu slayd tegishli bo'lim raqami (1, 2, 3...) qo'sh; bo'limlar tartib bilan ketsin.
 IKONKALAR: "image" slaydida "icons" — har bir punkt uchun bittadan ikonka nomi (punktlar soniga teng massiv); "pictogram" va "facts" elementlarida "icon". Faqat shu ro'yxatdan: ${ICON_NAMES.join(", ")}.
-FOTO: rasmli slaydlarda (image, hero, gallery elementlari, person) "photo_query" — fotobank uchun inglizcha 2-4 so'z (masalan "wheat field harvest", "chemistry laboratory"); faqat zamonaviy, tabiat, fan, texnika obyektlari uchun, tarixiy voqea/shaxs uchun null.
+${illus ? `AI CHIZMA (NotebookLM uslubi): har bir "image" slaydiga "chizma" qo'sh — shu slayd mazmunini KO'RGAZMALI TUSHUNTIRADIGAN rasm uchun: {"tasvir": inglizcha 1-3 gap — nimani chizish kerak (jarayon, sabab→oqibat, taqqoslash, tuzilma, tarixiy sahna, obyekt qismlari...), qaysi obyektlar, strelkalar, bosqichlar; "yozuvlar": rasm ustiga yoziladigan 2-5 ta JUDA qisqa yorliq (1-3 so'z) ${LANGS_NAME(lang)} tilida}. Rasm mazmunni tushuntirsin, shunchaki bezak bo'lmasin.
+` : ""}FOTO: rasmli slaydlarda (image, hero, gallery elementlari, person) "photo_query" — fotobank uchun inglizcha 2-4 so'z (masalan "wheat field harvest", "chemistry laboratory"); faqat zamonaviy, tabiat, fan, texnika obyektlari uchun, tarixiy voqea/shaxs uchun null.
 "image" slaydiga "illus" — rasm topilmasa chiziladigan rangli illyustratsiya nomi, shu ro'yxatdan: ${ILLUS_NAMES.join(", ")}.
 "timeline" voqealariga "image_query" qo'sh (shu voqea/shaxs/obidaning inglizcha Wikipedia nomi yoki null) — rasmli vaqt chizig'i bo'ladi.
 
@@ -157,7 +159,7 @@ Test: "quiz" maydoniga mavzu bo'yicha 5 ta test savoli yoz: {"q": savol, "option
 Faqat JSON qaytar:
 {"title":"...","subtitle":"...","visual_style":"...","image_query":"...","image_prompt":"...",${notes ? '"notes":"...",' : ""}"bolimlar":[{"nomi":"...","image_query":"...","image_prompt":"..."}],
  "slides":[
-  {"layout":"image","bolim":1,"title":"...","bullets":["..."],"icons":["..."],"illus":"...","image_query":"... yoki null","photo_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
+  {"layout":"image","bolim":1,"title":"...","bullets":["..."],"icons":["..."],"illus":"...",${illus ? '"chizma":{"tasvir":"...","yozuvlar":["..."]},' : ""}"image_query":"... yoki null","photo_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
   {"layout":"hero","title":"...","text":"...","image_query":"... yoki null","image_prompt":"..."},
   {"layout":"gallery","title":"...","items":[{"name":"...","text":"...","image_query":"...","image_prompt":"..."}]},
   {"layout":"process","title":"...","steps":[{"name":"...","text":"..."}]},
@@ -189,9 +191,9 @@ Faqat JSON qaytar:
  ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "reja":["..."],"motivatsiya":{"metod":"...","savol":"...","javob":"..."},"interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","vizual":["..."]}],"reflektsiya":["..."],"uyga_vazifa":"..."' : ""}}`;
 }
 
-export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, parts, key, wiki }) {
+export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki }) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
-  const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz, methods }) +
+  const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus }) +
     (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
   const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
   if (count <= 16) {
@@ -201,12 +203,12 @@ export async function makePresentationData(env, { topic, count, lang, notes, qui
   }
   // Katta prezentatsiya (17-30 slayd) ikki qismda yoziladi — javob uzilib qolmasligi uchun
   const c1 = Math.ceil(count / 2), c2 = count - c1;
-  const p1 = presentationPrompt({ topic, count: c1, hasSrc: parts.length > 0, lang, notes, quiz, methods }) +
+  const p1 = presentationPrompt({ topic, count: c1, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus }) +
     `\n\nMUHIM: bu ${count} slaydlik prezentatsiyaning 1-QISMI. Faqat dastlabki ${c1} ta asosiy slaydni yoz (mavzuning birinchi yarmi), «Xulosa» slaydini YOZMA — u 2-qismda bo'ladi.${methods ? ` "reja" — butun ${count} slaydlik prezentatsiya uchun 4-6 band.` : ""}` + tail;
   const data = await llmJson(env, { prompt: p1, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
   if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
   const titles = data.slides.map((x, i) => `${i + 1}. ${x.title} (${x.layout})`).join("; ");
-  const p2 = presentationPrompt({ topic, count: c2, hasSrc: parts.length > 0, lang, notes, quiz: false, methods: false }) +
+  const p2 = presentationPrompt({ topic, count: c2, hasSrc: parts.length > 0, lang, notes, quiz: false, methods: false, illus }) +
     `\n\nMUHIM: bu prezentatsiyaning 2-QISMI (davomi). 1-qismdagi slaydlar: ${titles}. Ularni TAKRORLAMA — mavzuning qolgan qismini davom ettir, layoutlarni ham imkon qadar boshqacha tanla.${(data.bolimlar || []).length ? ` Bo'limlar: ${data.bolimlar.map((b, i) => `${i + 1}. ${b.nomi}`).join("; ")} — har slaydga mos "bolim" raqamini qo'y (1-qism tugagan bo'limdan davom et), "bolimlar" ni qayta yozma.` : ""} Oxirgi slayd «Xulosa». title, subtitle, visual_style va bosh sahifa rasm maydonlari kerak emas — faqat {"slides":[...]} qaytar.` + tail;
   try {
     const d2 = await llmJson(env, { prompt: p2, parts: [...parts, ...ref], key, maxTokens: 16000 });
@@ -243,7 +245,7 @@ export async function reviewPresentation(env, data, { lang, parts = [], key, wik
 3. Tuzilma: layoutlar xilma-xil bo'lsin, bir xil layout ketma-ket 2 martadan ortiq kelmasin; har layout talab qilgan maydonlar to'liq bo'lsin (masalan venn — ikkala doira va umumiy qism, cycle — 4-6 bosqich).
 4. Test savollari (bo'lsa) to'g'ri javobi aniq to'g'ri bo'lsin.
 ${langRule(lang)}
-Maydon nomlari, image_query, photo_query, image_prompt, icons, illus, lat, lon, hudud, bolim va bolimlar ni o'zgartirma. Xarita koordinatalari (lat, lon) to'g'riligini tekshir. Nisbat: har 5 slaydda ≥2 rasmli va ≥2 infografika, bir xil layout ketma-ket kelmasin — buzilgan bo'lsa layoutni almashtir. Faqat to'liq tuzatilgan JSON qaytar.
+Maydon nomlari, chizma, image_query, photo_query, image_prompt, icons, illus, lat, lon, hudud, bolim va bolimlar ni o'zgartirma. Xarita koordinatalari (lat, lon) to'g'riligini tekshir. Nisbat: har 5 slaydda ≥2 rasmli va ≥2 infografika, bir xil layout ketma-ket kelmasin — buzilgan bo'lsa layoutni almashtir. Faqat to'liq tuzatilgan JSON qaytar.
 
 JSON:
 ${JSON.stringify(data)}`;

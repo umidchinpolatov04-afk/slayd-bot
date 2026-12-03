@@ -11,7 +11,7 @@ import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
   getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som, refBonus, refFriendBonus, EDIT_COST, cardAmount, usePromo,
-  payTest,
+  payTest, illusSom,
 } from "./db.js";
 
 // ---------------- Klaviatura va matnlar ----------------
@@ -131,7 +131,7 @@ const mark = (on, label) => (on ? `✅ ${label}` : label);
 // Tanlangan sozlamalarning qisqa tavsifi: "10 slayd · Tarixiy dizayn · test bilan · O‘zbek"
 function summaryOf(d) {
   const o = d.opts, lang = LANGS[o.lang]?.label || "O‘zbek", parts = [];
-  if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz", o.metod !== false ? "kreativ metodlar bilan" : "metodlarsiz");
+  if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz", o.metod !== false ? "kreativ metodlar bilan" : "metodlarsiz", o.illus ? "🎨 AI chizmalar" : "");
   if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (TEAM_GAMES.includes(o.game)) parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
   if (d.kind === "dars") parts.push(`${o.minutes} daqiqa`);
   if (d.kind === "tarqatma") parts.push(o.format === "sheet" ? "📄 Ish varag'i" : `🃏 Rasmli kartochkalar · ${Number.isInteger(o.design) && CARD_DESIGNS[o.design] ? `${CARD_DESIGNS[o.design].icon} ${CARD_DESIGNS[o.design].name} dizayn` : "🎨 dizayn mavzuga qarab"}`);
@@ -143,13 +143,16 @@ function summaryOf(d) {
   return parts.filter(Boolean).join(" · ");
 }
 
+// Narx: xizmat narxi + AI chizmalar qo'shimchasi (prezentatsiya)
+const priceOf = (env, d) => costOf(env, d.kind) + ((d.kind === "pres" || d.kind === "toplam") && d.opts?.illus ? illusSom(env) : 0);
+
 function optionsView(env, d, nSources, info) {
   const k = KINDS[d.kind], o = d.opts;
   const hasInfo = info && Object.keys(info).length;
   const head = `${k.icon} ${k.label}
 📝 Mavzu: ${d.topic || "darslik faylidan aniqlanadi"}${nSources ? `\n📎 Manba: ${nSources} ta (fayl yoki matn)` : ""}
 ⚙️ ${summaryOf(d)}${NEEDS_TITUL.has(d.kind) ? `\n🧾 ${d.kind === "dars" || d.kind === "toplam" ? "O'qituvchi" : "Titul"}: ${hasInfo ? [info.name, info.group, info.institution].filter(Boolean).join(", ") || "kiritilgan" : "kiritilmagan"}` : ""}
-💳 Narxi: ${som(costOf(env, d.kind))}`;
+💳 Narxi: ${som(priceOf(env, d))}${d.opts?.illus ? ` (🎨 AI chizmalar bilan)` : ""}`;
   if (!o._adv) {
     const rows = [];
     if (d.kind === "tarqatma") rows.push([["cards", "🃏 Kesiladigan kartochkalar"], ["sheet", "📄 Ish varag'i"]].map(([k, l]) => ({ text: mark((o.format || "cards") === k, l), callback_data: `c:format:${k}` })));
@@ -160,6 +163,7 @@ function optionsView(env, d, nSources, info) {
       for (let i = 0; i < ids.length; i += 2)
         rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
     }
+    if (d.kind === "pres") rows.push([{ text: o.illus ? `✅ 🎨 AI chizmalar (+${som(illusSom(env))})` : `🎨 AI chizmalar — NotebookLM uslubi (+${som(illusSom(env))})`, callback_data: "c:illus" }]);
     rows.push(QUICK_LANGS.map(([key, label]) => ({ text: mark(o.lang === key, label), callback_data: `c:lang:${key}` })));
     rows.push([{ text: "🚀 Yasash", callback_data: "go" }], [{ text: "⚙️ Sozlamalarni o'zgartirish", callback_data: "adv" }]);
     if (NEEDS_TITUL.has(d.kind) && !hasInfo) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 Ismingiz va fan (ixtiyoriy)" : d.kind === "esse" ? "🧾 Ism va guruh (ixtiyoriy)" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
@@ -201,7 +205,7 @@ function fullOptions(env, d, head, info) {
     rows.push(Object.entries(DOC_SIZES[d.kind]).map(([key, s]) => ({ text: mark(o.size === key, s.label), callback_data: `c:size:${key}` })));
   }
   rows.push(Object.entries(LANGS).map(([key, l]) => ({ text: mark(o.lang === key, l.label), callback_data: `c:lang:${key}` })));
-  if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }, { text: mark(o.metod !== false, "Kreativ metodlar"), callback_data: "c:metod" }]);
+  if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }, { text: mark(o.metod !== false, "Kreativ metodlar"), callback_data: "c:metod" }], [{ text: mark(o.illus, `🎨 AI chizmalar (+${som(illusSom(env))})`), callback_data: "c:illus" }]);
   if (NEEDS_TITUL.has(d.kind)) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 O'qituvchi, fan, sinf" : d.kind === "esse" ? "🧾 Ism va guruh" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
   rows.push([{ text: "✅ Tayyor", callback_data: "adv" }]);
   return { text: `${head}\n\nKerakli sozlamalarni tanlang, so'ng «✅ Tayyor» ni bosing.`, reply_markup: { inline_keyboard: rows } };
@@ -608,7 +612,7 @@ async function startEdit(env, chatId, u, d, instruction) {
 // ---------------- Ishni boshlash ----------------
 async function startJob(env, chatId, u, d, api = false) {
   const stop = (text, extra) => api ? { error: text } : say(env, chatId, text, extra);
-  const cost = costOf(env, d.kind), k = KINDS[d.kind];
+  const cost = priceOf(env, d), k = KINDS[d.kind];
   const editOr = (text, extra = {}) => d.msg_id
     ? tg(env, "editMessageText", { chat_id: chatId, message_id: d.msg_id, text, ...extra })
     : say(env, chatId, text, extra);
@@ -664,7 +668,7 @@ export async function appCreate(env, from, { kind, topic, opts }) {
   if (u.blocked) return { error: "⛔ Siz bloklangansiz" };
   if (!KINDS[kind] || !DEFAULTS[kind]) return { error: "Xizmat topilmadi" };
   const clean = { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang };
-  for (const [k, v] of Object.entries(opts || {})) if (k in clean || ["design", "format", "teams", "players", "mp", "game", "level", "variants", "size", "count", "theme", "minutes", "quiz", "metod", "lang"].includes(k)) clean[k] = v;
+  for (const [k, v] of Object.entries(opts || {})) if (k in clean || ["design", "format", "teams", "players", "mp", "game", "level", "variants", "size", "count", "theme", "minutes", "quiz", "metod", "illus", "lang"].includes(k)) clean[k] = v;
   if (clean.lang && LANGS[clean.lang]) await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(clean.lang, u.id).run();
   const d = { kind, step: "options", topic: String(topic || "").trim().slice(0, 300), opts: clean };
   if (kind === "pres" && d.topic) d.topic = parseLegacy(d.topic, d.opts);
@@ -1051,6 +1055,7 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
     const [, key, val] = data.split(":");
     if (key === "quiz") d.opts[key] = !d.opts[key];
     else if (key === "metod") d.opts.metod = d.opts.metod === false;
+    else if (key === "illus") d.opts.illus = !d.opts.illus;
     else if (key === "lang" || key === "size" || key === "game" || key === "level" || key === "format") d.opts[key] = val;
     else d.opts[key] = Number(val);
     if (key === "lang" && LANGS[val]) await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(val, u.id).run();

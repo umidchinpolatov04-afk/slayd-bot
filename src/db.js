@@ -87,6 +87,9 @@ export const EDIT_COST = env => num(env.EDIT_SOM, 1000);
 // Narxlar ro'yxati: "📊 Prezentatsiya — 3 000 so'm" ...
 export const priceList = env => Object.entries(KINDS).map(([k, v]) => `${v.icon} ${v.label} — ${som(costOf(env, k))}`).join("\n");
 
+// AI chizmalar (NotebookLM uslubi) qo'shimcha narxi
+export const illusSom = env => num(env.ILLUS_SOM, 3000);
+
 export function costOf(env, kind) {
   try { const c = JSON.parse(env.PRICES || "{}"); if (c[kind] != null) return Number(c[kind]); } catch {}
   return KINDS[kind]?.cost ?? 1;
