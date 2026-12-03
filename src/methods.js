@@ -109,3 +109,10 @@ export function findMethod(name) {
   const n = norm(name);
   return METHODS.find(m => norm(m.n) === n) || METHODS.find(m => n.includes(norm(m.n))) || null;
 }
+
+// Prezentatsiya slaydida yaxshi ko'rinadigan interaktiv metodlar
+export const SLIDE_METHODS = ["Avtofokus", "Aql charxi", "6 ta shlyapa", "To'rt kvadrat", "Uchburchak", "SPIN", "Fokus", "Do'stingni top", "Sayohat", "Qadam baqadam", "Kognitiv fikrlash", "Digging texnikasi", "3D", "Solishtirish", "Puzzle", "Zakovat", "Shturm", "Quvnoq koptok", "Muxbir"];
+export function slideMethodPicks(n = 6) {
+  const pick = [...SLIDE_METHODS].sort(() => Math.random() - 0.5).slice(0, n);
+  return pick.map(nm => { const m = METHODS.find(x => x.n === nm); return `• «${nm}» — ${m?.d || ""}\n   VIZUAL: ${VIS[nm]?.sp || "3-5 ta qisqa band"}`; }).join("\n");
+}

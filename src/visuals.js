@@ -156,10 +156,12 @@ const R = {
       s += `<circle cx="${x + 50}" cy="${y + 52}" r="26" fill="${col}"/>` + T(x + 50, y + 38, `${i + 1}`, { size: 24, bold: true, fill: "#fff", anchor: "middle" }) + T(x + 92, y + 34, L[i][0], { size: 24, bold: true, fill: shade(col, 0.45) }) + T(x + 92, y + 40 + TH(L[i][0], 24), L[i][1], { size: 21 }); });
     return { s, h: rh[0] + (cells.length > 2 ? rh[1] : 0) + 10 };
   },
-  tf(els) {
+  tf(els, { hide } = {}) {
     let s = "", y = 0;
     els.forEach(e => { const ok = !/^\s*[-−–]/.test(e), txt = e.replace(/^\s*[+\-−–]\s*/, ""), L = wrap(txt, W - PAD * 2 - 250, 22, false, 3), h = TH(L, 22) + 34, col = ok ? "#1e63d6" : "#e53935";
-      s += box(PAD, y, W - PAD * 2, h, 16, "#fff", "#e0e0e0", 2) + T(PAD + 24, y + 17, L, { size: 22 }) + `<g transform="rotate(${ok ? -6 : 6} ${W - PAD - 100} ${y + h / 2})">${box(W - PAD - 170, y + h / 2 - 30, 70, 60, 8, col)}</g>` + T(W - PAD - 70, y + h / 2 - 13, ok ? "Ko'k" : "Qizil", { size: 20, bold: true, fill: col }) + icon(ok ? "check" : "x", W - PAD - 152, y + h / 2 - 17, 34, "#fff", 3);
+      s += box(PAD, y, W - PAD * 2, h, 16, "#fff", "#e0e0e0", 2) + T(PAD + 24, y + 17, L, { size: 22 });
+      if (hide) s += box(W - PAD - 170, y + h / 2 - 30, 70, 60, 8, "#cfd8dc") + T(W - PAD - 135, y + h / 2 - 15, "?", { size: 30, bold: true, fill: "#fff", anchor: "middle" }) + T(W - PAD - 70, y + h / 2 - 13, "?", { size: 20, bold: true, fill: "#90a4ae" });
+      else s += `<g transform="rotate(${ok ? -6 : 6} ${W - PAD - 100} ${y + h / 2})">${box(W - PAD - 170, y + h / 2 - 30, 70, 60, 8, col)}</g>` + T(W - PAD - 70, y + h / 2 - 13, ok ? "Ko'k" : "Qizil", { size: 20, bold: true, fill: col }) + icon(ok ? "check" : "x", W - PAD - 152, y + h / 2 - 17, 34, "#fff", 3);
       y += h + 10; });
     return { s, h: y };
   },
@@ -334,4 +336,16 @@ export function packMethodPages(mts, lang = "uz", { widthCm = 16.5, firstCm = 23
     let y = 0, body = ""; for (const i of pg.idxs) { const c = card(i, pg.w); body += `<g transform="translate(0,${y})">${c.inner}</g>`; y += c.h + gap; }
     const H = y - gap; return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${pg.w}" height="${H}" viewBox="0 0 ${pg.w} ${H}">${body}</svg>`, w: pg.w, h: H, cm: pg.h };
   });
+}
+
+// Prezentatsiya slaydi uchun faqat metod vizuali (sarlavha va qadamlarsiz), oq panelda
+export function methodVisualSvg(mt, idx = 0, width = 1300) {
+  W = width;
+  try {
+    const m = findMethod(mt.nomi), v = VIS[m?.n] || {}, c = PALETTE[idx % PALETTE.length];
+    const style = R[v.v] ? v.v : "notes", els = (Array.isArray(mt.vizual) ? mt.vizual : []).map(x => typeof x === "string" ? x : Object.values(x || {}).join(" — ")).filter(Boolean);
+    if (!els.length) return null;
+    const r = R[style](els, { c, m, hide: !!mt._hide }), H = r.h + 50;
+    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${box(0, 0, W, H, 28, "#ffffff")}<g transform="translate(0,25)">${r.s}</g></svg>`, w: W, h: H };
+  } finally { W = 1200; }
 }

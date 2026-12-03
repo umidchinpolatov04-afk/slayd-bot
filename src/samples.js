@@ -3,13 +3,13 @@
 // Birinchi marta yasalgan fayl Telegram'da saqlanadi va keyingi safar darhol qayta yuboriladi.
 import { geminiKeys } from "./ai.js";
 import { tg, sendFile, PPTX_MIME, DOCX_MIME } from "./tg.js";
-import { attachImages, buildPptx, getImage } from "./pptx.js";
+import { attachImages, buildPptx, getImage, addLessonSlides } from "./pptx.js";
 import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKonspekt, assembleTarqatma, assembleKartochka } from "./content.js";
 import { buildGame, GAMES } from "./game.js";
 import { som } from "./db.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v19"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v20"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -280,6 +280,14 @@ const PRES = {
       "Temuriylar davri ilm-fan va madaniyat yuksalishiga zamin yaratdi."],
       image_query: "Registan", image_prompt: "Registan square Samarkand, detailed educational illustration, no text" },
   ],
+  reja: ["Amir Temurning yoshligi", "Markazlashgan davlat tuzilishi", "Davlat boshqaruvi", "Temuriylar davri madaniyati"],
+  motivatsiya: { metod: "Zeyngarnik", savol: "Bir yigit 34 yoshida tarqoq yurtni birlashtirdi va 35 yil davomida bitta ham jangda yengilmadi. U qanday qilib bunga erisha oldi? Javobni dars oxirida ochamiz!", javob: "Intizomli qo‘shin (o‘nlik tizimi), aniq qonunlar — «Temur tuzuklari», kuchli razvedka va xalqning tinchlikka intilishi unga g‘alaba keltirdi." },
+  interaktiv: [
+    { nomi: "«Avtofokus» metodi", joy: 3, topshiriq: "Tasdiqni o‘qing: to‘g‘ri bo‘lsa ko‘k, noto‘g‘ri bo‘lsa qizil kartochkani ko‘taring!", vizual: ["+ Amir Temur 1336-yilda Keshda tug‘ilgan", "- Temurning poytaxti Buxoro bo‘lgan", "+ Balx qurultoyi 1370-yilda bo‘lgan", "- Anqara jangida To‘xtamish yengilgan", "+ «Temur tuzuklari» — davlat boshqaruvi qoidalari"] },
+    { nomi: "«6 ta shlyapa» metodi", joy: 8, topshiriq: "Har guruh o‘z shlyapasi rangidagi nuqtai nazardan «Markazlashgan davlat» masalasini 3 daqiqa muhokama qilsin.", vizual: ["1370-yilda Balx qurultoyida oliy hukmdor bo‘ldi", "Xalq tinchlik kelganidan quvondi", "Beklar qarshilik ko‘rsatishi mumkin edi", "Savdo va hunarmandchilik rivojlandi", "Men bo‘lsam yurtda maktablar ochardim", "Markazlashgan davlat yurtni kuchaytirdi"] },
+  ],
+  reflektsiya: ["Bugun nimani bilib oldim?", "Qaysi fakt meni hayratga soldi?", "Qaysi savol hali tushunarsiz?"],
+  uyga_vazifa: "Darslikdagi mavzuni o‘qing va Amir Temur davlati hududini kontur xaritaga tushiring.",
   quiz: [
     { q: "Amir Temur qaysi yili tug‘ilgan?", options: ["1336", "1370", "1395", "1405"], answer: 0 },
     { q: "Amir Temur qayerdagi qurultoyda oliy hukmdor etib saylangan?", options: ["Samarqand", "Buxoro", "Balx", "Kesh"], answer: 2 },
@@ -595,7 +603,7 @@ const KONSPEKT = { title: "Amir Temur davlatining tashkil topishi", subject: "O�
 // ---------------- Namunani yuborish ----------------
 async function buildSample(env, kind, game, full = null) {
   if (kind === "pres") {
-    const data = structuredClone(PRES);
+    const data = addLessonSlides(structuredClone(PRES));
     try { await attachImages(env, data); } catch {}
     const { bytes } = await buildPptx(data, { theme: 0, lang: "uz", quiz: true, watermark: MARK });
     return { bytes, name: "NAMUNA - Prezentatsiya.pptx", mime: PPTX_MIME };

@@ -83,7 +83,7 @@ const srcRule = hasSrc => hasSrc
   : "Faktlar aniq va ishonchli bo'lsin, sanalar va raqamlarni o'ylab topma.";
 
 // ---------------- Prezentatsiya ----------------
-export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz }) {
+export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz, methods }) {
   const task = hasSrc
     ? `Yuqoridagi MANBA(lar) (darslik, qo'llanma yoki konspekt) asosida ${count} ta asosiy slayddan iborat chiroyli, ko'rgazmali o'quv prezentatsiyasi tuz.
 ${topic ? `O'qituvchining izohi / mavzu: "${topic}"` : "Mavzuni manbaning o'zidan aniqla."}
@@ -131,6 +131,14 @@ Rasm maydonlari ("image", "hero", "quote", "gallery" elementlari hamda bosh sahi
 - "image_prompt": har doim inglizcha yoz: slayd mazmunini ko'rsatadigan rasm tavsifi (25-50 so'z), uslub: "detailed educational illustration, historically accurate clothing and architecture, cinematic lighting, no text, no letters".
 ${notes ? `
 Ma'ruzachi matni: har bir slaydga "notes" maydoni qo'sh — o'qituvchi shu slaydni ko'rsatayotganda o'quvchilarga aytadigan jonli tushuntirish (4-7 gap, slayddagi punktlarni takrorlamay, ularni kengaytirib). Bosh sahifa uchun yuqori darajadagi "notes" — darsga kirish so'zi (3-4 gap).` : ""}
+${methods ? `
+DARS TUZILISHI (prezentatsiya darsda ishlatiladi — quyidagi maydonlarni ham to'ldir, ular alohida slaydlarga aylanadi):
+"reja" — dars rejasi: 3-5 ta qisqa band (2-6 so'z), asosiy slaydlar tartibiga mos.
+"motivatsiya" — dars boshidagi savol slaydi: {"metod": "Qarmoq" yoki "Zeyngarnik", "savol": hayratlanarli savol yoki fakt (12-30 so'z), "javob": Zeyngarnik bo'lsa dars oxirida ochiladigan javob (10-30 so'z), Qarmoq bo'lsa bo'sh}.
+"interaktiv" — 2 ta interaktiv mashq slaydi, faqat quyidagi ro'yxatdagi metodlardan (mavzuga eng mosini tanla):
+${slideMethodPicks(6)}
+  Har biri: {"nomi": "«...» metodi", "joy": qaysi asosiy slayddan keyin qo'yiladi (1..${count} raqam, mavzu tushuntirilgandan keyin), "topshiriq": o'quvchilarga 1-2 gaplik aniq topshiriq, "vizual": shu metodning VIZUAL ko'rsatmasiga AYNAN mos massiv, SHU MAVZUDAN aniq faktlar bilan}.
+"reflektsiya" — dars yakunida 3 ta savol (masalan «Bugun nimani bilib oldim?»), "uyga_vazifa" — 1-2 gaplik aniq uyga vazifa.` : ""}
 ${quiz ? `
 Test: "quiz" maydoniga mavzu bo'yicha 5 ta test savoli yoz: {"q": savol, "options": [4 ta variant], "answer": to'g'ri variant indeksi 0-3}. To'g'ri javoblar har xil o'rinlarda bo'lsin, variantlar qisqa (1-6 so'z).` : ""}
 
@@ -161,14 +169,14 @@ Faqat JSON qaytar:
   {"layout":"proscons","title":"...","pros":["..."],"cons":["..."]},
   {"layout":"numbered","title":"...","items":[{"name":"...","text":"..."}]},
   {"layout":"quote","title":"...","quote":"...","author":"...","image_query":"...","image_prompt":"..."}
- ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}}`;
+ ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "reja":["..."],"motivatsiya":{"metod":"...","savol":"...","javob":"..."},"interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","vizual":["..."]}],"reflektsiya":["..."],"uyga_vazifa":"..."' : ""}}`;
 }
 
-export async function makePresentationData(env, { topic, count, lang, notes, quiz, parts, key, wiki }) {
+export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, parts, key, wiki }) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
-  const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz }) +
+  const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz, methods }) +
     (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
-  const data = await llmJson(env, { prompt: p, parts: [...parts, ...ref], key, maxTokens: 16000 });
+  const data = await llmJson(env, { prompt: p, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
   if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
   return data;
 }
@@ -433,7 +441,7 @@ export async function assembleDoc({ kind, plan, texts, info, lang, watermark = "
 }
 
 // ---------------- Dars ishlanmasi ----------------
-import { methodPicks } from "./methods.js";
+import { methodPicks, slideMethodPicks } from "./methods.js";
 export async function makeLessonPlan(env, { topic, lang, minutes, parts, key, wiki, info = {} }) {
   const prompt = `Sen tajribali metodist o'qituvchisan. "${topic}" mavzusida ${minutes} daqiqalik dars uchun to'liq DARS ISHLANMASI tuz.
 ${langRule(lang)}

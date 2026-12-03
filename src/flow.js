@@ -3,7 +3,7 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import { tg, say, sendFile, DOCX_MIME, PPTX_MIME } from "./tg.js";
 import { buildSourceParts } from "./ai.js";
-import { attachImages, buildPptx, THEMES, getImage } from "./pptx.js";
+import { attachImages, buildPptx, THEMES, getImage, addLessonSlides } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
   makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, makeKartochka, assembleKartochka, TEST_LEVELS, editData, wikiFacts } from "./content.js";
@@ -53,15 +53,16 @@ const GEN = {
     async make(step, env, p, ctx, o, tag) {
       return step.do(`${tag}matn`, AI_STEP, async () => {
         await progress(env, p, "📊 Slaydlar matni yozilmoqda...");
-        return makePresentationData(env, { ...ctx, count: o.count || 10, notes: false, quiz: !!o.quiz });
+        return makePresentationData(env, { ...ctx, count: o.count || 10, notes: false, quiz: !!o.quiz, methods: o.metod !== false });
       });
     },
     async file(env, p, d, o, lang) {
       await progress(env, p, "🖼 Matn tayyor. Rasmlar va sxemalar chizilmoqda...");
+      if (o.metod !== false && !d._lesson) { addLessonSlides(d); d._lesson = true; }
       await attachImages(env, d);
       const { bytes, count } = await buildPptx(d, { theme: o.theme || 0, lang, notes: false, quiz: !!o.quiz && d.quiz?.length });
       return { bytes, mime: PPTX_MIME, name: `${safeName(d.title || p.topic)}.pptx`, title: d.title || p.topic, n: count,
-        caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.quiz && d.quiz?.length ? " · test bilan" : ""}` };
+        caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.metod !== false && d._lesson ? " · kreativ metodlar bilan" : ""}${o.quiz && d.quiz?.length ? " · test bilan" : ""}` };
     },
   },
   doc: {

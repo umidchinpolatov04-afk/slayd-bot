@@ -98,7 +98,7 @@ const ASK_TOPIC = {
 };
 
 const DEFAULTS = {
-  pres: { count: 10, theme: 0, lang: "uz", quiz: true },
+  pres: { count: 10, theme: 0, lang: "uz", quiz: true, metod: true },
   dars: { minutes: 45, lang: "uz" },
   mustaqil: { size: "std", lang: "uz" },
   kurs: { size: "std", lang: "uz" },
@@ -129,7 +129,7 @@ const mark = (on, label) => (on ? `✅ ${label}` : label);
 // Tanlangan sozlamalarning qisqa tavsifi: "10 slayd · Tarixiy dizayn · test bilan · O‘zbek"
 function summaryOf(d) {
   const o = d.opts, lang = LANGS[o.lang]?.label || "O‘zbek", parts = [];
-  if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz");
+  if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz", o.metod !== false ? "kreativ metodlar bilan" : "metodlarsiz");
   if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (TEAM_GAMES.includes(o.game)) parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
   if (d.kind === "dars") parts.push(`${o.minutes} daqiqa`);
   if (d.kind === "tarqatma") parts.push(o.format === "sheet" ? "📄 Ish varag'i" : `🃏 Rasmli kartochkalar · ${Number.isInteger(o.design) && CARD_DESIGNS[o.design] ? `${CARD_DESIGNS[o.design].icon} ${CARD_DESIGNS[o.design].name} dizayn` : "🎨 dizayn mavzuga qarab"}`);
@@ -199,7 +199,7 @@ function fullOptions(env, d, head, info) {
     rows.push(Object.entries(DOC_SIZES[d.kind]).map(([key, s]) => ({ text: mark(o.size === key, s.label), callback_data: `c:size:${key}` })));
   }
   rows.push(Object.entries(LANGS).map(([key, l]) => ({ text: mark(o.lang === key, l.label), callback_data: `c:lang:${key}` })));
-  if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }]);
+  if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }, { text: mark(o.metod !== false, "Kreativ metodlar"), callback_data: "c:metod" }]);
   if (NEEDS_TITUL.has(d.kind)) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 O'qituvchi, fan, sinf" : d.kind === "esse" ? "🧾 Ism va guruh" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
   rows.push([{ text: "✅ Tayyor", callback_data: "adv" }]);
   return { text: `${head}\n\nKerakli sozlamalarni tanlang, so'ng «✅ Tayyor» ni bosing.`, reply_markup: { inline_keyboard: rows } };
@@ -655,7 +655,7 @@ export async function appCreate(env, from, { kind, topic, opts }) {
   if (u.blocked) return { error: "⛔ Siz bloklangansiz" };
   if (!KINDS[kind] || !DEFAULTS[kind]) return { error: "Xizmat topilmadi" };
   const clean = { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang };
-  for (const [k, v] of Object.entries(opts || {})) if (k in clean || ["design", "format", "teams", "players", "mp", "game", "level", "variants", "size", "count", "theme", "minutes", "quiz", "lang"].includes(k)) clean[k] = v;
+  for (const [k, v] of Object.entries(opts || {})) if (k in clean || ["design", "format", "teams", "players", "mp", "game", "level", "variants", "size", "count", "theme", "minutes", "quiz", "metod", "lang"].includes(k)) clean[k] = v;
   if (clean.lang && LANGS[clean.lang]) await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(clean.lang, u.id).run();
   const d = { kind, step: "options", topic: String(topic || "").trim().slice(0, 300), opts: clean };
   if (kind === "pres" && d.topic) d.topic = parseLegacy(d.topic, d.opts);
@@ -1025,6 +1025,7 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
   if (data.startsWith("c:")) {
     const [, key, val] = data.split(":");
     if (key === "quiz") d.opts[key] = !d.opts[key];
+    else if (key === "metod") d.opts.metod = d.opts.metod === false;
     else if (key === "lang" || key === "size" || key === "game" || key === "level" || key === "format") d.opts[key] = val;
     else d.opts[key] = Number(val);
     if (key === "lang" && LANGS[val]) await env.DB.prepare("UPDATE users SET lang = ? WHERE id = ?").bind(val, u.id).run();
