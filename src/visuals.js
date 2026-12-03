@@ -349,3 +349,77 @@ export function methodVisualSvg(mt, idx = 0, width = 1300) {
     return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${box(0, 0, W, H, 28, "#ffffff")}<g transform="translate(0,25)">${r.s}</g></svg>`, w: W, h: H };
   } finally { W = 1200; }
 }
+
+// ================= Prezentatsiya infografikalari (rasm sifatida) =================
+export const ICON_NAMES = Object.keys(ICONS).filter(k => k !== "hat");
+const hexIn = c => "#" + String(c || "333333").replace("#", "");
+// Punkt yonidagi ikonka: rangli doira ichida oq belgi
+export function iconBadgeSvg(name, color, size = 160) {
+  const c = hexIn(color);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="${c}"/>${icon(ICONS[name] ? name : "sparkles", 22, 22, 56, "#fff", 2)}</svg>`;
+}
+const svgWrap = (w, h, body) => ({ svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`, w, h });
+
+// Sulola / shajara daraxti: nodes [{name, years, note, parent}] (parent — ota tugun indeksi yoki -1)
+export function treeSvg(nodes, colors) {
+  const c1 = hexIn(colors?.[0] || "#1e88e5"), c2 = hexIn(colors?.[1] || "#f08c00");
+  const N = nodes.slice(0, 12).map((n, i) => ({ ...n, i, p: Number.isInteger(+n.parent) && +n.parent >= 0 && +n.parent < i ? +n.parent : (i ? 0 : -1), kids: [] }));
+  N.forEach(n => n.p >= 0 && N[n.p].kids.push(n));
+  const depth = n => (n.p < 0 ? 0 : depth(N[n.p]) + 1); N.forEach(n => n.d = depth(n));
+  const levels = Math.max(...N.map(n => n.d)) + 1, Wd = 1600, rowH = 230, H = levels * rowH + 30, bw = 270, bh = 175;
+  // barglar bo'yicha x tartibi
+  let leafX = 0; const place = n => { if (!n.kids.length) { n.x = leafX++; return; } n.kids.forEach(place); n.x = (n.kids[0].x + n.kids[n.kids.length - 1].x) / 2; };
+  N.filter(n => n.p < 0).forEach(place);
+  const span = Math.max(1, leafX), sx = x => 40 + bw / 2 + (Wd - 80 - bw) * (span === 1 ? 0.5 : x / (span - 1));
+  let s = "";
+  N.forEach(n => { if (n.p >= 0) { const a = N[n.p], x1 = sx(a.x), y1 = a.d * rowH + 15 + bh, x2 = sx(n.x), y2 = n.d * rowH + 15; s += `<path d="M${x1},${y1} V${(y1 + y2) / 2} H${x2} V${y2}" fill="none" stroke="#b0bec5" stroke-width="5"/>`; } });
+  N.forEach(n => { const x = sx(n.x) - bw / 2, y = n.d * rowH + 15, col = n.d % 2 ? c2 : c1, nl = wrap(n.name || "", bw - 24, 28, true, 2), yl = n.years ? [String(n.years)] : [], ntl = wrap(n.note || "", bw - 24, 21, false, 2);
+    s += box(x, y, bw, bh, 22, "#fff", col, 4) + box(x, y, bw, 12, 6, col) + T(x + bw / 2, y + 20, nl, { size: 28, bold: true, fill: shade(col, 0.25), anchor: "middle" }) + T(x + bw / 2, y + 22 + TH(nl, 28), yl, { size: 21, bold: true, fill: "#78909c", anchor: "middle" }) + T(x + bw / 2, y + 28 + TH(nl, 28) + (yl.length ? 28 : 0), ntl, { size: 21, fill: "#455a64", anchor: "middle" }); });
+  return svgWrap(Wd, H, s);
+}
+
+// Raqamlar piktogrammasi: items [{value, label, icon}] — har biri belgilar qatori bilan
+export function pictoSvg(items, colors) {
+  const it = items.slice(0, 3), Wd = 1600, rowH = 190, H = it.length * rowH + 10; let s = "";
+  it.forEach((x, i) => { const col = hexIn(colors?.[i % (colors?.length || 1)] || PALETTE[i]), v = Number(String(x.value).replace(/[^\d.]/g, "")) || 0, y = i * rowH;
+    const unit = v <= 20 ? 1 : [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000, 1e6, 1e7].find(u => v / u <= 20) || 1e8, cnt = Math.min(20, Math.max(1, Math.round(v / unit))), ic = ICONS[x.icon] ? x.icon : "user";
+    s += box(0, y, Wd, rowH - 20, 26, tint(col, 0.9)) + T(40, y + 22, String(x.value), { size: 66, bold: true, fill: col }) + T(42, y + 104, wrap(x.label || "", 360, 25, true, 2), { size: 25, bold: true, fill: "#37474f" });
+    for (let k = 0; k < cnt; k++) { const cx = 440 + (k % 20) * 56; s += `<circle cx="${cx + 22}" cy="${y + 85}" r="25" fill="${col}"/>` + icon(ic, cx + 6, y + 69, 32, "#fff", 2); }
+    if (unit > 1) s += T(Wd - 40, y + rowH - 62, [`1 belgi = ${unit.toLocaleString("ru-RU")}`], { size: 20, bold: true, fill: "#78909c", anchor: "end" }); });
+  return svgWrap(Wd, H, s);
+}
+
+// Xarita sxemasi: points [{name, x, y (0-100), note}], routes [[i, j], ...]
+export function mapSvg(points, routes, colors) {
+  const Wd = 1600, H = 700, c1 = hexIn(colors?.[0] || "#1e88e5"), c2 = hexIn(colors?.[1] || "#e53935");
+  const P = points.slice(0, 10).map(p => ({ ...p, X: 90 + (Wd - 180) * Math.min(100, Math.max(0, +p.x || 50)) / 100, Y: 70 + (H - 140) * Math.min(100, Math.max(0, +p.y || 50)) / 100 }));
+  let s = box(0, 0, Wd, H, 30, "#eef4f7");
+  // yengil "relyef" dog'lari
+  [[300, 200, 260, 140], [1150, 450, 330, 170], [800, 260, 220, 120], [520, 520, 280, 120]].forEach(([x, y, rx, ry]) => s += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#e3ede6"/>`);
+  for (let gx = 100; gx < Wd; gx += 140) s += `<line x1="${gx}" y1="0" x2="${gx}" y2="${H}" stroke="#dde7ec" stroke-width="2"/>`;
+  for (let gy = 100; gy < H; gy += 140) s += `<line x1="0" y1="${gy}" x2="${Wd}" y2="${gy}" stroke="#dde7ec" stroke-width="2"/>`;
+  (routes || []).slice(0, 10).forEach(r => { const a = P[+r?.[0]], b = P[+r?.[1]]; if (!a || !b) return; const mx = (a.X + b.X) / 2, my = (a.Y + b.Y) / 2 - 60;
+    s += `<path d="M${a.X},${a.Y} Q${mx},${my} ${b.X},${b.Y}" fill="none" stroke="${c2}" stroke-width="7" stroke-dasharray="16 10" stroke-linecap="round"/>`;
+    const ang = Math.atan2(b.Y - my, b.X - mx), L = 26; s += `<path d="M${b.X - Math.cos(ang) * 24},${b.Y - Math.sin(ang) * 24} l${-L * Math.cos(ang - 0.45)},${-L * Math.sin(ang - 0.45)} l${L * Math.cos(ang - 0.45) - L * Math.cos(ang + 0.45)},${L * Math.sin(ang - 0.45) - L * Math.sin(ang + 0.45)} Z" fill="${c2}"/>`; });
+  const boxes = P.map(p => ({ x: p.X - 26, y: p.Y - 56, w: 52, h: 58 })), hit = (a, b) => a.x < b.x + b.w + 8 && b.x < a.x + a.w + 8 && a.y < b.y + b.h + 8 && b.y < a.y + a.h + 8;
+  P.forEach(p => { s += `<path d="M${p.X},${p.Y} c-22,-26 -22,-52 0,-52 c22,0 22,26 0,52 Z" fill="${c1}"/><circle cx="${p.X}" cy="${p.Y - 32}" r="9" fill="#fff"/>`; });
+  P.forEach((p, i) => { const nl = wrap(p.name || "", 230, 26, true, 2), noteL = wrap(p.note || "", 230, 19, false, 2), bw = 250, bh = TH(nl, 26) + TH(noteL, 19) + 24;
+    const cand = [[p.X + 30, p.Y - 30 - bh / 2], [p.X - 30 - bw, p.Y - 30 - bh / 2], [p.X - bw / 2, p.Y - 64 - bh], [p.X - bw / 2, p.Y + 12], [p.X + 30, p.Y + 10], [p.X - 30 - bw, p.Y + 10], [p.X + 30, p.Y - 70 - bh], [p.X - 30 - bw, p.Y - 70 - bh]]
+      .map(([x, y]) => ({ x: Math.min(Wd - bw - 10, Math.max(10, x)), y: Math.min(H - bh - 10, Math.max(10, y)), w: bw, h: bh }));
+    const b = cand.find(c => !boxes.some(o => hit(c, o))) || cand.reduce((m, c) => { const n = boxes.filter(o => hit(c, o)).length; return n < m.n ? { c, n } : m; }, { c: cand[0], n: 1e9 }).c;
+    boxes.push(b); const bx = b.x, by = b.y;
+    s += box(bx, by, bw, bh, 14, "rgba(255,255,255,0.95)", c1, 2) + T(bx + bw / 2, by + 10, nl, { size: 26, bold: true, fill: shade(c1, 0.3), anchor: "middle" }) + T(bx + bw / 2, by + 14 + TH(nl, 26), noteL, { size: 19, fill: "#455a64", anchor: "middle" }); });
+  s += icon("compass", Wd - 110, 30, 70, "#90a4ae", 1.6);
+  return svgWrap(Wd, H, s);
+}
+
+// «Bilasizmi?» fakt kartochkalari: items [{icon, fact}]
+export function factsSvg(items, colors) {
+  const it = items.slice(0, 4), n = it.length, Wd = 1600, gap = 30, cw = (Wd - gap * (n - 1)) / n;
+  const sz = n > 3 ? 31 : 35, L = it.map(x => wrap(x.fact || x.text || "", cw - 50, sz, false, 9)), H = Math.max(...L.map(l => TH(l, sz))) + 240;
+  let s = "";
+  it.forEach((x, i) => { const col = hexIn(colors?.[i % (colors?.length || 1)] || PALETTE[i]), X = i * (cw + gap);
+    s += box(X, 40, cw, H - 40, 30, "#fff", tint(col, 0.5), 3) + `<circle cx="${X + cw / 2}" cy="70" r="62" fill="${col}" stroke="#fff" stroke-width="8"/>` + icon(ICONS[x.icon] ? x.icon : "bulb", X + cw / 2 - 34, 36, 68, "#fff", 2);
+    s += T(X + cw / 2, 150, ["Bilasizmi?"], { size: 26, bold: true, fill: col, anchor: "middle" }) + T(X + 25, 198, L[i], { size: sz, fill: "#263238" }); });
+  return svgWrap(Wd, H, s);
+}

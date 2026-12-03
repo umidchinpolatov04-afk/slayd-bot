@@ -3,13 +3,13 @@
 // Birinchi marta yasalgan fayl Telegram'da saqlanadi va keyingi safar darhol qayta yuboriladi.
 import { geminiKeys } from "./ai.js";
 import { tg, sendFile, PPTX_MIME, DOCX_MIME } from "./tg.js";
-import { attachImages, buildPptx, getImage, addLessonSlides } from "./pptx.js";
+import { attachImages, buildPptx, getImage, addLessonSlides, addSections } from "./pptx.js";
 import { assembleDoc, assembleLessonPlan, assembleTest, assembleEsse, assembleKonspekt, assembleTarqatma, assembleKartochka } from "./content.js";
 import { buildGame, GAMES } from "./game.js";
 import { som } from "./db.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v20"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v21"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -236,21 +236,26 @@ const PRES = {
   title: "Amir Temur davlatining tashkil topishi",
   visual_style: "classical oil painting style, warm golden light, historically accurate",
   subtitle: "7-sinf · O'zbekiston tarixi · NAMUNA",
+  bolimlar: [
+    { nomi: "Yoshligi va hokimiyatga kelishi", image_query: "Shahrisabz", image_prompt: "Medieval Kesh town in green valley, 14th century Central Asia" },
+    { nomi: "Saltanat poytaxti va madaniyat", image_query: "Bibi-Khanym Mosque", image_prompt: "Bibi-Khanym mosque Samarkand" },
+    { nomi: "Davlat boshqaruvi va yurishlar", image_query: "Timurid Empire", image_prompt: "Timurid army on the march, 14th century" },
+    { nomi: "Natijalar va xulosa", image_query: "Gur-e-Amir", image_prompt: "Gur-e-Amir mausoleum at sunset" }],
   image_query: "Timur", image_prompt: "Portrait of Amir Timur, 14th century Central Asian ruler, Registan Samarkand background, detailed educational illustration, historically accurate clothing, cinematic lighting, no text",
   slides: [
-    { layout: "image", title: "Amir Temurning yoshligi", bullets: [
+    { layout: "image", bolim: 1, title: "Amir Temurning yoshligi", icons: ["user", "crown", "horse", "swords"], bullets: [
       "Amir Temur 1336-yil 9-aprelda Kesh (Shahrisabz) yaqinidagi Xo‘ja Ilg‘or qishlog‘ida tug‘ilgan.",
       "Otasi Muhammad Tarag‘ay barlos urug‘ining nufuzli beklaridan biri bo‘lgan.",
       "Yoshligidan chavandozlik, kamondan otish va harbiy ishni puxta egallagan.",
       "Mo‘g‘ul xonlari zulmiga qarshi kurashda tez orada xalq orasida tanilgan."],
       image_query: "Shahrisabz", image_prompt: "Medieval Central Asian town Kesh with green mountains, 14th century, detailed educational illustration, no text" },
     { layout: "timeline", title: "Muhim sanalar", events: [
-      { year: "1336", text: "Keshda tug‘ildi" }, { year: "1370", text: "Balxdagi qurultoyda oliy hukmdor etib saylandi" },
-      { year: "1395", text: "Terek bo‘yida To‘xtamishxon ustidan g‘alaba" }, { year: "1402", text: "Anqara jangida g‘alaba" },
-      { year: "1405", text: "O‘trorda vafot etdi" }] },
+      { year: "1336", text: "Keshda tug‘ildi", image_query: "Shahrisabz" }, { year: "1370", text: "Balxdagi qurultoyda oliy hukmdor etib saylandi", image_query: "Balkh" },
+      { year: "1395", text: "Terek bo‘yida To‘xtamishxon ustidan g‘alaba", image_query: "Tokhtamysh" }, { year: "1402", text: "Anqara jangida g‘alaba", image_query: "Battle of Ankara" },
+      { year: "1405", text: "O‘trorda vafot etdi", image_query: "Gur-e-Amir" }] },
     { layout: "cause_effect", title: "Markazlashgan davlat tuzilishi", causes: ["Mo‘g‘ul xonlarining o‘zaro urushlari", "Mahalliy beklarning tarqoqligi", "Xalqning tinchlik va barqarorlikka intilishi"],
       event: "1370-yil: Amir Temur davlati", effects: ["Movarounnahr yagona davlatga birlashdi", "Savdo va hunarmandchilik rivojlandi", "Samarqand poytaxtga aylandi"] },
-    { layout: "hero", title: "Samarqand — saltanat poytaxti", text: "Amir Temur Samarqandni dunyoning eng go‘zal shaharlaridan biriga aylantirdi: Bibixonim masjidi, Ko‘ksaroy, bog‘lar va karvonsaroylar barpo etildi.", image_query: "Registan", image_prompt: "Medieval Samarkand city panorama with blue domes and madrasas, golden sunset, classical oil painting style" },
+    { layout: "hero", bolim: 2, title: "Samarqand — saltanat poytaxti", text: "Amir Temur Samarqandni dunyoning eng go‘zal shaharlaridan biriga aylantirdi: Bibixonim masjidi, Ko‘ksaroy, bog‘lar va karvonsaroylar barpo etildi.", image_query: "Registan", image_prompt: "Medieval Samarkand city panorama with blue domes and madrasas, golden sunset, classical oil painting style" },
     { layout: "gallery", title: "Temuriylar davri obidalari", items: [
       { name: "Registon", text: "Samarqanddagi uchta madrasadan iborat mashhur maydon", image_query: "Registan", image_prompt: "Registan square Samarkand madrasas" },
       { name: "Bibixonim", text: "Amir Temur qurdirgan ulkan jome masjidi", image_query: "Bibi-Khanym Mosque", image_prompt: "Bibi-Khanym Mosque Samarkand blue dome" },
@@ -259,9 +264,14 @@ const PRES = {
       { name: "Qo‘shin", text: "O‘nlik tizimidagi intizomli, kuchli armiya" }, { name: "Qonunlar", text: "«Temur tuzuklari» asosidagi boshqaruv" },
       { name: "Savdo", text: "Buyuk ipak yo‘li orqali boy savdo aloqalari" }, { name: "Madaniyat", text: "Olim, me’mor va hunarmandlarga homiylik" },
       { name: "Diplomatiya", text: "Yevropa davlatlari bilan elchilik aloqalari" }, { name: "Markazlashuv", text: "Yagona hokimiyat va soliq tizimi" }] },
-    { layout: "table", title: "Temuriy hukmdorlar", columns: ["Hukmdor", "Yillar", "Asosiy ishlari"], rows: [
+    { layout: "table", bolim: 3, title: "Temuriy hukmdorlar", columns: ["Hukmdor", "Yillar", "Asosiy ishlari"], rows: [
       ["Amir Temur", "1370–1405", "Markazlashgan davlat barpo etdi"], ["Shohruh Mirzo", "1409–1447", "Hirotni madaniyat markaziga aylantirdi"],
       ["Mirzo Ulug‘bek", "1409–1449", "Samarqandda rasadxona qurdirdi"], ["Husayn Boyqaro", "1469–1506", "Navoiy bilan ilm-fanga homiylik qildi"]] },
+    { layout: "tree", title: "Temuriylar sulolasi", nodes: [
+      { name: "Amir Temur", years: "1370–1405", note: "Saltanat asoschisi", parent: -1 },
+      { name: "Umarshayx Mirzo", note: "Farg‘ona hokimi", parent: 0 }, { name: "Mironshoh Mirzo", note: "Ozarbayjon hokimi", parent: 0 },
+      { name: "Shohruh Mirzo", years: "1409–1447", note: "Hirotda hukm surdi", parent: 0 },
+      { name: "Mirzo Ulug‘bek", years: "1409–1449", note: "Olim hukmdor, rasadxona", parent: 3 }, { name: "Boysunqur Mirzo", note: "Kitobat san’ati homiysi", parent: 3 }] },
     { layout: "structure", title: "Davlat boshqaruvi", root: "Amir Temur — oliy hukmdor", children: [
       { name: "Devon", text: "Davlat ishlarini yurituvchi oliy idora" }, { name: "Vazirlar", text: "Moliya, qo‘shin, mulk ishlari" },
       { name: "Qo‘shin", text: "O‘nlik, yuzlik, minglik, tuman tizimi" }, { name: "Viloyatlar", text: "Shahzodalar va beklar boshqaruvi" }] },
@@ -270,11 +280,20 @@ const PRES = {
       { name: "Qonunchilik", text: "«Temur tuzuklari» asosida boshqaruv tartibi o‘rnatildi" },
       { name: "Chegaralar", text: "Oltin O‘rda va boshqa raqiblar ustidan g‘alabalar qozonildi" },
       { name: "Bunyodkorlik", text: "Samarqand va Shahrisabzda ulug‘vor binolar qurildi" }] },
-    { layout: "stats", title: "Raqamlarda", stats: [{ value: "1370", label: "Hokimiyatga kelgan yil" }, { value: "35 yil", label: "Hukmronlik davri" }, { value: "27", label: "Tarkibiga kirgan mamlakatlar (an'anaviy hisob)" }] },
+    { layout: "map", title: "Amir Temurning yirik yurishlari", points: [
+      { name: "Samarqand", x: 62, y: 42, note: "Poytaxt" }, { name: "Kesh", x: 63, y: 56, note: "Tug‘ilgan joyi" }, { name: "Balx", x: 58, y: 72, note: "1370-yil qurultoy" },
+      { name: "Terek", x: 22, y: 8, note: "1395-yil, To‘xtamish" }, { name: "Anqara", x: 3, y: 42, note: "1402-yil jangi" }, { name: "Dehli", x: 88, y: 88, note: "1398-yil yurish" }, { name: "O‘tror", x: 75, y: 20, note: "1405-yil vafoti" }],
+      routes: [[0, 3], [0, 4], [0, 5]] },
+    { layout: "pictogram", bolim: 4, title: "Raqamlarda", items: [{ value: "35", label: "yil hukmronlik", icon: "calendar" }, { value: "27", label: "mamlakat (an’anaviy hisob)", icon: "flag" }, { value: "3", label: "yirik yurish: 3, 5 va 7 yillik", icon: "swords" }] },
     { layout: "comparison", title: "Ichki va tashqi siyosat", left: { title: "Ichki siyosat", bullets: ["Markazlashgan boshqaruv", "Savdo yo‘llari xavfsizligi", "Shaharsozlik va obodonchilik"] },
       right: { title: "Tashqi siyosat", bullets: ["Oltin O‘rdaga qarshi kurash", "Yevropa davlatlari bilan elchilik aloqalari", "Usmoniylar bilan Anqara jangi"] } },
+    { layout: "facts", title: "Bilasizmi?", items: [
+      { icon: "brain", fact: "Amir Temur odatdagidan katta — 110 katakli «Temur shaxmati»ni o‘ynashni yaxshi ko‘rgan." },
+      { icon: "building-mosque", fact: "Bibixonim masjidi qurilgan davrida Sharqdagi eng ulkan masjidlardan biri bo‘lgan." },
+      { icon: "feather", fact: "Kastiliya elchisi Klavixo 1404-yilda Samarqandga kelib, Temur saroyini kundaligida tasvirlagan." },
+      { icon: "microscope", fact: "1941-yilda olimlar Go‘ri Amirdagi qabrni o‘rganib, Temurning oqsoqligini tasdiqlashgan." }] },
     { layout: "quote", title: "Amir Temur o‘gitlari", quote: "Kuch — adolatdadir.", author: "Amir Temur", image_query: "Gur-e-Amir", image_prompt: "Gur-e-Amir mausoleum in Samarkand at sunset, detailed educational illustration, no text" },
-    { layout: "image", title: "Xulosa", bullets: [
+    { layout: "image", title: "Xulosa", icons: ["flag", "building-castle", "book"], bullets: [
       "Amir Temur tarqoq yerlarni birlashtirib, kuchli markazlashgan davlat barpo etdi.",
       "Uning davrida Samarqand jahonning eng go‘zal shaharlaridan biriga aylandi.",
       "Temuriylar davri ilm-fan va madaniyat yuksalishiga zamin yaratdi."],
@@ -603,7 +622,7 @@ const KONSPEKT = { title: "Amir Temur davlatining tashkil topishi", subject: "O�
 // ---------------- Namunani yuborish ----------------
 async function buildSample(env, kind, game, full = null) {
   if (kind === "pres") {
-    const data = addLessonSlides(structuredClone(PRES));
+    const data = addLessonSlides(addSections(structuredClone(PRES)));
     try { await attachImages(env, data); } catch {}
     const { bytes } = await buildPptx(data, { theme: 0, lang: "uz", quiz: true, watermark: MARK });
     return { bytes, name: "NAMUNA - Prezentatsiya.pptx", mime: PPTX_MIME };

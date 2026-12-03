@@ -83,23 +83,65 @@ export async function getImage(env, query, prompt, style, big) {
   return (await findImage(query, big)) || (await drawImage(env, p, big));
 }
 
-import { methodVisualSvg } from "./visuals.js";
+import { methodVisualSvg, iconBadgeSvg, ICON_NAMES, treeSvg, pictoSvg, mapSvg, factsSvg } from "./visuals.js";
 import { svgPng } from "./render.js";
 const IMAGE_LAYOUTS = new Set(["image", "quote", "hero"]);
-export async function attachImages(env, data) {
+// Mavzu bo'yicha oldindan yig'iladigan rasm havzasi (slaydning o'z rasmi topilmasa shu yerdan olinadi)
+async function imagePool(query) {
+  if (!query) return [];
+  try {
+    const pages = await wikiPages(`https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=1100&generator=search&gsrlimit=12&gsrsearch=${encodeURIComponent(query)}`);
+    return pages.map(p => p.thumbnail).filter(th => th?.source && th.width >= 400 && /\.(jpe?g|png)$/i.test(th.source.split("?")[0]));
+  } catch { return []; }
+}
+async function fromPool(pool) {
+  while (pool.length) {
+    const th = pool.shift(); if (usedImages.has(th.source)) continue;
+    try { const ir = await fetch(th.source, { headers: UA }); if (!ir.ok) continue; const type = ir.headers.get("content-type") || ""; const ext = type.includes("png") ? "png" : /jpe?g/.test(type) ? "jpeg" : null; if (!ext) continue;
+      const bytes = new Uint8Array(await ir.arrayBuffer()); if (bytes.length > 2_500_000) continue; usedImages.add(th.source); return { bytes, ext, w: th.width, h: th.height, src: "wiki" }; } catch {}
+  }
+  return null;
+}
+const hex = c => "#" + c;
+const ICON_KW = [[/qo.?shin|jang|urush|yurish|harbiy|battle|war|войн|битв/i, "swords"], [/tug.?il|vafot|hayot|bola|born|died|родил/i, "user"], [/shahar|poytaxt|city|город/i, "building-castle"], [/masjid|madrasa|mosque|мечет/i, "building-mosque"],
+  [/savdo|bozor|trade|торг/i, "coin"], [/qonun|tuzuk|huquq|law|закон/i, "scale"], [/ilm|fan|olim|science|наук/i, "atom"], [/kitob|asar|yozdi|book|книг/i, "book"], [/hukmdor|podsho|xon|amir|taxt|king|ruler|царь|хан/i, "crown"],
+  [/yil|asr|davr|sana|century|year|век|год/i, "calendar"], [/hudud|chegara|xarita|map|территор/i, "map"], [/xalq|aholi|odam|people|насел/i, "users"], [/din|islom|religion|религ/i, "building-mosque"], [/qurilish|bino|me.?mor|build|архитект/i, "building-monument"],
+  [/dehqon|ekin|hosil|agri|сельск/i, "wheat"], [/suv|daryo|dengiz|water|river|вод|рек/i, "droplet"], [/o.?sim|daraxt|plant|tree|растен/i, "plant"], [/iqtisod|soliq|pul|tax|money|налог/i, "cash"], [/maktab|ta.?lim|o.?quv|school|учеб/i, "school"]];
+const ICON_DEF = ["bulb", "star", "target", "flag", "sparkles"];
+function guessIcon(text, i) { for (const [re, n] of ICON_KW) if (re.test(text || "")) return n; return ICON_DEF[i % ICON_DEF.length]; }
+export async function attachImages(env, data, opts = {}) {
   usedImages.clear();
-  const style = data.visual_style || "";
-  const jobs = [getImage(env, data.image_query, data.image_prompt, style, true).then(img => { data._img = img; })];
+  const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
+  const pool = await imagePool(data.image_query || data.title);
+  // slayd rasmi: aniq so'rov → havza → AI chizadi
+  const img = async (q, prompt, big) => (await findImage(q, big)) || (await fromPool(pool)) || (await drawImage(env, prompt ? `${prompt}${style ? `, ${style}` : ""}` : null, big));
+  const png = async (fn, w = 1600, bg = "#" + th.light) => { try { const v = fn(); return v ? await svgPng(v.svg, w, bg) : null; } catch (e) { console.log("png", e?.message); return null; } };
+  const iconCache = new Map(), iconPng = (name, color) => { const k = name + color; if (!iconCache.has(k)) iconCache.set(k, png(() => ({ svg: iconBadgeSvg(name, color) }), 160)); return iconCache.get(k); };
+  const jobs = [img(data.image_query, data.image_prompt, true).then(x => { data._img = x; })];
   for (const s of data.slides) {
-    if (IMAGE_LAYOUTS.has(s.layout) || !LAYOUTS[s.layout]) {
+    if (IMAGE_LAYOUTS.has(s.layout) || s.layout === "section" || !LAYOUTS[s.layout]) {
       const prompt = s.image_prompt || (s.title ? `${s.title}, ${data.title}, detailed educational illustration` : null);
-      jobs.push(getImage(env, s.image_query, prompt, style, s.layout === "hero").then(img => { s._img = img; }));
+      jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section").then(x => { s._img = x; }));
     }
+    if (s.layout === "image" && !(Array.isArray(s.icons) && s.icons.length)) s.icons = (s.bullets || []).map((b, i) => guessIcon(b, i));
+    if (s.layout === "image" && Array.isArray(s.icons) && s.icons.length) {
+      const b = (s.bullets || []).slice(0, 5);
+      jobs.push(Promise.all(b.map((_, i) => iconPng(ICON_NAMES.includes(s.icons[i]) ? s.icons[i] : "bulb", i % 2 ? cols[1] : cols[0]))).then(arr => { if (arr.every(Boolean)) s._icons = arr; }));
+    }
+    if (s.layout === "timeline") for (const e of (s.events || []).slice(0, 6)) if (e.image_query) jobs.push(findImage(e.image_query, false).then(x => { e._img = x; }));
+    if (s.layout === "tree") { s._fallback = (s.nodes || []).map(n => `${n.name}${n.years ? ` (${n.years})` : ""}${n.note ? ` — ${n.note}` : ""}`); jobs.push(png(() => (s.nodes || []).length >= 2 ? treeSvg(s.nodes, cols) : null).then(x => { s._img = x; })); }
+    if (s.layout === "pictogram") { s._fallback = (s.items || []).map(x => `${x.value} — ${x.label}`); jobs.push(png(() => (s.items || []).length ? pictoSvg(s.items, cols) : null).then(x => { s._img = x; })); }
+    if (s.layout === "map") { s._fallback = (s.points || []).map(p => `${p.name}${p.note ? ` — ${p.note}` : ""}`); jobs.push(png(() => (s.points || []).length >= 2 ? mapSvg(s.points, s.routes, cols) : null).then(x => { s._img = x; })); }
+    if (s.layout === "facts") { s._fallback = (s.items || []).map(x => x.fact || x.text || ""); jobs.push(png(() => (s.items || []).length ? factsSvg(s.items, cols) : null).then(x => { s._img = x; })); }
     if (s.layout === "method" && s._mt) jobs.push((async () => { try { const v = methodVisualSvg(s._mt, data.slides.indexOf(s), 1000); if (v) s._img = await svgPng(v.svg, 1600); } catch (e) { console.log("method png", e?.message); } })());
     if (s.layout === "gallery") for (const it of (s.items || []).slice(0, 3))
-      jobs.push(getImage(env, it.image_query, it.image_prompt || `${it.name}, ${data.title}`, style).then(img => { it._img = img; }));
+      jobs.push(img(it.image_query, it.image_prompt || `${it.name}, ${data.title}`).then(x => { it._img = x; }));
   }
   await Promise.all(jobs);
+  // Yakuniy tekshiruv: juda uzun punktlarni qisqartirish, ortiqcha punktlarni olib tashlash
+  for (const s of data.slides) if (Array.isArray(s.bullets)) s.bullets = s.bullets.slice(0, 5).map(b => { const w = String(b).split(/\s+/); if (w.length <= 32) return b; const cut = w.slice(0, 30).join(" "), dot = cut.lastIndexOf(". "); return dot > 60 ? cut.slice(0, dot + 1) : cut + "…"; });
+  data._stats = { photos: data.slides.filter(s => s._img && !["tree", "pictogram", "map", "facts", "method"].includes(s.layout)).length + data.slides.reduce((a, s) => a + (s.items || []).filter(i => i?._img).length + (s.events || []).filter(e => e?._img).length, 0),
+    infographics: data.slides.filter(s => !["image", "hero", "quote", "section", "question", "agenda", "closing"].includes(s.layout)).length };
 }
 
 // ---------------- XML yordamchilari ----------------
@@ -181,6 +223,16 @@ function footer(s, t, n, total) {
   s.text(W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: t.muted, align: "r" }], { anchor: "ctr" });
 }
 const bulletSize = arr => { const c = arr.join("").length; return c > 600 ? 1600 : c > 460 ? 1800 : 2000; };
+// Ikonkali punktlar: har band — rangli ikonka + matn (oddiy nuqta o'rniga)
+function iconRows(s, t, x, y, w, h, bullets, icons, sz) {
+  const k = bullets.length, rh = Math.min(1.25 * IN, h / Math.max(k, 1)), ic = Math.min(0.62 * IN, rh - 0.18 * IN);
+  bullets.forEach((b, i) => {
+    const _a = s.mark(), yy = y + i * rh;
+    if (icons[i]) s.image(icons[i], x, yy + (rh - ic) / 2, ic, ic);
+    s.text(x + ic + 0.2 * IN, yy, w - ic - 0.2 * IN, rh, [{ t: b, sz, color: t.text }], { anchor: "ctr" });
+    s.anim(_a);
+  });
+}
 
 // Wikipedia rasmlari uchun kichik manba yozuvi
 function credit(s, img, x, y, w, light) {
@@ -257,7 +309,8 @@ function imageSlide(t, d, n, total) {
     s.shape(right ? ix + 0.25 * IN : ix - 0.25 * IN, iy + 0.25 * IN, iw, ih, { geom: "roundRect", color: t.accent, alpha: 35, adj: '<a:gd name="adj" fmla="val 6000"/>' });
     s.image(d._img, ix, iy, iw, ih, {});
     const tx = right ? 0.8 * IN : ix + iw + 0.6 * IN, tw = W - iw - 2.1 * IN;
-    { const _a = s.mark();
+    if (d._icons) iconRows(s, t, tx, 1.65 * IN, tw, 5.0 * IN, bullets, d._icons, sz - 100);
+    else { const _a = s.mark();
     s.text(tx, 1.75 * IN, tw, 4.9 * IN, bullets.map(b => ({ t: b, sz, color: t.text, bullet: t.accent, space: 1400 })));
     s.anim(_a); }
     credit(s, d._img, ix, iy + ih + 0.05 * IN, iw);
@@ -268,7 +321,8 @@ function imageSlide(t, d, n, total) {
     s.shape(right ? ix : ix + iw - 0.1 * IN, 0, 0.1 * IN, H, { color: t.accent });
     s.shape(tx, 0.75 * IN, 0.12 * IN, 0.75 * IN, { color: t.accent });
     s.text(tx + 0.25 * IN, 0.55 * IN, tw - 0.25 * IN, 1.15 * IN, [{ t: d.title, sz: 3000, b: true, color: t.dark, font: "Georgia" }], { anchor: "ctr" });
-    { const _a = s.mark();
+    if (d._icons) iconRows(s, t, tx, 1.85 * IN, tw, 5.0 * IN, bullets, d._icons, sz - 100);
+    else { const _a = s.mark();
     s.text(tx, 1.95 * IN, tw, 4.9 * IN, bullets.map(b => ({ t: b, sz, color: t.text, bullet: t.accent, space: 1400 })));
     s.anim(_a); }
     s.text(right ? tx : W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: t.muted, align: right ? "l" : "r" }], { anchor: "ctr" });
@@ -277,7 +331,8 @@ function imageSlide(t, d, n, total) {
     header(s, t, d.title, n, total);
     s.shape(0.8 * IN, 1.75 * IN, W - 1.6 * IN, 4.75 * IN, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 4000"/>' });
     s.shape(0.8 * IN, 1.75 * IN, 0.12 * IN, 4.75 * IN, { color: t.accent });
-    { const _a = s.mark();
+    if (d._icons) iconRows(s, t, 1.3 * IN, 1.85 * IN, W - 2.6 * IN, 4.55 * IN, bullets, d._icons, sz + 100);
+    else { const _a = s.mark();
     s.text(1.3 * IN, 1.95 * IN, W - 2.6 * IN, 4.4 * IN, bullets.map(b => ({ t: b, sz: sz + 200, color: t.text, bullet: t.accent, space: 1600 })));
     s.anim(_a); }
   }
@@ -288,6 +343,7 @@ function timelineSlide(t, d, n, total) {
   const s = new Slide(t.light);
   header(s, t, d.title, n, total);
   const ev = (d.events || []).slice(0, 6);
+  if (ev.filter(e => e._img).length >= 2) return photoTimeline(s, t, ev);
   const k = Math.max(ev.length, 1), x0 = 0.9 * IN, x1 = W - 0.9 * IN, ly = 3.55 * IN;
   const step = (x1 - x0) / k;
   s.shape(x0, ly - 0.04 * IN, x1 - x0, 0.08 * IN, { color: t.soft });
@@ -300,6 +356,22 @@ function timelineSlide(t, d, n, total) {
     const bw = step - 0.15 * IN;
     s.text(cx - bw / 2, up ? 1.75 * IN : ly + 1.2 * IN, bw, 0.6 * IN, [{ t: e.year, sz: 2800, b: true, color: i % 2 ? t.dark : t.accent, align: "ctr" }], { anchor: up ? "b" : "t" });
     s.text(cx - bw / 2, up ? ly + 0.4 * IN : ly + 1.8 * IN, bw, 1.4 * IN, [{ t: e.text, sz: k > 4 ? 1700 : 1900, color: t.text, align: "ctr" }]);
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Rasmli vaqt chizig'i: har sana ustida dumaloq rasm
+function photoTimeline(s, t, ev) {
+  const k = ev.length, x0 = 0.8 * IN, x1 = W - 0.8 * IN, step = (x1 - x0) / k, ly = 3.55 * IN, ps = Math.min(1.45 * IN, step - 0.35 * IN);
+  s.shape(x0, ly - 0.05 * IN, x1 - x0, 0.1 * IN, { color: t.soft });
+  ev.forEach((e, i) => {
+    const _a = s.mark(), cx = x0 + step * (i + 0.5), col = i % 2 ? t.dark : t.accent;
+    if (e._img) { s.shape(cx - ps / 2 - 0.05 * IN, ly - 0.35 * IN - ps - 0.05 * IN, ps + 0.1 * IN, ps + 0.1 * IN, { geom: "ellipse", color: col }); s.image(e._img, cx - ps / 2, ly - 0.35 * IN - ps, ps, ps, { r: 50000, lineW: 0 }); s.shapes[s.shapes.length - 1] = s.shapes[s.shapes.length - 1].replace('prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 50000"/></a:avLst>', 'prst="ellipse"><a:avLst/>'); }
+    else { s.shape(cx - ps / 2, ly - 0.35 * IN - ps, ps, ps, { geom: "ellipse", color: col, alpha: 25 }); }
+    s.shape(cx - 0.17 * IN, ly - 0.17 * IN, 0.34 * IN, 0.34 * IN, { geom: "ellipse", color: col, line: "FFFFFF", lineW: 38100 });
+    s.text(cx - step / 2, ly + 0.3 * IN, step, 0.55 * IN, [{ t: e.year, sz: 2400, b: true, color: col, align: "ctr" }], { anchor: "t" });
+    s.text(cx - step / 2 + 0.05 * IN, ly + 0.85 * IN, step - 0.1 * IN, 2.2 * IN, [{ t: e.text, sz: k > 4 ? 1500 : 1700, color: t.text, align: "ctr" }]);
     s.anim(_a);
   });
   return s;
@@ -491,10 +563,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa" },
-  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа" },
-  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание" },
-  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework" },
+  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim" },
+  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим" },
+  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел" },
+  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section" },
 };
 let STR = STRINGS.uz;
 
@@ -822,6 +894,27 @@ function numberedSlide(t, d, n, total) {
 }
 
 
+// ---------------- Bo'lim slaydi va rasmli infografikalar ----------------
+function sectionSlide(t, d, n, total) {
+  const s = new Slide(t.dark);
+  if (d._img) { s.image(d._img, 0, 0, W, H); s.grad(0, 0, W, H, [[0, t.dark, 92], [55, t.dark, 75], [100, t.dark, 25]], 0); }
+  else s.shape(W * 0.55, -1.5 * IN, 7 * IN, 7 * IN, { geom: "ellipse", color: t.accent, alpha: 14 });
+  s.text(0.9 * IN, 1.2 * IN, 4 * IN, 2.2 * IN, [{ t: String(d.num || 1).padStart(2, "0"), sz: 13000, b: true, color: t.accent, font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.shape(0.95 * IN, 3.55 * IN, 1.4 * IN, 0.09 * IN, { color: t.accent });
+  s.text(0.9 * IN, 3.8 * IN, W * 0.62, 1.8 * IN, [{ t: d.title || "", sz: d.title?.length > 40 ? 3600 : 4400, b: true, color: "FFFFFF", font: "Georgia" }], { anchor: "t", inset: 0 });
+  s.text(0.9 * IN, 5.7 * IN, W * 0.6, 0.5 * IN, [{ t: `${STR.section || "Bo‘lim"} ${d.num || 1}`, sz: 1600, color: "DDDDDD" }], { anchor: "t", inset: 0 });
+  return s;
+}
+// Header + markazda rasm (shajara, piktogramma, xarita, fakt kartochkalari)
+function visualSlide(t, d, n, total) {
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const bx = 0.7 * IN, by = 1.55 * IN, bw = W - 1.4 * IN, bh = H - by - 0.6 * IN;
+  if (d._img) { const ir = d._img.w / d._img.h; let w = bw, h = bw / ir; if (h > bh) { h = bh; w = bh * ir; } const _a = s.mark(); s.image(d._img, bx + (bw - w) / 2, by + (bh - h) / 2, w, h); s.anim(_a); }
+  else s.text(bx, by, bw, bh, (d._fallback || []).slice(0, 6).map(b => ({ t: b, sz: 1900, color: t.text, bullet: t.accent, space: 1200 })));
+  return s;
+}
+
 // ---------------- Dars tuzilishi slaydlari (kreativ metodlar) ----------------
 // Motivatsiya savoli («Qarmoq» / «Zeyngarnik») va Zeyngarnik javobi
 function questionSlide(t, d, n, total) {
@@ -890,17 +983,32 @@ function closingSlide(t, d, n, total) {
   return s;
 }
 
+// Bo'lim slaydlari: AI "bolimlar" va har slayddagi "bolim" raqami bo'yicha
+export function addSections(data) {
+  const B = (data.bolimlar || []).filter(b => b?.nomi).slice(0, 6);
+  if (B.length < 2) return data;
+  const out = [], seen = new Set();
+  data.slides.forEach((sl, i) => {
+    const k = Math.round(Number(sl.bolim));
+    if (k >= 1 && k <= B.length && !seen.has(k) && i < data.slides.length - 1) { seen.add(k); const b = B[k - 1]; out.push({ layout: "section", num: k, title: b.nomi, image_query: b.image_query, image_prompt: b.image_prompt }); }
+    out.push(sl);
+  });
+  if (seen.size >= 2) { data.slides = out; if (!(data.reja || []).length || data.reja.length < B.length) data.reja = B.map(b => b.nomi); }
+  return data;
+}
+
 // AI bergan dars maydonlaridan qo'shimcha slaydlar: motivatsiya → reja → ... interaktiv mashqlar ... → javob → reflektsiya
 export function addLessonSlides(data) {
   const orig = data.slides || [], out = [], mt = data.motivatsiya || {}, inter = (data.interaktiv || []).filter(x => x?.nomi).slice(0, 3);
   if (mt.savol) out.push({ layout: "question", metod: String(mt.metod || "Qarmoq").replace(/[«»]|metodi/g, "").trim(), text: mt.savol, title: mt.metod || "" });
   if ((data.reja || []).length >= 3) out.push({ layout: "agenda", items: data.reja });
   const mk = m => ({ layout: "method", title: /metod/i.test(m.nomi) ? String(m.nomi) : `«${String(m.nomi).replace(/[«»]/g, "")}» metodi`, task: m.topshiriq || "", items: (m.vizual || []).map(x => typeof x === "string" ? x : Object.values(x || {}).join(" — ")), _mt: m });
-  const last = orig.length - 1, placed = new Set();
+  const last = orig.length - 1, placed = new Set(); let ci = 0;
   orig.forEach((sl, i) => {
     out.push(sl);
+    if (sl.layout === "section") return; ci++;
     const put = m => { const tf = /avtofokus/i.test(m.nomi); if (tf) { out.push(mk({ ...m, _hide: true })); out.push({ ...mk(m), title: `${mk(m).title} — ${STR.answer || "Javob"}`, task: "" }); } else out.push(mk(m)); };
-    inter.forEach((m, k) => { const j = Math.round(Number(m.joy)); if (!placed.has(k) && j === i + 1 && i < last) { put(m); placed.add(k); } });
+    inter.forEach((m, k) => { const j = Math.round(Number(m.joy)); if (!placed.has(k) && j === ci && i < last && orig[i + 1]?.layout !== undefined) { put(m); placed.add(k); } });
     if (i === last - 1) inter.forEach((m, k) => { if (!placed.has(k)) { put(m); placed.add(k); } }); // joyi noto'g'ri bo'lsa — xulosadan oldin
   });
   if (mt.javob && /zeyn|zeig/i.test(mt.metod || "")) out.push({ layout: "question", answer: true, metod: "Zeyngarnik", text: mt.javob });
@@ -909,7 +1017,7 @@ export function addLessonSlides(data) {
   return data;
 }
 
-const LAYOUTS = { question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+const LAYOUTS = { section: sectionSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 

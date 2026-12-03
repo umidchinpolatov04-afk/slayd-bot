@@ -5,7 +5,7 @@ import { GAMES } from "./game.js";
 import { T as TRL } from "./i18n.js";
 import { vennPng } from "./png.js";
 import { safePng } from "./render.js";
-import { lessonMapSvg, packMethodPages } from "./visuals.js";
+import { lessonMapSvg, packMethodPages, ICON_NAMES } from "./visuals.js";
 
 export const LANGS = {
   uz:  { label: "O‘zbek", rule: "Til: faqat o'zbek tili, lotin yozuvi (o‘, g‘ harflarida ‘ belgisi; tutuq belgisi uchun ’)." },
@@ -120,10 +120,19 @@ INFOGRAFIKA va SXEMALAR (ko'rgazmalilik uchun eng muhimi):
 - "rings": foiz halqalari — "items": 2-4 ta {label, value — 0-100 foiz, text — 3-8 so'z}. Faqat ishonchli foizlar bilan.
 - "proscons": afzallik va kamchiliklar — "pros": 2-4, "cons": 2-4 (har biri 3-10 so'z), "pros_title", "cons_title" (ixtiyoriy).
 - "numbered": raqamli ro'yxat 01, 02... — "items": 3-6 ta {name — 1-3 so'z, text — 5-12 so'z}. Asosiy qoidalar, g'oyalar, xususiyatlar.
+RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ishlat):
+- "tree": sulola / shajara / tasnif daraxti — "nodes": 3-10 ta {name — 1-3 so'z, years — ixtiyoriy ("1370–1405"), note — 2-6 so'z, parent — ota tugun indeksi (birinchisi -1)}. Sulolalar, hukmdorlar avlodi, tasnif.
+- "pictogram": raqamlar piktogrammasi — "items": 2-3 ta {value — son ("200 000", "27"), label — 2-6 so'z, icon — ikonka nomi}. Qo'shin soni, aholi, shaharlar soni kabi ISHONCHLI raqamlar.
+- "map": xarita-sxema — "points": 3-8 ta {name — joy nomi, x, y — 0-100 (taxminiy geografik joylashuv: x g'arbdan sharqqa, y shimoldan janubga), note — 2-6 so'z}, "routes": [[0,1],[1,2]] — yurish/savdo yo'llari (ixtiyoriy). Yurishlar, savdo yo'llari, davlat hududi, shaharlar.
+- "facts": «Bilasizmi?» kartochkalari — "items": 3-4 ta {icon, fact — qiziqarli, kam ma'lum fakt (12-25 so'z)}. Har prezentatsiyada 1 ta bo'lsin.
 Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" yoki "venn" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
+NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram" dan mavzuga mosini (kamida 1 tasini) va 1 ta "facts" ishlat.
+BO'LIMLAR: "bolimlar" — prezentatsiyani 3-5 ta mantiqiy bo'limga ajrat: [{"nomi": bo'lim nomi 2-6 so'z, "image_query": inglizcha Wikipedia nomi yoki null, "image_prompt": inglizcha rasm tavsifi}]. Har bir slaydga "bolim": shu slayd tegishli bo'lim raqami (1, 2, 3...) qo'sh; bo'limlar tartib bilan ketsin.
+IKONKALAR: "image" slaydida "icons" — har bir punkt uchun bittadan ikonka nomi (punktlar soniga teng massiv); "pictogram" va "facts" elementlarida "icon". Faqat shu ro'yxatdan: ${ICON_NAMES.join(", ")}.
+"timeline" voqealariga "image_query" qo'sh (shu voqea/shaxs/obidaning inglizcha Wikipedia nomi yoki null) — rasmli vaqt chizig'i bo'ladi.
 
-Matn: punktlar mavzuni ANIQ TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (12-25 so'z): nima, qachon, nima uchun muhim.
+Matn: punktlar mavzuni ANIQ TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (12-25 so'z): nima, qachon, nima uchun muhim. Bitta slaydda 5 tadan ortiq punkt bo'lmasin.
 
 "visual_style" — butun prezentatsiya rasmlari uchun yagona uslub (inglizcha, 8-15 so'z). Tarix uchun: "classical oil painting style, warm golden light, historically accurate"; tabiiy fanlar uchun: "realistic high quality photo, natural light"; boshqa mavzularda mosini tanla.
 Rasm maydonlari ("image", "hero", "quote", "gallery" elementlari hamda bosh sahifa uchun):
@@ -143,15 +152,19 @@ ${quiz ? `
 Test: "quiz" maydoniga mavzu bo'yicha 5 ta test savoli yoz: {"q": savol, "options": [4 ta variant], "answer": to'g'ri variant indeksi 0-3}. To'g'ri javoblar har xil o'rinlarda bo'lsin, variantlar qisqa (1-6 so'z).` : ""}
 
 Faqat JSON qaytar:
-{"title":"...","subtitle":"...","visual_style":"...","image_query":"...","image_prompt":"...",${notes ? '"notes":"...",' : ""}
+{"title":"...","subtitle":"...","visual_style":"...","image_query":"...","image_prompt":"...",${notes ? '"notes":"...",' : ""}"bolimlar":[{"nomi":"...","image_query":"...","image_prompt":"..."}],
  "slides":[
-  {"layout":"image","title":"...","bullets":["..."],"image_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
+  {"layout":"image","bolim":1,"title":"...","bullets":["..."],"icons":["..."],"image_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
   {"layout":"hero","title":"...","text":"...","image_query":"... yoki null","image_prompt":"..."},
   {"layout":"gallery","title":"...","items":[{"name":"...","text":"...","image_query":"...","image_prompt":"..."}]},
   {"layout":"process","title":"...","steps":[{"name":"...","text":"..."}]},
   {"layout":"cause_effect","title":"...","causes":["..."],"event":"...","effects":["..."]},
   {"layout":"structure","title":"...","root":"...","children":[{"name":"...","text":"..."}]},
-  {"layout":"timeline","title":"...","events":[{"year":"...","text":"..."}]},
+  {"layout":"timeline","title":"...","events":[{"year":"...","text":"...","image_query":"..."}]},
+  {"layout":"tree","title":"...","nodes":[{"name":"...","years":"...","note":"...","parent":-1}]},
+  {"layout":"pictogram","title":"...","items":[{"value":"...","label":"...","icon":"..."}]},
+  {"layout":"map","title":"...","points":[{"name":"...","x":50,"y":50,"note":"..."}],"routes":[[0,1]]},
+  {"layout":"facts","title":"Bilasizmi?","items":[{"icon":"...","fact":"..."}]},
   {"layout":"stats","title":"...","stats":[{"value":"...","label":"..."}]},
   {"layout":"chart","title":"...","unit":"...","items":[{"label":"...","value":0}]},
   {"layout":"comparison","title":"...","left":{"title":"...","bullets":["..."]},"right":{"title":"...","bullets":["..."]}},
@@ -190,7 +203,7 @@ export async function makePresentationData(env, { topic, count, lang, notes, qui
   if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
   const titles = data.slides.map((x, i) => `${i + 1}. ${x.title} (${x.layout})`).join("; ");
   const p2 = presentationPrompt({ topic, count: c2, hasSrc: parts.length > 0, lang, notes, quiz: false, methods: false }) +
-    `\n\nMUHIM: bu prezentatsiyaning 2-QISMI (davomi). 1-qismdagi slaydlar: ${titles}. Ularni TAKRORLAMA — mavzuning qolgan qismini davom ettir, layoutlarni ham imkon qadar boshqacha tanla. Oxirgi slayd «Xulosa». title, subtitle, visual_style va bosh sahifa rasm maydonlari kerak emas — faqat {"slides":[...]} qaytar.` + tail;
+    `\n\nMUHIM: bu prezentatsiyaning 2-QISMI (davomi). 1-qismdagi slaydlar: ${titles}. Ularni TAKRORLAMA — mavzuning qolgan qismini davom ettir, layoutlarni ham imkon qadar boshqacha tanla.${(data.bolimlar || []).length ? ` Bo'limlar: ${data.bolimlar.map((b, i) => `${i + 1}. ${b.nomi}`).join("; ")} — har slaydga mos "bolim" raqamini qo'y (1-qism tugagan bo'limdan davom et), "bolimlar" ni qayta yozma.` : ""} Oxirgi slayd «Xulosa». title, subtitle, visual_style va bosh sahifa rasm maydonlari kerak emas — faqat {"slides":[...]} qaytar.` + tail;
   try {
     const d2 = await llmJson(env, { prompt: p2, parts: [...parts, ...ref], key, maxTokens: 16000 });
     if (d2?.slides?.length) data.slides.push(...d2.slides);
@@ -226,7 +239,7 @@ export async function reviewPresentation(env, data, { lang, parts = [], key, wik
 3. Tuzilma: layoutlar xilma-xil bo'lsin, bir xil layout ketma-ket 2 martadan ortiq kelmasin; har layout talab qilgan maydonlar to'liq bo'lsin (masalan venn — ikkala doira va umumiy qism, cycle — 4-6 bosqich).
 4. Test savollari (bo'lsa) to'g'ri javobi aniq to'g'ri bo'lsin.
 ${langRule(lang)}
-Maydon nomlari, image_query va image_prompt ni o'zgartirma. Faqat to'liq tuzatilgan JSON qaytar.
+Maydon nomlari, image_query, image_prompt, icons, bolim va bolimlar ni o'zgartirma. Nisbat: har 5 slaydda ≥2 rasmli va ≥2 infografika, bir xil layout ketma-ket kelmasin — buzilgan bo'lsa layoutni almashtir. Faqat to'liq tuzatilgan JSON qaytar.
 
 JSON:
 ${JSON.stringify(data)}`;
