@@ -639,7 +639,7 @@ async function startJob(env, chatId, u, d, api = false) {
     return stop("⏳ Oldingi so'rovingiz hali tayyorlanmoqda. U tugagach, «🚀 Yasash» tugmasini qayta bosing.");
 
   const long = d.kind === "kurs" || d.kind === "mustaqil" || d.kind === "toplam";
-  const wait = await editOr(`⏳ ${k.icon} ${k.label} tayyorlanmoqda...\n📝 ${topic || "manba asosida"}\n\n${long ? "Bu 3–6 daqiqa davom etadi." : "Bu 30–90 soniya davom etadi."} Tayyor bo'lgach, fayl shu yerga keladi.`);
+  const wait = await editOr(`⏳ ${k.icon} ${k.label} tayyorlanmoqda\n\n▱▱▱▱▱▱▱▱▱▱ 0%\n📝 ${topic || "manba asosida"}\n\n⏱ Taxminan ${long ? "3–6 daqiqa" : "1–2 daqiqa"}. Tayyor bo'lgach, fayl shu yerga keladi.`);
   const waitMsgId = d.msg_id || wait?.result?.message_id || null;
   try {
     if (!env.JOBS) throw new Error("Workflows (JOBS) ulanmagan");

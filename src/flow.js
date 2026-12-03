@@ -41,27 +41,45 @@ export async function setJob(env, userId, patch) {
   } catch {}
 }
 
-async function progress(env, p, text) {
-  await setJob(env, p.userId, { status: "run", step: text });
+// Yuklanish holati: «▰▰▰▱▱ 45%» + taxminiy qolgan vaqt. p._range — to'plam ichidagi har bir material uchun oraliq
+const pbar = pct => { const n = Math.max(0, Math.min(10, Math.round(pct / 10))); return "▰".repeat(n) + "▱".repeat(10 - n); };
+const leftText = sec => sec >= 90 ? `~${Math.round(sec / 60)} daqiqa` : `~${Math.max(5, Math.round(sec / 5) * 5)} soniya`;
+async function progress(env, p, text, pct, left) {
+  const r = p._range || [0, 100];
+  if (pct != null) p._pct = Math.max(p._pct || 0, Math.round(r[0] + (r[1] - r[0]) * Math.min(100, pct) / 100));
+  const extra = (p._leftAfter || 0); // to'plamda keyingi materiallar uchun vaqt
+  await setJob(env, p.userId, { status: "run", step: text, pct: p._pct || 0 });
   if (!p.waitMsgId) return;
-  await tg(env, "editMessageText", { chat_id: p.chatId, message_id: p.waitMsgId, text: (p._pre || "") + text });
+  const k = KINDS[p.kind], tot = left != null ? left + extra : null;
+  const body = `⏳ ${k ? `${k.icon} ${k.label}` : "Ish"} tayyorlanmoqda\n\n${p._pre || ""}${pbar(p._pct || 0)} ${p._pct || 0}%\n${text}${tot ? `\n\n⏱ Taxminan ${leftText(tot)} qoldi` : ""}`;
+  if (body === p._lastBody) return; p._lastBody = body;
+  await tg(env, "editMessageText", { chat_id: p.chatId, message_id: p.waitMsgId, text: body });
+}
+// Uzoq AI so'rovi davomida foizni har 7 soniyada sekin oshirib boramiz (from → to, taxminiy est soniya)
+async function tick(env, p, text, from, to, est, fn) {
+  const t0 = Date.now();
+  await progress(env, p, text, from, est);
+  const iv = setInterval(() => {
+    const t = (Date.now() - t0) / 1000, f = t < est ? 0.9 * t / est : 0.9 + 0.08 * (1 - Math.exp(-(t - est) / est));
+    progress(env, p, text, from + (to - from) * f, Math.max(5, est - t)).catch(() => {});
+  }, 7000);
+  try { return await fn(); } finally { clearInterval(iv); }
 }
 
 // ---------------- Har bir xizmat: make — AI matn tuzadi, file — tayyor faylni yig'adi ----------------
 const GEN = {
   pres: {
     async make(step, env, p, ctx, o, tag) {
-      return step.do(`${tag}matn`, AI_STEP, async () => {
-        await progress(env, p, "📊 Slaydlar matni yozilmoqda...");
-        return makePresentationData(env, { ...ctx, count: Math.min(30, Math.max(18, Number(o.count) || 18)), notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus });
-      });
+      const count = Math.min(30, Math.max(18, Number(o.count) || 18));
+      return step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda...", 8, 60, count > 16 ? 110 : 70,
+        () => makePresentationData(env, { ...ctx, count, notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus })));
     },
     async file(env, p, d, o, lang) {
-      await progress(env, p, "🖼 Matn tayyor. Rasmlar va sxemalar chizilmoqda...");
       if (!d._sec) { addSections(d); d._sec = true; }
       if (o.metod !== false && !d._lesson) { addLessonSlides(d); d._lesson = true; }
-      if (o.illus) await progress(env, p, "🎨 AI tushuntiruvchi chizmalarni chizmoqda (1–2 daqiqa)...");
-      await attachImages(env, d, { theme: o.theme || 0, rows: p.rows, illus: !!o.illus, lang });
+      await tick(env, p, o.illus ? "🎨 Rasmlar, sxemalar va AI chizmalar chizilmoqda..." : "🖼 Rasmlar va sxemalar chizilmoqda...", 62, 93, o.illus ? 50 : 25,
+        () => attachImages(env, d, { theme: o.theme || 0, rows: p.rows, illus: !!o.illus, lang }));
+      await progress(env, p, "📦 PowerPoint fayli yig'ilmoqda...", 96, 5);
       const { bytes, count } = await buildPptx(d, { theme: o.theme || 0, lang, notes: false, quiz: !!o.quiz && d.quiz?.length });
       return { bytes, mime: PPTX_MIME, name: `${safeName(d.title || p.topic)}.pptx`, title: d.title || p.topic, n: count, drawn: d._stats?.drawn || 0,
         caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.metod !== false && d._lesson ? " · kreativ metodlar bilan" : ""}${o.quiz && d.quiz?.length ? " · test bilan" : ""}${d._stats ? `\n🖼 ${d._stats.photos} ta rasm${d._stats.drawn ? ` (🎨 ${d._stats.drawn} ta AI chizma)` : ""} · 📈 ${d._stats.infographics} ta infografika` : ""}` };
@@ -70,17 +88,19 @@ const GEN = {
   doc: {
     async make(step, env, p, ctx, o, tag, kind) {
       const k = KINDS[kind];
-      const plan = await step.do(`${tag}reja`, AI_STEP, async () => {
-        await progress(env, p, `📑 ${k.label}: reja tuzilmoqda...`);
-        return makePlan(env, { kind, ...ctx, size: o.size || "std" });
-      });
-      const jobs = sectionJobs(kind, plan), texts = {};
-      for (let i = 0; i < jobs.length; i++) {
-        texts[jobs[i].id] = await step.do(`${tag}bo'lim ${jobs[i].id}`, AI_STEP, async () => {
-          await progress(env, p, `✍️ ${k.label} yozilmoqda: ${bar(i + 1, jobs.length)} ${i + 1}/${jobs.length} bo'lim\n\nBu 3–6 daqiqa davom etadi, kuting.`);
-          return writeSection(env, { kind, plan, job: jobs[i], ...ctx, size: o.size || "std" });
+      p._leftAfter = (p._leftAfter0 || 0) + 8 * 35; // bo'limlar soni hali noma'lum — taxminan 8 ta
+      const plan = await step.do(`${tag}reja`, AI_STEP, () => tick(env, p, `📑 ${k.label}: reja tuzilmoqda...`, 6, 14, 25,
+        () => makePlan(env, { kind, ...ctx, size: o.size || "std" })));
+      const jobs = sectionJobs(kind, plan), texts = {}, per = 35, n = jobs.length;
+      for (let i = 0; i < n; i++) {
+        texts[jobs[i].id] = await step.do(`${tag}bo'lim ${jobs[i].id}`, AI_STEP, () => {
+          p._leftAfter = (p._leftAfter0 || 0) + (n - i - 1) * per;
+          return tick(env, p, `✍️ ${k.label} yozilmoqda: ${i + 1}/${n} bo'lim`, 14 + 80 * i / n, 14 + 80 * (i + 1) / n, per,
+            () => writeSection(env, { kind, plan, job: jobs[i], ...ctx, size: o.size || "std" }));
         });
       }
+      p._leftAfter = p._leftAfter0 || 0;
+      await progress(env, p, "📦 Word fayli yig'ilmoqda...", 96, 5);
       return { plan, texts };
     },
     async file(env, p, d, o, lang, info, kind) {
@@ -92,13 +112,11 @@ const GEN = {
     },
   },
   dars: {
-    make: (step, env, p, ctx, o, tag) => step.do(`${tag}ishlanma`, AI_STEP, async () => {
-      await progress(env, p, "📋 Dars ishlanmasi tuzilmoqda...");
-      return makeLessonPlan(env, { ...ctx, minutes: o.minutes || 45, info: p.info || {} });
-    }),
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}ishlanma`, AI_STEP, () => tick(env, p, "📋 Dars ishlanmasi tuzilmoqda...", 8, 75, 90,
+      () => makeLessonPlan(env, { ...ctx, minutes: o.minutes || 45, info: p.info || {} }))),
     async file(env, p, d, o, lang, info) {
       const minutes = o.minutes || 45;
-      await progress(env, p, "🖼 Rasm va jadvallar tayyorlanmoqda...");
+      await progress(env, p, "🖼 Rasm, xarita va metod kartalari chizilmoqda...", 82, 20);
       d._img = await docImage(env, d);
       const bytes = await assembleLessonPlan(d, { lang, minutes, info });
       return { bytes, mime: DOCX_MIME, name: `${safeName(d.mavzu || p.topic)} - dars ishlanmasi.docx`, title: d.mavzu || p.topic, n: 1,
@@ -106,11 +124,8 @@ const GEN = {
     },
   },
   oyin: {
-    make: (step, env, p, ctx, o, tag) => step.do(`${tag}savollar`, AI_STEP, async () => {
-      const g = GAMES[o.game] || GAMES.kim;
-      await progress(env, p, `${g.icon} «${g.label}» o'yini tuzilmoqda...`);
-      return makeGameData(env, { ...ctx, game: GAMES[o.game] ? o.game : "kim" });
-    }),
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}savollar`, AI_STEP, () => { const g = GAMES[o.game] || GAMES.kim;
+      return tick(env, p, `${g.icon} «${g.label}» o'yini tuzilmoqda...`, 8, 88, 45, () => makeGameData(env, { ...ctx, game: GAMES[o.game] ? o.game : "kim" })); }),
     async file(env, p, d, o) {
       const gid = GAMES[o.game] ? o.game : "kim", g = GAMES[gid];
       const { html, n } = buildGame(gid, d, { ...o, lang: o.lang || p.opts?.lang });
@@ -120,10 +135,8 @@ const GEN = {
     },
   },
   test: {
-    make: (step, env, p, ctx, o, tag) => step.do(`${tag}savollar`, AI_STEP, async () => {
-      await progress(env, p, "🧪 Test savollari tuzilmoqda...");
-      return makeTest(env, { ...ctx, count: o.count || 20, level: o.level || "mix" });
-    }),
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}savollar`, AI_STEP, () => tick(env, p, "🧪 Test savollari tuzilmoqda...", 8, 88, (o.count || 20) > 20 ? 70 : 50,
+      () => makeTest(env, { ...ctx, count: o.count || 20, level: o.level || "mix" }))),
     async file(env, p, d, o, lang, info) {
       const bytes = await assembleTest(d, { lang, info, variants: o.variants || 1 });
       const v = d.variants?.length || 1;
@@ -132,10 +145,7 @@ const GEN = {
     },
   },
   esse: {
-    make: (step, env, p, ctx, o, tag) => step.do(`${tag}matn`, AI_STEP, async () => {
-      await progress(env, p, "✍️ Esse yozilmoqda...");
-      return makeEsse(env, { ...ctx, size: o.size || "m" });
-    }),
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "✍️ Esse yozilmoqda...", 8, 90, 45, () => makeEsse(env, { ...ctx, size: o.size || "m" }))),
     async file(env, p, d, o, lang, info) {
       const bytes = await assembleEsse(d, { info, lang });
       const words = d.body.split(/\s+/).length;
@@ -143,10 +153,7 @@ const GEN = {
     },
   },
   konspekt: {
-    make: (step, env, p, ctx, o, tag) => step.do(`${tag}konspekt`, AI_STEP, async () => {
-      await progress(env, p, "📒 Konspekt tuzilmoqda...");
-      return makeKonspekt(env, ctx);
-    }),
+    make: (step, env, p, ctx, o, tag) => step.do(`${tag}konspekt`, AI_STEP, () => tick(env, p, "📒 Konspekt tuzilmoqda...", 8, 85, 50, () => makeKonspekt(env, ctx))),
     async file(env, p, d, o, lang) {
       d._img = await docImage(env, d);
       const bytes = await assembleKonspekt(d, { lang });
@@ -157,12 +164,12 @@ const GEN = {
   tarqatma: {
     make: (step, env, p, ctx, o, tag) => step.do(`${tag}topshiriqlar`, AI_STEP, async () => {
       const cards = (o.format || "cards") === "cards";
-      await progress(env, p, cards ? "🃏 Rasmli kartochkalar tuzilmoqda..." : "🗂 Ish varag'i tuzilmoqda...");
-      return cards ? { ...(await makeKartochka(env, ctx)), _format: "cards" } : makeTarqatma(env, ctx);
+      return tick(env, p, cards ? "🃏 Rasmli kartochkalar tuzilmoqda..." : "🗂 Ish varag'i tuzilmoqda...", 8, 75, 50,
+        async () => cards ? { ...(await makeKartochka(env, ctx)), _format: "cards" } : makeTarqatma(env, ctx));
     }),
     async file(env, p, d, o, lang) {
       if ((o.format || "cards") === "cards" && d.fact_cards) {
-        await progress(env, p, "🖼 Kartochkalar uchun rasmlar tayyorlanmoqda...");
+        await progress(env, p, "🖼 Kartochkalar uchun rasmlar tayyorlanmoqda...", 80, 25);
         // Vikipediya ko'p so'rovni bir vaqtda rad etadi — 3 tadan yuklaymiz; topilmasa AI chizadi
         const fc = (d.fact_cards || []).slice(0, 8);
         for (let i = 0; i < fc.length; i += 3) await Promise.all(fc.slice(i, i + 3).map(async x => { x._img = await docImage(env, { image_query: x.image_query, image_prompt: x.image_prompt || `${x.name}, ${p.topic}` }); }));
@@ -214,11 +221,11 @@ export class JobFlow extends WorkflowEntrypoint {
         sent = await this.edit(step, env, p);
       } else {
         const src = p.rows?.length
-          ? await step.do("manbalarni o'qish", AI_STEP, () => buildSourceParts(env, p.rows))
+          ? await step.do("manbalarni o'qish", AI_STEP, async () => { await progress(env, p, "📎 Yuborgan fayllaringiz o'qilmoqda...", 2); return buildSourceParts(env, p.rows); })
           : { parts: [], key: null };
         // Wikipedia ma'lumotnomasi — barcha xizmatlarda faktlarni aniqlashtirish uchun (o'z manbasi bo'lmasa)
         const wiki = src.parts.length || !p.topic ? "" : await step.do("wikipedia", ONCE, async () => {
-          await progress(env, p, "📚 Mavzu bo'yicha ma'lumotlar yig'ilmoqda...");
+          await progress(env, p, "📚 Mavzu bo'yicha ma'lumotlar yig'ilmoqda...", 4);
           return wikiFacts(p.topic, p.opts.lang || "uz");
         });
         const ctx = { topic: p.topic, lang: p.opts.lang || "uz", parts: src.parts, key: src.key, wiki };
@@ -226,7 +233,10 @@ export class JobFlow extends WorkflowEntrypoint {
           const done = [], failed = [];
           for (let i = 0; i < BUNDLE.length; i++) {
             const sub = BUNDLE[i];
-            p._pre = `🎒 Dars to'plami ${bar(i, BUNDLE.length)} ${i + 1}/${BUNDLE.length}\n`;
+            const EST = { pres: 120, dars: 110, test: 60, tarqatma: 75, oyin: 50 }, n = BUNDLE.length;
+            p._range = [100 * i / n, 100 * (i + 1) / n];
+            p._leftAfter0 = p._leftAfter = BUNDLE.slice(i + 1).reduce((a, x) => a + (EST[x] || 60), 0);
+            p._pre = `🎒 ${i + 1}/${n}: ${KINDS[sub].icon} ${KINDS[sub].label}\n`;
             try { done.push({ sub, r: await runOne(step, env, p, sub, ctx, { ...bundleOpts(sub, p.opts), lang: ctx.lang }, `${sub}:`) }); }
             catch (e) { failed.push(sub); }
           }
