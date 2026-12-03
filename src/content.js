@@ -4,6 +4,8 @@ import { buildDocx, estimatePages, DOC_THEMES, pickTheme, tint } from "./docx.js
 import { GAMES } from "./game.js";
 import { T as TRL } from "./i18n.js";
 import { vennPng } from "./png.js";
+import { safePng } from "./render.js";
+import { methodCardSvg, lessonMapSvg, topicMapSvg } from "./visuals.js";
 
 export const LANGS = {
   uz:  { label: "O‘zbek", rule: "Til: faqat o'zbek tili, lotin yozuvi (o‘, g‘ harflarida ‘ belgisi; tutuq belgisi uchun ’)." },
@@ -441,7 +443,8 @@ ${methodPicks()}
 Metodni mavzuga moslab qo'lla: umumiy gap emas, shu mavzudagi aniq savol, fakt, kartochka matni yoki topshiriq bilan.
 Bosqichlar (5-7 ta): Tashkiliy qism; O'tilgan mavzuni takrorlash; Yangi mavzu bayoni; Mustahkamlash; Baholash; Uyga vazifa. Har bir bosqichda qaysi METOD ishlatilishi ("metod" — metod nomi) va o'qituvchi/o'quvchi aniq nima qilishi (2-3 gap) yozilsin. Bosqichlar vaqtlari jami aniq ${minutes} daqiqaga teng bo'lsin.
 "yangi_mavzu" — o'qituvchi tushuntiradigan yangi mavzu bayoni, 5-8 xatboshi, aniq faktlar bilan (xatboshilarni \\n\\n bilan ajrat).
-"metodlar_tavsifi" — darsda ishlatilgan har bir kreativ metod (4-5 ta) shu mavzuda qadam-baqadam qanday o'tkaziladi: {nomi — «...» metodi, qollash — 3-5 gap: tayyorgarlik (nima kerak), o'tkazish tartibi, shu mavzudan aniq savol/topshiriq misollari, kutilgan natija}.
+"metodlar_tavsifi" — darsda ishlatilgan har bir kreativ metod (4-5 ta) uchun rasmli karta ma'lumoti: {nomi — «...» metodi; bosqich — qaysi bosqichda; vaqt — masalan "8 daqiqa"; qadamlar — 3-5 ta qisqa qadam (har biri 5-12 so'z): tayyorgarlik, o'tkazish, yakun; vizual — ro'yxatdagi shu metodning VIZUAL ko'rsatmasiga AYNAN mos massiv, SHU MAVZUDAN aniq faktlar bilan (umumiy gap emas); qollash — 2-3 gaplik izoh}.
+"aql_xaritasi" — mavzuning aql xaritasi: {markaz — mavzu (2-5 so'z), tarmoqlar — 6 ta {nomi (1-3 so'z), izoh (2-6 so'z, aniq fakt)}}.
 "tarqatma_savollar" — guruhlar uchun 3-4 ta topshiriq kartochkasi (har biri 1 gap).
 "baholash_mezonlari" — 4 qator: {baho: "5 (a'lo)" / "4 (yaxshi)" / "3 (qoniqarli)" / "2", mezon — o'quvchi nimani bilishi/qila olishi}.
 "reflektsiya" — dars oxirida o'quvchilarga 3 ta savol (masalan: «Bugun nimani bilib oldim?»).
@@ -457,10 +460,10 @@ Faqat JSON qaytar:
  "yangi_mavzu":"...",
  "mustahkamlash":["savol yoki topshiriq"],
  "uyga_vazifa":"...","baholash":"...",
- "metodlar_tavsifi":[{"nomi":"...","qollash":"..."}],"tarqatma_savollar":["..."],
+ "metodlar_tavsifi":[{"nomi":"«...» metodi","bosqich":"...","vaqt":"...","qadamlar":["..."],"vizual":["..."],"qollash":"..."}],"aql_xaritasi":{"markaz":"...","tarmoqlar":[{"nomi":"...","izoh":"..."}]},"tarqatma_savollar":["..."],
  "baholash_mezonlari":[{"baho":"...","mezon":"..."}],"reflektsiya":["..."],"muhim":["..."],"infographics":[{"type":"...","title":"..."}],
  "image_query":"...","image_prompt":"..."}`;
-  const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 14000 });
+  const d = await llmJson(env, { ...R(prompt, parts, wiki, lang), key, maxTokens: 18000 });
   if (!d?.bosqichlar?.length) throw new Error("Dars ishlanmasi tuzilmadi");
   return d;
 }
@@ -487,16 +490,31 @@ export async function assembleLessonPlan(d, { lang, minutes, info = {}, watermar
   ];
   if (d.kutilayotgan_natijalar?.length) blocks.push({ t: "callout", title: `✅ ${t.natija}`, items: d.kutilayotgan_natijalar });
   blocks.push({ t: "h3", text: `🗂 ${t.borishi}` });
+  const mapImg = await safePng(() => lessonMapSvg(d.bosqichlar, minutes, lang));
+  if (mapImg) blocks.push({ t: "image", img: mapImg, cm: 17 });
   blocks.push({ t: "table", widths: [0.16, 0.12, 0.15, 0.31, 0.26], rows: [t.cols, ...d.bosqichlar.map(b => [b.nomi || "", b.vaqt || "", b.metod || "", b.oqituvchi || "", b.oquvchi || ""])] });
   if (d.yangi_mavzu) {
     blocks.push({ t: "h3", text: `📖 ${t.yangi}` });
     if (d._img) blocks.push({ t: "image", img: d._img, cm: 11, caption: d.mavzu || "" });
     blocks.push({ t: "text", text: d.yangi_mavzu });
   }
+  const am = d.aql_xaritasi, br = (am?.tarmoqlar || []).filter(x => x?.nomi).slice(0, 8);
+  const topicImg = br.length >= 3 ? await safePng(() => topicMapSvg(am.markaz || d.mavzu || "", br))
+    : (d.tayanch_tushunchalar || []).length >= 3 ? await safePng(() => topicMapSvg(d.mavzu || "", d.tayanch_tushunchalar.slice(0, 8))) : null;
+  if (topicImg) blocks.push({ t: "h3", text: `🧠 ${X.am}` }, { t: "image", img: topicImg, cm: 16.5 });
   const igs = (d.infographics || []).flatMap(x => igBlocks(x, { lang }));
   if (igs.length) blocks.push({ t: "h3", text: `📊 ${X.ig}` }, ...igs);
   if (d.muhim?.length) blocks.push({ t: "callout", title: `📌 ${X.muhim}`, items: d.muhim });
-  if (d.metodlar_tavsifi?.length) blocks.push({ t: "h3", text: `🧩 ${X.metod}` }, { t: "table", widths: [0.28, 0.72], rows: [[X.nomi, X.qollash], ...d.metodlar_tavsifi.map(m => [m.nomi || "", m.qollash || ""])] });
+  if (d.metodlar_tavsifi?.length) {
+    blocks.push({ t: "h3", text: `🧩 ${X.metod}` });
+    const rest = [];
+    for (const [i, m] of d.metodlar_tavsifi.entries()) {
+      const img = await safePng(() => methodCardSvg(m, i, lang));
+      if (img) { blocks.push({ t: "image", img, cm: 16.5 }); if (m.qollash) blocks.push({ t: "text", text: m.qollash }); }
+      else rest.push(m);
+    }
+    if (rest.length) blocks.push({ t: "table", widths: [0.28, 0.72], rows: [[X.nomi, X.qollash], ...rest.map(m => [m.nomi || "", [m.qollash, ...(m.qadamlar || []).map((q, k) => `${k + 1}) ${q}`)].filter(Boolean).join("\n")])] });
+  }
   if (d.tarqatma_savollar?.length) blocks.push({ t: "h3", text: `👥 ${X.guruh}` }, { t: "table", header: false, widths: [0.12, 0.88], rows: d.tarqatma_savollar.map((q, i) => [`${i + 1}-guruh`, q]) });
   if (d.mustahkamlash?.length) blocks.push({ t: "h3", text: `🔁 ${t.must}` }, { t: "list", numbered: true, items: d.mustahkamlash });
   if (d.baholash_mezonlari?.length) blocks.push({ t: "h3", text: `⭐ ${X.mezon}` }, { t: "table", widths: [0.25, 0.75], rows: [[X.baho, X.mezonCol], ...d.baholash_mezonlari.map(m => [m.baho || "", m.mezon || ""])] });
@@ -506,10 +524,10 @@ export async function assembleLessonPlan(d, { lang, minutes, info = {}, watermar
   return buildDocx({ title: d.mavzu || "Dars ishlanmasi", blocks, watermark, theme: pickTheme(d.mavzu, 1) });
 }
 const LPX = {
-  uz: { muhim: "Doskaga yoziladigan asosiy fikrlar", metod: "Interfaol metodlarni qo‘llash", nomi: "Metod", qollash: "Darsda qanday qo‘llanadi", guruh: "Guruhlar uchun topshiriqlar", mezon: "Baholash mezonlari", baho: "Baho", mezonCol: "Mezon", refl: "Reflektsiya (dars yakunida)", ig: "Mavzu sxema va infografikalarda" },
-  uzc: { muhim: "Доскага ёзиладиган асосий фикрлар", metod: "Интерфаол методларни қўллаш", nomi: "Метод", qollash: "Дарсда қандай қўлланади", guruh: "Гуруҳлар учун топшириқлар", mezon: "Баҳолаш мезонлари", baho: "Баҳо", mezonCol: "Мезон", refl: "Рефлексия", ig: "Мавзу схема ва инфографикаларда" },
-  ru: { muhim: "Главное (записать на доске)", metod: "Применение интерактивных методов", nomi: "Метод", qollash: "Как применяется на уроке", guruh: "Задания для групп", mezon: "Критерии оценивания", baho: "Оценка", mezonCol: "Критерий", refl: "Рефлексия", ig: "Тема в схемах и инфографике" },
-  en: { muhim: "Key points (for the board)", metod: "Interactive methods", nomi: "Method", qollash: "How it is used", guruh: "Group tasks", mezon: "Assessment criteria", baho: "Grade", mezonCol: "Criterion", refl: "Reflection", ig: "Topic in diagrams" },
+  uz: { muhim: "Doskaga yoziladigan asosiy fikrlar", metod: "Interfaol metodlarni qo‘llash", nomi: "Metod", qollash: "Darsda qanday qo‘llanadi", guruh: "Guruhlar uchun topshiriqlar", mezon: "Baholash mezonlari", baho: "Baho", mezonCol: "Mezon", refl: "Reflektsiya (dars yakunida)", ig: "Mavzu sxema va infografikalarda", am: "Mavzuning aql xaritasi" },
+  uzc: { muhim: "Доскага ёзиладиган асосий фикрлар", metod: "Интерфаол методларни қўллаш", nomi: "Метод", qollash: "Дарсда қандай қўлланади", guruh: "Гуруҳлар учун топшириқлар", mezon: "Баҳолаш мезонлари", baho: "Баҳо", mezonCol: "Мезон", refl: "Рефлексия", ig: "Мавзу схема ва инфографикаларда", am: "Мавзунинг ақл харитаси" },
+  ru: { muhim: "Главное (записать на доске)", metod: "Применение интерактивных методов", nomi: "Метод", qollash: "Как применяется на уроке", guruh: "Задания для групп", mezon: "Критерии оценивания", baho: "Оценка", mezonCol: "Критерий", refl: "Рефлексия", ig: "Тема в схемах и инфографике", am: "Ментальная карта темы" },
+  en: { muhim: "Key points (for the board)", metod: "Interactive methods", nomi: "Method", qollash: "How it is used", guruh: "Group tasks", mezon: "Assessment criteria", baho: "Grade", mezonCol: "Criterion", refl: "Reflection", ig: "Topic in diagrams", am: "Topic mind map" },
 };
 
 // ---------------- Sinf o'yinlari ----------------

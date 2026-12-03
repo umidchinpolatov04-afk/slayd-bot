@@ -56,5 +56,56 @@ export function methodPicks() {
   }
   const x = shuffled.find(m => m.s.includes("x") && !used.has(m.n));
   if (x) out.push({ ...x, st: "x" });
-  return out.map(m => `• «${m.n}» metodi [${STAGES[m.st]}] — ${m.d}`).join("\n");
+  return out.map(m => `• «${m.n}» metodi [${STAGES[m.st]}] — ${m.d}\n   VIZUAL: ${VIS[m.n]?.sp || "3-5 ta qisqa band"}`).join("\n");
+}
+
+// Har metodning ikonkasi (i), vizual uslubi (v), yorliqlari (lb) va AI uchun "vizual" ko'rsatmasi (sp)
+export const VIS = {
+  "Daromad": { i: "coins", v: "tokens", sp: "4-5 qator «harakat — N tanga» (masalan «To'g'ri javob — 1 tanga»)" },
+  "Shovqinli sinf": { i: "speakerphone", v: "notes", sp: "4 ta savol — juftliklar bir-biriga baland ovozda javob aytadi (5-12 so'z)" },
+  "Notiq": { i: "microphone-2", v: "speech", sp: "4 ta nutq rejasi bandi (har biri 5-12 so'z)" },
+  "Antidangasa": { i: "zzz-off", v: "notes", sp: "6 ta savol kartochkasi (har biri 5-12 so'z)" },
+  "Baholash": { i: "star", v: "tokens", sp: "4 ta mezon — «mezon nomi — 1-3 ball»" },
+  "Solishtirish": { i: "scale", v: "compare", sp: "birinchi qator «Mezon | A nomi | B nomi», keyin 4-5 qator «mezon | A | B» (har katak 1-6 so'z)" },
+  "Zeyngarnik": { i: "hourglass", v: "bubble", lb: ["Dars boshida", "Dars oxirida"], sp: "2 ta: [dars boshida beriladigan qiziq ochiq savol, dars oxirida ochiladigan javob] (har biri 8-25 so'z)" },
+  "Kroford": { i: "cards", v: "notes", sp: "6 ta kartochka — o'quvchilar yozishi kutilgan fikrlar (3-8 so'z)" },
+  "Shovqinni cheklash": { i: "volume-off", v: "tokens", sp: "4 ta signal — «belgi — ma'nosi»" },
+  "Uchburchak": { i: "triangle", v: "triangle", sp: "6 ta: avval 3 ta uch (tushuncha yoki shaxs, 1-3 so'z), keyin 3 ta tomondagi bog'liqlik: 1–2, 2–3, 3–1 tartibida (3-8 so'z)" },
+  "Fokus": { i: "zoom-in", v: "quad", lb: ["Kim?", "Qachon?", "Qayerda?", "Nima uchun?"], sp: "4 ta javob: Kim? Qachon? Qayerda? Nima uchun? savollariga (3-10 so'z)" },
+  "A va B": { i: "arrows-exchange", v: "speech", lb: ["A", "B"], sp: "4 ta replika navbat bilan: A tushuntiradi, B savol beradi (har biri 5-14 so'z)" },
+  "Digging texnikasi": { i: "shovel", v: "dig", sp: "4 ta qatlam «Savol? — javob», har biri oldingisidan chuqurroq (jami 6-16 so'z)" },
+  "To'rt kvadrat": { i: "layout-grid", v: "quad", lb: ["Tushuncha", "Ta'rif", "Misol", "Savol"], sp: "4 ta: tushuncha nomi, ta'rifi, misol, u bilan bog'liq savol (har biri 2-14 so'z)" },
+  "SPIN": { i: "rotate-clockwise", v: "chain", lb: ["S · Vaziyat", "P · Muammo", "I · Oqibat", "N · Yechim"], sp: "4 ta javob shu mavzu bo'yicha: vaziyat, muammo, oqibat, yechim (5-14 so'z)" },
+  "Auditoriya nazorati": { i: "presentation", v: "tokens", sp: "4 ta usul — «usul — qachon qo'llanadi»" },
+  "Vaqt kapsulasi": { i: "hourglass", v: "notes", sp: "4 ta savol — o'quvchilar dars boshida javobini yozib kapsulaga soladi (5-12 so'z)" },
+  "5 ta ta'lim effekti": { i: "bulb", v: "chain", lb: ["Birlamchilik", "Hissiyot", "Takror", "Yaqinlik", "Tugallanmaganlik"], sp: "5 ta: har effekt shu darsda qanday qo'llanadi (5-12 so'z)" },
+  "Quvnoq koptok": { i: "ball-football", v: "notes", sp: "6 ta savol — koptok bilan beriladi (4-10 so'z)" },
+  "Kreativ rag'bat": { i: "medal-2", v: "tokens", sp: "4 ta unvon — «unvon — nima uchun beriladi»" },
+  "3D": { i: "cube", v: "chain", lb: ["O'tmish", "Bugun", "Kelajak"], sp: "3 ta: o'tmish, bugun, kelajak bo'yicha fikr (6-14 so'z)" },
+  "Qadam baqadam": { i: "stairs-up", v: "stairs", sp: "4 ta topshiriq oddiydan murakkabga (5-12 so'z)" },
+  "Do'stingni top": { i: "users-group", v: "pairs", sp: "5 ta juftlik «chap — o'ng» (sana — voqea, atama — ta'rif kabi, har tomoni 1-6 so'z)" },
+  "6 ta shlyapa": { i: "hat", v: "hats", sp: "6 ta fikr qat'iy tartibda: oq (faktlar), qizil (his-tuyg'u), qora (xavf), sariq (ijobiy), yashil (g'oya), ko'k (xulosa) — har biri 5-12 so'z" },
+  "Qarmoq": { i: "fish-hook", v: "bubble", lb: ["Qarmoq savoli"], sp: "1 ta: hayratlanarli savol yoki fakt (12-30 so'z)" },
+  "Avtofokus": { i: "focus-2", v: "tf", sp: "6 ta tasdiq; to'g'ri bo'lsa boshiga «+», noto'g'ri bo'lsa «-» qo'y (6-14 so'z)" },
+  "Kaizen": { i: "calendar-up", v: "stairs", sp: "3 ta kichik maqsad namunasi (5-12 so'z)" },
+  "Sayohat": { i: "map-2", v: "route", sp: "4-5 ta bekat «Bekat nomi: topshiriq» (jami 5-12 so'z)" },
+  "Xat": { i: "mail", v: "letter", sp: "xat namunasi 4-5 qator: birinchisi murojaat, oxirgisi imzo (har qator 4-14 so'z)" },
+  "Start": { i: "bell-ringing", v: "notes", sp: "5 ta blits-savol (3-10 so'z)" },
+  "Muxbir": { i: "microphone", v: "speech", lb: ["Muxbir", "Javob"], sp: "4 ta replika navbat bilan: muxbir savoli, javob (5-14 so'z)" },
+  "Shturm": { i: "zoom-question", v: "notes", sp: "4 ta rebus yoki topishmoq, javobi qavs ichida (5-14 so'z)" },
+  "Aql xaritasi": { i: "affiliate", v: "mindmap", sp: "7 ta: birinchisi markazdagi so'z, qolgan 6 tasi «tarmoq: 2-5 so'zli izoh»" },
+  "Tasavvur": { i: "cloud", v: "bubble", lb: ["Ko'zingizni yuming…"], sp: "1 ta: o'qituvchi o'qiydigan jonli tasvir matni (25-45 so'z)" },
+  "Shovqinsiz sinf": { i: "mood-silence", v: "notes", sp: "5 ta doskadagi savol (javoblar stikerlarda yoziladi, 4-10 so'z)" },
+  "Aql charxi": { i: "chart-pie", v: "wheel", sp: "8 ta savol (4-10 so'z)" },
+  "Sinf qutisi": { i: "box", v: "notes", sp: "6 ta qutidagi narsa yoki savol (3-10 so'z)" },
+  "Puzzle": { i: "puzzle", v: "puzzle", sp: "4 ta bo'lak «bo'lak nomi: mazmuni» (jami 4-12 so'z)" },
+  "Hamkorlikda o'rganish": { i: "users", v: "tokens", sp: "4 ta rol «rol — vazifasi»" },
+  "Zakovat": { i: "trophy", v: "notes", sp: "4 ta zakovat savoli (6-16 so'z)" },
+  "Kognitiv fikrlash": { i: "brain", v: "pyramid", lb: ["Yaratish", "Baholash", "Tahlil"], sp: "3 ta savol tartib bilan: tahlil, baholash, yaratish darajasi (6-16 so'z)" },
+  "Aloqa": { i: "plug-connected", v: "mindmap", sp: "6 ta: birinchisi markaz (mavzu), qolgan 5 tasi «fan yoki soha: bog'liqlik»" },
+};
+const norm = s => String(s || "").toLowerCase().replace(/[«»"'‘’ʻʼ`]/g, "").replace(/\s*metodi?\s*$/, "").replace(/\s+/g, " ").trim();
+export function findMethod(name) {
+  const n = norm(name);
+  return METHODS.find(m => norm(m.n) === n) || METHODS.find(m => n.includes(norm(m.n))) || null;
 }

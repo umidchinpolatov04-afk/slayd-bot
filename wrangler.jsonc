@@ -17,5 +17,7 @@
   // Jonli sinf rejimi: har bir xona — Durable Object (WebSocket)
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveRoom" }] },
   "migrations": [{ "tag": "v1-live", "new_sqlite_classes": ["LiveRoom"] }],
+  // Rasmli kartalar: resvg (wasm) va Nunito shriftlari
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
   "observability": { "enabled": true }
 }
