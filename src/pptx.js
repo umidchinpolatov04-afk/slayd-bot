@@ -161,7 +161,7 @@ export async function getImage(env, query, prompt, style, big) {
 
 import { chartXml, chartXlsx } from "./pptchart.js";
 import { ICON3D, EMOJI3D } from "./icons3d.js";
-import { geoMapSvg, hasGeo } from "./geomap.js";
+import { geoMapSvg, hasGeo, regionsSvg } from "./geomap.js";
 import { pdfImages, docxRead, imgSize } from "./docread.js";
 import { geminiKeys, noteModel } from "./ai.js";
 import { tg, DOCX_MIME } from "./tg.js";
@@ -236,6 +236,7 @@ export async function attachImages(env, data, opts = {}) {
     if (s.layout === "pictogram") { s._fallback = (s.items || []).map(x => `${x.value} — ${x.label}`); jobs.push(png(() => (s.items || []).length ? pictoSvg(s.items, cols) : null).then(x => { s._img = x; })); }
     if (s.layout === "map") { s._fallback = (s.points || []).map(p => `${p.name}${p.note ? ` — ${p.note}` : ""}`);
       jobs.push(png(() => { const P = s.points || []; if (P.length < 2) return null; if (hasGeo(P)) try { return geoMapSvg({ points: P, routes: s.routes, highlight: s.highlight, area: s.hudud, areaName: s.hudud_nomi }, cols); } catch (e) { console.log("geomap", e?.message); } return P.some(p => p.x != null) ? mapSvg(P, s.routes, cols) : null; }).then(x => { s._img = x; })); }
+    if (s.layout === "regions") jobs.push(png(() => (s.regions || []).length ? regionsSvg({ regions: s.regions, unit: s.unit }, cols) : null).then(x => { s._img = x; }));
     if (s.layout === "facts") { s._fallback = (s.items || []).map(x => x.fact || x.text || "");
       jobs.push((async () => { if (!(s.items || []).length) return; try { const v = await factCardsSvg(s.items, cols); s._img = await svgPng(v.svg, 1600, "#" + th.light); } catch (e) { console.log("facts satori", e?.message); s._img = await png(() => factsSvg(s.items, cols)); } })()); }
     if (s.layout === "person") { s._fallback = [s.name, s.years, s.role, ...(s.facts || []).map(f => f?.text || f)].filter(Boolean).map(String);
@@ -282,9 +283,24 @@ class Slide {
   fill(color, alpha) {
     return color ? `<a:solidFill><a:srgbClr val="${color}">${alpha != null ? `<a:alpha val="${alpha * 1000}"/>` : ""}</a:srgbClr></a:solidFill>` : "<a:noFill/>";
   }
-  shape(x, y, w, h, { geom = "rect", color, alpha, line, lineW = 12700, adj = "" } = {}) {
+  // grad: [[pos 0-100, rang, shaffoflik 0-100], ...] (yuqoridan pastga), shadow: yumshoq soya
+  shape(x, y, w, h, { geom = "rect", color, alpha, line, lineW = 12700, adj = "", grad, gradAng = 90, shadow } = {}) {
     const ln = line ? `<a:ln w="${lineW}"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>` : `<a:ln><a:noFill/></a:ln>`;
-    this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="S"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="${geom}"><a:avLst>${adj}</a:avLst></a:prstGeom>${this.fill(color, alpha)}${ln}</p:spPr></p:sp>`);
+    const fill = grad ? `<a:gradFill rotWithShape="1"><a:gsLst>${grad.map(([pos, c, a]) => `<a:gs pos="${pos * 1000}"><a:srgbClr val="${c}">${a != null ? `<a:alpha val="${a * 1000}"/>` : ""}</a:srgbClr></a:gs>`).join("")}</a:gsLst><a:lin ang="${gradAng * 60000}" scaled="0"/></a:gradFill>` : this.fill(color, alpha);
+    const fx = shadow ? `<a:effectLst><a:outerShdw blurRad="228600" dist="63500" dir="5400000" algn="t" rotWithShape="0"><a:srgbClr val="${shadow === true ? "1F3A5F" : shadow}"><a:alpha val="16000"/></a:srgbClr></a:outerShdw></a:effectLst>` : "";
+    this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="S"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="${geom}"><a:avLst>${adj}</a:avLst></a:prstGeom>${fill}${ln}${fx}</p:spPr></p:sp>`);
+  }
+  // Erkin chiziq (to'lqinli vaqt chizig'i va h.k.): pts — [[x, y], ...] (EMU), egri (Catmull-Rom → Bezier)
+  curve(pts, color, w = 28575, dash) {
+    const x0 = Math.min(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), x1 = Math.max(...pts.map(p => p[0])), y1 = Math.max(...pts.map(p => p[1]));
+    const W_ = Math.max(1, x1 - x0), H_ = Math.max(1, y1 - y0), P = pts.map(([x, y]) => [R(x - x0), R(y - y0)]);
+    let d = `<a:moveTo><a:pt x="${P[0][0]}" y="${P[0][1]}"/></a:moveTo>`;
+    for (let i = 0; i < P.length - 1; i++) {
+      const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += `<a:cubicBezTo><a:pt x="${R(c1[0])}" y="${R(c1[1])}"/><a:pt x="${R(c2[0])}" y="${R(c2[1])}"/><a:pt x="${p2[0]}" y="${p2[1]}"/></a:cubicBezTo>`;
+    }
+    this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="C"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${R(x0)}" y="${R(y0)}"/><a:ext cx="${R(W_)}" cy="${R(H_)}"/></a:xfrm><a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="${R(W_)}" h="${R(H_)}" fill="none">${d}</a:path></a:pathLst></a:custGeom><a:noFill/><a:ln w="${w}" cap="rnd"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill>${dash ? `<a:prstDash val="${dash}"/>` : ""}</a:ln></p:spPr></p:sp>`);
   }
   shapeRot(x, y, w, h, o, deg) {
     this.shape(x, y, w, h, o);
@@ -998,6 +1014,209 @@ function numberedSlide(t, d, n, total) {
 }
 
 
+// ---------------- Zamonaviy infografikalar (tahrirlanadigan) ----------------
+const SOFT = t => mixHex(t.accent, "FFFFFF", 0.85);
+const iconImg = (name) => { const c = ICON3D[name]; return c && EMOJI3D[c] ? { bytes: b64ToBytes(EMOJI3D[c]), ext: "png", w: 128, h: 128 } : null; };
+const disp = (x, unit) => x.display || `${fmtNum(num(x.value))}${unit ? (unit === "%" ? "%" : " " + unit) : ""}`;
+const subLine = (s, t, d, y = 1.42) => { if (d.subtitle) s.text(0.8 * IN, y * IN, W - 1.6 * IN, 0.45 * IN, [{ t: d.subtitle, sz: 1500, color: t.muted }]); };
+
+// Reyting: rangli kvadrat, nom, izoh, katta qiymat va ulush chizig'i (+ ixtiyoriy umumiy son)
+function rankingSlide(t, d, n, total) {
+  const items = (d.items || []).filter(x => x?.name && isFinite(num(x.value))).slice(0, 6);
+  if (items.length < 2) return hbarSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total); subLine(s, t, d);
+  const pal = palette(t), max = Math.max(...items.map(x => num(x.value))), sum = items.reduce((a, x) => a + num(x.value), 0);
+  let x0 = 0.8 * IN, w = W - 1.6 * IN;
+  if (d.total?.value) { // chapda katta umumiy son
+    const tw = 3.6 * IN; const _a = s.mark();
+    s.shape(x0, 2.0 * IN, tw, 4.4 * IN, { geom: "roundRect", color: "FFFFFF", shadow: true, adj: '<a:gd name="adj" fmla="val 8000"/>' });
+    s.text(x0 + 0.2 * IN, 2.5 * IN, tw - 0.4 * IN, 1.4 * IN, [{ t: String(d.total.value), sz: 5400, b: true, color: t.dark, align: "ctr", font: "Georgia" }], { anchor: "ctr" });
+    s.text(x0 + 0.2 * IN, 3.95 * IN, tw - 0.4 * IN, 1.6 * IN, [{ t: String(d.total.label || "").toUpperCase(), sz: 1400, color: t.muted, align: "ctr" }]);
+    s.anim(_a); x0 += tw + 0.5 * IN; w -= tw + 0.5 * IN;
+  }
+  const rh = Math.min(1.05 * IN, 4.6 * IN / items.length), y0 = 1.95 * IN;
+  items.forEach((x, i) => {
+    const _a = s.mark(), y = y0 + i * rh, col = pal[i % pal.length], v = num(x.value);
+    s.shape(x0, y + 0.12 * IN, 0.22 * IN, 0.22 * IN, { color: col });
+    s.text(x0 + 0.35 * IN, y, w * 0.62, 0.48 * IN, [{ t: x.name, sz: 2000, b: true, color: t.text }], { anchor: "ctr", inset: 0 });
+    if (x.note) s.text(x0 + 0.35 * IN, y + 0.42 * IN, w * 0.62, 0.3 * IN, [{ t: x.note, sz: 1200, color: t.muted }], { inset: 0 });
+    s.text(x0 + w * 0.6, y - 0.05 * IN, w * 0.4, 0.55 * IN, [{ t: disp(x, d.unit), sz: 2800, b: true, color: col, align: "r", font: "Georgia" }], { anchor: "ctr", inset: 0 });
+    if (sum > 0 && !d.unit?.includes("%")) s.text(x0 + w * 0.6, y + 0.45 * IN, w * 0.4, 0.28 * IN, [{ t: `${Math.round(v / sum * 1000) / 10}%`, sz: 1100, color: t.muted, align: "r" }], { inset: 0 });
+    s.shape(x0, y + rh - 0.24 * IN, w, 0.1 * IN, { geom: "roundRect", color: SOFT(t), adj: '<a:gd name="adj" fmla="val 50000"/>' });
+    s.shape(x0, y + rh - 0.24 * IN, Math.max(0.12 * IN, w * v / (max || 1)), 0.1 * IN, { geom: "roundRect", color: col, adj: '<a:gd name="adj" fmla="val 50000"/>' });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Asosiy ko'rsatkichlar: 3–4 ta katta son, 3D ikonka, izoh (ixtiyoriy chapda matn)
+function kpiSlide(t, d, n, total) {
+  const items = (d.items || []).filter(x => x?.value).slice(0, 4);
+  if (!items.length) return statsSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total); subLine(s, t, d);
+  const k = items.length, gap = 0.35 * IN, x0 = 0.8 * IN, cw = (W - 1.6 * IN - gap * (k - 1)) / k, cy = d.text ? 3.45 * IN : 2.3 * IN, ch = d.text ? 3.1 * IN : 3.9 * IN, pal = palette(t);
+  if (d.text) s.text(x0, 1.95 * IN, W - 1.6 * IN, 1.3 * IN, [{ t: d.text, sz: 1800, color: t.text }]);
+  items.forEach((x, i) => {
+    const _a = s.mark(), cx = x0 + i * (cw + gap), col = pal[i % 2 ? 1 : 0], ic = iconImg(x.icon);
+    s.shape(cx, cy, cw, ch, { geom: "roundRect", color: "FFFFFF", shadow: true, adj: '<a:gd name="adj" fmla="val 9000"/>' });
+    s.shape(cx + 0.35 * IN, cy + 0.35 * IN, 1.05 * IN, 1.05 * IN, { geom: "roundRect", color: SOFT(t), adj: '<a:gd name="adj" fmla="val 22000"/>' });
+    if (ic) s.image(ic, cx + 0.47 * IN, cy + 0.47 * IN, 0.81 * IN, 0.81 * IN);
+    s.text(cx + 0.3 * IN, cy + 1.55 * IN, cw - 0.5 * IN, 0.95 * IN, [{ t: String(x.value), sz: k > 3 ? 3600 : 4200, b: true, color: col, font: "Georgia" }], { anchor: "ctr", inset: 0 });
+    s.text(cx + 0.3 * IN, cy + 2.5 * IN, cw - 0.5 * IN, ch - 2.6 * IN, [{ t: x.label || "", sz: 1500, color: t.text }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Shishasimon ustunlar: gradientli yumaloq ustunlar, tepasida izoh va katta qiymat
+function glassBarsSlide(t, d, n, total) {
+  const items = (d.items || []).filter(x => x?.label && isFinite(num(x.value))).slice(0, 6);
+  if (items.length < 2) return chartSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total); subLine(s, t, d);
+  const k = items.length, vals = items.map(x => Math.abs(num(x.value))), max = Math.max(...vals) || 1;
+  const x0 = 1.1 * IN, gap = 0.45 * IN, bw = (W - 2.2 * IN - gap * (k - 1)) / k, base = H - 0.85 * IN, top = 3.0 * IN, hmax = base - top;
+  s.shape(x0 - 0.3 * IN, base, W - 2.2 * IN + 0.6 * IN, 0.03 * IN, { color: mixHex(t.dark, "FFFFFF", 0.8) });
+  items.forEach((x, i) => {
+    const _a = s.mark(), bx = x0 + i * (bw + gap), h = Math.max(0.5 * IN, hmax * vals[i] / max), by = base - h, fade = 1 - i / (k + 1) * 0.6;
+    s.shape(bx, by, bw, h, { geom: "roundRect", adj: '<a:gd name="adj" fmla="val 16000"/>', shadow: t.dark,
+      grad: [[0, mixHex(t.accent, "FFFFFF", 0.15 + 0.5 * (1 - fade))], [100, mixHex(t.accent, "FFFFFF", 0.7)]] });
+    s.shape(bx + bw * 0.12, by + 0.12 * IN, bw * 0.76, Math.min(0.5 * IN, h * 0.3), { geom: "roundRect", color: "FFFFFF", alpha: 30, adj: '<a:gd name="adj" fmla="val 50000"/>' });
+    s.text(bx - 0.15 * IN, by - 1.25 * IN, bw + 0.3 * IN, 0.55 * IN, [{ t: x.label, sz: k > 4 ? 1300 : 1500, color: t.muted, align: "ctr" }], { anchor: "b", inset: 0 });
+    s.text(bx - 0.2 * IN, by - 0.72 * IN, bw + 0.4 * IN, 0.65 * IN, [{ t: disp(x, d.unit), sz: k > 4 ? 2600 : 3200, b: true, color: t.dark, align: "ctr" }], { anchor: "ctr", inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// O'sish trendi: chapda sarlavha va izoh, o'ngda tahrirlanadigan maydonli chiziq diagrammasi, pastda KPI qatori
+function trendSlide(t, d, n, total) {
+  const pts = (d.points || []).filter(p => p && isFinite(num(p.y))).slice(0, 12);
+  if (pts.length < 3) return chartSlide(t, d, n, total);
+  const s = new Slide(t.light), kp = (d.kpis || []).filter(x => x?.value).slice(0, 3);
+  s.text(0.8 * IN, 0.75 * IN, 4.4 * IN, 1.9 * IN, [{ t: d.title, sz: 3600, b: true, color: t.dark, font: "Georgia" }], { anchor: "b", inset: 0 });
+  if (d.subtitle) s.text(0.8 * IN, 2.7 * IN, 4.4 * IN, 0.5 * IN, [{ t: d.subtitle, sz: 2000, color: t.muted }], { inset: 0 });
+  s.shape(0.8 * IN, 3.3 * IN, 0.8 * IN, 0.06 * IN, { color: t.accent });
+  if (d.text) s.text(0.8 * IN, 3.55 * IN, 4.3 * IN, kp.length ? 1.5 * IN : 3 * IN, [{ t: d.text, sz: 1500, color: t.text }], { inset: 0 });
+  const chH = kp.length ? 4.35 * IN : 5.6 * IN; const _a = s.mark();
+  s.chart({ type: "trend", name: d.unit || d.title || "", labels: pts.map(p => String(p.x ?? "")), values: pts.map(p => num(p.y)), colors: [t.accent, t.dark], text: t.text, muted: t.muted, grid: t.soft, unit: d.unit }, 5.4 * IN, 0.75 * IN, W - 6.0 * IN, chH);
+  s.anim(_a);
+  if (kp.length) {
+    const y = H - 1.75 * IN, cw = (W - 1.6 * IN) / kp.length;
+    kp.forEach((x, i) => {
+      const _b = s.mark(), cx = 0.8 * IN + i * cw, ic = iconImg(x.icon);
+      if (i) s.shape(cx - 0.1 * IN, y + 0.1 * IN, 0.02 * IN, 1.0 * IN, { color: SOFT(t) });
+      s.shape(cx + 0.1 * IN, y + 0.1 * IN, 0.95 * IN, 0.95 * IN, { geom: "roundRect", color: SOFT(t), adj: '<a:gd name="adj" fmla="val 22000"/>' });
+      if (ic) s.image(ic, cx + 0.22 * IN, y + 0.22 * IN, 0.71 * IN, 0.71 * IN);
+      s.text(cx + 1.25 * IN, y, cw - 1.4 * IN, 0.7 * IN, [{ t: String(x.value), sz: 3000, b: true, color: t.dark }], { anchor: "b", inset: 0 });
+      s.text(cx + 1.25 * IN, y + 0.7 * IN, cw - 1.4 * IN, 0.5 * IN, [{ t: x.label || "", sz: 1400, color: t.muted }], { inset: 0 });
+      s.anim(_b);
+    });
+  }
+  return s;
+}
+
+// Oldin / keyin: ikki qatorli tahrirlanadigan ustunli diagramma, guruhlar ustida o'sish foizi
+function beforeAfterSlide(t, d, n, total) {
+  const gs = (d.groups || []).filter(g => g?.label && isFinite(num(g.a)) && isFinite(num(g.b))).slice(0, 5);
+  if (!gs.length) return chartSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total); subLine(s, t, d);
+  const top = d.subtitle ? 2.4 * IN : 2.0 * IN; const _a = s.mark();
+  s.chart({ type: "cols2", labels: gs.map(g => String(g.label)), series: [{ name: d.a_name || "Oldin", values: gs.map(g => num(g.a)), color: mixHex(t.accent, "FFFFFF", 0.55) }, { name: d.b_name || "Keyin", values: gs.map(g => num(g.b)), color: t.dark }], text: t.text, muted: t.muted, grid: t.soft, unit: d.unit }, 0.8 * IN, top, W - 1.6 * IN, H - top - 0.7 * IN);
+  s.anim(_a);
+  return s;
+}
+
+// To'lqinli vaqt chizig'i: voqealar navbat bilan tepada va pastda, 3D ikonka bilan
+function milestonesSlide(t, d, n, total) {
+  const ev = (d.events || []).filter(e => e?.year || e?.title).slice(0, 6);
+  if (ev.length < 3) return timelineSlide(t, { ...d, events: ev.map(e => ({ year: e.year, text: e.title || e.text })) }, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total); subLine(s, t, d);
+  const k = ev.length, x0 = 0.9 * IN, x1 = W - 0.9 * IN, mid = 4.35 * IN, amp = 0.28 * IN, step = (x1 - x0) / k;
+  const pts = []; for (let i = 0; i <= k * 2; i++) { const x = x0 + (x1 - x0) * i / (k * 2); pts.push([x, mid + (i % 2 ? amp : -amp)]); }
+  s.curve(pts, mixHex(t.accent, "FFFFFF", 0.4), 28575);
+  ev.forEach((e, i) => {
+    const _a = s.mark(), cx = x0 + step * (i + 0.5), up = i % 2 === 0, py = mid + (up ? -amp : amp) * 0.95, col = i % 2 ? t.dark : t.accent, ic = iconImg(e.icon);
+    s.shape(cx - 0.17 * IN, py - 0.17 * IN, 0.34 * IN, 0.34 * IN, { geom: "ellipse", color: col, line: "FFFFFF", lineW: 38100 });
+    const ly = up ? py - 0.25 * IN : py + 0.25 * IN, ty = up ? 1.95 * IN : py + 1.0 * IN;
+    s.line(cx, up ? ty + 1.55 * IN : ly, cx, up ? ly : ty - 0.05 * IN, mixHex(col, "FFFFFF", 0.5), 12700);
+    const bx = cx - step / 2 + 0.05 * IN, bw = step - 0.1 * IN;
+    s.shape(cx - 0.34 * IN, up ? ty + 0.95 * IN : ty - 0.72 * IN, 0.68 * IN, 0.68 * IN, { geom: "ellipse", color: "FFFFFF", line: SOFT(t), shadow: true });
+    if (ic) s.image(ic, cx - 0.24 * IN, (up ? ty + 0.95 * IN : ty - 0.72 * IN) + 0.1 * IN, 0.48 * IN, 0.48 * IN);
+    const tb = up ? ty - 0.05 * IN : ty + 0.05 * IN;
+    s.text(bx, up ? tb - 0.05 * IN : tb, bw, 0.42 * IN, [{ t: String(e.year || ""), sz: 2000, b: true, color: col, align: "ctr" }], { inset: 0, anchor: up ? "b" : "t" });
+    s.text(bx, up ? tb + 0.34 * IN : tb + 0.4 * IN, bw, 0.6 * IN, [{ t: [e.title, e.text].filter(Boolean).join(" — "), sz: k > 5 ? 1100 : 1250, color: t.text, align: "ctr" }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Bosqichlar: raqamli doiralar egri chiziq bo'ylab, yonida kartochka (ikonka, nom, izoh, ko'rsatkich)
+function stepsMetricSlide(t, d, n, total) {
+  const st = (d.steps || []).filter(x => x?.name).slice(0, 5);
+  if (st.length < 2) return processSlide(t, d, n, total);
+  const s = new Slide(t.light), k = st.length;
+  s.text(0.8 * IN, 1.2 * IN, 4.0 * IN, 2.4 * IN, [{ t: d.title, sz: 3400, b: true, color: t.dark, font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.shape(0.8 * IN, 3.8 * IN, 0.7 * IN, 0.06 * IN, { color: t.accent });
+  if (d.subtitle || d.text) s.text(0.8 * IN, 4.05 * IN, 3.9 * IN, 2.2 * IN, [{ t: d.subtitle || d.text, sz: 1600, color: t.muted }], { inset: 0 });
+  const y0 = 0.7 * IN, rh = (H - 1.3 * IN) / k, nx = 5.3 * IN, cx0 = 6.4 * IN, cw = W - cx0 - 0.6 * IN;
+  const P = st.map((_, i) => [nx + (i % 2 ? 0.45 * IN : 0), y0 + rh * (i + 0.5)]);
+  if (k > 1) s.curve(P, SOFT(t), 25400);
+  st.forEach((x, i) => {
+    const _a = s.mark(), [px, py] = P[i], col = mixHex(t.accent, t.dark, i / Math.max(1, k - 1)), ic = iconImg(x.icon), ch = Math.min(1.15 * IN, rh - 0.15 * IN), cy = py - ch / 2;
+    s.shape(px - 0.32 * IN, py - 0.32 * IN, 0.64 * IN, 0.64 * IN, { geom: "ellipse", grad: [[0, mixHex(col, "FFFFFF", 0.25)], [100, col]], shadow: true });
+    s.text(px - 0.32 * IN, py - 0.32 * IN, 0.64 * IN, 0.64 * IN, [{ t: String(i + 1).padStart(2, "0"), sz: 1500, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
+    s.line(px + 0.36 * IN, py, cx0 - 0.08 * IN, py, SOFT(t), 12700);
+    s.shape(cx0, cy, cw, ch, { geom: "roundRect", color: "FFFFFF", shadow: true, adj: '<a:gd name="adj" fmla="val 14000"/>' });
+    s.shape(cx0 + 0.2 * IN, py - 0.36 * IN, 0.72 * IN, 0.72 * IN, { geom: "ellipse", color: SOFT(t) });
+    if (ic) s.image(ic, cx0 + 0.31 * IN, py - 0.25 * IN, 0.5 * IN, 0.5 * IN);
+    const mw = x.metric ? 1.7 * IN : 0, tx = cx0 + 1.1 * IN, tw = cw - 1.25 * IN - mw;
+    s.text(tx, cy + 0.08 * IN, tw, 0.42 * IN, [{ t: x.name, sz: 1700, b: true, color: t.dark }], { anchor: "b", inset: 0 });
+    s.text(tx, cy + 0.5 * IN, tw, ch - 0.55 * IN, [{ t: x.text || "", sz: 1200, color: t.muted }], { inset: 0 });
+    if (x.metric) {
+      s.text(cx0 + cw - mw - 0.1 * IN, cy + 0.08 * IN, mw, 0.6 * IN, [{ t: String(x.metric), sz: 2600, b: true, color: col, align: "ctr" }], { anchor: "b", inset: 0 });
+      s.text(cx0 + cw - mw - 0.1 * IN, cy + 0.68 * IN, mw, 0.35 * IN, [{ t: String(x.metric_label || "").toUpperCase(), sz: 900, color: t.muted, align: "ctr" }], { inset: 0 });
+    }
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Foizlar: 2–4 ta kichik halqa diagramma (tahrirlanadigan), markazda katta foiz
+function percentsSlide(t, d, n, total) {
+  const items = (d.items || []).filter(x => x?.label && isFinite(num(x.value))).slice(0, 4);
+  if (!items.length) return statsSlide(t, d, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total); subLine(s, t, d);
+  const k = items.length, cw = (W - 1.6 * IN) / k, r = Math.min(1.45 * IN, cw / 2 - 0.25 * IN), cy = 3.75 * IN, pal = palette(t);
+  items.forEach((x, i) => {
+    const _a = s.mark(), cx = 0.8 * IN + cw * (i + 0.5), v = Math.max(0, Math.min(100, num(x.value))), col = pal[i % pal.length];
+    s.chart({ type: "doughnut", hole: 72, nolabels: true, labels: [x.label, ""], values: [v, 100 - v], colors: [col, mixHex(col, "FFFFFF", 0.82)], bg: t.light, text: t.text, muted: t.muted, grid: t.soft }, cx - r, cy - r, 2 * r, 2 * r);
+    s.text(cx - r, cy - 0.45 * IN, 2 * r, 0.9 * IN, [{ t: `${fmtNum(v)}%`, sz: 3200, b: true, color: col, align: "ctr" }], { anchor: "ctr", inset: 0 });
+    s.text(cx - cw / 2 + 0.15 * IN, cy + r + 0.2 * IN, cw - 0.3 * IN, 0.5 * IN, [{ t: x.label, sz: 1700, b: true, color: t.dark, align: "ctr" }], { inset: 0 });
+    if (x.note) s.text(cx - cw / 2 + 0.15 * IN, cy + r + 0.65 * IN, cw - 0.3 * IN, 0.8 * IN, [{ t: x.note, sz: 1200, color: t.muted, align: "ctr" }], { inset: 0 });
+    s.anim(_a);
+  });
+  return s;
+}
+
+// Viloyatlar xaritasi: chapda rangli xarita (rasm), o'ngda reyting
+function regionsSlide(t, d, n, total) {
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const rs = (d.regions || []).filter(r => r?.name && isFinite(num(r.value))).sort((a, b) => num(b.value) - num(a.value));
+  const mw = W * 0.56, bx = 0.6 * IN, by = 1.55 * IN, bh = H - by - 0.5 * IN;
+  if (d._img) { const ir = d._img.w / d._img.h; let w = mw, h = mw / ir; if (h > bh) { h = bh; w = bh * ir; } const _a = s.mark(); s.image(d._img, bx, by + (bh - h) / 2, w, h); s.anim(_a); }
+  const x0 = bx + mw + 0.35 * IN, w = W - x0 - 0.6 * IN, top = rs.slice(0, 6), max = num(top[0]?.value) || 1, rh = Math.min(0.85 * IN, (bh - 0.4 * IN) / Math.max(1, top.length));
+  s.text(x0, by, w, 0.4 * IN, [{ t: (d.unit ? `${d.legend || "Ko'rsatkich"} · ${d.unit}` : d.legend || "ENG YUQORI").toUpperCase(), sz: 1200, b: true, color: t.muted }], { inset: 0 });
+  top.forEach((r, i) => {
+    const _a = s.mark(), y = by + 0.5 * IN + i * rh, col = mixHex(t.dark, t.accent, i / Math.max(1, top.length - 1));
+    s.text(x0, y, w * 0.62, 0.4 * IN, [{ t: `${String(i + 1).padStart(2, "0")}  ${r.name}`, sz: 1600, b: true, color: t.text }], { anchor: "ctr", inset: 0 });
+    s.text(x0 + w * 0.55, y, w * 0.45, 0.4 * IN, [{ t: disp(r, d.unit), sz: 1900, b: true, color: col, align: "r" }], { anchor: "ctr", inset: 0 });
+    s.shape(x0, y + 0.45 * IN, w, 0.08 * IN, { geom: "roundRect", color: SOFT(t), adj: '<a:gd name="adj" fmla="val 50000"/>' });
+    s.shape(x0, y + 0.45 * IN, Math.max(0.1 * IN, w * num(r.value) / max), 0.08 * IN, { geom: "roundRect", color: col, adj: '<a:gd name="adj" fmla="val 50000"/>' });
+    s.anim(_a);
+  });
+  return s;
+}
+
 // ---------------- Bo'lim slaydi va rasmli infografikalar ----------------
 function sectionSlide(t, d, n, total) {
   const s = new Slide(t.dark);
@@ -1121,7 +1340,7 @@ export function addLessonSlides(data) {
   return data;
 }
 
-const LAYOUTS = { section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+const LAYOUTS = { ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 

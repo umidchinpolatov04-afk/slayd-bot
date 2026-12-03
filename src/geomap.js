@@ -46,3 +46,33 @@ export function geoMapSvg({ points, routes, highlight, area, areaName }, colors)
   s += `<rect x="1.5" y="1.5" width="${Wd - 3}" height="${H - 3}" fill="none" stroke="#9fbfd2" stroke-width="3"/>` + icon("compass", Wd - 110, 30, 70, "#5f7f93", 1.6);
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}">${s}</svg>`, w: Wd, h: H };
 }
+
+// ---------------- O'zbekiston viloyatlari: qiymat bo'yicha rangli xarita ----------------
+import UZR from "./vendor/uz-regions.json";
+const norm = s => String(s || "").toLowerCase().replace(/[‘’ʻʼ`']/g, "").replace(/viloyati|viloyat|region|respublikasi|shahar|shahri|city/g, m => /shahar|shahri|city/.test(m) ? "shahri" : "").replace(/\s+/g, " ").trim();
+const ALIAS = { "toshkent": "toshkent viloyati", "tashkent": "toshkent viloyati", "fargona": "fargona", "fergana": "fargona", "qoraqalpogiston": "qoraqalpogiston", "karakalpakstan": "qoraqalpogiston", "samarkand": "samarqand", "bukhara": "buxoro", "khorezm": "xorazm", "jizzakh": "jizzax", "navoi": "navoiy", "kashkadarya": "qashqadaryo", "surkhandarya": "surxondaryo", "syrdarya": "sirdaryo", "toshkent shahri": "toshkent shahri", "tashkent shahri": "toshkent shahri" };
+const keyOf = s => { const n = norm(s); return ALIAS[n] || n; };
+const mix = (a, b, t) => "#" + [0, 2, 4].map(i => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - t) + parseInt(b.slice(1 + i, 3 + i), 16) * t).toString(16).padStart(2, "0")).join("");
+export function regionsSvg({ regions, unit }, colors) {
+  const Wd = 1400, H = 900, c1 = hexIn(colors?.[0] || "#1e88e5"), c2 = hexIn(colors?.[1] || "#0d47a1");
+  const vals = new Map((regions || []).map(r => [keyOf(r.name), { v: num(r.value), r }]).filter(([, x]) => x.v !== null));
+  const feats = UZR.map(g => ({ type: "Feature", properties: { n: g.n, c: g.c }, geometry: { type: "MultiPolygon", coordinates: g.r.map(ring => { const c = ring.slice(); let a = 0; for (let i = 0; i < c.length - 1; i++) a += c[i][0] * c[i + 1][1] - c[i + 1][0] * c[i][1]; if (a > 0) c.reverse(); return [c]; }) } }));
+  const allPts = UZR.flatMap(g => g.r.flat());
+  const pr = geoMercator().fitExtent([[30, 20], [Wd - 30, H - 110]], { type: "MultiPoint", coordinates: allPts }), path = geoPath(pr);
+  const vs = [...vals.values()].map(x => x.v), lo = Math.min(...vs), hi = Math.max(...vs);
+  let s = `<rect width="${Wd}" height="${H}" fill="#ffffff" fill-opacity="0"/>`;
+  for (const f of countries()) { const b = path.bounds(f); if (b[1][0] < -50 || b[0][0] > Wd + 50 || b[1][1] < -50 || b[0][1] > H + 50) continue; if (f.properties?.name === "Uzbekistan") continue; s += `<path d="${path(f)}" fill="#efebe3" stroke="#d6cfc0" stroke-width="1.5"/>`; }
+  for (const r of WATER.lakes) { const f = ringsToFeature(r, WATER.q), b = path.bounds(f); if (b[1][0] > 0 && b[0][0] < Wd && b[1][1] > 0 && b[0][1] < H) s += `<path d="${path(f)}" fill="#cfe3ef"/>`; }
+  for (const f of feats) { const x = vals.get(keyOf(f.properties.n)); const t = x && hi > lo ? (x.v - lo) / (hi - lo) : x ? 0.6 : null;
+    s += `<path d="${path(f)}" fill="${t == null ? "#e6e2d8" : mix(mix(c1, "#ffffff", 0.75), c2, 0.15 + t * 0.85)}" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>`; }
+  for (const f of feats) { const x = vals.get(keyOf(f.properties.n)); const [px, py] = pr(f.properties.c); const small = /shahri|Andijon|Namangan|Farg|Sirdaryo/.test(f.properties.n);
+    const dark = x && hi > lo && (x.v - lo) / (hi - lo) > 0.45, fcol = dark ? "#ffffff" : "#263238";
+    if (small) { if (x) s += `<circle cx="${px}" cy="${py}" r="7" fill="#ffffff" stroke="${c2}" stroke-width="3"/>`; continue; }
+    s += `<text x="${px}" y="${py - 4}" font-family="Nunito" font-size="26" font-weight="800" fill="${fcol}" text-anchor="middle">${esc(f.properties.n.replace(" viloyati", ""))}</text>`;
+    if (x) s += `<text x="${px}" y="${py + 26}" font-family="Nunito" font-size="24" fill="${fcol}" text-anchor="middle">${esc(x.r.display || String(x.r.value))}${unit && !x.r.display ? (unit === "%" ? "%" : " " + esc(unit)) : ""}</text>`; }
+  // shkala
+  const lx = 40, ly = H - 70, lw = 380;
+  s += `<defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="${mix(mix(c1, "#ffffff", 0.75), c2, 0.15)}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect x="${lx}" y="${ly}" width="${lw}" height="18" rx="9" fill="url(#lg)"/>`;
+  if (vs.length) s += `<text x="${lx}" y="${ly + 46}" font-family="Nunito" font-size="20" fill="#455a64">${esc(String(lo))}</text><text x="${lx + lw}" y="${ly + 46}" font-family="Nunito" font-size="20" fill="#455a64" text-anchor="end">${esc(String(hi))}${unit ? " " + esc(unit) : ""}</text>`;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}">${s}</svg>`, w: Wd, h: H };
+}

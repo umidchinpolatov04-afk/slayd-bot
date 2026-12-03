@@ -7,3 +7,4 @@ Vendored third-party code and data:
 - docread.mjs — unpdf 2.2 (MIT, serverless PDF.js — Apache-2.0) + mammoth 1.13 browser build (BSD-2-Clause), bundled with esbuild
 - src/icons3d.js — Microsoft Fluent Emoji 3D (MIT), via @lobehub/fluent-emoji-3d, 128px PNG
 - src/illus.js — Microsoft Fluent Emoji Flat (MIT), via @iconify-json/fluent-emoji-flat
+- uz-regions.json — Natural Earth admin-1 (public domain), O'zbekiston viloyatlari, soddalashtirilgan

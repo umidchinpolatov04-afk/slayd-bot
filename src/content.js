@@ -121,6 +121,16 @@ INFOGRAFIKA va SXEMALAR (ko'rgazmalilik uchun eng muhimi):
 - "rings": foiz halqalari — "items": 2-4 ta {label, value — 0-100 foiz, text — 3-8 so'z}. Faqat ishonchli foizlar bilan.
 - "proscons": afzallik va kamchiliklar — "pros": 2-4, "cons": 2-4 (har biri 3-10 so'z), "pros_title", "cons_title" (ixtiyoriy).
 - "numbered": raqamli ro'yxat 01, 02... — "items": 3-6 ta {name — 1-3 so'z, text — 5-12 so'z}. Asosiy qoidalar, g'oyalar, xususiyatlar.
+ZAMONAVIY INFOGRAFIKALAR (raqamli ma'lumot bo'lsa — albatta ishlat; faqat ISHONCHLI raqamlar):
+- "kpi": bir qarashda — "items": 3-4 ta {value — katta son/qisqa ("37,5 mln", "+48%", "1370"), label — 2-5 so'z, icon}, "text" (ixtiyoriy 1 gap). Mavzuning asosiy raqamlari.
+- "ranking": reyting — "items": 3-6 ta {name, value — son, note — ixtiyoriy 2-5 so'z}, "unit", "total": {value, label} (ixtiyoriy). Eng katta shaharlar, viloyatlar, davlatlar, hosil va h.k.
+- "glass_bars": katta ustunlar — "items": 3-5 ta {label — 2-4 so'z, value — son, display — ko'rinadigan matn ("+48%")}, "subtitle". O'sish, natija, solishtirish.
+- "trend": vaqt bo'yicha o'zgarish — "points": 4-10 ta {x — yil, y — son}, "unit", "subtitle" ("1991 – 2024"), "text" (1 gap xulosa), "kpis": 2-3 ta {value, label, icon} (ixtiyoriy). Aholi, ishlab chiqarish, hudud o'zgarishi.
+- "before_after": oldin/keyin — "a_name", "b_name" (masalan "1913", "1940"), "groups": 2-5 ta {label, a — son, b — son}, "unit".
+- "milestones": to'lqinli vaqt chizig'i — "events": 4-6 ta {year, title — 1-4 so'z, text — ixtiyoriy 2-6 so'z, icon}. Asosiy sanalar (oddiy "timeline" dan ko'ra ko'proq ishlat).
+- "steps": bosqichlar — "steps": 3-5 ta {name — 1-3 so'z, text — 4-10 so'z, icon, metric — ixtiyoriy son, metric_label — 1-2 so'z}, "subtitle". Jarayon, tartib, qonun qabul qilish, tajriba bosqichlari.
+- "percents": foiz halqalari — "items": 2-4 ta {label, value — 0-100 orasidagi son, note — ixtiyoriy}. Ulushlar, foiz ko'rsatkichlari.
+- "regions": O'ZBEKISTON VILOYATLARI rangli xaritasi — "regions": 6-14 ta {name — viloyat nomi (Samarqand, Buxoro, Xorazm, Qoraqalpog'iston, Toshkent shahri, Toshkent viloyati, Farg'ona, Andijon, Namangan, Sirdaryo, Jizzax, Qashqadaryo, Surxondaryo, Navoiy), value — son}, "unit", "legend" (ko'rsatkich nomi). Faqat O'zbekiston viloyatlari bo'yicha ma'lumot bo'lsa.
 RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ishlat):
 - "tree": sulola / shajara / tasnif daraxti — "nodes": 3-10 ta {name — 1-3 so'z, years — ixtiyoriy ("1370–1405"), note — 2-6 so'z, parent — ota tugun indeksi (birinchisi -1)}. Sulolalar, hukmdorlar avlodi, tasnif.
 - "pictogram": raqamlar piktogrammasi — "items": 2-3 ta {value — son ("200 000", "27"), label — 2-6 so'z, icon — ikonka nomi}. Qo'shin soni, aholi, shaharlar soni kabi ISHONCHLI raqamlar.
@@ -129,7 +139,7 @@ RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ish
 - "facts": «Bilasizmi?» kartochkalari — "items": 3-4 ta {icon, fact — qiziqarli, kam ma'lum fakt (12-25 so'z)}. Har prezentatsiyada 1 ta bo'lsin.
 Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" yoki "venn" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
-NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram", "person" dan mavzuga mosini (kamida 2 tasini) va 1 ta "facts" ishlat. Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
+NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram", "person" dan mavzuga mosini (kamida 2 tasini) va 1 ta "facts" ishlat. Raqamli ma'lumoti bor mavzularda "kpi", "ranking", "glass_bars", "trend", "percents" dan kamida 2 tasini ishlat; sanalar bo'lsa "milestones", jarayon bo'lsa "steps". Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
 BO'LIMLAR: "bolimlar" — prezentatsiyani 3-5 ta mantiqiy bo'limga ajrat: [{"nomi": bo'lim nomi 2-6 so'z, "image_query": inglizcha Wikipedia nomi yoki null, "image_prompt": inglizcha rasm tavsifi}]. Har bir slaydga "bolim": shu slayd tegishli bo'lim raqami (1, 2, 3...) qo'sh; bo'limlar tartib bilan ketsin.
 IKONKALAR: "image" slaydida "icons" — har bir punkt uchun bittadan ikonka nomi (punktlar soniga teng massiv); "pictogram" va "facts" elementlarida "icon". Faqat shu ro'yxatdan: ${ICON_NAMES.join(", ")}.
 ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazmunini KO'RGAZMALI TUSHUNTIRADIGAN rasm uchun: {"tasvir": inglizcha 1-3 gap — nimani chizish kerak (jarayon, sabab→oqibat, taqqoslash, tuzilma, tarixiy sahna, obyekt qismlari...), qaysi obyektlar, strelkalar, bosqichlar; "yozuvlar": rasm ustiga yoziladigan 2-5 ta JUDA qisqa yorliq (1-3 so'z) ${LANGS_NAME(lang)} tilida}. Rasm mazmunni tushuntirsin, shunchaki bezak bo'lmasin.
@@ -171,6 +181,9 @@ Faqat JSON qaytar:
   {"layout":"map","title":"...","points":[{"name":"...","lat":0,"lon":0,"note":"..."}],"routes":[[0,1]],"hudud":[[0,0]],"hudud_nomi":"...","highlight":["..."]},
   {"layout":"person","title":"...","name":"...","years":"...","role":"...","facts":[{"icon":"...","text":"..."}],"quote":"...","image_query":"...","photo_query":null,"image_prompt":"..."},
   {"layout":"facts","title":"Bilasizmi?","items":[{"icon":"...","fact":"..."}]},
+  {"layout":"kpi","title":"...","items":[{"value":"...","label":"...","icon":"..."}]},
+  {"layout":"milestones","title":"...","events":[{"year":"...","title":"...","text":"...","icon":"..."}]},
+  {"layout":"steps","title":"...","steps":[{"name":"...","text":"...","icon":"...","metric":"...","metric_label":"..."}]},
   {"layout":"stats","title":"...","stats":[{"value":"...","label":"..."}]},
   {"layout":"chart","title":"...","unit":"...","items":[{"label":"...","value":0}]},
   {"layout":"comparison","title":"...","left":{"title":"...","bullets":["..."]},"right":{"title":"...","bullets":["..."]}},
