@@ -1,11 +1,11 @@
 // PowerPoint (.pptx) yasash: slayd turlari, rasmlar, ma'ruza matni, test slaydlari
-import { esc, HDR, zip, b64ToBytes } from "./util.js";
+import { esc, HDR, zip, b64ToBytes, toB64 } from "./util.js";
 
 const W = 12192000, H = 6858000, IN = 914400;
 
 export const THEMES = [
   { name: "Muzey",     dark: "161616", accent: "A07D55", light: "E7E6E3", text: "1A1A1A", muted: "6A6A6A", soft: "D3D2CD", sub: "C9C6BE", style: "museum" },
-  { name: "Tarixiy",   dark: "1F3A5F", accent: "C9A227", light: "F7F4EC", text: "1E1E1E", muted: "5B6472", soft: "E9E1CC", sub: "E8D9A8" },
+  { name: "Tarixiy",   dark: "1B2A4E", accent: "B8901F", light: "F3EAD7", text: "2A2119", muted: "6B5E4E", soft: "E6D8B8", sub: "E8D9A8", style: "parchment" },
   { name: "Zamonaviy", dark: "0F4C5C", accent: "F59E0B", light: "F8FAFC", text: "1F2937", muted: "64748B", soft: "DCEFF2", sub: "FDE7B0" },
   { name: "Klassik",   dark: "6B1D1D", accent: "D4A373", light: "FFFBF5", text: "292524", muted: "78716C", soft: "F3E3D3", sub: "FDE7D0" },
   { name: "Tabiat",    dark: "1B4332", accent: "74C69D", light: "F4FAF6", text: "1B2420", muted: "5F6F66", soft: "D8EFE2", sub: "C7EBD6" },
@@ -202,7 +202,7 @@ import { tg, DOCX_MIME } from "./tg.js";
 import { personCardSvg, factCardsSvg } from "./cards.js";
 import { methodVisualSvg, iconBadgeSvg, ICON_NAMES, treeSvg, pictoSvg, mapSvg, factsSvg, illusSvg, guessIllus } from "./visuals.js";
 import { svgPng } from "./render.js";
-const IMAGE_LAYOUTS = new Set(["image", "quote", "hero"]);
+const IMAGE_LAYOUTS = new Set(["image", "quote", "hero", "story"]);
 async function sourceImages(env, rows) {
   const out = [];
   for (const r of (rows || []).filter(r => r.mime === "application/pdf" || r.mime === DOCX_MIME).slice(0, 3)) {
@@ -242,9 +242,10 @@ function guessIcon(text, i) { for (const [re, n] of ICON_KW) if (re.test(text ||
 export async function attachImages(env, data, opts = {}) {
   usedImages.clear(); credits.clear();
   await loadCustomIcons(env, data);
-  data._bg = await loadBg(env, data);
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
   const museum = th.style === "museum";
+  data._bg = th.style === "parchment" ? null : await loadBg(env, data);
+  if (th.style === "parchment" && env?.ASSETS) try { const r = await env.ASSETS.fetch(new Request("https://assets.local/tex/parchment.jpg")); if (r.ok) data._tex = { bytes: new Uint8Array(await r.arrayBuffer()), ext: "jpeg", w: 1600, h: 900, src: "tex" }; } catch (e) { console.log("tex", e?.message); }
   // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
   const docPool = await sourceImages(env, opts.rows);
   let drawnLeft = Number(env.ILLUS_MAX) || 12;
@@ -283,6 +284,14 @@ export async function attachImages(env, data, opts = {}) {
       jobs.push(img(it.image_query, it.image_prompt || `${it.name}, ${data.title}`, false, it.photo_query).then(x => { it._img = x; }));
   }
   await Promise.all(jobs);
+  // Chetlari fonga eriydigan rasm (hikoya slaydi; Tarixiy mavzudagi rasmli slaydlar)
+  const fades = [];
+  for (const s of data.slides) {
+    if (!s._img || s._img.src === "drawn" || s._img.ext === undefined) continue;
+    if (s.layout === "story" || (th.style === "parchment" && s.layout === "image")) fades.push(fadeImage(s._img).then(x => { s._fade = x; }));
+  }
+  if (th.style === "parchment" && data._img && !data._bg) fades.push(fadeImage(data._img).then(x => { data._fade = x; }));
+  await Promise.all(fades);
   data._credits = [...credits].slice(0, 12);
   // Yakuniy tekshiruv: juda uzun punktlarni qisqartirish, ortiqcha punktlarni olib tashlash
   for (const s of data.slides) if (Array.isArray(s.bullets)) s.bullets = s.bullets.slice(0, 5).map(b => { const w = String(b).split(/\s+/); if (w.length <= 32) return b; const cut = w.slice(0, 30).join(" "), dot = cut.lastIndexOf(". "); return dot > 60 ? cut.slice(0, dot + 1) : cut + "…"; });
@@ -290,6 +299,22 @@ export async function attachImages(env, data, opts = {}) {
     infographics: data.slides.filter(s => !["image", "hero", "quote", "section", "question", "agenda", "closing"].includes(s.layout)).length };
   for (const s of data.slides) if (s.layout === "person" && s._img) data._stats.photos++;
   data._stats.drawn = data.slides.filter(s => s._img?.src === "drawn").length;
+}
+
+// Rasmning chap cheti va tepa/pasti fonga silliq eriydi (shaffof PNG)
+export async function fadeImage(im) {
+  if (!im?.bytes || !im.w || !im.h) return null;
+  try {
+    const w = 900, h = Math.max(1, Math.round(w * im.h / im.w)), mime = im.ext === "png" ? "image/png" : "image/jpeg";
+    const st = (o, a) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>` +
+      `<linearGradient id="gx" x1="0" x2="1" y1="0" y2="0">${st(0, 0)}${st(0.38, 1)}${st(1, 1)}</linearGradient>` +
+      `<linearGradient id="gy" x1="0" x2="0" y1="0" y2="1">${st(0, 0)}${st(0.14, 1)}${st(0.86, 1)}${st(1, 0)}</linearGradient>` +
+      `<mask id="mx"><rect width="${w}" height="${h}" fill="url(#gx)"/></mask><mask id="my"><rect width="${w}" height="${h}" fill="url(#gy)"/></mask></defs>` +
+      `<g mask="url(#my)"><g mask="url(#mx)"><image width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" xlink:href="data:${mime};base64,${toB64(im.bytes)}"/></g></g></svg>`;
+    const out = await svgPng(svg, w, "rgba(0,0,0,0)");
+    return { ...im, ...out, ext: "png", src: im.src };
+  } catch (e) { console.log("fade", e?.message); return null; }
 }
 
 // ---------------- XML yordamchilari ----------------
@@ -392,12 +417,14 @@ class Slide {
   // paras: [{t, sz, color, b, i, align, bullet}]
   // fit: matn kattalashtiriladi (BOOST), so'ng qutiga sig'guncha kichraytiriladi yoki bo'sh joy ko'p bo'lsa kattalashadi
   text(x, y, w, h, paras, { anchor = "t", color: boxColor, alpha, inset = 91440, fit = true } = {}) {
+    paras = paras.map(p => p.runs ? { ...p, t: p.runs.map(r => r.t).join("") } : p);
     if (fit) paras = fitParas(paras, w, h, inset);
     const ps = paras.map(p => {
       const bu = p.bullet
         ? `<a:pPr marL="400050" indent="-400050" algn="${p.align || "l"}"><a:spcBef><a:spcPts val="${p.space ?? 1200}"/></a:spcBef><a:buClr><a:srgbClr val="${p.bullet}"/></a:buClr><a:buFont typeface="Arial"/><a:buChar char="●"/></a:pPr>`
         : `<a:pPr algn="${p.align || "l"}"><a:spcBef><a:spcPts val="${p.space ?? 0}"/></a:spcBef><a:buNone/></a:pPr>`;
-      return `<a:p>${bu}<a:r><a:rPr lang="uz-Latn-UZ" sz="${p.sz}" b="${p.b ? 1 : 0}" i="${p.i ? 1 : 0}" dirty="0">${this.fill(p.color)}<a:latin typeface="${p.font || "Calibri"}"/><a:cs typeface="Calibri"/></a:rPr><a:t>${esc(p.t)}</a:t></a:r></a:p>`;
+      const runs = p.runs || [{ t: p.t, b: p.b, i: p.i, color: p.color }];
+      return `<a:p>${bu}${runs.map(r => `<a:r><a:rPr lang="uz-Latn-UZ" sz="${p.sz}" b="${r.b ? 1 : 0}" i="${r.i ? 1 : 0}" dirty="0">${this.fill(r.color || p.color)}<a:latin typeface="${p.font || "Calibri"}"/><a:cs typeface="Calibri"/></a:rPr><a:t>${esc(r.t)}</a:t></a:r>`).join("")}</a:p>`;
     }).join("");
     this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="T"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${this.fill(boxColor, alpha)}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${inset}" rIns="${inset}" tIns="${inset / 2}" bIns="${inset / 2}" anchor="${anchor}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${ps}</p:txBody></p:sp>`);
   }
@@ -434,6 +461,12 @@ class Slide {
 
 // ---------------- Slayd turlari ----------------
 function header(s, t, title, n, total) {
+  if (t.style === "parchment") {
+    if (t._eb) s.text(1.25 * IN, 0.3 * IN, 7 * IN, 0.3 * IN, [{ t: String(t._eb).slice(0, 70), sz: 1100, b: true, color: t.accent }], { inset: 0, fit: false });
+    s.text(0.62 * IN, 0.62 * IN, 0.5 * IN, 0.6 * IN, [{ t: "◆", sz: 2000, color: t.accent, align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+    s.text(1.15 * IN, 0.55 * IN, W - 2.1 * IN, 0.8 * IN, [{ t: title, sz: String(title || "").length > 48 ? 2600 : 3000, b: true, color: t.dark }], { anchor: "ctr", inset: 0 });
+    footer(s, t, n, total); return;
+  }
   if (t.style === "museum") {
     museumDeco(s, t, n);
     s.text(0.8 * IN, 0.38 * IN, 6 * IN, 0.3 * IN, [{ t: String(t._eb || "").slice(0, 60), sz: 1100, b: true, color: t.text }], { inset: 0 });
@@ -446,6 +479,7 @@ function header(s, t, title, n, total) {
   footer(s, t, n, total);
 }
 function footer(s, t, n, total) {
+  if (t.style === "parchment") { s.shape(W - 1.75 * IN, H - 0.5 * IN, 1.35 * IN, 0.32 * IN, { geom: "roundRect", color: "FBF6EA", line: t.soft, lineW: 9525 }); s.text(W - 1.75 * IN, H - 0.5 * IN, 1.35 * IN, 0.32 * IN, [{ t: `${n} / ${total}`, sz: 1000, b: true, color: t.muted, align: "ctr" }], { anchor: "ctr", inset: 0, fit: false }); return; }
   if (t.style === "museum") { s.text(W - 1.9 * IN, H - 0.45 * IN, 1.5 * IN, 0.3 * IN, [{ t: `${String(n).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, sz: 1000, b: true, color: t.muted, align: "r" }], { anchor: "ctr", inset: 0 }); return; }
   s.text(W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: t.muted, align: "r" }], { anchor: "ctr" });
 }
@@ -588,7 +622,7 @@ let CUR_BG = null;
 const bgInk = bg => bg?.dark ? { main: "FFFFFF", sub: "E6E6EE", muted: "C8C8D4" } : { main: "2A2119", sub: "4A3F35", muted: "7A6E62" };
 function bgTitle(t, d) {
   const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.5;
-  s.image(bg, 0, 0, W, H);
+  s.image(bg, 0, 0, W, H); s._full = true;
   s.text(X, 0.75 * IN, Wt, 0.4 * IN, [{ t: (STR.present || "Taqdimot").toUpperCase(), sz: 1200, b: true, color: t.accent }], { inset: 0, fit: false });
   const tl = String(d.title || "").length, tsz = tl > 60 ? 4000 : tl > 36 ? 4800 : 5800;
   s.text(X, 1.25 * IN, Wt, 3.1 * IN, [{ t: d.title, sz: tsz, b: true, color: ink.main, font: "Georgia" }], { anchor: "b", inset: 0 });
@@ -598,7 +632,7 @@ function bgTitle(t, d) {
 }
 function bgSection(t, d, n, total) {
   const bg = CUR_BG, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.44;
-  s.image(bg, 0, 0, W, H);
+  s.image(bg, 0, 0, W, H); s._full = true;
   s.text(X, 0.9 * IN, Wt, 0.4 * IN, [{ t: `${STR.section || "Bo‘lim"} ${d.num || 1}`.toUpperCase(), sz: 1300, b: true, color: t.accent }], { inset: 0, fit: false });
   s.text(X - 0.05 * IN, 1.3 * IN, Wt, 2.1 * IN, [{ t: String(d.num || 1).padStart(2, "0"), sz: 12000, b: true, color: ink.main, font: "Georgia" }], { anchor: "t", inset: 0, fit: false });
   s.text(X, 3.6 * IN, Wt, 2.0 * IN, [{ t: d.title || "", sz: d.title?.length > 40 ? 3600 : 4400, b: true, color: ink.main, font: "Georgia" }], { anchor: "t", inset: 0 });
@@ -608,7 +642,7 @@ function bgSection(t, d, n, total) {
 }
 function bgEnd(t, d) {
   const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.5;
-  s.image(bg, 0, 0, W, H);
+  s.image(bg, 0, 0, W, H); s._full = true;
   s.text(X, 1.2 * IN, Wt, 1.8 * IN, [{ t: STR.thx || STR.thanks, sz: 7200, b: true, color: ink.main, font: "Georgia" }], { anchor: "b", inset: 0, fit: false });
   s.shape(X, 3.2 * IN, 1.1 * IN, 0.06 * IN, { color: t.accent });
   s.text(X, 3.45 * IN, Wt, 1.0 * IN, [{ t: STR.thanks, sz: 2000, b: true, color: ink.sub }, { t: d.title, sz: 1500, color: ink.muted, space: 400 }], { inset: 0 });
@@ -616,8 +650,21 @@ function bgEnd(t, d) {
   return s;
 }
 
+function parchTitle(t, d) {
+  const s = new Slide(t.light), X = 0.9 * IN, Wt = W * 0.42;
+  if (d._fade) { const ih = H, iw = Math.min(W * 0.62, ih * d._fade.w / d._fade.h); s.image(d._fade, W - iw, 0, iw, ih); }
+  s.text(X, 0.9 * IN, Wt, 0.4 * IN, [{ t: (STR.present || "Taqdimot").toUpperCase(), sz: 1200, b: true, color: t.accent }], { inset: 0, fit: false });
+  const tl = String(d.title || "").length, tsz = tl > 60 ? 4000 : tl > 36 ? 4800 : 5800;
+  s.text(X, 1.35 * IN, Wt, 3.0 * IN, [{ t: d.title, sz: tsz, b: true, color: t.dark, font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.text(X, 4.55 * IN, 0.4 * IN, 0.4 * IN, [{ t: "◆", sz: 1600, color: t.accent }], { inset: 0, fit: false });
+  s.shape(X + 0.45 * IN, 4.74 * IN, 1.6 * IN, 0.03 * IN, { color: t.accent });
+  s.text(X, 5.05 * IN, Wt, 1.2 * IN, [{ t: d.subtitle || "", sz: 2000, b: true, color: "8A5A2B" }], { inset: 0 });
+  return s;
+}
+
 function titleSlide(t, d) {
   if (d._bg) return bgTitle(t, d);
+  if (t.style === "parchment") return parchTitle(t, d);
   if (t.style === "museum") return museumTitle(t, d);
   const s = new Slide(t.dark);
   const tl = String(d.title || "").length, tsz = tl > 70 ? 3800 : tl > 45 ? 4400 : 5200;
@@ -684,6 +731,16 @@ function imageSlide(t, d, n, total) {
   const bullets = (d.bullets || []).slice(0, 5);
   const sz = bulletSize(bullets);
   if (t.style === "museum" && d._img && d._img.src !== "drawn") return museumImage(t, d, n, total, bullets, sz);
+  if (t.style === "parchment" && d._fade) { // rasm o'ngda fonga eriydi, matn chapda
+    header(s, t, d.title, n, total);
+    const ih = H - 1.2 * IN, iw = Math.min(W * 0.58, ih * d._fade.w / d._fade.h);
+    s.image(d._fade, W - iw, 1.2 * IN, iw, ih);
+    const tw = W - iw - 0.5 * IN, top = 1.65 * IN, bh = (d.natija ? H - 1.45 * IN : H - 0.75 * IN) - top;
+    if (d._icons) iconRows(s, t, 0.8 * IN, top, tw, bh, bullets, d._icons, sz - 100);
+    else { const _a = s.mark(); s.text(0.8 * IN, top, tw, bh, bullets.map(b => ({ t: b, sz, color: t.text, bullet: t.accent, space: 1200 }))); s.anim(_a); }
+    if (d.natija) { const _a = s.mark(); infoBar(s, t, 0.8 * IN, H - 1.2 * IN, W - 1.6 * IN, 0.62 * IN, STR.natija || "Natija", d.natija, "natija"); s.anim(_a); }
+    return s;
+  }
   if (d._img?.src === "drawn") { // AI tushuntiruvchi chizma: rasm to'liq (kesilmaydi), yonida ikonkali punktlar
     header(s, t, d.title, n, total);
     const right = n % 2 === 0, ar = (d._img.w || 4) / (d._img.h || 3), ih = 5.35 * IN, iw = Math.min(ih * ar, W * 0.56), ih2 = iw / ar;
@@ -858,8 +915,19 @@ function quoteSlide(t, d, n, total) {
   return s;
 }
 
+function parchEnd(t, d) {
+  const s = new Slide(t.light), X = 0.9 * IN, Wt = W * 0.42;
+  if (d._fade) { const ih = H, iw = Math.min(W * 0.62, ih * d._fade.w / d._fade.h); s.image(d._fade, W - iw, 0, iw, ih); }
+  s.text(X, 1.3 * IN, Wt, 1.8 * IN, [{ t: STR.thx || STR.thanks, sz: 7200, b: true, color: t.dark, font: "Georgia" }], { anchor: "b", inset: 0, fit: false });
+  s.text(X, 3.3 * IN, 0.4 * IN, 0.4 * IN, [{ t: "◆", sz: 1600, color: t.accent }], { inset: 0, fit: false });
+  s.shape(X + 0.45 * IN, 3.49 * IN, 1.6 * IN, 0.03 * IN, { color: t.accent });
+  s.text(X, 3.8 * IN, Wt, 1.0 * IN, [{ t: STR.thanks, sz: 2000, b: true, color: "8A5A2B" }, { t: d.title, sz: 1500, color: t.muted, space: 400 }], { inset: 0 });
+  if ((d._credits || []).length) s.text(X, H - 1.3 * IN, Wt, 0.9 * IN, [{ t: `${STR.photos || "Fotosuratlar"}: ${d._credits.join(", ")}`, sz: 900, color: t.muted }], { inset: 0, fit: false });
+  return s;
+}
 function endSlide(t, d) {
   if (d._bg) return bgEnd(t, d);
+  if (t.style === "parchment") return parchEnd(t, d);
   if (t.style === "museum") return museumEnd(t, d);
   const s = new Slide(t.dark);
   if (d._img) { s.image(d._img, 0, 0, W, H); s.grad(0, 0, W, H, [[0, t.dark, 88], [100, t.dark, 70]], 90); }
@@ -1798,7 +1866,37 @@ export function addLessonSlides(data) {
   return data;
 }
 
-const LAYOUTS = { roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+// Vaziyat / Natija paneli: qalin yorliq + matn
+function infoBar(s, t, x, y, w, h, label, text, kind) {
+  const navy = kind === "natija";
+  s.shape(x, y, w, h, { geom: "roundRect", color: navy ? t.dark : "221D18", line: navy ? t.accent : null, lineW: 28575, shadow: true, adj: '<a:gd name="adj" fmla="val 18000"/>' });
+  s.text(x + 0.2 * IN, y, w - 0.4 * IN, h, [{ sz: 1700, color: "FFFFFF", align: navy ? "ctr" : "l", runs: [{ t: label + ": ", b: true, color: navy ? "F3D27A" : "FFFFFF" }, { t: text }] }], { anchor: "ctr", inset: 0 });
+}
+// Hikoya: vaziyat → 3 bosqich (oltin medalyon) → natija, orqada fonga erigan rasm
+function storySlide(t, d, n, total) {
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const pic = d._fade || null;
+  if (pic) { const ih = H - 1.3 * IN, iw = Math.min(W * 0.62, ih * pic.w / pic.h); s.image(pic, W - iw, 1.2 * IN, iw, ih); }
+  const steps = (d.steps || []).slice(0, 4).map(x => typeof x === "string" ? { name: "", text: x } : x), k = Math.max(1, steps.length);
+  let y = 1.55 * IN;
+  if (d.vaziyat) { const _a = s.mark(); infoBar(s, t, 0.8 * IN, y, W - 1.6 * IN, 0.62 * IN, STR.vaziyat || "Vaziyat", d.vaziyat, "vaziyat"); s.anim(_a); y += 0.95 * IN; }
+  const gap = 0.55 * IN, cw = (W - 1.6 * IN - (k - 1) * gap) / k, top = y + 0.38 * IN, bottom = d.natija ? H - 1.45 * IN : H - 0.75 * IN, ch = bottom - top;
+  steps.forEach((st, i) => {
+    const _a = s.mark(), x = 0.8 * IN + i * (cw + gap), m = 0.72 * IN;
+    s.shape(x, top, cw, ch, { geom: "roundRect", color: "FFFBF2", line: t.accent, lineW: 15875, shadow: true, adj: '<a:gd name="adj" fmla="val 7000"/>' });
+    s.shape(x + cw / 2 - m / 2, top - m / 2, m, m, { geom: "ellipse", grad: [[0, "F3D27A"], [55, t.accent], [100, "7A5A12"]], gradAng: 45, line: "FFF4D6", lineW: 19050, shadow: true });
+    s.text(x + cw / 2 - m / 2, top - m / 2, m, m, [{ t: String(i + 1), sz: 2200, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr", inset: 0, fit: false });
+    s.text(x + 0.2 * IN, top + m / 2 + 0.12 * IN, cw - 0.4 * IN, 0.6 * IN, [{ t: st.name || "", sz: 2000, b: true, color: t.text, align: "ctr" }], { anchor: "ctr", inset: 0 });
+    s.text(x + 0.25 * IN, top + m / 2 + 0.75 * IN, cw - 0.5 * IN, ch - m / 2 - 0.95 * IN, [{ t: st.text || "", sz: 1600, color: t.text, align: "ctr" }], { inset: 0 });
+    if (i < k - 1) s.shape(x + cw + 0.08 * IN, top + ch / 2 - 0.2 * IN, gap - 0.16 * IN, 0.4 * IN, { geom: "rightArrow", color: t.accent });
+    s.anim(_a);
+  });
+  if (d.natija) { const _a = s.mark(); infoBar(s, t, 0.8 * IN, H - 1.2 * IN, W - 1.6 * IN, 0.62 * IN, STR.natija || "Natija", d.natija, "natija"); s.anim(_a); }
+  return s;
+}
+
+const LAYOUTS = { story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
@@ -1846,6 +1944,7 @@ export async function buildPptx(data, opts = {}) {
   qChunks.forEach((qs, ci) => { slides.push(quizSlide(t, qs, ci * 3 + 1, ++n, total)); notes.push(""); });
   if (quiz.length) { slides.push(answersSlide(t, quiz, ++n, total)); notes.push(quiz.map((q, i) => `${i + 1}. ${LETTERS[Number(q.answer) || 0]}) ${(q.options || [])[Number(q.answer) || 0] || ""}`).join("\n")); }
   slides.push(endSlide(t, data)); notes.push("");
+  if (t.style === "parchment" && data._tex) for (const sl of slides) if (sl.bg === t.light && !sl._full) { sl.image(data._tex, 0, 0, W, H); sl.shapes.unshift(sl.shapes.pop()); }
 
   const withNotes = !!opts.notes;
   const files = {};

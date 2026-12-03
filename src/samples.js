@@ -9,7 +9,7 @@ import { buildGame, GAMES } from "./game.js";
 import { som } from "./db.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v28"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v29"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
