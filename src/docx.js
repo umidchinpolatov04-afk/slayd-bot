@@ -211,8 +211,15 @@ function image(bl) {
   const rid = `rIdImg${IMGS.length}`, maxW = (bl.cm || 12) * 360000, ratio = (img.h || 3) / (img.w || 4);
   const cx = Math.round(maxW), cy = Math.round(maxW * ratio);
   const pic = `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${IMGS.length}" name="Rasm ${IMGS.length}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${IMGS.length}" name="rasm${IMGS.length}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
-  return `<w:p><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="40"/><w:jc w:val="center"/></w:pPr>${pic}</w:p>` +
+  return `<w:p><w:pPr>${bl.loose ? "" : "<w:keepNext/>"}${bl.pb ? "<w:pageBreakBefore/>" : ""}<w:spacing w:before="${bl.pb ? 0 : 120}" w:after="40" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>${pic}</w:p>` +
     (bl.caption ? para(bl.caption, { align: "center", indent: false, i: true, sz: 22, color: "555555", after: 160 }) : "");
+}
+
+// Matn ichida o'ngga suzuvchi rasm (matn atrofidan oqib o'tadi — bo'sh joy qolmaydi)
+function floatPic(img, cm) {
+  IMGS.push(img);
+  const n = IMGS.length, rid = `rIdImg${n}`, cx = Math.round(cm * 360000), cy = Math.round(cx * (img.h || 3) / (img.w || 4));
+  return `<w:r><w:drawing><wp:anchor distT="0" distB="72000" distL="144000" distR="0" simplePos="0" relativeHeight="${n}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapSquare wrapText="bothSides"/><wp:docPr id="${n}" name="Rasm ${n}"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="rasm${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
 }
 
 // blocks: [{t:"title"|"h1"|"h2"|"p"|"list"|"table"|"center"|"break"|"space"|"right", ...}]
@@ -222,9 +229,9 @@ function render(blocks) {
       case "h1": return para(bl.text, { align: "center", indent: false, b: true, caps: true, before: 0, after: 240, keepNext: true, pageBreakBefore: bl.newPage !== false, style: "Heading1" });
       case "h2": return para(bl.text, { align: "center", indent: false, b: true, before: 240, after: 120, keepNext: true, style: "Heading2" });
       case "h3": return TH
-        ? para(bl.text, { align: "left", indent: false, b: true, sz: 28, color: TH.main, before: 200, after: 80, keepNext: true })
-        : para(bl.text, { align: "left", indent: true, b: true, before: 120, after: 60, keepNext: true });
-      case "center": return para(bl.text, { align: "center", indent: false, b: bl.b, sz: bl.sz, caps: bl.caps, color: bl.color, before: bl.before || 0, after: bl.after || 0 });
+        ? para(bl.text, { align: "left", indent: false, b: true, sz: 28, color: TH.main, before: bl.pb ? 0 : 200, after: 80, keepNext: true, pageBreakBefore: !!bl.pb })
+        : para(bl.text, { align: "left", indent: true, b: true, before: 120, after: 60, keepNext: true, pageBreakBefore: !!bl.pb });
+      case "center": return para(bl.text, { align: "center", indent: false, b: bl.b, sz: bl.sz, caps: bl.caps, color: bl.color, before: bl.before || 0, after: bl.after || 0, keepNext: !!bl.keep, pageBreakBefore: !!bl.pb });
       case "right": return para(bl.text, { align: "right", indent: false, b: bl.b, sz: bl.sz });
       case "left": return para(bl.text, { align: "left", indent: false, b: bl.b, sz: bl.sz });
       case "q": return para(bl.text, { align: "left", indent: false, b: true, before: 120, keepNext: true });
@@ -242,7 +249,8 @@ function render(blocks) {
       case "cluster": return cluster(bl);
       case "cards": return cards(bl);
       case "text": return String(bl.text || "").split(/\n\s*\n|\n/).map(s => s.trim()).filter(Boolean)
-        .map(s => /^[•\-–]\s+/.test(s) ? para("– " + s.replace(/^[•\-–]\s+/, ""), {}) : para(s, {})).join("");
+        .map(s => /^[•\-–]\s+/.test(s) ? para("– " + s.replace(/^[•\-–]\s+/, ""), {}) : para(s, {}))
+        .map((p, k) => (k === 0 && bl.float?.bytes ? p.replace(/(<\/w:pPr>)/, "$1" + floatPic(bl.float, bl.floatCm || 7)) : p)).join("");
       default: return para(bl.text || "", {});
     }
   }).join("");

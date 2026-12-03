@@ -2,7 +2,7 @@
 import { ICONS } from "./icons.js";
 import { findMethod, VIS } from "./methods.js";
 
-const W = 1200, PAD = 40;
+let W = 1200; const PAD = 40;
 export const PALETTE = ["#1e88e5", "#e53935", "#43a047", "#8e24aa", "#f08c00", "#00897b", "#d81b60", "#3949ab"];
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -245,7 +245,11 @@ const R = {
 
 // Bitta metod kartasi: sarlavha + o'ziga xos vizual + "Qanday o'tkaziladi" qadamlari
 const L10 = { uz: ["Qanday o'tkaziladi", "metodi", "Darsning xaritasi", "daqiqa"], uzc: ["Қандай ўтказилади", "методи", "Дарснинг харитаси", "дақиқа"], ru: ["Как проводится", "метод", "Карта урока", "минут"], en: ["How to run it", "method", "Lesson map", "minutes"] };
-export function methodCardSvg(mt, idx = 0, lang = "uz") {
+export function methodCardSvg(mt, idx = 0, lang = "uz", width = 1200) {
+  W = width;
+  try { return cardInner(mt, idx, lang); } finally { W = 1200; }
+}
+function cardInner(mt, idx, lang) {
   const LL = L10[lang] || L10.uz;
   const m = findMethod(mt.nomi), v = VIS[m?.n] || {}, c = PALETTE[idx % PALETTE.length];
   const style = R[v.v] ? v.v : "notes", els = (Array.isArray(mt.vizual) ? mt.vizual : []).map(x => typeof x === "string" ? x : Object.values(x || {}).join(" — ")).filter(Boolean);
@@ -265,9 +269,11 @@ export function methodCardSvg(mt, idx = 0, lang = "uz") {
     steps.forEach((st, i) => { const col = i % 2, x = PAD + col * (cw + 20), L = wrap(st, cw - 70, 21, false, 4), h = Math.max(54, TH(L, 21) + 22), yy = ly[col];
       s += box(x, yy, cw, h, 14, tint(c, 0.93)) + `<circle cx="${x + 30}" cy="${yy + h / 2}" r="18" fill="${c}"/>` + T(x + 30, yy + h / 2 - 12, `${i + 1}`, { size: 19, bold: true, fill: "#fff", anchor: "middle" }) + T(x + 60, yy + 11, L, { size: 21 }); ly[col] += h + 10; });
     y = Math.max(...ly) + 10;
+    if (mt.qollash) { const L = wrap(mt.qollash, W - PAD * 2 - 90, 21, false, 6), h = TH(L, 21) + 30;
+      s += box(PAD, y, W - PAD * 2, h, 16, "#fffde7", "#ffe082", 2) + icon("bulb", PAD + 18, y + h / 2 - 18, 36, "#f9a825") + T(PAD + 70, y + 15, L, { size: 21, fill: "#5d4037" }); y += h + 14; }
   } else if (mt.qollash) { const tb = textBox(PAD, y, W - PAD * 2, mt.qollash, { size: 21, fill: tint(c, 0.94), stroke: tint(c, 0.7), maxLines: 10 }); s += tb.s; y += tb.h + 20; }
-  const H = y + 24;
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${box(0, 0, W, H, 0, "#ffffff")}${s}${box(1, 1, W - 2, H - 2, 0, "none", tint(c, 0.6), 2)}</svg>`, w: W, h: H };
+  const H = y + 24, inner = `${box(0, 0, W, H, 0, "#ffffff")}${s}${box(1, 1, W - 2, H - 2, 0, "none", tint(c, 0.6), 2)}`;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${inner}</svg>`, inner, w: W, h: H };
 }
 
 // Darsning xaritasi: bosqichlar vaqt chizig'i
@@ -292,4 +298,40 @@ export function lessonMapSvg(stages, minutes = 45, lang = "uz") {
 export function topicMapSvg(center, branches) {
   const c = PALETTE[0], r = R.mindmap(branches.map(b => typeof b === "string" ? b : `${b.nomi || b.name || ""}: ${b.izoh || b.text || ""}`), { c, center }), H = r.h + 20;
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${box(0, 0, W, H, 0, "#fff")}<g transform="translate(0,10)">${r.s}</g></svg>`, w: W, h: H };
+}
+
+// Mavzu aql xaritasi kartasi (sarlavhali), kengligi o'zgaruvchan
+export function topicCardSvg(title, center, branches, width = 1200) {
+  W = width;
+  try {
+    const c = "#3949ab", r = R.mindmap(branches.map(b => typeof b === "string" ? b : `${b.nomi || b.name || ""}: ${b.izoh || b.text || ""}`), { c, center });
+    let s = box(0, 0, W, 100, 0, c) + `<circle cx="${PAD + 40}" cy="50" r="36" fill="#fff"/>` + icon("affiliate", PAD + 17, 27, 46, c, 2.2) + T(PAD + 96, 24, wrap(title, W - 200, 36, true, 1), { size: 36, bold: true, fill: "#fff" });
+    s += `<g transform="translate(0,120)">${r.s}</g>`;
+    const H = 120 + r.h + 20, inner = box(0, 0, W, H, 0, "#fff") + s + box(1, 1, W - 2, H - 2, 0, "none", tint(c, 0.6), 2);
+    return { inner, w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${inner}</svg>` };
+  } finally { W = 1200; }
+}
+
+// Metod kartalarini sahifalarga zich joylash: har sahifa bitta rasm, bo'sh joy qolmaydi.
+// pageCm — sahifadagi rasm uchun bo'sh balandlik (sm), widthCm — rasm kengligi (sm).
+export function packMethodPages(mts, lang = "uz", { widthCm = 16.5, firstCm = 23.2, pageCm = 24.6, gap = 24 } = {}) {
+  const WS = []; for (let w = 760; w <= 1700; w += 20) WS.push(w);
+  const card = (i, w) => mts[i]._topic ? topicCardSvg(mts[i]._topic.title, mts[i]._topic.center, mts[i]._topic.branches, w) : methodCardSvg(mts[i], i - (mts[0]?._topic ? 1 : 0), lang, w);
+  const hCache = new Map(), hOf = (i, w) => { const k = i + ":" + w; if (!hCache.has(k)) hCache.set(k, card(i, w).h); return hCache.get(k); };
+  const cm = (idxs, w) => (idxs.reduce((a, i) => a + hOf(i, w), 0) + gap * (idxs.length - 1)) / w * widthCm;
+  // guruh uchun eng mos kenglik: sahifaga sig'adigan eng katta to'ldirish
+  const best = (idxs, target) => { let b = null; for (const w of WS) { const h = cm(idxs, w); if (h <= target && (!b || h > b.h)) b = { w, h }; } return b; };
+  const n = mts.length, memo = new Map();
+  // dp: i-kartadan boshlab sahifalarga bo'lish, jarima = bo'sh qolgan joy kvadrati
+  const go = (i, first) => { if (i >= n) return { cost: 0, pages: [] }; const key = i + ":" + first; if (memo.has(key)) return memo.get(key);
+    let res = { cost: Infinity, pages: [] }; const target = first ? firstCm : pageCm;
+    for (let j = i + 1; j <= Math.min(n, i + 3); j++) { const idxs = []; for (let k = i; k < j; k++) idxs.push(k);
+      const b = best(idxs, target); if (!b) continue; const rest = go(j, false), cost = (target - b.h) ** 2 + rest.cost;
+      if (cost < res.cost) res = { cost, pages: [{ idxs, w: b.w, h: b.h }, ...rest.pages] }; }
+    if (res.cost === Infinity) { const r2 = go(i + 1, false); res = { cost: r2.cost + 100, pages: [{ idxs: [i], w: WS.at(-1), h: cm([i], WS.at(-1)) }, ...r2.pages] }; }
+    memo.set(key, res); return res; };
+  return go(0, true).pages.map(pg => {
+    let y = 0, body = ""; for (const i of pg.idxs) { const c = card(i, pg.w); body += `<g transform="translate(0,${y})">${c.inner}</g>`; y += c.h + gap; }
+    const H = y - gap; return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${pg.w}" height="${H}" viewBox="0 0 ${pg.w} ${H}">${body}</svg>`, w: pg.w, h: H, cm: pg.h };
+  });
 }

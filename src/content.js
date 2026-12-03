@@ -5,7 +5,7 @@ import { GAMES } from "./game.js";
 import { T as TRL } from "./i18n.js";
 import { vennPng } from "./png.js";
 import { safePng } from "./render.js";
-import { methodCardSvg, lessonMapSvg, topicMapSvg } from "./visuals.js";
+import { lessonMapSvg, packMethodPages } from "./visuals.js";
 
 export const LANGS = {
   uz:  { label: "O‘zbek", rule: "Til: faqat o'zbek tili, lotin yozuvi (o‘, g‘ harflarida ‘ belgisi; tutuq belgisi uchun ’)." },
@@ -37,7 +37,7 @@ const IG_RULE = (n) => `"infographics" — ${n} ta infografika/sxema, mavzuga en
 export function igBlocks(ig, { blank = false, lang = "uz" } = {}) {
   const tt = TRL(lang);
   if (!ig?.type) return [];
-  const head = ig.title ? [{ t: "center", text: ig.title, b: true, sz: 24, color: "333333", after: 80 }] : [];
+  const head = ig.title ? [{ t: "center", text: ig.title, b: true, sz: 24, color: "333333", after: 80, keep: true }] : [];
   const B = "____________";
   switch (ig.type) {
     case "cause_effect": {
@@ -476,58 +476,59 @@ const LP = {
 };
 
 export async function assembleLessonPlan(d, { lang, minutes, info = {}, watermark = "" }) {
-  const t = LP[lang] || LP.uz, X = LPX[lang] || LPX.uz;
+  const t = LP[lang] || LP.uz, X = LPX[lang] || LPX.uz, theme = pickTheme(d.mavzu, 1);
   const join = a => (Array.isArray(a) ? a : [a]).filter(Boolean).join(", ");
+  const mapImg = await safePng(() => lessonMapSvg(d.bosqichlar, minutes, lang));
   const blocks = [
     ...(watermark ? [{ t: "center", text: `— ${watermark} —`, b: true, color: "C62828", sz: 28 }] : []),
-    { t: "banner", kicker: t.title, text: d.mavzu || "", sub: [d.fan || info.subject, d.sinf, `${minutes} ${t.min}`, info.name].filter(Boolean).join(" · ") },
+    { t: "center", text: t.title, b: true, caps: true, sz: 44, color: theme?.main, after: 80 },
+    { t: "center", text: String(d.mavzu || "").toLocaleUpperCase(lang === "en" ? "en" : "uz"), b: true, sz: 34, after: 60 },
+    { t: "center", text: [d.fan || info.subject, d.sinf, `${minutes} ${t.min}`, info.name].filter(Boolean).join("  ·  "), sz: 24, color: "607D8B", after: 240 },
     { t: "table", header: false, zebra: true, widths: [0.32, 0.68], rows: [
       [t.fan, d.fan || info.subject || ""], [t.sinf, d.sinf || ""], [t.turi, d.dars_turi || ""], [t.vaqt, `${minutes} ${t.min}`],
       [t.metod, join(d.metodlar)], [t.jihoz, join(d.jihozlar)], [t.tayanch, join(d.tayanch_tushunchalar)], ...(info.name ? [[t.ogit, info.name]] : []),
     ] },
+    ...(mapImg ? [{ t: "image", img: mapImg, cm: 16.5, loose: true }] : []),
     { t: "h3", text: `🎯 ${t.maqsad}` },
     { t: "table", header: false, widths: [0.28, 0.72], rows: [[t.t1, d.maqsadlar?.talimiy || ""], [t.t2, d.maqsadlar?.tarbiyaviy || ""], [t.t3, d.maqsadlar?.rivojlantiruvchi || ""]] },
   ];
   if (d.kutilayotgan_natijalar?.length) blocks.push({ t: "callout", title: `✅ ${t.natija}`, items: d.kutilayotgan_natijalar });
   blocks.push({ t: "h3", text: `🗂 ${t.borishi}` });
-  const mapImg = await safePng(() => lessonMapSvg(d.bosqichlar, minutes, lang));
-  if (mapImg) blocks.push({ t: "image", img: mapImg, cm: 17 });
   blocks.push({ t: "table", widths: [0.16, 0.12, 0.15, 0.31, 0.26], rows: [t.cols, ...d.bosqichlar.map(b => [b.nomi || "", b.vaqt || "", b.metod || "", b.oqituvchi || "", b.oquvchi || ""])] });
   if (d.yangi_mavzu) {
     blocks.push({ t: "h3", text: `📖 ${t.yangi}` });
-    if (d._img) blocks.push({ t: "image", img: d._img, cm: 11, caption: d.mavzu || "" });
-    blocks.push({ t: "text", text: d.yangi_mavzu });
+    blocks.push({ t: "text", text: d.yangi_mavzu, float: d._img || null, floatCm: (d._img?.h || 3) > (d._img?.w || 4) ? 5.5 : 7.5 });
   }
-  const am = d.aql_xaritasi, br = (am?.tarmoqlar || []).filter(x => x?.nomi).slice(0, 8);
-  const topicImg = br.length >= 3 ? await safePng(() => topicMapSvg(am.markaz || d.mavzu || "", br))
-    : (d.tayanch_tushunchalar || []).length >= 3 ? await safePng(() => topicMapSvg(d.mavzu || "", d.tayanch_tushunchalar.slice(0, 8))) : null;
-  if (topicImg) blocks.push({ t: "h3", text: `🧠 ${X.am}` }, { t: "image", img: topicImg, cm: 16.5 });
   const igs = (d.infographics || []).flatMap(x => igBlocks(x, { lang }));
   if (igs.length) blocks.push({ t: "h3", text: `📊 ${X.ig}` }, ...igs);
   if (d.muhim?.length) blocks.push({ t: "callout", title: `📌 ${X.muhim}`, items: d.muhim });
-  if (d.metodlar_tavsifi?.length) {
-    blocks.push({ t: "h3", text: `🧩 ${X.metod}` });
-    const rest = [];
-    for (const [i, m] of d.metodlar_tavsifi.entries()) {
-      const img = await safePng(() => methodCardSvg(m, i, lang));
-      if (img) { blocks.push({ t: "image", img, cm: 16.5 }); if (m.qollash) blocks.push({ t: "text", text: m.qollash }); }
-      else rest.push(m);
-    }
-    if (rest.length) blocks.push({ t: "table", widths: [0.28, 0.72], rows: [[X.nomi, X.qollash], ...rest.map(m => [m.nomi || "", [m.qollash, ...(m.qadamlar || []).map((q, k) => `${k + 1}) ${q}`)].filter(Boolean).join("\n")])] });
-  }
-  if (d.tarqatma_savollar?.length) blocks.push({ t: "h3", text: `👥 ${X.guruh}` }, { t: "table", header: false, widths: [0.12, 0.88], rows: d.tarqatma_savollar.map((q, i) => [`${i + 1}-guruh`, q]) });
-  if (d.mustahkamlash?.length) blocks.push({ t: "h3", text: `🔁 ${t.must}` }, { t: "list", numbered: true, items: d.mustahkamlash });
+  if (d.tarqatma_savollar?.length) blocks.push({ t: "h3", text: `👥 ${X.guruh}`, }, { t: "table", header: false, widths: [0.12, 0.88], rows: d.tarqatma_savollar.map((q, i) => [`${i + 1}-guruh`, q]) });
+  if (d.mustahkamlash?.length) blocks.push({ t: "h3", text: `🔁 ${t.must}`, }, { t: "list", numbered: true, items: d.mustahkamlash });
   if (d.baholash_mezonlari?.length) blocks.push({ t: "h3", text: `⭐ ${X.mezon}` }, { t: "table", widths: [0.25, 0.75], rows: [[X.baho, X.mezonCol], ...d.baholash_mezonlari.map(m => [m.baho || "", m.mezon || ""])] });
   else if (d.baholash) blocks.push({ t: "h3", text: `⭐ ${t.baho}` }, { t: "text", text: d.baholash });
   if (d.reflektsiya?.length) blocks.push({ t: "h3", text: `💭 ${X.refl}` }, { t: "list", items: d.reflektsiya });
   if (d.uyga_vazifa) blocks.push({ t: "callout", title: `🏠 ${t.uy}`, text: d.uyga_vazifa });
-  return buildDocx({ title: d.mavzu || "Dars ishlanmasi", blocks, watermark, theme: pickTheme(d.mavzu, 1) });
+  blocks.push({ t: "left", text: `${t.ogit}: ${info.name || "______________________"}          ${X.imzo}: ____________`, sz: 24 }, { t: "left", text: `${X.sana}: «____» ________________ 20___`, sz: 24 });
+  // ILOVA: mavzu aql xaritasi + metod kartalari — alohida sahifalarda, har sahifa to'liq to'ldiriladi
+  const am = d.aql_xaritasi, br = (am?.tarmoqlar || []).filter(x => x?.nomi).slice(0, 8);
+  const topic = br.length >= 3 ? { _topic: { title: X.am, center: am.markaz || d.mavzu || "", branches: br } }
+    : (d.tayanch_tushunchalar || []).length >= 3 ? { _topic: { title: X.am, center: d.mavzu || "", branches: d.tayanch_tushunchalar.slice(0, 8) } } : null;
+  const items = [...(topic ? [topic] : []), ...(d.metodlar_tavsifi || [])];
+  if (items.length) {
+    blocks.push({ t: "center", text: X.ilova, b: true, caps: true, sz: 40, color: theme?.main, pb: true, keep: true, after: 40 },
+      { t: "center", text: X.ilova2, sz: 24, color: "607D8B", keep: true, after: 120 });
+    let pages = []; try { pages = packMethodPages(items, lang, { firstCm: 22.2 }); } catch (e) { console.log("pack", e?.message); }
+    const imgs = []; for (const pg of pages) { const img = await safePng(() => pg, 1240); if (!img) { imgs.length = 0; break; } imgs.push(img); }
+    if (imgs.length) imgs.forEach((img, k) => blocks.push({ t: "image", img, cm: 16.5, pb: k > 0, loose: true }));
+    else if (d.metodlar_tavsifi?.length) blocks.push({ t: "table", widths: [0.28, 0.72], rows: [[X.nomi, X.qollash], ...d.metodlar_tavsifi.map(m => [m.nomi || "", [m.qollash, ...(m.qadamlar || []).map((q, k) => `${k + 1}) ${q}`)].filter(Boolean).join("\n")])] });
+  }
+  return buildDocx({ title: d.mavzu || "Dars ishlanmasi", blocks, watermark, theme });
 }
 const LPX = {
-  uz: { muhim: "Doskaga yoziladigan asosiy fikrlar", metod: "Interfaol metodlarni qo‘llash", nomi: "Metod", qollash: "Darsda qanday qo‘llanadi", guruh: "Guruhlar uchun topshiriqlar", mezon: "Baholash mezonlari", baho: "Baho", mezonCol: "Mezon", refl: "Reflektsiya (dars yakunida)", ig: "Mavzu sxema va infografikalarda", am: "Mavzuning aql xaritasi" },
-  uzc: { muhim: "Доскага ёзиладиган асосий фикрлар", metod: "Интерфаол методларни қўллаш", nomi: "Метод", qollash: "Дарсда қандай қўлланади", guruh: "Гуруҳлар учун топшириқлар", mezon: "Баҳолаш мезонлари", baho: "Баҳо", mezonCol: "Мезон", refl: "Рефлексия", ig: "Мавзу схема ва инфографикаларда", am: "Мавзунинг ақл харитаси" },
-  ru: { muhim: "Главное (записать на доске)", metod: "Применение интерактивных методов", nomi: "Метод", qollash: "Как применяется на уроке", guruh: "Задания для групп", mezon: "Критерии оценивания", baho: "Оценка", mezonCol: "Критерий", refl: "Рефлексия", ig: "Тема в схемах и инфографике", am: "Ментальная карта темы" },
-  en: { muhim: "Key points (for the board)", metod: "Interactive methods", nomi: "Method", qollash: "How it is used", guruh: "Group tasks", mezon: "Assessment criteria", baho: "Grade", mezonCol: "Criterion", refl: "Reflection", ig: "Topic in diagrams", am: "Topic mind map" },
+  uz: { muhim: "Doskaga yoziladigan asosiy fikrlar", metod: "Interfaol metodlarni qo‘llash", nomi: "Metod", qollash: "Darsda qanday qo‘llanadi", guruh: "Guruhlar uchun topshiriqlar", mezon: "Baholash mezonlari", baho: "Baho", mezonCol: "Mezon", refl: "Reflektsiya (dars yakunida)", ig: "Mavzu sxema va infografikalarda", am: "Mavzuning aql xaritasi", ilova: "Ilova", ilova2: "Mavzuning aql xaritasi va darsda qo‘llanadigan metodlar kartalari", imzo: "Imzo", sana: "Sana" },
+  uzc: { muhim: "Доскага ёзиладиган асосий фикрлар", metod: "Интерфаол методларни қўллаш", nomi: "Метод", qollash: "Дарсда қандай қўлланади", guruh: "Гуруҳлар учун топшириқлар", mezon: "Баҳолаш мезонлари", baho: "Баҳо", mezonCol: "Мезон", refl: "Рефлексия", ig: "Мавзу схема ва инфографикаларда", am: "Мавзунинг ақл харитаси", ilova: "Илова", ilova2: "Мавзунинг ақл харитаси ва методлар карталари", imzo: "Имзо", sana: "Сана" },
+  ru: { muhim: "Главное (записать на доске)", metod: "Применение интерактивных методов", nomi: "Метод", qollash: "Как применяется на уроке", guruh: "Задания для групп", mezon: "Критерии оценивания", baho: "Оценка", mezonCol: "Критерий", refl: "Рефлексия", ig: "Тема в схемах и инфографике", am: "Ментальная карта темы", ilova: "Приложение", ilova2: "Ментальная карта темы и карточки методов урока", imzo: "Подпись", sana: "Дата" },
+  en: { muhim: "Key points (for the board)", metod: "Interactive methods", nomi: "Method", qollash: "How it is used", guruh: "Group tasks", mezon: "Assessment criteria", baho: "Grade", mezonCol: "Criterion", refl: "Reflection", ig: "Topic in diagrams", am: "Topic mind map", ilova: "Appendix", ilova2: "Topic mind map and method cards", imzo: "Signature", sana: "Date" },
 };
 
 // ---------------- Sinf o'yinlari ----------------
