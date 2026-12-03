@@ -194,6 +194,7 @@ export async function getImage(env, query, prompt, style, big) {
 import { chartXml, chartXlsx } from "./pptchart.js";
 import { ICON3D, EMOJI3D } from "./icons3d.js";
 import { loadCustomIcons } from "./iconbase.js";
+import { loadBg } from "./bgbase.js";
 import { geoMapSvg, hasGeo, regionsSvg } from "./geomap.js";
 import { pdfImages, docxRead, imgSize } from "./docread.js";
 import { geminiKeys, noteModel } from "./ai.js";
@@ -241,6 +242,7 @@ function guessIcon(text, i) { for (const [re, n] of ICON_KW) if (re.test(text ||
 export async function attachImages(env, data, opts = {}) {
   usedImages.clear(); credits.clear();
   await loadCustomIcons(env, data);
+  data._bg = await loadBg(env, data);
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
   const museum = th.style === "museum";
   // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
@@ -581,7 +583,41 @@ function museumEnd(t, d) {
   return s;
 }
 
+// ---- Fan foni bilan bosh / bo'lim / yakuniy slaydlar (har qanday mavzu uchun) ----
+let CUR_BG = null;
+const bgInk = bg => bg?.dark ? { main: "FFFFFF", sub: "E6E6EE", muted: "C8C8D4" } : { main: "2A2119", sub: "4A3F35", muted: "7A6E62" };
+function bgTitle(t, d) {
+  const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.5;
+  s.image(bg, 0, 0, W, H);
+  s.text(X, 0.75 * IN, Wt, 0.4 * IN, [{ t: (STR.present || "Taqdimot").toUpperCase(), sz: 1200, b: true, color: t.accent }], { inset: 0, fit: false });
+  const tl = String(d.title || "").length, tsz = tl > 60 ? 4000 : tl > 36 ? 4800 : 5800;
+  s.text(X, 1.25 * IN, Wt, 3.1 * IN, [{ t: d.title, sz: tsz, b: true, color: ink.main, font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.shape(X, 4.55 * IN, 1.1 * IN, 0.06 * IN, { color: t.accent });
+  s.text(X, 4.8 * IN, Wt, 1.2 * IN, [{ t: d.subtitle || "", sz: 2000, color: ink.sub }], { inset: 0 });
+  return s;
+}
+function bgSection(t, d, n, total) {
+  const bg = CUR_BG, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.44;
+  s.image(bg, 0, 0, W, H);
+  s.text(X, 0.9 * IN, Wt, 0.4 * IN, [{ t: `${STR.section || "Bo‘lim"} ${d.num || 1}`.toUpperCase(), sz: 1300, b: true, color: t.accent }], { inset: 0, fit: false });
+  s.text(X - 0.05 * IN, 1.3 * IN, Wt, 2.1 * IN, [{ t: String(d.num || 1).padStart(2, "0"), sz: 12000, b: true, color: ink.main, font: "Georgia" }], { anchor: "t", inset: 0, fit: false });
+  s.text(X, 3.6 * IN, Wt, 2.0 * IN, [{ t: d.title || "", sz: d.title?.length > 40 ? 3600 : 4400, b: true, color: ink.main, font: "Georgia" }], { anchor: "t", inset: 0 });
+  if (d.text || d.subtitle) s.text(X, 5.65 * IN, Wt, 0.9 * IN, [{ t: d.text || d.subtitle, sz: 1600, color: ink.sub }], { inset: 0 });
+  s.text(W - 1.9 * IN, H - 0.45 * IN, 1.5 * IN, 0.3 * IN, [{ t: `${String(n).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, sz: 1000, b: true, color: ink.muted, align: "r" }], { anchor: "ctr", inset: 0, fit: false });
+  return s;
+}
+function bgEnd(t, d) {
+  const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.5;
+  s.image(bg, 0, 0, W, H);
+  s.text(X, 1.2 * IN, Wt, 1.8 * IN, [{ t: STR.thx || STR.thanks, sz: 7200, b: true, color: ink.main, font: "Georgia" }], { anchor: "b", inset: 0, fit: false });
+  s.shape(X, 3.2 * IN, 1.1 * IN, 0.06 * IN, { color: t.accent });
+  s.text(X, 3.45 * IN, Wt, 1.0 * IN, [{ t: STR.thanks, sz: 2000, b: true, color: ink.sub }, { t: d.title, sz: 1500, color: ink.muted, space: 400 }], { inset: 0 });
+  if ((d._credits || []).length) s.text(X, H - 1.3 * IN, Wt, 0.9 * IN, [{ t: `${STR.photos || "Fotosuratlar"}: ${d._credits.join(", ")}`, sz: 900, color: ink.muted }], { inset: 0, fit: false });
+  return s;
+}
+
 function titleSlide(t, d) {
+  if (d._bg) return bgTitle(t, d);
   if (t.style === "museum") return museumTitle(t, d);
   const s = new Slide(t.dark);
   const tl = String(d.title || "").length, tsz = tl > 70 ? 3800 : tl > 45 ? 4400 : 5200;
@@ -823,6 +859,7 @@ function quoteSlide(t, d, n, total) {
 }
 
 function endSlide(t, d) {
+  if (d._bg) return bgEnd(t, d);
   if (t.style === "museum") return museumEnd(t, d);
   const s = new Slide(t.dark);
   if (d._img) { s.image(d._img, 0, 0, W, H); s.grad(0, 0, W, H, [[0, t.dark, 88], [100, t.dark, 70]], 90); }
@@ -1638,6 +1675,7 @@ function regionsSlide(t, d, n, total) {
 
 // ---------------- Bo'lim slaydi va rasmli infografikalar ----------------
 function sectionSlide(t, d, n, total) {
+  if (CUR_BG) return bgSection(t, d, n, total);
   if (t.style === "museum") return museumSection(t, d, n, total);
   const s = new Slide(t.dark);
   if (d._img) { s.image(d._img, 0, 0, W, H); s.grad(0, 0, W, H, [[0, t.dark, 92], [55, t.dark, 75], [100, t.dark, 25]], 0); }
@@ -1786,6 +1824,7 @@ const notesSlide = text => HDR + `<p:notes ${NS}><p:cSld><p:spTree>${GRP}` +
 // opts: { theme, lang, notes: bool, quiz: bool }
 export async function buildPptx(data, opts = {}) {
   STR = STRINGS[opts.lang] || STRINGS.uz;
+  CUR_BG = data._bg || null;
   const t = THEMES[(opts.theme || 0) % THEMES.length];
   const quiz = opts.quiz ? (data.quiz || []).filter(q => q?.q && q?.options?.length >= 2).slice(0, 6) : [];
   const qChunks = [];
