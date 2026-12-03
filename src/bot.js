@@ -455,6 +455,10 @@ async function adminCommand(env, chatId, text, msg) {
     const waiting = await one("SELECT COUNT(*) AS c FROM checks WHERE status = 'pending'");
     const openSup = await one("SELECT COUNT(*) AS c FROM support WHERE status = 'open'");
     const top = await env.DB.prepare("SELECT topic FROM logs WHERE ok = 1 ORDER BY id DESC LIMIT 5").all();
+    const since = new Date(Date.now() + 5 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10);
+    const aiRows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k LIKE 'aiuse:%' AND substr(k, 7, 10) >= ?").bind(since).all()).results || [];
+    const aiMap = {}; for (const r of aiRows) { const m = r.k.slice(17); aiMap[m] = (aiMap[m] || 0) + Number(r.v || 0); }
+    const aiLine = Object.entries(aiMap).sort((a, b) => b[1] - a[1]).map(([m, c]) => `${m.startsWith("cf:") ? "🟠 zaxira " : "🟢 "}${m}: ${c}`).join("\n") || "hali ma'lumot yo'q";
     return say(env, chatId, `📈 Statistika (${today})
 
 👥 Foydalanuvchilar: ${users} (bugun +${newToday})
@@ -466,6 +470,9 @@ ${byKind}
 💰 To'lovlar: ${pay?.c || 0} ta — ${som(pay?.m)} + ${pay?.s || 0} ⭐
 🧾 Tekshirilmagan cheklar: ${waiting}
 💬 Javobsiz murojaatlar: ${openSup} (/murojaatlar)
+
+🤖 AI so'rovlari (7 kun):
+${aiLine}
 
 Oxirgi mavzular:
 ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);

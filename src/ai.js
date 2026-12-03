@@ -21,6 +21,14 @@ export function parseJsonLoose(txt) {
   throw new Error("AI javobi buzuq keldi");
 }
 
+// Qaysi AI modeli ishlatilganini sanash (admin /stat da ko'radi)
+async function noteModel(env, model) {
+  try {
+    const day = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
+    await env.DB?.prepare("INSERT INTO kv (k, v) VALUES (?, '1') ON CONFLICT(k) DO UPDATE SET v = CAST(v AS INTEGER) + 1").bind(`aiuse:${day}:${model}`).run();
+  } catch {}
+}
+
 async function gemini(env, { prompt, json, parts, key, maxTokens }) {
   const keys = key ? [key] : geminiKeys(env);
   if (!keys.length) throw new Error("GEMINI_KEY qo'shilmagan");
@@ -47,6 +55,7 @@ async function gemini(env, { prompt, json, parts, key, maxTokens }) {
       const txt = data?.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || "").join("") || "";
       if (!txt.trim()) { lastErr = "AI bo'sh javob qaytardi"; continue; }
       if (json) { try { parseJsonLoose(txt); } catch (e) { lastErr = e.message; continue; } }
+      await noteModel(env, model);
       return txt;
     }
   }
@@ -81,6 +90,7 @@ async function workersAI(env, { prompt, json, source, maxTokens }) {
       const txt = aiText(out).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
       if (!txt) { lastErr = `${model}: bo'sh javob`; continue; }
       if (json) parseJsonLoose(txt);
+      await noteModel(env, model.replace(/^@cf\/[^/]+\//, "cf:"));
       return txt;
     } catch (e) { lastErr = `${model}: ${String(e?.message || e).slice(0, 120)}`; }
   }
