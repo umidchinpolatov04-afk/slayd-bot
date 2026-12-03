@@ -431,14 +431,17 @@ export async function assembleDoc({ kind, plan, texts, info, lang, watermark = "
 }
 
 // ---------------- Dars ishlanmasi ----------------
+import { methodPicks } from "./methods.js";
 export async function makeLessonPlan(env, { topic, lang, minutes, parts, key, wiki, info = {} }) {
   const prompt = `Sen tajribali metodist o'qituvchisan. "${topic}" mavzusida ${minutes} daqiqalik dars uchun to'liq DARS ISHLANMASI tuz.
 ${langRule(lang)}
 ${srcRule(parts.length > 0)}
-Zamonaviy interfaol metodlardan foydalan (aqliy hujum, klaster, "Insert", BBB (Bilaman–Bilishni xohlayman–Bilib oldim), "Zinama-zina", guruhlarda ishlash, Venn diagrammasi, "Keys-stadi" va h.k.).
-Bosqichlar (5-7 ta): Tashkiliy qism; O'tilgan mavzuni takrorlash; Yangi mavzu bayoni; Mustahkamlash; Baholash; Uyga vazifa. Har bir bosqichda qaysi METOD ishlatilishi ("metod") va o'qituvchi/o'quvchi aniq nima qilishi (2-3 gap) yozilsin. Bosqichlar vaqtlari jami aniq ${minutes} daqiqaga teng bo'lsin.
+KREATIV METODLAR. Darsni quyidagi kreativ metodlar asosida qur (bu ro'yxat shu dars uchun tanlangan; har bosqichga mosini ol, kamida 4 tasini ishlat, nomini aynan shunday yoz, masalan «Qarmoq» metodi):
+${methodPicks()}
+Metodni mavzuga moslab qo'lla: umumiy gap emas, shu mavzudagi aniq savol, fakt, kartochka matni yoki topshiriq bilan.
+Bosqichlar (5-7 ta): Tashkiliy qism; O'tilgan mavzuni takrorlash; Yangi mavzu bayoni; Mustahkamlash; Baholash; Uyga vazifa. Har bir bosqichda qaysi METOD ishlatilishi ("metod" — metod nomi) va o'qituvchi/o'quvchi aniq nima qilishi (2-3 gap) yozilsin. Bosqichlar vaqtlari jami aniq ${minutes} daqiqaga teng bo'lsin.
 "yangi_mavzu" — o'qituvchi tushuntiradigan yangi mavzu bayoni, 5-8 xatboshi, aniq faktlar bilan (xatboshilarni \\n\\n bilan ajrat).
-"metodlar_tavsifi" — darsda ishlatiladigan 2-3 ta interfaol metodning shu mavzuda qanday qo'llanishi: {nomi, qollash — 2-3 gap, aniq topshiriq bilan}.
+"metodlar_tavsifi" — darsda ishlatilgan har bir kreativ metod (4-5 ta) shu mavzuda qadam-baqadam qanday o'tkaziladi: {nomi — «...» metodi, qollash — 3-5 gap: tayyorgarlik (nima kerak), o'tkazish tartibi, shu mavzudan aniq savol/topshiriq misollari, kutilgan natija}.
 "tarqatma_savollar" — guruhlar uchun 3-4 ta topshiriq kartochkasi (har biri 1 gap).
 "baholash_mezonlari" — 4 qator: {baho: "5 (a'lo)" / "4 (yaxshi)" / "3 (qoniqarli)" / "2", mezon — o'quvchi nimani bilishi/qila olishi}.
 "reflektsiya" — dars oxirida o'quvchilarga 3 ta savol (masalan: «Bugun nimani bilib oldim?»).

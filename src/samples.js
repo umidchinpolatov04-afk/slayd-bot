@@ -9,7 +9,7 @@ import { buildGame, GAMES } from "./game.js";
 import { som } from "./db.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v15"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v16"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -61,7 +61,7 @@ Qanday yasaladi:
 
 Nimalarga e'tibor bering:
 • Maqsadlar (ta'limiy, tarbiyaviy, rivojlantiruvchi) va bosqichlar vaqtini o'z darsingizga moslang.
-• Metodlar ro'yxatidan sinfingizga mosini qoldiring.
+• Har ishlanmada 42 ta kreativ metoddan («Qarmoq», «Avtofokus», «Puzzle», «6 ta shlyapa», «Daromad», «Zeyngarnik» va boshqalar) mavzuga mos 4-5 tasi tanlanadi va qadam-baqadam yoziladi — sinfingizga mosini qoldiring.
 • «Yangi mavzu bayoni» darslik bilan mos kelishini tekshiring.
 • Muassasangizda maxsus shakl bo'lsa, ma'lumotlarni Word'da o'sha shaklga ko'chirish oson.
 
@@ -297,21 +297,28 @@ const DARS = {
     rivojlantiruvchi: "Tarixiy voqealarni tahlil qilish, sabab-oqibat bog‘lanishlarini aniqlash va xarita bilan ishlash ko‘nikmasini rivojlantirish.",
   },
   kutilayotgan_natijalar: ["Davlat tashkil topgan sana va sabablarini biladi", "Boshqaruv tizimini sxema shaklida tushuntira oladi", "Xaritada davlat hududini ko‘rsata oladi"],
-  metodlar: ["Aqliy hujum", "Klaster", "Guruhlarda ishlash", "«Insert» jadvali"],
-  jihozlar: ["Tarixiy xarita", "Proyektor va prezentatsiya", "Tarqatma materiallar", "Darslik"],
+  metodlar: ["«Qarmoq»", "«Avtofokus»", "«Aql xaritasi»", "«Puzzle»", "«6 ta shlyapa»", "«Daromad»", "«Zeyngarnik»"],
+  jihozlar: ["Tarixiy xarita", "Proyektor va prezentatsiya", "Qizil va ko‘k kartochkalar", "Qog‘oz «pul» kupyuralari", "6 rangli shlyapa (yoki rangli qog‘oz)", "Darslik"],
   tayanch_tushunchalar: ["Qurultoy", "Sohibqiron", "Devon", "Tuzuklar"],
   bosqichlar: [
-    { nomi: "Tashkiliy qism", vaqt: "2 daqiqa", metod: "Suhbat", oqituvchi: "Salomlashadi, davomatni aniqlaydi, darsga tayyorgarlikni tekshiradi", oquvchi: "Darsga tayyorlanadi" },
-    { nomi: "O‘tilgan mavzuni takrorlash", vaqt: "8 daqiqa", metod: "Aqliy hujum", oqituvchi: "Aqliy hujum: «XIV asr o‘rtalarida Movarounnahrdagi siyosiy vaziyat qanday edi?»", oquvchi: "Savollarga javob beradi, fikr bildiradi" },
-    { nomi: "Yangi mavzu bayoni", vaqt: "20 daqiqa", metod: "Klaster, taqdimot", oqituvchi: "Prezentatsiya va xarita asosida yangi mavzuni tushuntiradi", oquvchi: "Tinglaydi, «Klaster» tuzadi, daftarga yozadi" },
-    { nomi: "Mustahkamlash", vaqt: "10 daqiqa", metod: "Guruhlarda ishlash", oqituvchi: "Guruhlarga topshiriq beradi: boshqaruv tizimi sxemasini tuzish", oquvchi: "Guruhda ishlaydi, natijani taqdim etadi" },
-    { nomi: "Baholash va uyga vazifa", vaqt: "5 daqiqa", metod: "Rag‘batlantirish", oqituvchi: "Faol o‘quvchilarni baholaydi, uyga vazifa beradi", oquvchi: "Uyga vazifani yozib oladi" },
+    { nomi: "Tashkiliy qism va motivatsiya", vaqt: "4 daqiqa", metod: "«Qarmoq», «Daromad»", oqituvchi: "Salomlashadi, «Daromad» qoidasini e’lon qiladi: har to‘g‘ri javob uchun «tanga». Qarmoq savoli: «Bir yigit 34 yoshida tarqoq yurtni birlashtirib, 35 yil davomida bitta ham jangda yengilmagan. U kim va qanday qilib?»", oquvchi: "Taxminlarini aytadi, qiziqish bilan mavzuni kutadi" },
+    { nomi: "O‘tilgan mavzuni takrorlash", vaqt: "6 daqiqa", metod: "«Avtofokus»", oqituvchi: "6 ta tasdiq o‘qiydi (masalan: «Chig‘atoy ulusi XIV asrda ikkiga bo‘linib ketgan»); xato ko‘p bo‘lgan tasdiqni qayta tushuntiradi", oquvchi: "To‘g‘ri bo‘lsa ko‘k, noto‘g‘ri bo‘lsa qizil kartochka ko‘taradi" },
+    { nomi: "Yangi mavzu bayoni", vaqt: "15 daqiqa", metod: "«Puzzle», «Aql xaritasi»", oqituvchi: "Mavzu matnini 4 bo‘lakka bo‘lib guruhlarga beradi: 1) siyosiy vaziyat, 2) Temurning yoshligi, 3) Balx qurultoyi, 4) boshqaruv tizimi. So‘ng doskada umumiy aql xaritasini chizdiradi", oquvchi: "Guruhda o‘z bo‘lagini o‘rganadi, boshqalarga tushuntiradi va aql xaritasiga o‘z tarmog‘ini qo‘shadi" },
+    { nomi: "Mustahkamlash", vaqt: "10 daqiqa", metod: "«6 ta shlyapa»", oqituvchi: "Guruhlarga shlyapa ranglarini tarqatadi va «Markazlashgan davlat tuzilishi» masalasini 6 nuqtai nazardan tahlil qildiradi", oquvchi: "Oq — faktlar, qizil — his-tuyg‘u, qora — qiyinchiliklar, sariq — yutuqlar, yashil — g‘oya, ko‘k — xulosa bo‘yicha fikr bildiradi" },
+    { nomi: "Baholash", vaqt: "5 daqiqa", metod: "«Daromad»", oqituvchi: "O‘quvchilar to‘plagan «tangalar»ni sanatadi, eng ko‘p «daromad» qilganlarni rag‘batlantiradi va baholaydi", oquvchi: "«Daromad»ini sanaydi, o‘z natijasini biladi" },
+    { nomi: "Uyga vazifa", vaqt: "5 daqiqa", metod: "«Zeyngarnik»", oqituvchi: "Uyga vazifa beradi va «ochiq savol» qoldiradi: «Temur nima uchun poytaxt qilib aynan Samarqandni tanladi? Javobni keyingi darsda ochamiz»", oquvchi: "Uyga vazifani yozib oladi, ochiq savol ustida o‘ylaydi" },
   ],
   yangi_mavzu: "XIV asrning o‘rtalarida Movarounnahr tarqoq bekliklarga bo‘linib ketgan edi. Mo‘g‘ul xonlarining o‘zaro kurashlari xalqning ahvolini og‘irlashtirgan, savdo va hunarmandchilik tanazzulga yuz tutgan edi.\n\nAna shunday sharoitda tarix maydoniga Amir Temur chiqdi. U 1336-yilda Kesh yaqinidagi Xo‘ja Ilg‘or qishlog‘ida tug‘ilgan. Yoshligidan harbiy ishni puxta egallagan Temur mo‘g‘ullarga qarshi kurashda tez orada mashhur bo‘ldi.\n\n1370-yilda Balxda o‘tkazilgan qurultoyda Amir Temur Movarounnahrning oliy hukmdori etib saylandi. Samarqand davlat poytaxtiga aylandi.\n\n(Namunada qisqartirilgan. Haqiqiy ishlanmada bu qism 5–8 xatboshidan iborat bo‘ladi.)",
   mustahkamlash: ["Amir Temur qachon va qayerda oliy hukmdor etib saylangan?", "Markazlashgan davlat tuzilishining sabablarini ayting.", "Davlat boshqaruvi tizimini sxema shaklida chizing."],
   uyga_vazifa: "Darslikdagi mavzuni o‘qish, Amir Temur davlati hududini kontur xaritaga tushirish.",
   baholash: "Darsda faol qatnashgan o‘quvchilar og‘zaki javoblari va guruh ishi natijasiga ko‘ra baholanadi.",
-  metodlar_tavsifi: [{ nomi: "Klaster", qollash: "Doskaga «Amir Temur davlati» deb yoziladi, o‘quvchilar atrofiga boshqaruv, qo‘shin, savdo, madaniyat tarmoqlarini to‘ldiradi." }, { nomi: "Guruhlarda ishlash", qollash: "Sinf 4 guruhga bo‘linadi, har bir guruh bitta yo‘nalish bo‘yicha 3 daqiqada taqdimot tayyorlaydi." }],
+  metodlar_tavsifi: [
+    { nomi: "«Qarmoq» metodi", qollash: "Tayyorgarlik: bitta hayratlanarli savol. Dars boshida mavzu nomi aytilmaydi, avval «Bir yigit 34 yoshida tarqoq yurtni birlashtirdi va 35 yil davomida bitta ham jangda yengilmadi. U kim?» savoli beriladi. 2-3 taxmin tinglanadi, so‘ng mavzu e’lon qilinadi. Natija: o‘quvchilar mavzuga qiziqish bilan kirishadi." },
+    { nomi: "«Avtofokus» metodi", qollash: "Tayyorgarlik: har o‘quvchiga qizil va ko‘k kartochka. O‘qituvchi tasdiq o‘qiydi: «Chig‘atoy ulusi XIV asrda Movarounnahr va Mo‘g‘ulistonga bo‘lingan» (ko‘k), «Amir Temur Buxoroda tug‘ilgan» (qizil). Butun sinf bir vaqtda javob beradi, xato ko‘p bo‘lgan joy darhol qayta tushuntiriladi." },
+    { nomi: "«Puzzle» metodi", qollash: "Mavzu matni 4 bo‘lakka bo‘linadi va 4 guruhga beriladi. Har guruh 5 daqiqa o‘z bo‘lagini o‘qib, 3 ta asosiy fikrni ajratadi. So‘ng har guruhdan bittadan vakil sinfga tushuntiradi — bo‘laklar yig‘ilib, mavzu yaxlit «rasm»ga aylanadi." },
+    { nomi: "«6 ta shlyapa» metodi", qollash: "Masala: «Markazlashgan davlat tuzilishi». Oq shlyapa — faktlar (1370-yil, Balx qurultoyi), qizil — xalqning his-tuyg‘ulari, qora — qiyinchiliklar (beklarning qarshiligi), sariq — yutuqlar (savdo va tinchlik), yashil — «Temur o‘rnida bo‘lsam nima qilardim?», ko‘k — umumiy xulosa." },
+    { nomi: "«Daromad» metodi", qollash: "Dars boshida qoida e’lon qilinadi: har to‘g‘ri javob — 1 «tanga», to‘liq va dalilli javob — 2 «tanga». Dars davomida tangalar tarqatiladi, oxirida har kim «daromad»ini sanaydi. Eng ko‘p to‘plagan 3 o‘quvchi a’lo baho va «Dars qahramoni» unvonini oladi." },
+  ],
   tarqatma_savollar: ["Davlat boshqaruvi tizimining sxemasini chizing.", "Amir Temur qo‘shinining tuzilishini tushuntiring.", "Samarqanddagi bunyodkorlik ishlariga misollar keltiring.", "Markazlashgan davlatning afzalliklarini ayting."],
   baholash_mezonlari: [{ baho: "5 (a’lo)", mezon: "Sanalar va voqealarni aniq biladi, sabab-oqibatni tushuntira oladi" }, { baho: "4 (yaxshi)", mezon: "Asosiy faktlarni biladi, 1-2 xatoga yo‘l qo‘yadi" }, { baho: "3 (qoniqarli)", mezon: "Mavzu haqida umumiy tasavvurga ega" }, { baho: "2", mezon: "Asosiy faktlarni bilmaydi" }],
   reflektsiya: ["Bugun nimani bilib oldim?", "Qaysi fakt eng qiziq bo‘ldi?", "Qaysi savol menga hali tushunarsiz?"],

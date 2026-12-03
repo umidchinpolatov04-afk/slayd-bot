@@ -29,7 +29,7 @@ export const MAIN_KB = {
 const SERVICE_ROWS = [["toplam"], ["pres", "oyin"], ["dars", "test"], ["tarqatma", "konspekt"], ["mustaqil", "referat"], ["kurs", "esse"]];
 export const DESC = {
   toplam: "ishlanma + prezentatsiya + test + tarqatma + o'yin, 6 000 so'm tejaladi",
-  pres: "rasmli, sxemali, jadvalli PowerPoint", oyin: `${Object.keys(GAMES).length} xil interaktiv o'yin, g'olibga diplom`, dars: "maqsadlar, bosqichlar jadvali",
+  pres: "rasmli, sxemali, jadvalli PowerPoint", oyin: `${Object.keys(GAMES).length} xil interaktiv o'yin, g'olibga diplom`, dars: "42 ta kreativ metod, bosqichlar jadvali",
   test: "variantlar, javoblar varaqasi va kaliti", tarqatma: "kesiladigan rasmli kartochkalar yoki ish varag'i", konspekt: "qisqa va lo'nda mavzu bayoni",
   mustaqil: "titul, reja, 10–15 bet", referat: "titul, reja, 10–15 bet", kurs: "titul, mundarija, 25–35 bet", esse: "1–5 betlik fikr-mulohaza",
 };
