@@ -163,7 +163,6 @@ function optionsView(env, d, nSources, info) {
       for (let i = 0; i < ids.length; i += 2)
         rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
     }
-    if (d.kind === "pres") { const pr = illusSom(env) ? ` (+${som(illusSom(env))})` : " — bepul"; rows.push([{ text: o.illus ? `✅ 🎨 AI chizmalar${pr}` : `🎨 AI tushuntiruvchi chizmalar${pr}`, callback_data: "c:illus" }]); }
     rows.push(QUICK_LANGS.map(([key, label]) => ({ text: mark(o.lang === key, label), callback_data: `c:lang:${key}` })));
     rows.push([{ text: "🚀 Yasash", callback_data: "go" }], [{ text: "⚙️ Sozlamalarni o'zgartirish", callback_data: "adv" }]);
     if (NEEDS_TITUL.has(d.kind) && !hasInfo) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 Ismingiz va fan (ixtiyoriy)" : d.kind === "esse" ? "🧾 Ism va guruh (ixtiyoriy)" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
@@ -205,7 +204,7 @@ function fullOptions(env, d, head, info) {
     rows.push(Object.entries(DOC_SIZES[d.kind]).map(([key, s]) => ({ text: mark(o.size === key, s.label), callback_data: `c:size:${key}` })));
   }
   rows.push(Object.entries(LANGS).map(([key, l]) => ({ text: mark(o.lang === key, l.label), callback_data: `c:lang:${key}` })));
-  if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }, { text: mark(o.metod !== false, "Kreativ metodlar"), callback_data: "c:metod" }], [{ text: mark(o.illus, `🎨 AI chizmalar${illusSom(env) ? ` (+${som(illusSom(env))})` : " (bepul)"}`), callback_data: "c:illus" }]);
+  if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }, { text: mark(o.metod !== false, "Kreativ metodlar"), callback_data: "c:metod" }]);
   if (NEEDS_TITUL.has(d.kind)) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 O'qituvchi, fan, sinf" : d.kind === "esse" ? "🧾 Ism va guruh" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
   rows.push([{ text: "✅ Tayyor", callback_data: "adv" }]);
   return { text: `${head}\n\nKerakli sozlamalarni tanlang, so'ng «✅ Tayyor» ni bosing.`, reply_markup: { inline_keyboard: rows } };
