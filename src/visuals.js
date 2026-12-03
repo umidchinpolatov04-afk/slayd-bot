@@ -270,7 +270,7 @@ function cardInner(mt, idx, lang) {
       s += box(x, yy, cw, h, 14, tint(c, 0.93)) + `<circle cx="${x + 30}" cy="${yy + h / 2}" r="18" fill="${c}"/>` + T(x + 30, yy + h / 2 - 12, `${i + 1}`, { size: 19, bold: true, fill: "#fff", anchor: "middle" }) + T(x + 60, yy + 11, L, { size: 21 }); ly[col] += h + 10; });
     y = Math.max(...ly) + 10;
     if (mt.qollash) { const L = wrap(mt.qollash, W - PAD * 2 - 90, 21, false, 6), h = TH(L, 21) + 30;
-      s += box(PAD, y, W - PAD * 2, h, 16, "#fffde7", "#ffe082", 2) + icon("bulb", PAD + 18, y + h / 2 - 18, 36, "#f9a825") + T(PAD + 70, y + 15, L, { size: 21, fill: "#5d4037" }); y += h + 14; }
+      s += box(PAD, y, W - PAD * 2, h, 16, "#f4f6f9", "#cfd8e3", 2) + icon("bulb", PAD + 18, y + h / 2 - 18, 36, c) + T(PAD + 70, y + 15, L, { size: 21, fill: "#37474f" }); y += h + 14; }
   } else if (mt.qollash) { const tb = textBox(PAD, y, W - PAD * 2, mt.qollash, { size: 21, fill: tint(c, 0.94), stroke: tint(c, 0.7), maxLines: 10 }); s += tb.s; y += tb.h + 20; }
   const H = y + 24, inner = `${box(0, 0, W, H, 0, "#ffffff")}${s}${box(1, 1, W - 2, H - 2, 0, "none", tint(c, 0.6), 2)}`;
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${inner}</svg>`, inner, w: W, h: H };

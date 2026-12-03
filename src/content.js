@@ -475,8 +475,10 @@ const LP = {
   en: { title: "LESSON PLAN", fan: "Subject", sinf: "Grade / group", mavzu: "Topic", turi: "Lesson type", vaqt: "Duration", metod: "Methods", jihoz: "Materials", tayanch: "Key concepts", maqsad: "Lesson objectives", t1: "Educational", t2: "Upbringing", t3: "Developmental", natija: "Expected outcomes", borishi: "LESSON PROCEDURE", cols: ["Stage", "Time", "Method", "Teacher activity", "Student activity"], yangi: "New material", must: "Consolidation questions and tasks", uy: "Homework", baho: "Assessment", ogit: "Teacher", min: "minutes" },
 };
 
+// Dars ishlanmasi — rasmiy hujjat ko'rinishi: to'q ko'k sarlavhalar, oq-kulrang fon (sarg'ish ranglarsiz)
+const LESSON_THEME = { main: "1F3A5F", accent: "2E75B6", accentText: "DCE6F2", soft: "F2F5F9", line: "A9BCD0" };
 export async function assembleLessonPlan(d, { lang, minutes, info = {}, watermark = "" }) {
-  const t = LP[lang] || LP.uz, X = LPX[lang] || LPX.uz, theme = pickTheme(d.mavzu, 1);
+  const t = LP[lang] || LP.uz, X = LPX[lang] || LPX.uz, theme = LESSON_THEME;
   const join = a => (Array.isArray(a) ? a : [a]).filter(Boolean).join(", ");
   const mapImg = await safePng(() => lessonMapSvg(d.bosqichlar, minutes, lang));
   const blocks = [

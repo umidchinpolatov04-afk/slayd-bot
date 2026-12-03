@@ -268,11 +268,11 @@ const FOOTER = (mark = "") => HDR + `<w:ftr ${W_NS}><w:p><w:pPr><w:pStyle w:val=
 export const DOC_THEMES = [
   { main: "1F3A5F", accent: "C9A227", soft: "F1F4F8", line: "9DB2C9" },
   { main: "0F4C5C", accent: "F59E0B", soft: "EEF6F7", line: "94BFC6" },
-  { main: "6B1D1D", accent: "D4A373", soft: "FBF4EC", line: "C9A98F" },
+  { main: "6B1D1D", accent: "B85C5C", soft: "F7F2F2", line: "C9A9A9" },
   { main: "1B4332", accent: "74C69D", soft: "EEF7F1", line: "9CC7AE" },
   { main: "4A148C", accent: "F06292", soft: "F6EEF9", line: "C3A6D6" },
   { main: "0D47A1", accent: "FF7043", soft: "EEF3FB", line: "9DB6DD" },
-  { main: "3E2723", accent: "FFB300", soft: "FBF6EE", line: "C8B49A" },
+  { main: "3E2723", accent: "8D6E63", soft: "F5F3F2", line: "BCAAA4" },
   { main: "004D40", accent: "FFCA28", soft: "ECF6F4", line: "8EC3B9" },
 ];
 // Mavzuga qarab rang: har xil mavzu — har xil ko'rinish (bir mavzu doim bir xil)
