@@ -53,7 +53,7 @@ const GEN = {
     async make(step, env, p, ctx, o, tag) {
       return step.do(`${tag}matn`, AI_STEP, async () => {
         await progress(env, p, "📊 Slaydlar matni yozilmoqda...");
-        return makePresentationData(env, { ...ctx, count: o.count || 10, notes: false, quiz: !!o.quiz, methods: o.metod !== false });
+        return makePresentationData(env, { ...ctx, count: Math.min(30, Math.max(18, Number(o.count) || 18)), notes: false, quiz: !!o.quiz, methods: o.metod !== false });
       });
     },
     async file(env, p, d, o, lang) {
@@ -196,7 +196,7 @@ async function runOne(step, env, p, kind, ctx, o, tag = "") {
 
 // To'plam ichidagi har bir material uchun sozlamalar
 const bundleOpts = (sub, o) => ({
-  pres: { count: 10, theme: o.theme || 0, quiz: true }, dars: { minutes: o.minutes || 45 }, test: { count: 20, level: "mix", variants: 2 },
+  pres: { count: 18, theme: o.theme || 0, quiz: true }, dars: { minutes: o.minutes || 45 }, test: { count: 20, level: "mix", variants: 2 },
   tarqatma: { format: "cards" }, oyin: { game: o.game || "bellashuv", players: 7, teams: 3, mp: 3 },
 }[sub]);
 

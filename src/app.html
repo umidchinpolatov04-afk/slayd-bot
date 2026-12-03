@@ -206,7 +206,7 @@ function renderForm(){
   <div class="card"><div class="lbl">✍️ Mavzu</div><textarea id="topic" placeholder="Masalan: Amir Temur davlatining tashkil topishi">${esc(topic)}</textarea>
   <div class="ideas">${IDEAS.map(i=>`<span class="idea">${esc(i)}</span>`).join('')}</div>
   <p class="hint">📎 Darslik sahifasidan (PDF, rasm) yasash uchun faylni bot chatiga yuboring.</p></div><div class="card">`;
-  if(k==='pres')h+=chips('count',[8,10,12,15].map(n=>({v:n,l:n+' slayd'})),'📑 Slaydlar soni')+themes();
+  if(k==='pres')h+=chips('count',[18,20,25,30].map(n=>({v:n,l:n+' slayd'})),'📑 Slaydlar soni')+themes();
   if(k==='oyin'||k==='toplam'){h+=gameList();const g=M.games.find(x=>x.id===opts.game);
     if(k==='oyin'&&g&&g.teams)h+=chips('teams',[2,3,4].map(n=>({v:n,l:n+' jamoa'})),'👥 Jamoalar');
     if(k==='oyin'&&opts.game==='kim')h+=chips('players',[5,7,10].map(n=>({v:n,l:n+' o‘quvchi'})),'👤 O‘quvchilar');

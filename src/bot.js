@@ -98,7 +98,7 @@ const ASK_TOPIC = {
 };
 
 const DEFAULTS = {
-  pres: { count: 10, theme: 0, lang: "uz", quiz: true, metod: true },
+  pres: { count: 18, theme: 0, lang: "uz", quiz: true, metod: true },
   dars: { minutes: 45, lang: "uz" },
   mustaqil: { size: "std", lang: "uz" },
   kurs: { size: "std", lang: "uz" },
@@ -170,7 +170,7 @@ function optionsView(env, d, nSources, info) {
 function fullOptions(env, d, head, info) {
   const k = KINDS[d.kind], o = d.opts, rows = [];
   if (d.kind === "pres") {
-    rows.push([8, 10, 12, 15].map(n => ({ text: mark(o.count === n, `${n} slayd`), callback_data: `c:count:${n}` })));
+    rows.push([18, 20, 25, 30].map(n => ({ text: mark(o.count === n, `${n} slayd`), callback_data: `c:count:${n}` })));
     for (let i = 0; i < THEMES.length; i += 4)
       rows.push(THEMES.slice(i, i + 4).map((t, j) => ({ text: mark(o.theme === i + j, t.name), callback_data: `c:theme:${i + j}` })));
   } else if (d.kind === "oyin") {

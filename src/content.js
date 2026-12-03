@@ -176,8 +176,25 @@ export async function makePresentationData(env, { topic, count, lang, notes, qui
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
   const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz, methods }) +
     (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
-  const data = await llmJson(env, { prompt: p, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
+  const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
+  if (count <= 16) {
+    const data = await llmJson(env, { prompt: p, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
+    if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
+    return data;
+  }
+  // Katta prezentatsiya (17-30 slayd) ikki qismda yoziladi — javob uzilib qolmasligi uchun
+  const c1 = Math.ceil(count / 2), c2 = count - c1;
+  const p1 = presentationPrompt({ topic, count: c1, hasSrc: parts.length > 0, lang, notes, quiz, methods }) +
+    `\n\nMUHIM: bu ${count} slaydlik prezentatsiyaning 1-QISMI. Faqat dastlabki ${c1} ta asosiy slaydni yoz (mavzuning birinchi yarmi), «Xulosa» slaydini YOZMA — u 2-qismda bo'ladi.${methods ? ` "reja" — butun ${count} slaydlik prezentatsiya uchun 4-6 band.` : ""}` + tail;
+  const data = await llmJson(env, { prompt: p1, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
   if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
+  const titles = data.slides.map((x, i) => `${i + 1}. ${x.title} (${x.layout})`).join("; ");
+  const p2 = presentationPrompt({ topic, count: c2, hasSrc: parts.length > 0, lang, notes, quiz: false, methods: false }) +
+    `\n\nMUHIM: bu prezentatsiyaning 2-QISMI (davomi). 1-qismdagi slaydlar: ${titles}. Ularni TAKRORLAMA — mavzuning qolgan qismini davom ettir, layoutlarni ham imkon qadar boshqacha tanla. Oxirgi slayd «Xulosa». title, subtitle, visual_style va bosh sahifa rasm maydonlari kerak emas — faqat {"slides":[...]} qaytar.` + tail;
+  try {
+    const d2 = await llmJson(env, { prompt: p2, parts: [...parts, ...ref], key, maxTokens: 16000 });
+    if (d2?.slides?.length) data.slides.push(...d2.slides);
+  } catch (e) { console.log("pres part2", e?.message); }
   return data;
 }
 
