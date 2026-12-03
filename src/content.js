@@ -5,7 +5,7 @@ import { GAMES } from "./game.js";
 import { T as TRL } from "./i18n.js";
 import { vennPng } from "./png.js";
 import { safePng } from "./render.js";
-import { lessonMapSvg, packMethodPages, ICON_NAMES } from "./visuals.js";
+import { lessonMapSvg, packMethodPages, ICON_NAMES, ILLUS_NAMES } from "./visuals.js";
 
 export const LANGS = {
   uz:  { label: "O‘zbek", rule: "Til: faqat o'zbek tili, lotin yozuvi (o‘, g‘ harflarida ‘ belgisi; tutuq belgisi uchun ’)." },
@@ -123,13 +123,16 @@ INFOGRAFIKA va SXEMALAR (ko'rgazmalilik uchun eng muhimi):
 RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ishlat):
 - "tree": sulola / shajara / tasnif daraxti — "nodes": 3-10 ta {name — 1-3 so'z, years — ixtiyoriy ("1370–1405"), note — 2-6 so'z, parent — ota tugun indeksi (birinchisi -1)}. Sulolalar, hukmdorlar avlodi, tasnif.
 - "pictogram": raqamlar piktogrammasi — "items": 2-3 ta {value — son ("200 000", "27"), label — 2-6 so'z, icon — ikonka nomi}. Qo'shin soni, aholi, shaharlar soni kabi ISHONCHLI raqamlar.
-- "map": xarita-sxema — "points": 3-8 ta {name — joy nomi, x, y — 0-100 (taxminiy geografik joylashuv: x g'arbdan sharqqa, y shimoldan janubga), note — 2-6 so'z}, "routes": [[0,1],[1,2]] — yurish/savdo yo'llari (ixtiyoriy). Yurishlar, savdo yo'llari, davlat hududi, shaharlar.
+- "map": HAQIQIY geografik xarita (davlat chegaralari, daryo, ko'llar avtomatik chiziladi) — "points": 3-8 ta {name — joy nomi, lat, lon — ANIQ geografik koordinatalar (o'nli kasr, masalan Samarqand: 39.65, 66.96), note — 2-6 so'z}, "routes": [[0,1],[1,2]] — yurish/savdo yo'llari (ixtiyoriy), "hudud": tarixiy davlat/hudud chegarasi — 6-14 ta [lon, lat] nuqtadan iborat ko'pburchak (ixtiyoriy, taxminiy), "hudud_nomi": shu hudud nomi, "highlight": hozirgi davlatlarning inglizcha nomlari (masalan ["Uzbekistan"]) — ajratib ko'rsatish uchun (ixtiyoriy). Yurishlar, savdo yo'llari, davlat hududi, shaharlar, geografik obyektlar.
+- "person": shaxs kartochkasi — "name", "years" ("1336–1405"), "role" (kim bo'lgan, 4-10 so'z), "facts": 3-4 ta {icon, text — 10-20 so'z}, "quote" (ixtiyoriy, haqiqiy iqtibos), "image_query" (shaxsning inglizcha Wikipedia nomi), "image_prompt". Mavzuda muhim shaxs bo'lsa 1-2 ta qo'sh.
 - "facts": «Bilasizmi?» kartochkalari — "items": 3-4 ta {icon, fact — qiziqarli, kam ma'lum fakt (12-25 so'z)}. Har prezentatsiyada 1 ta bo'lsin.
 Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" yoki "venn" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
-NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram" dan mavzuga mosini (kamida 1 tasini) va 1 ta "facts" ishlat.
+NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram", "person" dan mavzuga mosini (kamida 2 tasini) va 1 ta "facts" ishlat. Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
 BO'LIMLAR: "bolimlar" — prezentatsiyani 3-5 ta mantiqiy bo'limga ajrat: [{"nomi": bo'lim nomi 2-6 so'z, "image_query": inglizcha Wikipedia nomi yoki null, "image_prompt": inglizcha rasm tavsifi}]. Har bir slaydga "bolim": shu slayd tegishli bo'lim raqami (1, 2, 3...) qo'sh; bo'limlar tartib bilan ketsin.
 IKONKALAR: "image" slaydida "icons" — har bir punkt uchun bittadan ikonka nomi (punktlar soniga teng massiv); "pictogram" va "facts" elementlarida "icon". Faqat shu ro'yxatdan: ${ICON_NAMES.join(", ")}.
+FOTO: rasmli slaydlarda (image, hero, gallery elementlari, person) "photo_query" — fotobank uchun inglizcha 2-4 so'z (masalan "wheat field harvest", "chemistry laboratory"); faqat zamonaviy, tabiat, fan, texnika obyektlari uchun, tarixiy voqea/shaxs uchun null.
+"image" slaydiga "illus" — rasm topilmasa chiziladigan rangli illyustratsiya nomi, shu ro'yxatdan: ${ILLUS_NAMES.join(", ")}.
 "timeline" voqealariga "image_query" qo'sh (shu voqea/shaxs/obidaning inglizcha Wikipedia nomi yoki null) — rasmli vaqt chizig'i bo'ladi.
 
 Matn: punktlar mavzuni ANIQ TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (12-25 so'z): nima, qachon, nima uchun muhim. Bitta slaydda 5 tadan ortiq punkt bo'lmasin.
@@ -154,7 +157,7 @@ Test: "quiz" maydoniga mavzu bo'yicha 5 ta test savoli yoz: {"q": savol, "option
 Faqat JSON qaytar:
 {"title":"...","subtitle":"...","visual_style":"...","image_query":"...","image_prompt":"...",${notes ? '"notes":"...",' : ""}"bolimlar":[{"nomi":"...","image_query":"...","image_prompt":"..."}],
  "slides":[
-  {"layout":"image","bolim":1,"title":"...","bullets":["..."],"icons":["..."],"image_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
+  {"layout":"image","bolim":1,"title":"...","bullets":["..."],"icons":["..."],"illus":"...","image_query":"... yoki null","photo_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
   {"layout":"hero","title":"...","text":"...","image_query":"... yoki null","image_prompt":"..."},
   {"layout":"gallery","title":"...","items":[{"name":"...","text":"...","image_query":"...","image_prompt":"..."}]},
   {"layout":"process","title":"...","steps":[{"name":"...","text":"..."}]},
@@ -163,7 +166,8 @@ Faqat JSON qaytar:
   {"layout":"timeline","title":"...","events":[{"year":"...","text":"...","image_query":"..."}]},
   {"layout":"tree","title":"...","nodes":[{"name":"...","years":"...","note":"...","parent":-1}]},
   {"layout":"pictogram","title":"...","items":[{"value":"...","label":"...","icon":"..."}]},
-  {"layout":"map","title":"...","points":[{"name":"...","x":50,"y":50,"note":"..."}],"routes":[[0,1]]},
+  {"layout":"map","title":"...","points":[{"name":"...","lat":0,"lon":0,"note":"..."}],"routes":[[0,1]],"hudud":[[0,0]],"hudud_nomi":"...","highlight":["..."]},
+  {"layout":"person","title":"...","name":"...","years":"...","role":"...","facts":[{"icon":"...","text":"..."}],"quote":"...","image_query":"...","photo_query":null,"image_prompt":"..."},
   {"layout":"facts","title":"Bilasizmi?","items":[{"icon":"...","fact":"..."}]},
   {"layout":"stats","title":"...","stats":[{"value":"...","label":"..."}]},
   {"layout":"chart","title":"...","unit":"...","items":[{"label":"...","value":0}]},
@@ -239,7 +243,7 @@ export async function reviewPresentation(env, data, { lang, parts = [], key, wik
 3. Tuzilma: layoutlar xilma-xil bo'lsin, bir xil layout ketma-ket 2 martadan ortiq kelmasin; har layout talab qilgan maydonlar to'liq bo'lsin (masalan venn — ikkala doira va umumiy qism, cycle — 4-6 bosqich).
 4. Test savollari (bo'lsa) to'g'ri javobi aniq to'g'ri bo'lsin.
 ${langRule(lang)}
-Maydon nomlari, image_query, image_prompt, icons, bolim va bolimlar ni o'zgartirma. Nisbat: har 5 slaydda ≥2 rasmli va ≥2 infografika, bir xil layout ketma-ket kelmasin — buzilgan bo'lsa layoutni almashtir. Faqat to'liq tuzatilgan JSON qaytar.
+Maydon nomlari, image_query, photo_query, image_prompt, icons, illus, lat, lon, hudud, bolim va bolimlar ni o'zgartirma. Xarita koordinatalari (lat, lon) to'g'riligini tekshir. Nisbat: har 5 slaydda ≥2 rasmli va ≥2 infografika, bir xil layout ketma-ket kelmasin — buzilgan bo'lsa layoutni almashtir. Faqat to'liq tuzatilgan JSON qaytar.
 
 JSON:
 ${JSON.stringify(data)}`;

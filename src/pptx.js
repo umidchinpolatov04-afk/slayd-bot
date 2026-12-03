@@ -55,6 +55,36 @@ async function findImage(query, big) {
 }
 
 // AI rasm chizadi (Cloudflare Workers AI): avval FLUX.2 [klein], xato bo'lsa FLUX.1 schnell
+// Fotobanklar: Pexels va Unsplash (kalitlar faqat Cloudflare Secrets'da: PEXELS_KEY, UNSPLASH_KEY)
+const credits = new Set();
+async function stockPhoto(env, query, big) {
+  if (!query || (!env?.PEXELS_KEY && !env?.UNSPLASH_KEY)) return null;
+  const grab = async (url, credit, w, h) => {
+    if (!url || usedImages.has(url)) return null;
+    const ir = await fetch(url); if (!ir.ok) return null;
+    const type = ir.headers.get("content-type") || "", ext = type.includes("png") ? "png" : /jpe?g/.test(type) ? "jpeg" : null; if (!ext) return null;
+    const bytes = new Uint8Array(await ir.arrayBuffer()); if (bytes.length > 2_500_000) return null;
+    usedImages.add(url); credits.add(credit); return { bytes, ext, w, h, src: "stock" };
+  };
+  const q = encodeURIComponent(String(query).slice(0, 80));
+  if (env.UNSPLASH_KEY) try {
+    const r = await (await fetch(`https://api.unsplash.com/search/photos?query=${q}&per_page=6&orientation=landscape&content_filter=high`, { headers: { Authorization: `Client-ID ${env.UNSPLASH_KEY}`, "Accept-Version": "v1" } })).json();
+    for (const ph of r?.results || []) {
+      const W0 = big ? 1600 : 1100, url = `${ph.urls?.raw}&w=${W0}&q=80&fm=jpg&fit=max`;
+      const img = await grab(ph.urls?.raw ? url : null, `${ph.user?.name || "Unsplash"} / Unsplash`, W0, Math.round(W0 * ph.height / ph.width));
+      if (img) { if (ph.links?.download_location) fetch(`${ph.links.download_location}&client_id=${env.UNSPLASH_KEY}`).catch(() => {}); return img; }
+    }
+  } catch (e) { console.log("unsplash", e?.message); }
+  if (env.PEXELS_KEY) try {
+    const r = await (await fetch(`https://api.pexels.com/v1/search?query=${q}&per_page=6&orientation=landscape`, { headers: { Authorization: env.PEXELS_KEY } })).json();
+    for (const ph of r?.photos || []) {
+      const url = big ? ph.src?.large2x : ph.src?.large, W0 = big ? 1880 : 940;
+      const img = await grab(url, `${ph.photographer || "Pexels"} / Pexels`, W0, Math.round(W0 * ph.height / ph.width));
+      if (img) return img;
+    }
+  } catch (e) { console.log("pexels", e?.message); }
+  return null;
+}
 async function drawImage(env, prompt, big) {
   if (!env.AI || !prompt) return null;
   const full = prompt + ", high detail, professional composition, no text, no letters, no captions, no watermark";
@@ -83,7 +113,10 @@ export async function getImage(env, query, prompt, style, big) {
   return (await findImage(query, big)) || (await drawImage(env, p, big));
 }
 
-import { methodVisualSvg, iconBadgeSvg, ICON_NAMES, treeSvg, pictoSvg, mapSvg, factsSvg } from "./visuals.js";
+import { chartXml, chartXlsx } from "./pptchart.js";
+import { geoMapSvg, hasGeo } from "./geomap.js";
+import { personCardSvg, factCardsSvg } from "./cards.js";
+import { methodVisualSvg, iconBadgeSvg, ICON_NAMES, treeSvg, pictoSvg, mapSvg, factsSvg, illusSvg, guessIllus } from "./visuals.js";
 import { svgPng } from "./render.js";
 const IMAGE_LAYOUTS = new Set(["image", "quote", "hero"]);
 // Mavzu bo'yicha oldindan yig'iladigan rasm havzasi (slaydning o'z rasmi topilmasa shu yerdan olinadi)
@@ -110,18 +143,18 @@ const ICON_KW = [[/qo.?shin|jang|urush|yurish|harbiy|battle|war|войн|бит�
 const ICON_DEF = ["bulb", "star", "target", "flag", "sparkles"];
 function guessIcon(text, i) { for (const [re, n] of ICON_KW) if (re.test(text || "")) return n; return ICON_DEF[i % ICON_DEF.length]; }
 export async function attachImages(env, data, opts = {}) {
-  usedImages.clear();
+  usedImages.clear(); credits.clear();
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
   const pool = await imagePool(data.image_query || data.title);
   // slayd rasmi: aniq so'rov → havza → AI chizadi
-  const img = async (q, prompt, big) => (await findImage(q, big)) || (await fromPool(pool)) || (await drawImage(env, prompt ? `${prompt}${style ? `, ${style}` : ""}` : null, big));
+  const img = async (q, prompt, big, pq) => (await findImage(q, big)) || (await stockPhoto(env, pq, big)) || (await fromPool(pool)) || (await drawImage(env, prompt ? `${prompt}${style ? `, ${style}` : ""}` : null, big));
   const png = async (fn, w = 1600, bg = "#" + th.light) => { try { const v = fn(); return v ? await svgPng(v.svg, w, bg) : null; } catch (e) { console.log("png", e?.message); return null; } };
   const iconCache = new Map(), iconPng = (name, color) => { const k = name + color; if (!iconCache.has(k)) iconCache.set(k, png(() => ({ svg: iconBadgeSvg(name, color) }), 160)); return iconCache.get(k); };
   const jobs = [img(data.image_query, data.image_prompt, true).then(x => { data._img = x; })];
   for (const s of data.slides) {
     if (IMAGE_LAYOUTS.has(s.layout) || s.layout === "section" || !LAYOUTS[s.layout]) {
       const prompt = s.image_prompt || (s.title ? `${s.title}, ${data.title}, detailed educational illustration` : null);
-      jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section").then(x => { s._img = x; }));
+      jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section", s.photo_query).then(async x => { s._img = x || (s.layout === "image" ? await png(() => illusSvg(guessIllus(`${s.title} ${(s.bullets || []).join(" ")}`, s.illus), cols[0]), 900) : null); }));
     }
     if (s.layout === "image" && !(Array.isArray(s.icons) && s.icons.length)) s.icons = (s.bullets || []).map((b, i) => guessIcon(b, i));
     if (s.layout === "image" && Array.isArray(s.icons) && s.icons.length) {
@@ -131,17 +164,24 @@ export async function attachImages(env, data, opts = {}) {
     if (s.layout === "timeline") for (const e of (s.events || []).slice(0, 6)) if (e.image_query) jobs.push(findImage(e.image_query, false).then(x => { e._img = x; }));
     if (s.layout === "tree") { s._fallback = (s.nodes || []).map(n => `${n.name}${n.years ? ` (${n.years})` : ""}${n.note ? ` — ${n.note}` : ""}`); jobs.push(png(() => (s.nodes || []).length >= 2 ? treeSvg(s.nodes, cols) : null).then(x => { s._img = x; })); }
     if (s.layout === "pictogram") { s._fallback = (s.items || []).map(x => `${x.value} — ${x.label}`); jobs.push(png(() => (s.items || []).length ? pictoSvg(s.items, cols) : null).then(x => { s._img = x; })); }
-    if (s.layout === "map") { s._fallback = (s.points || []).map(p => `${p.name}${p.note ? ` — ${p.note}` : ""}`); jobs.push(png(() => (s.points || []).length >= 2 ? mapSvg(s.points, s.routes, cols) : null).then(x => { s._img = x; })); }
-    if (s.layout === "facts") { s._fallback = (s.items || []).map(x => x.fact || x.text || ""); jobs.push(png(() => (s.items || []).length ? factsSvg(s.items, cols) : null).then(x => { s._img = x; })); }
+    if (s.layout === "map") { s._fallback = (s.points || []).map(p => `${p.name}${p.note ? ` — ${p.note}` : ""}`);
+      jobs.push(png(() => { const P = s.points || []; if (P.length < 2) return null; if (hasGeo(P)) try { return geoMapSvg({ points: P, routes: s.routes, highlight: s.highlight, area: s.hudud, areaName: s.hudud_nomi }, cols); } catch (e) { console.log("geomap", e?.message); } return P.some(p => p.x != null) ? mapSvg(P, s.routes, cols) : null; }).then(x => { s._img = x; })); }
+    if (s.layout === "facts") { s._fallback = (s.items || []).map(x => x.fact || x.text || "");
+      jobs.push((async () => { if (!(s.items || []).length) return; try { const v = await factCardsSvg(s.items, cols); s._img = await svgPng(v.svg, 1600, "#" + th.light); } catch (e) { console.log("facts satori", e?.message); s._img = await png(() => factsSvg(s.items, cols)); } })()); }
+    if (s.layout === "person") { s._fallback = [s.name, s.years, s.role, ...(s.facts || []).map(f => f?.text || f)].filter(Boolean).map(String);
+      jobs.push((async () => { const ph = (await findImage(s.image_query, false)) || (await stockPhoto(env, s.photo_query, false)) || (await drawImage(env, s.image_prompt ? `${s.image_prompt}${style ? `, ${style}` : ""}` : null, false));
+        try { const v = await personCardSvg(s, ph, cols); s._img = await svgPng(v.svg, 1600, "#" + th.light); } catch (e) { console.log("person satori", e?.message); } })()); }
     if (s.layout === "method" && s._mt) jobs.push((async () => { try { const v = methodVisualSvg(s._mt, data.slides.indexOf(s), 1000); if (v) s._img = await svgPng(v.svg, 1600); } catch (e) { console.log("method png", e?.message); } })());
     if (s.layout === "gallery") for (const it of (s.items || []).slice(0, 3))
-      jobs.push(img(it.image_query, it.image_prompt || `${it.name}, ${data.title}`).then(x => { it._img = x; }));
+      jobs.push(img(it.image_query, it.image_prompt || `${it.name}, ${data.title}`, false, it.photo_query).then(x => { it._img = x; }));
   }
   await Promise.all(jobs);
+  data._credits = [...credits].slice(0, 12);
   // Yakuniy tekshiruv: juda uzun punktlarni qisqartirish, ortiqcha punktlarni olib tashlash
   for (const s of data.slides) if (Array.isArray(s.bullets)) s.bullets = s.bullets.slice(0, 5).map(b => { const w = String(b).split(/\s+/); if (w.length <= 32) return b; const cut = w.slice(0, 30).join(" "), dot = cut.lastIndexOf(". "); return dot > 60 ? cut.slice(0, dot + 1) : cut + "…"; });
-  data._stats = { photos: data.slides.filter(s => s._img && !["tree", "pictogram", "map", "facts", "method"].includes(s.layout)).length + data.slides.reduce((a, s) => a + (s.items || []).filter(i => i?._img).length + (s.events || []).filter(e => e?._img).length, 0),
+  data._stats = { photos: data.slides.filter(s => s._img && s._img.src && !["tree", "pictogram", "map", "facts", "method", "person"].includes(s.layout)).length + data.slides.reduce((a, s) => a + (s.items || []).filter(i => i?._img).length + (s.events || []).filter(e => e?._img).length, 0),
     infographics: data.slides.filter(s => !["image", "hero", "quote", "section", "question", "agenda", "closing"].includes(s.layout)).length };
+  for (const s of data.slides) if (s.layout === "person" && s._img) data._stats.photos++;
 }
 
 // ---------------- XML yordamchilari ----------------
@@ -150,7 +190,7 @@ const GRP = `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:n
 const R = Math.round;
 
 class Slide {
-  constructor(bg) { this.bg = bg; this.shapes = []; this.images = []; this.id = 2; this.anims = []; }
+  constructor(bg) { this.bg = bg; this.shapes = []; this.images = []; this.charts = []; this.id = 2; this.anims = []; }
   mark() { return this.id; }
   // shu oraliqdagi shakllar bitta element bo'lib ketma-ket paydo bo'ladi
   anim(from) { if (this.id > from) this.anims.push([from, this.id - 1]); }
@@ -198,6 +238,12 @@ class Slide {
     this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="G"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:gradFill rotWithShape="1"><a:gsLst>${gs}</a:gsLst><a:lin ang="${ang * 60000}" scaled="0"/></a:gradFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`);
   }
   // rasm ramkani to'liq to'ldiradi (ortiqchasi kesiladi); frame — yumaloq burchak, oq hoshiya va soya
+  // PowerPoint'ning o'z diagrammasi (tahrirlanadigan)
+  chart(spec, x, y, w, h) {
+    const rid = `rId${60 + this.charts.length}`;
+    this.charts.push({ rid, spec });
+    this.shapes.push(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id++}" name="Diagramma"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="${rid}"/></a:graphicData></a:graphic></p:graphicFrame>`);
+  }
   image(img, x, y, w, h, frame) {
     const rid = `rId${this.images.length + 2}`;
     this.images.push({ rid, img });
@@ -397,23 +443,13 @@ function statsSlide(t, d, n, total) {
 function chartSlide(t, d, n, total) {
   const s = new Slide(t.light);
   header(s, t, d.title, n, total);
-  const items = (d.items || []).filter(i => isFinite(Number(i.value))).slice(0, 7);
+  const items = (d.items || []).filter(i => isFinite(num(i.value)) && i.label).slice(0, 8);
   if (!items.length) return imageSlide(t, { title: d.title, bullets: d.bullets || [] }, n, total);
-  const max = Math.max(...items.map(i => Number(i.value)), 1);
-  const x0 = 1.0 * IN, x1 = W - 1.0 * IN, base = 6.05 * IN, top = 2.25 * IN;
-  const slot = (x1 - x0) / items.length, bw = Math.min(slot * 0.58, 1.6 * IN);
-  for (let g = 1; g <= 3; g++) s.line(x0, base - (base - top) * g / 3, x1, base - (base - top) * g / 3, t.soft, 9525);
-  s.line(x0, base, x1, base, t.muted, 19050);
-  if (d.unit) s.text(x0, 1.6 * IN, 5 * IN, 0.45 * IN, [{ t: d.unit, sz: 1400, i: true, color: t.muted }]);
-  items.forEach((it, i) => {
-    const _a = s.mark();
-    const v = Number(it.value), h = Math.max((base - top) * v / max, 0.05 * IN);
-    const cx = x0 + slot * (i + 0.5);
-    s.shape(cx - bw / 2, base - h, bw, h, { color: v === max ? t.accent : t.dark });
-    s.text(cx - slot / 2, base - h - 0.5 * IN, slot, 0.45 * IN, [{ t: v.toLocaleString("en-US").replace(/,/g, " "), sz: 2000, b: true, color: t.text, align: "ctr" }], { anchor: "b" });
-    s.text(cx - slot / 2, base + 0.08 * IN, slot, 0.65 * IN, [{ t: it.label, sz: items.length > 5 ? 1400 : 1700, color: t.text, align: "ctr" }]);
-    s.anim(_a);
-  });
+  const vals = items.map(i => num(i.value)), max = Math.max(...vals);
+  if (d.unit) s.text(0.9 * IN, 1.55 * IN, 8 * IN, 0.45 * IN, [{ t: d.unit, sz: 1400, i: true, color: t.muted }]);
+  const _a = s.mark();
+  s.chart({ type: "col", name: d.unit || d.title || "", labels: items.map(i => String(i.label)), values: vals, colors: [t.dark, t.accent], highlight: vals.indexOf(max), text: t.text, muted: t.muted, grid: t.soft, unit: d.unit }, 0.8 * IN, 2.0 * IN, W - 1.6 * IN, H - 2.55 * IN);
+  s.anim(_a);
   return s;
 }
 
@@ -484,6 +520,7 @@ function endSlide(t, d) {
   s.shape(W / 2 - 0.6 * IN, 2.55 * IN, 1.2 * IN, 0.07 * IN, { color: t.accent });
   s.text(0.9 * IN, 2.8 * IN, W - 1.8 * IN, 1.3 * IN, [{ t: STR.thanks, sz: 4400, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr" });
   s.text(0.9 * IN, 4.1 * IN, W - 1.8 * IN, 0.7 * IN, [{ t: d.title, sz: 2000, color: t.sub, align: "ctr" }]);
+  if ((d._credits || []).length) s.text(0.9 * IN, H - 0.9 * IN, W - 1.8 * IN, 0.6 * IN, [{ t: `${STR.photos || "Fotosuratlar"}: ${d._credits.join(", ")}`, sz: 1000, color: "C8CED8", align: "ctr" }]);
   return s;
 }
 
@@ -563,10 +600,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim" },
-  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим" },
-  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел" },
-  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section" },
+  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar" },
+  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар" },
+  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии" },
+  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos" },
 };
 let STR = STRINGS.uz;
 
@@ -623,16 +660,9 @@ function donutSlide(t, d, n, total) {
   header(s, t, d.title, n, total);
   const sum = items.reduce((a, x) => a + num(x.value), 0), pal = palette(t);
   const cx = 3.75 * IN, cy = 4.15 * IN, r = 2.25 * IN;
-  let ang = 270;
   { const _a = s.mark();
-  items.forEach((x, i) => {
-    const sweep = num(x.value) / sum * 360, end = ang + sweep;
-    s.shape(cx - r, cy - r, 2 * r, 2 * r, { geom: "pie", color: pal[i % pal.length], line: t.light, lineW: 28575,
-      adj: `<a:gd name="adj1" fmla="val ${Math.round((ang % 360) * 60000)}"/><a:gd name="adj2" fmla="val ${Math.round((end % 360) * 60000)}"/>` });
-    ang = end;
-  });
-  const ir = r * 0.58;
-  s.shape(cx - ir, cy - ir, 2 * ir, 2 * ir, { geom: "ellipse", color: t.light });
+  s.chart({ type: "doughnut", name: d.title || "", labels: items.map(x => String(x.label || "")), values: items.map(x => num(x.value)), colors: pal, bg: t.light, text: t.text, muted: t.muted, grid: t.soft, unit: d.unit }, cx - r - 0.25 * IN, cy - r - 0.25 * IN, 2 * r + 0.5 * IN, 2 * r + 0.5 * IN);
+  const ir = r * 0.55;
   s.text(cx - ir, cy - 0.65 * IN, 2 * ir, 0.8 * IN, [{ t: d.center_value || `${fmtNum(sum)}${d.unit === "%" ? "%" : ""}`, sz: 3200, b: true, color: t.dark, align: "ctr", font: "Georgia" }], { anchor: "b", inset: 0 });
   s.text(cx - ir, cy + 0.15 * IN, 2 * ir, 0.7 * IN, [{ t: d.center_label || d.unit || "", sz: 1400, color: t.muted, align: "ctr" }], { anchor: "t", inset: 0 });
   s.anim(_a); }
@@ -649,21 +679,15 @@ function donutSlide(t, d, n, total) {
 
 // Gorizontal ustunlar (taqqoslash, reyting)
 function hbarSlide(t, d, n, total) {
-  const items = (d.items || []).filter(x => isFinite(num(x.value))).slice(0, 6);
+  const items = (d.items || []).filter(x => isFinite(num(x.value)) && x.label).slice(0, 7);
   if (!items.length) return chartSlide(t, d, n, total);
   const s = new Slide(t.light);
   header(s, t, d.title, n, total);
-  const max = Math.max(...items.map(x => num(x.value)), 1), pal = palette(t);
-  const x0 = 0.8 * IN, lw = 3.4 * IN, bx = x0 + lw + 0.2 * IN, bwMax = W - bx - 2.0 * IN;
-  const rh = Math.min(0.95 * IN, 4.8 * IN / items.length), y0 = 1.8 * IN + (4.8 * IN - rh * items.length) / 2;
-  items.forEach((x, i) => {
-    const _a = s.mark(), y = y0 + i * rh, bh = rh * 0.56, v = num(x.value);
-    s.text(x0, y, lw, rh, [{ t: x.label || "", sz: 1800, b: true, color: t.text, align: "r" }], { anchor: "ctr" });
-    s.shape(bx, y + (rh - bh) / 2, bwMax, bh, { geom: "roundRect", color: t.soft, adj: '<a:gd name="adj" fmla="val 50000"/>' });
-    s.shape(bx, y + (rh - bh) / 2, Math.max(bh, bwMax * v / max), bh, { geom: "roundRect", color: pal[i % 3], adj: '<a:gd name="adj" fmla="val 50000"/>' });
-    s.text(bx + bwMax + 0.15 * IN, y, 1.8 * IN, rh, [{ t: `${fmtNum(v)}${d.unit ? (d.unit === "%" ? "%" : " " + d.unit) : ""}`, sz: 2000, b: true, color: t.dark }], { anchor: "ctr" });
-    s.anim(_a);
-  });
+  const vals = items.map(x => num(x.value)), max = Math.max(...vals);
+  if (d.unit) s.text(0.9 * IN, 1.55 * IN, 8 * IN, 0.45 * IN, [{ t: d.unit, sz: 1400, i: true, color: t.muted }]);
+  const _a = s.mark();
+  s.chart({ type: "bar", name: d.unit || d.title || "", labels: items.map(x => String(x.label)), values: vals, colors: [t.dark, t.accent], highlight: vals.indexOf(max), text: t.text, muted: t.muted, grid: t.soft, unit: d.unit }, 0.7 * IN, 1.95 * IN, W - 1.4 * IN, H - 2.5 * IN);
+  s.anim(_a);
   return s;
 }
 
@@ -1017,7 +1041,7 @@ export function addLessonSlides(data) {
   return data;
 }
 
-const LAYOUTS = { section: sectionSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+const LAYOUTS = { section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
@@ -1064,7 +1088,7 @@ export async function buildPptx(data, opts = {}) {
 
   const withNotes = !!opts.notes;
   const files = {};
-  const media = new Map();
+  const media = new Map(), charts = [], xlsxJobs = []; let chartN = 0;
   if (opts.watermark) slides.forEach(s => {
     s.shape(W - 2.2 * IN, 0.18 * IN, 1.9 * IN, 0.5 * IN, { geom: "roundRect", color: "C62828" });
     s.text(W - 2.2 * IN, 0.18 * IN, 1.9 * IN, 0.5 * IN, [{ t: opts.watermark, sz: 1500, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
@@ -1074,6 +1098,13 @@ export async function buildPptx(data, opts = {}) {
     for (const im of s.images) {
       if (!media.has(im.img)) { const nm = `image${media.size + 1}.${im.img.ext === "png" ? "png" : "jpeg"}`; media.set(im.img, nm); files[`ppt/media/${nm}`] = im.img.bytes; }
       rels += `<Relationship Id="${im.rid}" Type="${RT}/image" Target="../media/${media.get(im.img)}"/>`;
+    }
+    for (const ch of s.charts) {
+      const k = ++chartN; charts.push(k);
+      files[`ppt/charts/chart${k}.xml`] = chartXml(ch.spec);
+      files[`ppt/charts/_rels/chart${k}.xml.rels`] = HDR + `<Relationships ${REL_NS}><Relationship Id="rId1" Type="${RT}/package" Target="../embeddings/Microsoft_Excel_Worksheet${k}.xlsx"/></Relationships>`;
+      xlsxJobs.push(chartXlsx(ch.spec).then(b => { files[`ppt/embeddings/Microsoft_Excel_Worksheet${k}.xlsx`] = b; }));
+      rels += `<Relationship Id="${ch.rid}" Type="${RT}/chart" Target="../charts/chart${k}.xml"/>`;
     }
     if (withNotes) {
       rels += `<Relationship Id="rId100" Type="${RT}/notesSlide" Target="../notesSlides/notesSlide${i + 1}.xml"/>`;
@@ -1085,8 +1116,9 @@ export async function buildPptx(data, opts = {}) {
   });
 
   const ns = slides.length;
-  files["[Content_Types].xml"] = HDR + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>` +
+  files["[Content_Types].xml"] = HDR + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>` +
     slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("") +
+    charts.map(k => `<Override PartName="/ppt/charts/chart${k}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join("") +
     (withNotes ? `<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/><Override PartName="/ppt/theme/theme2.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>` +
       slides.map((_, i) => `<Override PartName="/ppt/notesSlides/notesSlide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>`).join("") : "") +
     `<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`;
@@ -1110,5 +1142,6 @@ export async function buildPptx(data, opts = {}) {
     files["ppt/notesMasters/_rels/notesMaster1.xml.rels"] = HDR + `<Relationships ${REL_NS}><Relationship Id="rId1" Type="${RT}/theme" Target="../theme/theme2.xml"/></Relationships>`;
     files["ppt/theme/theme2.xml"] = THEME_XML;
   }
+  await Promise.all(xlsxJobs);
   return { bytes: await zip(files), count: ns };
 }

@@ -1,5 +1,6 @@
 // Dars ishlanmasi uchun rasmli kartalar: har metod o'ziga xos uslubda (SVG → PNG).
 import { ICONS } from "./icons.js";
+import { ILLUS } from "./illus.js";
 import { findMethod, VIS } from "./methods.js";
 
 let W = 1200; const PAD = 40;
@@ -390,26 +391,35 @@ export function pictoSvg(items, colors) {
 }
 
 // Xarita sxemasi: points [{name, x, y (0-100), note}], routes [[i, j], ...]
+// Xarita ustidagi yo'llar, pinlar va yorliqlar (sxematik va haqiqiy xarita uchun umumiy)
+export function pinLayer(P, routes, Wd, H, c1, c2) {
+  let s = "";
+  (routes || []).slice(0, 10).forEach(r => { const a = P[+r?.[0]], b = P[+r?.[1]]; if (!a || !b || a === b) return; const dx = b.X - a.X, dy = b.Y - a.Y, mx = (a.X + b.X) / 2 - dy * 0.18, my = (a.Y + b.Y) / 2 + dx * 0.18 * (dx > 0 ? -1 : 1) - 10;
+    s += `<path d="M${a.X},${a.Y} Q${mx},${my} ${b.X},${b.Y}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity="0.7"/><path d="M${a.X},${a.Y} Q${mx},${my} ${b.X},${b.Y}" fill="none" stroke="${c2}" stroke-width="7" stroke-dasharray="16 10" stroke-linecap="round"/>`;
+    const ang = Math.atan2(b.Y - my, b.X - mx), L = 28; s += `<path d="M${b.X - Math.cos(ang) * 22},${b.Y - Math.sin(ang) * 22} l${-L * Math.cos(ang - 0.45)},${-L * Math.sin(ang - 0.45)} l${L * Math.cos(ang - 0.45) - L * Math.cos(ang + 0.45)},${L * Math.sin(ang - 0.45) - L * Math.sin(ang + 0.45)} Z" fill="${c2}"/>`; });
+  let lines = "", lbl = "";
+  const boxes = P.map(p => ({ x: p.X - 26, y: p.Y - 56, w: 52, h: 58 })), hit = (a, b) => a.x < b.x + b.w + 8 && b.x < a.x + a.w + 8 && a.y < b.y + b.h + 8 && b.y < a.y + a.h + 8;
+  P.forEach(p => { s += `<path d="M${p.X},${p.Y} c-22,-26 -22,-52 0,-52 c22,0 22,26 0,52 Z" fill="${c1}" stroke="#fff" stroke-width="3"/><circle cx="${p.X}" cy="${p.Y - 32}" r="9" fill="#fff"/>`; });
+  P.forEach(p => { const nl = wrap(p.name || "", 230, 26, true, 2), noteL = wrap(p.note || "", 230, 19, false, 2), bw = 250, bh = TH(nl, 26) + TH(noteL, 19) + 24;
+    const cand = [];
+    for (const d of [0, 70, 150, 240]) cand.push([p.X + 30 + d, p.Y - 30 - bh / 2], [p.X - 30 - bw - d, p.Y - 30 - bh / 2], [p.X - bw / 2, p.Y - 64 - bh - d], [p.X - bw / 2, p.Y + 12 + d], [p.X + 30 + d, p.Y + 10 + d], [p.X - 30 - bw - d, p.Y + 10 + d], [p.X + 30 + d, p.Y - 70 - bh - d], [p.X - 30 - bw - d, p.Y - 70 - bh - d]);
+    const C = cand.map(([x, y]) => ({ x: Math.min(Wd - bw - 10, Math.max(10, x)), y: Math.min(H - bh - 10, Math.max(10, y)), w: bw, h: bh }));
+    const b = C.find(c => !boxes.some(o => hit(c, o))) || C.reduce((m, c) => { const n = boxes.filter(o => hit(c, o)).length; return n < m.n ? { c, n } : m; }, { c: C[0], n: 1e9 }).c;
+    boxes.push(b);
+    const lx = Math.min(b.x + bw, Math.max(b.x, p.X)), ly = Math.min(b.y + bh, Math.max(b.y, p.Y - 32));
+    if (Math.hypot(lx - p.X, ly - p.Y + 32) > 45) lines += `<line x1="${p.X}" y1="${p.Y - 32}" x2="${lx}" y2="${ly}" stroke="${c1}" stroke-width="3"/>`;
+    lbl += box(b.x, b.y, bw, bh, 14, "rgba(255,255,255,0.95)", c1, 2) + T(b.x + bw / 2, b.y + 10, nl, { size: 26, bold: true, fill: shade(c1, 0.3), anchor: "middle" }) + T(b.x + bw / 2, b.y + 14 + TH(nl, 26), noteL, { size: 19, fill: "#455a64", anchor: "middle" }); });
+  return s + lines + lbl;
+}
+// Sxematik xarita (koordinatasiz): points [{name, x, y (0-100), note}]
 export function mapSvg(points, routes, colors) {
   const Wd = 1600, H = 700, c1 = hexIn(colors?.[0] || "#1e88e5"), c2 = hexIn(colors?.[1] || "#e53935");
   const P = points.slice(0, 10).map(p => ({ ...p, X: 90 + (Wd - 180) * Math.min(100, Math.max(0, +p.x || 50)) / 100, Y: 70 + (H - 140) * Math.min(100, Math.max(0, +p.y || 50)) / 100 }));
   let s = box(0, 0, Wd, H, 30, "#eef4f7");
-  // yengil "relyef" dog'lari
   [[300, 200, 260, 140], [1150, 450, 330, 170], [800, 260, 220, 120], [520, 520, 280, 120]].forEach(([x, y, rx, ry]) => s += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#e3ede6"/>`);
   for (let gx = 100; gx < Wd; gx += 140) s += `<line x1="${gx}" y1="0" x2="${gx}" y2="${H}" stroke="#dde7ec" stroke-width="2"/>`;
   for (let gy = 100; gy < H; gy += 140) s += `<line x1="0" y1="${gy}" x2="${Wd}" y2="${gy}" stroke="#dde7ec" stroke-width="2"/>`;
-  (routes || []).slice(0, 10).forEach(r => { const a = P[+r?.[0]], b = P[+r?.[1]]; if (!a || !b) return; const mx = (a.X + b.X) / 2, my = (a.Y + b.Y) / 2 - 60;
-    s += `<path d="M${a.X},${a.Y} Q${mx},${my} ${b.X},${b.Y}" fill="none" stroke="${c2}" stroke-width="7" stroke-dasharray="16 10" stroke-linecap="round"/>`;
-    const ang = Math.atan2(b.Y - my, b.X - mx), L = 26; s += `<path d="M${b.X - Math.cos(ang) * 24},${b.Y - Math.sin(ang) * 24} l${-L * Math.cos(ang - 0.45)},${-L * Math.sin(ang - 0.45)} l${L * Math.cos(ang - 0.45) - L * Math.cos(ang + 0.45)},${L * Math.sin(ang - 0.45) - L * Math.sin(ang + 0.45)} Z" fill="${c2}"/>`; });
-  const boxes = P.map(p => ({ x: p.X - 26, y: p.Y - 56, w: 52, h: 58 })), hit = (a, b) => a.x < b.x + b.w + 8 && b.x < a.x + a.w + 8 && a.y < b.y + b.h + 8 && b.y < a.y + a.h + 8;
-  P.forEach(p => { s += `<path d="M${p.X},${p.Y} c-22,-26 -22,-52 0,-52 c22,0 22,26 0,52 Z" fill="${c1}"/><circle cx="${p.X}" cy="${p.Y - 32}" r="9" fill="#fff"/>`; });
-  P.forEach((p, i) => { const nl = wrap(p.name || "", 230, 26, true, 2), noteL = wrap(p.note || "", 230, 19, false, 2), bw = 250, bh = TH(nl, 26) + TH(noteL, 19) + 24;
-    const cand = [[p.X + 30, p.Y - 30 - bh / 2], [p.X - 30 - bw, p.Y - 30 - bh / 2], [p.X - bw / 2, p.Y - 64 - bh], [p.X - bw / 2, p.Y + 12], [p.X + 30, p.Y + 10], [p.X - 30 - bw, p.Y + 10], [p.X + 30, p.Y - 70 - bh], [p.X - 30 - bw, p.Y - 70 - bh]]
-      .map(([x, y]) => ({ x: Math.min(Wd - bw - 10, Math.max(10, x)), y: Math.min(H - bh - 10, Math.max(10, y)), w: bw, h: bh }));
-    const b = cand.find(c => !boxes.some(o => hit(c, o))) || cand.reduce((m, c) => { const n = boxes.filter(o => hit(c, o)).length; return n < m.n ? { c, n } : m; }, { c: cand[0], n: 1e9 }).c;
-    boxes.push(b); const bx = b.x, by = b.y;
-    s += box(bx, by, bw, bh, 14, "rgba(255,255,255,0.95)", c1, 2) + T(bx + bw / 2, by + 10, nl, { size: 26, bold: true, fill: shade(c1, 0.3), anchor: "middle" }) + T(bx + bw / 2, by + 14 + TH(nl, 26), noteL, { size: 19, fill: "#455a64", anchor: "middle" }); });
-  s += icon("compass", Wd - 110, 30, 70, "#90a4ae", 1.6);
+  s += pinLayer(P, routes, Wd, H, c1, c2) + icon("compass", Wd - 110, 30, 70, "#90a4ae", 1.6);
   return svgWrap(Wd, H, s);
 }
 
@@ -422,4 +432,19 @@ export function factsSvg(items, colors) {
     s += box(X, 40, cw, H - 40, 30, "#fff", tint(col, 0.5), 3) + `<circle cx="${X + cw / 2}" cy="70" r="62" fill="${col}" stroke="#fff" stroke-width="8"/>` + icon(ICONS[x.icon] ? x.icon : "bulb", X + cw / 2 - 34, 36, 68, "#fff", 2);
     s += T(X + cw / 2, 150, ["Bilasizmi?"], { size: 26, bold: true, fill: col, anchor: "middle" }) + T(X + 25, 198, L[i], { size: sz, fill: "#263238" }); });
   return svgWrap(Wd, H, s);
+}
+
+// ================= Rangli illyustratsiyalar (Fluent Emoji, MIT) =================
+export const ILLUS_NAMES = Object.keys(ILLUS);
+const ILLUS_KW = [[/qo.?shin|jang|urush|yurish|harbiy|battle|war|войн|битв/i, "crossed-swords"], [/hukmdor|podsho|xon\b|amir|taxt|sulola|king|ruler|царь/i, "crown"], [/qal.?a|shahar|poytaxt|castle|city|город/i, "castle"],
+  [/masjid|madrasa|islom|mosque|мечет/i, "mosque"], [/savdo|karvon|ipak|trade|торг/i, "camel"], [/qonun|tuzuk|huquq|sud|law|закон/i, "balance-scale"], [/kitob|asar|adabiyot|book|книг/i, "books"], [/ilm|olim|fan\b|science|наук/i, "microscope"],
+  [/xarita|hudud|geografiya|map|карт/i, "world-map"], [/dengiz|okean|suv|daryo|water|sea|вод|мор/i, "water-wave"], [/o.?simlik|daraxt|o.?rmon|tree|plant|растен|лес/i, "deciduous-tree"], [/hayvon|animal|живот/i, "lion"],
+  [/dehqon|ekin|bug.?doy|hosil|agri|зерн/i, "sheaf-of-rice"], [/pul|iqtisod|soliq|bank|money|деньг|эконом/i, "money-bag"], [/kompyuter|internet|dastur|axborot|computer|компьют/i, "laptop"], [/kimyo|chemistr|хими/i, "test-tube"],
+  [/fizika|energiya|elektr|physic|энерг/i, "high-voltage"], [/matematika|son|hisob|math|матем/i, "abacus"], [/tibbiyot|kasallik|salomatlik|health|медиц/i, "stethoscope"], [/sport|o.?yin|sport|спорт/i, "soccer-ball"],
+  [/musiqa|music|музык/i, "musical-notes"], [/san.?at|rassom|art|искусств/i, "artist-palette"], [/maktab|ta.?lim|o.?quvchi|school|школ/i, "graduation-cap"], [/koinot|sayyora|kosmos|space|космос/i, "rocket"], [/vaqt|yil|asr|davr|time|время/i, "hourglass-done"]];
+export function guessIllus(text, pick) { if (pick && ILLUS[pick]) return pick; for (const [re, n] of ILLUS_KW) if (re.test(text || "")) return n; return "light-bulb"; }
+// Rasm topilmaganda: yumshoq fonda katta rangli illyustratsiya
+export function illusSvg(name, color) {
+  const c = hexIn(color), body = ILLUS[name] || ILLUS["light-bulb"];
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900"><rect width="900" height="900" fill="${tint(c, 0.86)}"/><circle cx="450" cy="450" r="330" fill="${tint(c, 0.7)}"/><circle cx="450" cy="450" r="250" fill="#ffffff" fill-opacity="0.65"/><g transform="translate(250,250) scale(12.5)">${body}</g></svg>`, w: 900, h: 900 };
 }

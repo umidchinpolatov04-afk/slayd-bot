@@ -1,0 +1,6 @@
+Vendored third-party code and data:
+- resvg.mjs / resvg.wasm — @resvg/resvg-wasm (MPL-2.0)
+- satori.mjs / satori.wasm — satori 0.64 standalone build, Vercel (MPL-2.0), see satori.LICENSE
+- geo.mjs — d3-geo (ISC) + topojson-client (ISC), bundled with esbuild
+- countries-50m.json — world-atlas (ISC), data from Natural Earth (public domain)
+- water-50m.json — simplified Natural Earth rivers & lakes 1:50m (public domain) via @geo-maps (MIT)

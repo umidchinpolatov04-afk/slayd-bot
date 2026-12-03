@@ -9,7 +9,7 @@ import { buildGame, GAMES } from "./game.js";
 import { som } from "./db.js";
 
 const MARK = "NAMUNA";
-const VERSION = "v21"; // namuna matni o'zgarsa — raqamni oshiring
+const VERSION = "v22"; // namuna matni o'zgarsa — raqamni oshiring
 
 // ---------------- Yo'riqnomalar ----------------
 export const GUIDES = {
@@ -253,6 +253,12 @@ const PRES = {
       { year: "1336", text: "Keshda tug‘ildi", image_query: "Shahrisabz" }, { year: "1370", text: "Balxdagi qurultoyda oliy hukmdor etib saylandi", image_query: "Balkh" },
       { year: "1395", text: "Terek bo‘yida To‘xtamishxon ustidan g‘alaba", image_query: "Tokhtamysh" }, { year: "1402", text: "Anqara jangida g‘alaba", image_query: "Battle of Ankara" },
       { year: "1405", text: "O‘trorda vafot etdi", image_query: "Gur-e-Amir" }] },
+    { layout: "person", title: "Shaxs: Amir Temur", name: "Amir Temur", years: "1336–1405", role: "Sohibqiron, Temuriylar saltanati asoschisi", image_query: "Timur",
+      image_prompt: "Portrait of Amir Timur, 14th century Central Asian ruler", quote: "Kuch — adolatdadir", facts: [
+      { icon: "crown", text: "1370-yilda Balx qurultoyida Movarounnahrning oliy hukmdori etib saylandi." },
+      { icon: "swords", text: "1402-yilda Anqara jangida Usmoniylar sultoni Boyazid Yildirimni yengdi." },
+      { icon: "building-mosque", text: "Samarqandni ilm-fan va me’morchilik markaziga aylantirdi." },
+      { icon: "book", text: "«Temur tuzuklari»da davlat boshqaruvi qoidalari bayon etilgan." }] },
     { layout: "cause_effect", title: "Markazlashgan davlat tuzilishi", causes: ["Mo‘g‘ul xonlarining o‘zaro urushlari", "Mahalliy beklarning tarqoqligi", "Xalqning tinchlik va barqarorlikka intilishi"],
       event: "1370-yil: Amir Temur davlati", effects: ["Movarounnahr yagona davlatga birlashdi", "Savdo va hunarmandchilik rivojlandi", "Samarqand poytaxtga aylandi"] },
     { layout: "hero", bolim: 2, title: "Samarqand — saltanat poytaxti", text: "Amir Temur Samarqandni dunyoning eng go‘zal shaharlaridan biriga aylantirdi: Bibixonim masjidi, Ko‘ksaroy, bog‘lar va karvonsaroylar barpo etildi.", image_query: "Registan", image_prompt: "Medieval Samarkand city panorama with blue domes and madrasas, golden sunset, classical oil painting style" },
@@ -281,9 +287,10 @@ const PRES = {
       { name: "Chegaralar", text: "Oltin O‘rda va boshqa raqiblar ustidan g‘alabalar qozonildi" },
       { name: "Bunyodkorlik", text: "Samarqand va Shahrisabzda ulug‘vor binolar qurildi" }] },
     { layout: "map", title: "Amir Temurning yirik yurishlari", points: [
-      { name: "Samarqand", x: 62, y: 42, note: "Poytaxt" }, { name: "Kesh", x: 63, y: 56, note: "Tug‘ilgan joyi" }, { name: "Balx", x: 58, y: 72, note: "1370-yil qurultoy" },
-      { name: "Terek", x: 22, y: 8, note: "1395-yil, To‘xtamish" }, { name: "Anqara", x: 3, y: 42, note: "1402-yil jangi" }, { name: "Dehli", x: 88, y: 88, note: "1398-yil yurish" }, { name: "O‘tror", x: 75, y: 20, note: "1405-yil vafoti" }],
-      routes: [[0, 3], [0, 4], [0, 5]] },
+      { name: "Samarqand", lat: 39.65, lon: 66.96, note: "Poytaxt" }, { name: "Kesh", lat: 39.05, lon: 66.83, note: "Tug‘ilgan joyi" }, { name: "Balx", lat: 36.76, lon: 66.9, note: "1370-yil qurultoy" },
+      { name: "Terek", lat: 43.6, lon: 46.0, note: "1395-yil, To‘xtamish" }, { name: "Anqara", lat: 39.93, lon: 32.86, note: "1402-yil jangi" }, { name: "Dehli", lat: 28.61, lon: 77.21, note: "1398-yil yurish" }, { name: "O‘tror", lat: 42.85, lon: 68.3, note: "1405-yil vafoti" }],
+      routes: [[0, 3], [0, 4], [0, 5]], hudud_nomi: "Temuriylar davlati (taxminiy)",
+      hudud: [[44, 41], [50, 42.5], [54, 44], [60, 45.5], [66, 45], [72, 44], [75, 41], [73, 37], [71, 34], [67, 30], [62, 25.5], [57, 25.5], [52, 27], [48, 30], [44, 33], [41, 37], [42, 39.5]] },
     { layout: "pictogram", bolim: 4, title: "Raqamlarda", items: [{ value: "35", label: "yil hukmronlik", icon: "calendar" }, { value: "27", label: "mamlakat (an’anaviy hisob)", icon: "flag" }, { value: "3", label: "yirik yurish: 3, 5 va 7 yillik", icon: "swords" }] },
     { layout: "comparison", title: "Ichki va tashqi siyosat", left: { title: "Ichki siyosat", bullets: ["Markazlashgan boshqaruv", "Savdo yo‘llari xavfsizligi", "Shaharsozlik va obodonchilik"] },
       right: { title: "Tashqi siyosat", bullets: ["Oltin O‘rdaga qarshi kurash", "Yevropa davlatlari bilan elchilik aloqalari", "Usmoniylar bilan Anqara jangi"] } },
