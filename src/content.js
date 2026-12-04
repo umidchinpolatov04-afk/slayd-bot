@@ -6,6 +6,7 @@ import { T as TRL } from "./i18n.js";
 import { vennPng } from "./png.js";
 import { safePng } from "./render.js";
 import { lessonMapSvg, packMethodPages, ICON_NAMES, ILLUS_NAMES } from "./visuals.js";
+import { explainPrompt } from "./explain.js";
 
 export const LANGS = {
   uz:  { label: "O‘zbek", rule: "Til: faqat o'zbek tili, lotin yozuvi (o‘, g‘ harflarida ‘ belgisi; tutuq belgisi uchun ’)." },
@@ -99,6 +100,7 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "image": rasm + 3-4 ta punkt, ixtiyoriy "natija" (1 gaplik xulosa). Kamida 3 ta slayd shu bo'lsin.
 - "hero": butun slayd katta rasm, ustida sarlavha va 1-2 gaplik "text" (25-45 so'z). Eng ta'sirli voqea, shaxs yoki obida uchun. 8+ slaydli prezentatsiyada 1-2 ta bo'lsin.
 - "story": hikoya — voqea qanday kechganini tushuntiradi: "vaziyat" (boshlang'ich holat, 1 gap, 12-25 so'z), "steps": aynan 3 ta {name — 1-3 so'z, text — 12-25 so'z}, "natija" (oqibat, 1 gap, 10-20 so'z), "image_query", "image_prompt". Jang, yurish, islohot, kashfiyot, tajriba yoki jarayon uchun. 8+ slaydli prezentatsiyada 2-3 ta bo'lsin.
+- "explain": TUSHUNTIRISH — obyektning ichki tuzilishini ko'rsatadigan tayyor ilmiy 3D rasm, qismlari o'zbekcha nom va izoh bilan avtomatik belgilanadi: {"layout":"explain","explain":"id","title":"...","text":"1-2 gaplik umumiy izoh (15-30 so'z)"}. Mavzuga mos rasm bo'lsa ALBATTA 1-3 ta qo'y (har id bir marta). Faqat shu ro'yxatdagi id: ${explainPrompt()}.
 - "gallery": 3 ta rasmli kartochka — "items": [{name — 1-4 so'z, text — 8-16 so'z, image_query, image_prompt}]. Mavzuda 3 ta aniq shaxs, obida, shahar yoki buyum bo'lsa, 1 ta qo'sh.
 - "timeline": xronologiya, 3-6 ta voqea (year — qisqa yil/sana, text — 7-16 so'z). Tarixiy mavzuda albatta 1 ta bo'lsin.
 - "process": jarayon bosqichlari, 3-5 ta qadam (name — 1-3 so'z, text — 8-16 so'z).

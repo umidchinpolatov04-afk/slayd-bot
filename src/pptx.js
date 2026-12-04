@@ -195,6 +195,7 @@ import { chartXml, chartXlsx } from "./pptchart.js";
 import { ICON3D, EMOJI3D } from "./icons3d.js";
 import { loadCustomIcons } from "./iconbase.js";
 import { loadBg } from "./bgbase.js";
+import { explainById, explainFor } from "./explain.js";
 import { geoMapSvg, hasGeo, regionsSvg } from "./geomap.js";
 import { pdfImages, docxRead, imgSize } from "./docread.js";
 import { geminiKeys, noteModel } from "./ai.js";
@@ -283,7 +284,15 @@ export async function attachImages(env, data, opts = {}) {
     if (s.layout === "gallery") for (const it of (s.items || []).slice(0, 3))
       jobs.push(img(it.image_query, it.image_prompt || `${it.name}, ${data.title}`, false, it.photo_query).then(x => { it._img = x; }));
   }
+  // Tushuntirish rasmlari bazadan (public/explain)
+  for (const s of data.slides) if (s.layout === "explain") {
+    const ex = explainById(s.explain) || explainFor(`${s.explain || ""} ${s.title || ""}`);
+    if (!ex || !env?.ASSETS) { s.layout = "image"; s.bullets = s.bullets || (s.text ? [s.text] : []); continue; }
+    s._ex = ex;
+    jobs.push((async () => { try { const r = await env.ASSETS.fetch(new Request(`https://assets.local/explain/${ex.id}.png`)); if (r.ok) s._exImg = { bytes: new Uint8Array(await r.arrayBuffer()), ext: "png", w: 720, h: 720, src: "explain" }; } catch (e) { console.log("explain", e?.message); } })());
+  }
   await Promise.all(jobs);
+  for (const s of data.slides) if (s.layout === "explain" && !s._exImg) { s.layout = "bullets"; s.bullets = (s._ex?.parts || []).map(p => `${p.n} — ${p.d}`); }
   // Chetlari fonga eriydigan rasm (hikoya slaydi; Tarixiy mavzudagi rasmli slaydlar)
   const fades = [];
   for (const s of data.slides) {
@@ -1896,7 +1905,35 @@ function storySlide(t, d, n, total) {
   return s;
 }
 
-const LAYOUTS = { story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+// Tushuntirish: markazda ichki tuzilish rasmi, ikki yonda chiziqli o'zbekcha belgilar
+function explainSlide(t, d, n, total) {
+  const s = new Slide(t.light), ex = d._ex, im = d._exImg;
+  header(s, t, d.title || ex.title, n, total);
+  const top = 1.45 * IN, bot = H - (d.text ? 1.25 : 0.7) * IN, sz = Math.min(bot - top, 5.3 * IN), ix = (W - sz) / 2, iy = top + (bot - top - sz) / 2;
+  s.image(im, ix, iy, sz, sz);
+  const parts = ex.parts.map((p, i) => ({ ...p, i, px: ix + p.x * sz, py: iy + p.y * sz }));
+  const sides = [parts.filter(p => p.x < 0.5).sort((a, b) => a.py - b.py), parts.filter(p => p.x >= 0.5).sort((a, b) => a.py - b.py)];
+  if (!sides[0].length || !sides[1].length) { const all = parts.sort((a, b) => a.py - b.py), h = Math.ceil(all.length / 2); sides[0] = all.slice(0, h); sides[1] = all.slice(h); }
+  const colW = ix - 0.75 * IN, ink = t.dark, acc = t.accent;
+  sides.forEach((list, side) => {
+    const k = list.length; if (!k) return;
+    const slot = (bot - top) / k, lx = side ? ix + sz + 0.35 * IN : 0.45 * IN;
+    list.forEach((p, j) => {
+      const _a = s.mark(), cy = top + slot * j + slot / 2, bh = Math.min(slot - 0.12 * IN, 1.25 * IN), by = cy - bh / 2;
+      const ax = side ? lx - 0.05 * IN : lx + colW + 0.05 * IN;
+      s.line(p.px, p.py, ax, cy, acc, 15875);
+      s.shape(p.px - 0.07 * IN, p.py - 0.07 * IN, 0.14 * IN, 0.14 * IN, { geom: "ellipse", color: acc, line: "FFFFFF", lineW: 15875 });
+      s.shape(lx, by, colW, bh, { geom: "roundRect", color: "FFFFFF", line: acc, lineW: 12700, shadow: true, adj: '<a:gd name="adj" fmla="val 12000"/>' });
+      s.shape(side ? lx : lx + colW - 0.09 * IN, by + 0.12 * IN, 0.09 * IN, bh - 0.24 * IN, { color: acc });
+      s.text(lx + 0.2 * IN, by + 0.05 * IN, colW - 0.4 * IN, bh - 0.1 * IN, [{ t: p.n, sz: 1700, b: true, color: ink, align: side ? "l" : "r" }, { t: p.d, sz: 1250, color: t.muted || t.text, align: side ? "l" : "r", space: 200 }], { anchor: "ctr", inset: 0 });
+      s.anim(_a);
+    });
+  });
+  if (d.text) s.text(0.8 * IN, H - 1.1 * IN, W - 1.6 * IN, 0.5 * IN, [{ t: d.text, sz: 1500, color: t.text, align: "ctr", i: true }], { anchor: "ctr", inset: 0 });
+  return s;
+}
+
+const LAYOUTS = { explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
