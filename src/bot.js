@@ -4,6 +4,7 @@ import { num } from "./util.js";
 import { THEMES } from "./pptx.js";
 import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo, CARD_DESIGNS } from "./content.js";
 import { statsPanel } from "./panel.js";
+import { aiTest } from "./ai.js";
 import { sendSample, sendGameSampleMenu, ensureFullSamples } from "./samples.js";
 import { GAMES, TEAM_GAMES } from "./game.js";
 import { roomFromWork } from "./live/live.js";
@@ -438,6 +439,10 @@ async function adminCommand(env, chatId, text, msg) {
     return say(env, chatId, `👆 Shu xabar ${n} ta foydalanuvchiga yuboriladi. Tasdiqlaysizmi?`,
       { reply_markup: { inline_keyboard: [[{ text: `✅ Yuborish (${n} ta)`, callback_data: "bc:ok" }, { text: "❌ Bekor", callback_data: "bc:no" }]] } });
   }
+  if (cmd === "/aitest") {
+    await say(env, chatId, "🔎 AI provayderlar tekshirilmoqda...");
+    return say(env, chatId, "🤖 AI holati:\n" + await aiTest(env));
+  }
   if (cmd === "/panel") {
     await tg(env, "sendChatAction", { chat_id: chatId, action: "upload_document" });
     const html = await statsPanel(env);
@@ -520,6 +525,7 @@ ${top.results.map(r => "• " + r.topic).join("\n") || "—"}`);
   if (cmd === "/admin") {
     return say(env, chatId, `🛠 Admin buyruqlari:
 /stat — qisqa statistika
+/aitest — AI kalitlar ishlayaptimi (Gemini, Groq, OpenRouter)
 /murojaatlar — javobsiz murojaatlar (aloqa)
 /promo — promokodlar (yaratish: /promo KOD SUMMA SONI)
 /panel — grafikli to'liq statistika paneli (HTML)

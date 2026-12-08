@@ -114,7 +114,7 @@ const rankModel = id => { const i = PREFER.findIndex(re => re.test(id)); return 
 async function cachedModels(env, kind, fetcher) {
   const day = new Date().toISOString().slice(0, 10), k = `models:${kind}:${day}`;
   try { const r = await env.DB?.prepare("SELECT v FROM kv WHERE k = ?").bind(k).first(); if (r?.v) return JSON.parse(r.v); } catch {}
-  let list = []; try { list = await fetcher(); } catch (e) { console.log(kind, "models", e?.message); }
+  let list = []; try { list = await fetcher(); } catch (e) { console.log(kind, "models", e?.message); await noteErr(env, kind, "modellar ro'yxati: " + e?.message); throw new Error(`${kind}: ${e?.message}`); }
   if (list.length) try { await env.DB?.prepare("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, JSON.stringify(list)).run(); } catch {}
   return list;
 }
@@ -122,7 +122,9 @@ const PROVIDERS = {
   groq: {
     base: "https://api.groq.com/openai/v1", keyOf: env => env.GROQ_KEY, tag: "groq", maxOut: 8000,
     models: env => env.GROQ_MODELS ? env.GROQ_MODELS.split(",").map(x => x.trim()) : cachedModels(env, "groq", async () => {
-      const j = await (await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${env.GROQ_KEY}` } })).json();
+      const r = await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${String(env.GROQ_KEY).trim()}` } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
       return (j.data || []).map(m => m.id).filter(id => !/whisper|tts|guard|embed|vision|orpheus|compound|distil/i.test(id)).sort((a, b) => rankModel(a) - rankModel(b)).slice(0, 4);
     }),
   },
@@ -137,7 +139,7 @@ const PROVIDERS = {
   },
 };
 async function openaiCompat(env, name, { prompt, json, source, maxTokens }) {
-  const P = PROVIDERS[name], key = P.keyOf(env);
+  const P = PROVIDERS[name], key = String(P.keyOf(env) || "").trim();
   if (!key) throw new Error(`${name}: kalit yo'q`);
   const models = await P.models(env);
   if (!models.length) throw new Error(`${name}: model topilmadi`);
@@ -157,7 +159,26 @@ async function openaiCompat(env, name, { prompt, json, source, maxTokens }) {
       return txt;
     } catch (e) { lastErr = `${model}: ${String(e?.message || e).slice(0, 120)}`; }
   }
+  await noteErr(env, name, lastErr);
   throw new Error(lastErr || `${name} javob bermadi`);
+}
+
+// Admin uchun: har bir AI provayderini kichik so'rov bilan tekshirish (kalitlar ko'rsatilmaydi)
+export async function aiTest(env) {
+  const prompt = 'Faqat shu JSON ni qaytar: {"ok":true}';
+  const out = [];
+  const t = async (name, fn) => {
+    const t0 = Date.now();
+    try { await fn(); out.push(`✅ ${name} — ishlayapti (${((Date.now() - t0) / 1000).toFixed(1)} s)`); }
+    catch (e) { out.push(`❌ ${name} — ${String(e?.message || e).slice(0, 220)}`); }
+  };
+  await t(`Gemini (${geminiKeys(env).length} ta kalit)`, () => gemini(env, { prompt, json: true, parts: [], key: null, maxTokens: 200 }));
+  for (const name of ["groq", "openrouter"]) {
+    if (!PROVIDERS[name].keyOf(env)) { out.push(`⚪️ ${name} — kalit qo'shilmagan (${name === "groq" ? "GROQ_KEY" : "OPENROUTER_KEY"} Secret)`); continue; }
+    await t(name, () => openaiCompat(env, name, { prompt, json: true, source: "", maxTokens: 200 }));
+  }
+  await t("Cloudflare Workers AI", () => workersAI(env, { prompt, json: true, source: "", maxTokens: 200 }));
+  return out.join("\n");
 }
 
 // Umumiy chaqiruv. parts — Gemini formatidagi manba qismlari; key — manba yuklangan Gemini kaliti.
