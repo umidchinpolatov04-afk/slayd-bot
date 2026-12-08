@@ -31,11 +31,14 @@ export function pickFan(data) {
 export async function loadBg(env, data) {
   if (!env?.ASSETS || !BG_LIST.length) return null;
   const f = pickFan(data);
-  const name = [f, ...(NEAR[f] || []), "umumiy"].find(n => BG_LIST.includes(n));
-  if (!name) return null;
+  // Har fanda bir nechta variant bo'lishi mumkin: tarix.jpg, tarix-2.jpg, tarix-3.jpg — tasodifiy tanlanadi
+  const variants = b => BG_LIST.filter(n => new RegExp(`^${b}(-\\d+)?$`).test(n));
+  const base = [f, ...(NEAR[f] || []), "umumiy"].find(n => variants(n).length);
+  if (!base) return null;
+  const vs = variants(base), name = vs[Math.floor(Math.random() * vs.length)];
   try {
     const r = await env.ASSETS.fetch(new Request(`https://assets.local/bg/${name}.jpg`));
     if (!r.ok) return null;
-    return { bytes: new Uint8Array(await r.arrayBuffer()), ext: "jpeg", w: 1920, h: 1080, src: "bg", dark: name === "astronomiya", name };
+    return { bytes: new Uint8Array(await r.arrayBuffer()), ext: "jpeg", w: 1920, h: 1080, src: "bg", dark: base === "astronomiya", name };
   } catch (e) { console.log("bg", e?.message); return null; }
 }
