@@ -22,7 +22,7 @@ const LANG_END = l => l === "ru" ? "\n\nНАПОМИНАНИЕ: все текс�
   : l === "uzc" ? "\n\nESLATMA: barcha matn faqat o'zbek KIRILL yozuvida bo'lsin (JSON kalitlarini o'zgartirma)." : "";
 
 // Wikipedia ma'lumotnomasi (foydalanuvchi o'z manbasini yubormagan bo'lsa) — faktlarni aniqlashtirish uchun
-const REF_RULE = "\n\nYuqoridagi MA'LUMOTNOMA'dan (Wikipedia) sanalar, ismlar, raqamlar va atamalarni aniqlashtirish uchun foydalan; maktab darsligiga mos, ishonchli faktlarni tanla.";
+const REF_RULE = "\n\nYuqoridagi MA'LUMOTNOMA'dan (Wikipedia) sanalar, ismlar, raqamlar va atamalarni aniqlashtirish uchun foydalan; maktab darsligiga mos, ishonchli faktlarni tanla. Agar ma'lumotnoma mavzuning o'zi haqida emas (masalan, shu nomdagi muzey, tashkilot, kitob yoki film haqida) bo'lsa — uni E'TIBORSIZ qoldir va faqat mavzuning o'zini yoz.";
 const R = (prompt, parts, wiki, lang) => wiki && !parts.length
   ? { prompt: prompt + REF_RULE + LANG_END(lang), parts: [{ text: `--- MA'LUMOTNOMA (Wikipedia) ---\n${wiki}` }] }
   : { prompt: prompt + LANG_END(lang), parts };
@@ -154,7 +154,8 @@ RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ish
 Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
 NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram", "person" dan mavzuga mosini (kamida 2 tasini) va 1 ta "facts" ishlat. Raqamli ma'lumoti bor mavzularda "kpi", "ranking", "glass_bars", "trend", "percents" dan kamida 2 tasini ishlat; sanalar bo'lsa "milestones", jarayon bo'lsa "steps". Oddiy matnli ro'yxat o'rniga imkon qadar "roadmap", "snake", "hexagons", "petals", "arrows", "hub", "target", "tiles", "wordcloud" dan mosini tanla (prezentatsiyada kamida 3 xil sxema). Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
-TUZILMA (qat'iy tartib, bo'lim slaydlari YO'Q): 1) "reja" — mavzuning ${sections || "3-5"} ta aniq bandi; 2) asosiy slaydlar AYNAN reja tartibida boradi — har bir band 2-4 ta slaydda yoritiladi, har slaydga "reja": shu slayd tegishli band raqami (1, 2, 3...) qo'sh; 3) mavzuga mos 5 ta "explain" (tushuntirish) slaydi — tegishli band ichida; 4) fanga qarab ko'rgazmali sxema: tarix va geografiyada "map" (xarita), biologiya/kimyo/fizikada jarayon ("cycle", "process", "steps") va "cluster" (aqliy xarita), boshqa fanlarda "cluster" (aqliy xarita) va mos infografika; 5) «Xulosa» (layout "image"); 6) eng oxirida "venn_swot" (Eyler-Venn va SWOT tahlil).
+${topic ? `MAVZUDAN CHETGA CHIQMA: prezentatsiya AYNAN «${topic}» haqida — mavzuning o'zi (voqealar, shaxslar, davr, hodisa, tushunchalar) yoritilsin; shu nomdagi muzey, tashkilot, kitob, film yoki bugungi kundagi muassasa haqida YOZMA. Reja, metod topshiriqlari va test savollari ham shu mavzuning asosiy mazmuni bo'yicha bo'lsin.
+` : ""}TUZILMA (qat'iy tartib, bo'lim slaydlari YO'Q): 1) "reja" — mavzuning ${sections || "3-5"} ta aniq bandi (darslikdagi kabi mantiqiy ketma-ketlikda: masalan tarixiy mavzuda — vujudga kelishi, rivojlanishi, asosiy voqealar va shaxslar, madaniyat, ahamiyati); 2) asosiy slaydlar AYNAN reja tartibida boradi — har bir band 2-4 ta slaydda yoritiladi, har slaydga "reja": shu slayd tegishli band raqami (1, 2, 3...) qo'sh; 3) mavzuga mos 5 ta "explain" (tushuntirish) slaydi — tegishli band ichida; 4) fanga qarab ko'rgazmali sxema: tarix va geografiyada "map" (xarita), biologiya/kimyo/fizikada jarayon ("cycle", "process", "steps") va "cluster" (aqliy xarita), boshqa fanlarda "cluster" (aqliy xarita) va mos infografika; 5) «Xulosa» (layout "image"); 6) eng oxirida "venn_swot" (Eyler-Venn va SWOT tahlil).
 FAN: yuqori darajadagi "fan" — mavzu qaysi fanga tegishli, FAQAT shulardan biri: tarix (O'zbekiston va Markaziy Osiyo tarixi), tarix-jahon (jahon va qadimgi dunyo tarixi), ona-tili, adabiyot, chet-tili, matematika, fizika, kimyo, biologiya, geografiya, informatika, huquq, iqtisodiyot, texnologiya, musiqa, san-at, jismoniy-tarbiya, astronomiya, tarbiya, umumiy.
 IKONKALAR: "image" slaydida "icons" — har bir punkt uchun bittadan ikonka nomi (punktlar soniga teng massiv); "pictogram" va "facts" elementlarida "icon". Faqat shu ro'yxatdan: ${ICON_NAMES.join(", ")}.
 ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazmunini KO'RGAZMALI TUSHUNTIRADIGAN rasm uchun: {"tasvir": inglizcha 1-3 gap — nimani chizish kerak (jarayon, sabab→oqibat, taqqoslash, tuzilma, tarixiy sahna, obyekt qismlari...), qaysi obyektlar, strelkalar, bosqichlar; "yozuvlar": rasm ustiga yoziladigan 2-5 ta JUDA qisqa yorliq (1-3 so'z) ${LANGS_NAME(lang)} tilida}. Rasm mazmunni tushuntirsin, shunchaki bezak bo'lmasin.
@@ -226,8 +227,8 @@ Faqat JSON qaytar:
 export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki, sections, avoid }) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
   const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus, sections, avoid }) +
-    (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
-  const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
+    (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin). Ma'lumotnoma mavzuning o'zi haqida bo'lmasa (masalan, shu nomdagi muzey, tashkilot, kitob haqida) — uni E'TIBORSIZ qoldir." : "") + LANG_END(lang);
+  const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin). Ma'lumotnoma mavzuning o'zi haqida bo'lmasa (masalan, shu nomdagi muzey, tashkilot, kitob haqida) — uni E'TIBORSIZ qoldir." : "") + LANG_END(lang);
   if (count <= 16) {
     const data = await llmJson(env, { prompt: p, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
     if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
@@ -242,7 +243,7 @@ export async function makePresentationData(env, { topic, count, lang, notes, qui
 // Katta prezentatsiyaning bir qismi (workflow'da har qism alohida qadam — vaqt chegarasiga sig'ishi uchun)
 export async function makePresPart(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki, sections, avoid }, part, data = null) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
-  const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
+  const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin). Ma'lumotnoma mavzuning o'zi haqida bo'lmasa (masalan, shu nomdagi muzey, tashkilot, kitob haqida) — uni E'TIBORSIZ qoldir." : "") + LANG_END(lang);
   const c1 = Math.ceil(count / 2), c2 = count - c1;
   if (part === 1) {
   const p1 = presentationPrompt({ topic, count: c1, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus, sections, avoid, tahlil: false }) +
@@ -262,6 +263,16 @@ export async function makePresPart(env, { topic, count, lang, notes, quiz, metho
 }
 
 // Wikipedia'dan mavzu bo'yicha ma'lumot (o'zbek, keyin ingliz) — AI faktlarni shu bilan tekshiradi
+// Topilgan maqola mavzuning o'zimi? Sarlavhada mavzuda yo'q «tur» so'zi (muzey, universitet, film...) bo'lsa yoki umumiy so'zlar kam bo'lsa — yo'q
+const OTHER = /muze|museum|музе|universit|институт|institut|kutubxona|library|библиот|film|фильм|kino|gazeta|newspaper|jurnal|magazine|stadion|stadium|metro|bekat|station|klub|club|partiya|party|kompaniya|company|maktab|school|litsey|teatr|theatre|theater|театр|ko'chasi|street|улиц|orden|medal|mukofot|award|album|qo'shiq|song|serial|aeroport|airport|bog'i|tuman|district|район|mahalla|qishlog'i|village/i;
+const stem = w => w.toLowerCase().replace(/[ʻʼ’‘`']/g, "").slice(0, 5);
+function wikiFits(q, title) {
+  if (OTHER.test(title) && !OTHER.test(q)) return false;
+  const split = x => x.split(/[\s,.:;()«»-]+/).filter(w => w.length > 3).map(stem);
+  const qw = split(q), tw = new Set(split(title));
+  return !qw.length || qw.filter(w => tw.has(w)).length / qw.length >= 0.3;
+}
+
 export async function wikiFacts(topic, lang = "uz") {
   const q = String(topic || "").replace(/\d+\s*-?\s*sinf\.?/gi, "").replace(/mavzusi(da)?|haqida|prezentatsiya/gi, "").replace(/[«»"“”]/g, "").trim().slice(0, 120);
   if (q.length < 3) return "";
@@ -270,7 +281,7 @@ export async function wikiFacts(topic, lang = "uz") {
     try {
       const s = await (await fetch(`https://${host}/w/api.php?action=query&format=json&list=search&srlimit=1&srsearch=${encodeURIComponent(q)}`, { headers: UA })).json();
       const title = s?.query?.search?.[0]?.title;
-      if (!title) return "";
+      if (!title || !wikiFits(q, title)) return ""; // boshqa narsa haqidagi maqola (masalan, «… muzeyi») — ishlatmaymiz
       const e = await (await fetch(`https://${host}/w/api.php?action=query&format=json&prop=extracts&explaintext=1&redirects=1&titles=${encodeURIComponent(title)}`, { headers: UA })).json();
       const pg = Object.values(e?.query?.pages || {})[0];
       return pg?.extract ? `[${host}: ${title}]\n${pg.extract.replace(/\n{2,}/g, "\n").slice(0, 12000)}` : "";
