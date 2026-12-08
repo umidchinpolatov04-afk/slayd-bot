@@ -124,7 +124,7 @@ async function cachedModels(env, kind, fetcher) {
 }
 const PROVIDERS = {
   groq: {
-    base: "https://api.groq.com/openai/v1", keyOf: env => env.GROQ_KEY, tag: "groq", maxOut: 8000,
+    base: "https://api.groq.com/openai/v1", keyOf: env => env.GROQ_KEY, tag: "groq", maxOut: 8000, tpm: 7500, // bepul daraja: so'rov+javob ~8000 tokendan oshmasin
     models: env => env.GROQ_MODELS ? env.GROQ_MODELS.split(",").map(x => x.trim()) : cachedModels(env, "groq", async () => {
       const r = await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${String(env.GROQ_KEY).trim()}` } });
       const j = await r.json().catch(() => ({}));
@@ -158,6 +158,9 @@ const PROVIDERS = {
 async function openaiCompat(env, name, { prompt, json, source, maxTokens }) {
   const P = PROVIDERS[name], key = String(P.keyOf(env) || "").trim();
   if (!key) throw new Error(`${name}: kalit yo'q`);
+  // Bepul limitdan katta so'rovni umuman yubormaymiz — vaqt yo'qotmaslik uchun
+  const estIn = Math.ceil(((source || "").length + tidy(prompt).length) / 3.2);
+  if (P.tpm && estIn + 1500 > P.tpm) throw new Error(`${name}: so'rov bepul limitdan katta (~${estIn} token)`);
   const models = await P.models(env);
   if (!models.length) throw new Error(`${name}: model topilmadi`);
   const user = (source ? `MANBA:\n${source.slice(0, 60000)}\n\n` : "") + tidy(prompt);
@@ -166,9 +169,10 @@ async function openaiCompat(env, name, { prompt, json, source, maxTokens }) {
   for (const model of models) {
     try {
       const r = await fetch(`${P.base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json", Authorization: `Bearer ${key}`, ...(P.headers || {}) },
-        body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, { role: "user", content: user }], max_tokens: Math.min(maxTokens, P.maxOut), temperature: 0.6 }) });
+        body: JSON.stringify({ model, messages: [{ role: "system", content: sys }, { role: "user", content: user }], max_tokens: P.tpm ? Math.max(1000, Math.min(maxTokens, P.maxOut, P.tpm - estIn)) : Math.min(maxTokens, P.maxOut), temperature: 0.6 }),
+        signal: AbortSignal.timeout(120000) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { lastErr = `${model}: ${String(j?.error?.message || `HTTP ${r.status}`).slice(0, 120)}`; if (r.status === 401) break; continue; }
+      if (!r.ok) { lastErr = `${model}: ${String(j?.error?.message || `HTTP ${r.status}`).slice(0, 120)}`; if ([401, 413, 429].includes(r.status) || /too large|rate limit|quota/i.test(lastErr)) break; continue; } // limit — boshqa modellarni sinab vaqt yo'qotmaymiz
       const txt = String(j?.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
       if (!txt) { lastErr = `${model}: bo'sh javob`; continue; }
       if (json) parseJsonLoose(txt);
@@ -180,7 +184,7 @@ async function openaiCompat(env, name, { prompt, json, source, maxTokens }) {
   throw new Error(lastErr || `${name} javob bermadi`);
 }
 
-const ORDER = ["groq", "cerebras", "mistral", "openrouter"];
+const ORDER = ["groq", "cerebras", "mistral"]; // OpenRouter bepul modellari sekin — Workers AI'dan keyin
 
 // Admin uchun: har bir AI provayderini kichik so'rov bilan tekshirish (kalitlar ko'rsatilmaydi)
 export async function aiTest(env) {
@@ -192,7 +196,7 @@ export async function aiTest(env) {
     catch (e) { out.push(`❌ ${name} — ${String(e?.message || e).slice(0, 220)}`); }
   };
   await t(`Gemini (${geminiKeys(env).length} ta kalit)`, () => gemini(env, { prompt, json: true, parts: [], key: null, maxTokens: 200 }));
-  for (const name of ORDER) {
+  for (const name of [...ORDER, "openrouter"]) {
     if (!PROVIDERS[name].keyOf(env)) { out.push(`⚪️ ${name} — kalit qo'shilmagan (${name.toUpperCase()}_KEY Secret)`); continue; }
     await t(name, () => openaiCompat(env, name, { prompt, json: true, source: "", maxTokens: 200 }));
   }
@@ -216,8 +220,9 @@ export async function llm(env, { prompt, json = true, parts = [], key = null, ma
       if (!PROVIDERS[name].keyOf(env)) continue;
       try { return await openaiCompat(env, name, { prompt, json, source, maxTokens }); } catch (e2) { errs.push(e2.message); }
     }
-    try { return await workersAI(env, { prompt, json, source, maxTokens: Math.min(maxTokens, 8000) }); }
-    catch (e2) { throw new Error(`${errs.join(" | ")} | Zaxira AI: ${e2.message}`); }
+    try { return await workersAI(env, { prompt, json, source, maxTokens: Math.min(maxTokens, 8000) }); } catch (e2) { errs.push(`Workers AI: ${e2.message}`); }
+    if (PROVIDERS.openrouter.keyOf(env)) try { return await openaiCompat(env, "openrouter", { prompt, json, source, maxTokens }); } catch (e2) { errs.push(e2.message); }
+    throw new Error(errs.join(" | "));
   }
 }
 
