@@ -1,0 +1,2022 @@
+{
+"biologiya-1": [
+{
+"en": "human skull",
+"uz": "bosh suyagi"
+},
+{
+"en": "human spine",
+"uz": "umurtqa pog'onasi"
+},
+{
+"en": "rib cage",
+"uz": "ko'krak qafasi"
+},
+{
+"en": "human pelvis",
+"uz": "chanoq suyagi"
+},
+{
+"en": "femur bone",
+"uz": "son suyagi"
+},
+{
+"en": "human hand bones",
+"uz": "qo'l panjasi suyaklari"
+},
+{
+"en": "human foot bones",
+"uz": "oyoq panjasi suyaklari"
+},
+{
+"en": "knee joint",
+"uz": "tizza bo'g'imi"
+},
+{
+"en": "human stomach",
+"uz": "oshqozon"
+},
+{
+"en": "human liver",
+"uz": "jigar"
+},
+{
+"en": "human kidney",
+"uz": "buyrak"
+},
+{
+"en": "urinary bladder",
+"uz": "siydik pufagi"
+},
+{
+"en": "small intestine",
+"uz": "ingichka ichak"
+},
+{
+"en": "large intestine",
+"uz": "yo'g'on ichak"
+},
+{
+"en": "pancreas",
+"uz": "oshqozon osti bezi"
+},
+{
+"en": "spleen",
+"uz": "taloq"
+},
+{
+"en": "gallbladder",
+"uz": "o't pufagi"
+},
+{
+"en": "esophagus",
+"uz": "qizilo'ngach"
+},
+{
+"en": "human tongue",
+"uz": "til"
+},
+{
+"en": "human ear cross-section",
+"uz": "quloq tuzilishi"
+},
+{
+"en": "human nose cross-section",
+"uz": "burun bo'shlig'i"
+},
+{
+"en": "larynx",
+"uz": "hiqildoq"
+},
+{
+"en": "trachea",
+"uz": "traxeya"
+},
+{
+"en": "diaphragm muscle",
+"uz": "diafragma"
+},
+{
+"en": "thyroid gland",
+"uz": "qalqonsimon bez"
+},
+{
+"en": "biceps muscle",
+"uz": "ikki boshli muskul"
+},
+{
+"en": "human muscle system figure",
+"uz": "muskul tizimi"
+},
+{
+"en": "skin cross-section",
+"uz": "teri tuzilishi"
+},
+{
+"en": "hair follicle",
+"uz": "soch ildizi"
+},
+{
+"en": "neuron nerve cell",
+"uz": "neyron"
+},
+{
+"en": "spinal cord segment",
+"uz": "orqa miya"
+},
+{
+"en": "red blood cell",
+"uz": "eritrotsit"
+},
+{
+"en": "white blood cell",
+"uz": "leykotsit"
+},
+{
+"en": "platelets",
+"uz": "trombotsitlar"
+},
+{
+"en": "blood vessel cross-section",
+"uz": "qon tomir kesimi"
+},
+{
+"en": "artery and vein pair",
+"uz": "arteriya va vena"
+},
+{
+"en": "human embryo model",
+"uz": "odam embrioni"
+},
+{
+"en": "sperm and egg cell",
+"uz": "jinsiy hujayralar"
+},
+{
+"en": "mammary placenta model",
+"uz": "yo'ldosh"
+},
+{
+"en": "human tooth set jaw",
+"uz": "jag' va tishlar"
+},
+{
+"en": "circulatory system figure",
+"uz": "qon aylanish tizimi"
+},
+{
+"en": "nervous system figure",
+"uz": "asab tizimi"
+},
+{
+"en": "digestive system figure",
+"uz": "hazm qilish tizimi"
+},
+{
+"en": "respiratory system figure",
+"uz": "nafas olish tizimi"
+},
+{
+"en": "endocrine glands figure",
+"uz": "ichki sekretsiya bezlari"
+},
+{
+"en": "lymph node",
+"uz": "limfa tugun"
+},
+{
+"en": "eye muscles model",
+"uz": "ko'z muskullari"
+},
+{
+"en": "inner ear cochlea",
+"uz": "chig'anoq"
+},
+{
+"en": "vocal cords",
+"uz": "tovush paychalari"
+},
+{
+"en": "human cell membrane fragment",
+"uz": "hujayra membranasi"
+}
+],
+"biologiya-2": [
+{
+"en": "amoeba",
+"uz": "amyoba"
+},
+{
+"en": "paramecium",
+"uz": "tufelka"
+},
+{
+"en": "euglena",
+"uz": "yashil evglena"
+},
+{
+"en": "hydra",
+"uz": "gidra"
+},
+{
+"en": "jellyfish",
+"uz": "meduza"
+},
+{
+"en": "earthworm",
+"uz": "yomg'ir chuvalchangi"
+},
+{
+"en": "leech",
+"uz": "zuluk"
+},
+{
+"en": "snail",
+"uz": "shilliqqurt"
+},
+{
+"en": "octopus",
+"uz": "sakkizoyoq"
+},
+{
+"en": "starfish",
+"uz": "dengiz yulduzi"
+},
+{
+"en": "crayfish",
+"uz": "daryo qisqichbaqasi"
+},
+{
+"en": "spider",
+"uz": "o'rgimchak"
+},
+{
+"en": "honey bee",
+"uz": "asalari"
+},
+{
+"en": "butterfly",
+"uz": "kapalak"
+},
+{
+"en": "grasshopper",
+"uz": "chigirtka"
+},
+{
+"en": "ladybug",
+"uz": "xonqizi"
+},
+{
+"en": "ant",
+"uz": "chumoli"
+},
+{
+"en": "mosquito",
+"uz": "chivin"
+},
+{
+"en": "silkworm and cocoon",
+"uz": "ipak qurti"
+},
+{
+"en": "shark",
+"uz": "akula"
+},
+{
+"en": "carp fish",
+"uz": "zog'ora baliq"
+},
+{
+"en": "frog",
+"uz": "baqa"
+},
+{
+"en": "tadpole",
+"uz": "itbaliq"
+},
+{
+"en": "lizard",
+"uz": "kaltakesak"
+},
+{
+"en": "snake",
+"uz": "ilon"
+},
+{
+"en": "tortoise",
+"uz": "toshbaqa"
+},
+{
+"en": "crocodile",
+"uz": "timsoh"
+},
+{
+"en": "eagle",
+"uz": "burgut"
+},
+{
+"en": "pigeon",
+"uz": "kaptar"
+},
+{
+"en": "owl",
+"uz": "boyo'g'li"
+},
+{
+"en": "stork",
+"uz": "laylak"
+},
+{
+"en": "chicken egg cross-section",
+"uz": "tuxum tuzilishi"
+},
+{
+"en": "penguin",
+"uz": "pingvin"
+},
+{
+"en": "bat",
+"uz": "ko'rshapalak"
+},
+{
+"en": "hedgehog",
+"uz": "tipratikan"
+},
+{
+"en": "rabbit",
+"uz": "quyon"
+},
+{
+"en": "squirrel",
+"uz": "olmaxon"
+},
+{
+"en": "wolf",
+"uz": "bo'ri"
+},
+{
+"en": "fox",
+"uz": "tulki"
+},
+{
+"en": "bear",
+"uz": "ayiq"
+},
+{
+"en": "snow leopard",
+"uz": "qor qoploni"
+},
+{
+"en": "tiger",
+"uz": "yo'lbars"
+},
+{
+"en": "elephant",
+"uz": "fil"
+},
+{
+"en": "camel",
+"uz": "tuya"
+},
+{
+"en": "horse",
+"uz": "ot"
+},
+{
+"en": "cow",
+"uz": "sigir"
+},
+{
+"en": "sheep",
+"uz": "qo'y"
+},
+{
+"en": "dolphin",
+"uz": "delfin"
+},
+{
+"en": "whale",
+"uz": "kit"
+},
+{
+"en": "monkey",
+"uz": "maymun"
+}
+],
+"biologiya-3": [
+{
+"en": "plant root system",
+"uz": "ildiz tizimi"
+},
+{
+"en": "root tip cross-section",
+"uz": "ildiz uchi"
+},
+{
+"en": "stem cross-section",
+"uz": "poya kesimi"
+},
+{
+"en": "leaf cross-section",
+"uz": "barg kesimi"
+},
+{
+"en": "stomata",
+"uz": "og'izcha"
+},
+{
+"en": "seed germination",
+"uz": "urug' unishi"
+},
+{
+"en": "bean seed cross-section",
+"uz": "loviya urug'i"
+},
+{
+"en": "corn kernel cross-section",
+"uz": "makkajo'xori doni"
+},
+{
+"en": "pollen grain",
+"uz": "chang donachasi"
+},
+{
+"en": "wheat ear",
+"uz": "bug'doy boshog'i"
+},
+{
+"en": "cotton boll",
+"uz": "paxta chanog'i"
+},
+{
+"en": "sunflower",
+"uz": "kungaboqar"
+},
+{
+"en": "tulip",
+"uz": "lola"
+},
+{
+"en": "rose",
+"uz": "atirgul"
+},
+{
+"en": "cactus",
+"uz": "kaktus"
+},
+{
+"en": "fern",
+"uz": "qirqquloq"
+},
+{
+"en": "moss",
+"uz": "yo'sin"
+},
+{
+"en": "pine cone",
+"uz": "qarag'ay qubbasi"
+},
+{
+"en": "apple fruit cross-section",
+"uz": "olma kesimi"
+},
+{
+"en": "grape bunch",
+"uz": "uzum shingili"
+},
+{
+"en": "pomegranate opened",
+"uz": "anor"
+},
+{
+"en": "tomato plant",
+"uz": "pomidor"
+},
+{
+"en": "potato tuber",
+"uz": "kartoshka tuganagi"
+},
+{
+"en": "onion bulb cross-section",
+"uz": "piyoz"
+},
+{
+"en": "carrot",
+"uz": "sabzi"
+},
+{
+"en": "mushroom",
+"uz": "qo'ziqorin"
+},
+{
+"en": "mold on bread",
+"uz": "mog'or"
+},
+{
+"en": "yeast cells",
+"uz": "achitqi"
+},
+{
+"en": "lichen",
+"uz": "lishaynik"
+},
+{
+"en": "algae spirogyra",
+"uz": "spirogira suvo'ti"
+},
+{
+"en": "chlorella",
+"uz": "xlorella"
+},
+{
+"en": "diatom",
+"uz": "diatom suvo'ti"
+},
+{
+"en": "tree trunk rings cross-section",
+"uz": "daraxt yillik halqalari"
+},
+{
+"en": "oak leaf",
+"uz": "eman bargi"
+},
+{
+"en": "maple seed",
+"uz": "zarang urug'i"
+},
+{
+"en": "dandelion seed head",
+"uz": "qoqio't"
+},
+{
+"en": "water lily",
+"uz": "nilufar"
+},
+{
+"en": "bamboo",
+"uz": "bambuk"
+},
+{
+"en": "tea plant",
+"uz": "choy butasi"
+},
+{
+"en": "rice plant",
+"uz": "sholi"
+},
+{
+"en": "sugar beet",
+"uz": "qand lavlagi"
+},
+{
+"en": "mulberry branch",
+"uz": "tut shoxi"
+},
+{
+"en": "saxaul tree",
+"uz": "saksovul"
+},
+{
+"en": "tumbleweed",
+"uz": "yantoq"
+},
+{
+"en": "chloroplast",
+"uz": "xloroplast"
+},
+{
+"en": "mitochondrion",
+"uz": "mitoxondriya"
+},
+{
+"en": "chromosome",
+"uz": "xromosoma"
+},
+{
+"en": "cell division mitosis",
+"uz": "mitoz"
+},
+{
+"en": "microscope slide",
+"uz": "mikropreparat"
+},
+{
+"en": "petri dish with bacteria",
+"uz": "bakteriya koloniyasi"
+}
+],
+"tarix-1": [
+{
+"en": "Timurid warrior helmet",
+"uz": "dubulg'a"
+},
+{
+"en": "curved sabre",
+"uz": "qilich"
+},
+{
+"en": "round shield",
+"uz": "qalqon"
+},
+{
+"en": "bow and arrows",
+"uz": "kamon va o'q"
+},
+{
+"en": "spear",
+"uz": "nayza"
+},
+{
+"en": "chainmail armor",
+"uz": "sovut"
+},
+{
+"en": "war elephant model",
+"uz": "jangovar fil"
+},
+{
+"en": "siege catapult",
+"uz": "manjaniq"
+},
+{
+"en": "battering ram",
+"uz": "devor teshar"
+},
+{
+"en": "horse saddle",
+"uz": "egar"
+},
+{
+"en": "Samanid coin",
+"uz": "somoniylar tangasi"
+},
+{
+"en": "Timurid silver coin",
+"uz": "temuriylar tangasi"
+},
+{
+"en": "ancient clay jug",
+"uz": "ko'za"
+},
+{
+"en": "ceramic plate with ornament",
+"uz": "sopol lagan"
+},
+{
+"en": "Afrasiab fresco fragment",
+"uz": "afrosiyob devoriy rasmi"
+},
+{
+"en": "Sogdian ossuary",
+"uz": "ossuariy"
+},
+{
+"en": "Zoroastrian fire altar",
+"uz": "olovxona"
+},
+{
+"en": "Buddhist stupa model",
+"uz": "budda ibodatxonasi"
+},
+{
+"en": "caravanserai model",
+"uz": "karvonsaroy"
+},
+{
+"en": "silk road caravan camel",
+"uz": "karvon tuyasi"
+},
+{
+"en": "silk bale",
+"uz": "ipak to'pi"
+},
+{
+"en": "astrolabe",
+"uz": "usturlob"
+},
+{
+"en": "Ulugh Beg sextant",
+"uz": "sekstant"
+},
+{
+"en": "medieval manuscript book",
+"uz": "qo'lyozma kitob"
+},
+{
+"en": "quill and inkwell",
+"uz": "qalam va siyohdon"
+},
+{
+"en": "paper scroll",
+"uz": "o'ram qog'oz"
+},
+{
+"en": "Samarkand paper",
+"uz": "samarqand qog'ozi"
+},
+{
+"en": "royal crown",
+"uz": "toj"
+},
+{
+"en": "throne",
+"uz": "taxt"
+},
+{
+"en": "royal seal stamp",
+"uz": "muhr"
+},
+{
+"en": "banner flag medieval",
+"uz": "bayroq"
+},
+{
+"en": "tent yurt",
+"uz": "o'tov"
+},
+{
+"en": "Registan madrasa model",
+"uz": "Registon"
+},
+{
+"en": "Kalyan minaret model",
+"uz": "Minorai Kalon"
+},
+{
+"en": "Shah-i-Zinda portal",
+"uz": "Shohizinda"
+},
+{
+"en": "Gur-e-Amir mausoleum",
+"uz": "Go'ri Amir"
+},
+{
+"en": "Bibi-Khanym mosque",
+"uz": "Bibixonim masjidi"
+},
+{
+"en": "Ark of Bukhara",
+"uz": "Buxoro arki"
+},
+{
+"en": "Itchan Kala walls",
+"uz": "Ichan qal'a"
+},
+{
+"en": "Samanid mausoleum",
+"uz": "Ismoil Somoniy maqbarasi"
+},
+{
+"en": "Ak-Saray portal",
+"uz": "Oqsaroy"
+},
+{
+"en": "ancient fortress",
+"uz": "qadimiy qal'a"
+},
+{
+"en": "city gate",
+"uz": "shahar darvozasi"
+},
+{
+"en": "water reservoir sardoba",
+"uz": "sardoba"
+},
+{
+"en": "irrigation canal aryk",
+"uz": "ariq"
+},
+{
+"en": "ancient plough",
+"uz": "omoch"
+},
+{
+"en": "spinning wheel",
+"uz": "charx"
+},
+{
+"en": "loom",
+"uz": "to'quv dastgohi"
+},
+{
+"en": "suzani embroidery",
+"uz": "so'zana"
+},
+{
+"en": "doppi skullcap",
+"uz": "do'ppi"
+}
+],
+"tarix-2": [
+{
+"en": "stone hand axe",
+"uz": "tosh bolta"
+},
+{
+"en": "cave painting",
+"uz": "g'or rasmi"
+},
+{
+"en": "mammoth",
+"uz": "mamont"
+},
+{
+"en": "primitive fire",
+"uz": "ibtidoiy olov"
+},
+{
+"en": "Egyptian pyramid",
+"uz": "piramida"
+},
+{
+"en": "Sphinx",
+"uz": "Sfinks"
+},
+{
+"en": "pharaoh mask",
+"uz": "fir'avn niqobi"
+},
+{
+"en": "papyrus scroll",
+"uz": "papirus"
+},
+{
+"en": "hieroglyph stone",
+"uz": "ierogliflar"
+},
+{
+"en": "mummy sarcophagus",
+"uz": "sarkofag"
+},
+{
+"en": "cuneiform clay tablet",
+"uz": "mixxat lavhasi"
+},
+{
+"en": "ziggurat",
+"uz": "zikkurat"
+},
+{
+"en": "Hammurabi stele",
+"uz": "Hammurapi qonunlari"
+},
+{
+"en": "Greek temple",
+"uz": "yunon ibodatxonasi"
+},
+{
+"en": "amphora",
+"uz": "amfora"
+},
+{
+"en": "Greek hoplite helmet",
+"uz": "yunon dubulg'asi"
+},
+{
+"en": "Olympic laurel wreath",
+"uz": "g'oliblik gulchambari"
+},
+{
+"en": "trireme ship",
+"uz": "trirema"
+},
+{
+"en": "Colosseum",
+"uz": "Kolizey"
+},
+{
+"en": "Roman legionary helmet",
+"uz": "rim dubulg'asi"
+},
+{
+"en": "Roman aqueduct",
+"uz": "akveduk"
+},
+{
+"en": "Roman coin",
+"uz": "rim tangasi"
+},
+{
+"en": "chariot",
+"uz": "jang aravasi"
+},
+{
+"en": "Great Wall of China",
+"uz": "Xitoy devori"
+},
+{
+"en": "terracotta warrior",
+"uz": "terrakota askar"
+},
+{
+"en": "Chinese compass",
+"uz": "xitoy kompasi"
+},
+{
+"en": "printing press",
+"uz": "bosmaxona dastgohi"
+},
+{
+"en": "knight armor",
+"uz": "ritsar sovuti"
+},
+{
+"en": "medieval castle",
+"uz": "o'rta asr qasri"
+},
+{
+"en": "Viking ship",
+"uz": "viking kemasi"
+},
+{
+"en": "Gothic cathedral",
+"uz": "gotik sobor"
+},
+{
+"en": "Columbus caravel",
+"uz": "karavella"
+},
+{
+"en": "globe old",
+"uz": "eski globus"
+},
+{
+"en": "cannon",
+"uz": "to'p"
+},
+{
+"en": "musket",
+"uz": "mushket"
+},
+{
+"en": "steam engine",
+"uz": "bug' mashinasi"
+},
+{
+"en": "steam locomotive",
+"uz": "parovoz"
+},
+{
+"en": "telegraph",
+"uz": "telegraf"
+},
+{
+"en": "telephone old",
+"uz": "eski telefon"
+},
+{
+"en": "light bulb Edison",
+"uz": "Edison lampasi"
+},
+{
+"en": "biplane",
+"uz": "biplan"
+},
+{
+"en": "World War tank",
+"uz": "tank"
+},
+{
+"en": "gas mask",
+"uz": "protivogaz"
+},
+{
+"en": "radio set",
+"uz": "radio"
+},
+{
+"en": "rocket Sputnik",
+"uz": "sun'iy yo'ldosh"
+},
+{
+"en": "Statue of Liberty",
+"uz": "Ozodlik haykali"
+},
+{
+"en": "Eiffel Tower",
+"uz": "Eyfel minorasi"
+},
+{
+"en": "Big Ben",
+"uz": "Big Ben"
+},
+{
+"en": "Taj Mahal",
+"uz": "Toj Mahal"
+},
+{
+"en": "Kremlin tower",
+"uz": "Kreml minorasi"
+}
+],
+"geografiya-1": [
+{
+"en": "globe",
+"uz": "globus"
+},
+{
+"en": "compass",
+"uz": "kompas"
+},
+{
+"en": "topographic map",
+"uz": "topografik xarita"
+},
+{
+"en": "volcano",
+"uz": "vulqon"
+},
+{
+"en": "geyser",
+"uz": "geyzer"
+},
+{
+"en": "mountain range",
+"uz": "tog' tizmasi"
+},
+{
+"en": "glacier",
+"uz": "muzlik"
+},
+{
+"en": "iceberg",
+"uz": "aysberg"
+},
+{
+"en": "river delta",
+"uz": "daryo deltasi"
+},
+{
+"en": "waterfall",
+"uz": "sharshara"
+},
+{
+"en": "canyon",
+"uz": "kanyon"
+},
+{
+"en": "desert dunes",
+"uz": "qum barxanlari"
+},
+{
+"en": "oasis",
+"uz": "voha"
+},
+{
+"en": "cave stalactites",
+"uz": "g'or stalaktitlari"
+},
+{
+"en": "coral reef",
+"uz": "marjon rifi"
+},
+{
+"en": "island",
+"uz": "orol"
+},
+{
+"en": "lake",
+"uz": "ko'l"
+},
+{
+"en": "swamp",
+"uz": "botqoqlik"
+},
+{
+"en": "tornado",
+"uz": "tornado"
+},
+{
+"en": "hurricane",
+"uz": "bo'ron"
+},
+{
+"en": "rain cloud",
+"uz": "yomg'ir buluti"
+},
+{
+"en": "lightning",
+"uz": "chaqmoq"
+},
+{
+"en": "rainbow",
+"uz": "kamalak"
+},
+{
+"en": "snowflake",
+"uz": "qor parchasi"
+},
+{
+"en": "thermometer",
+"uz": "termometr"
+},
+{
+"en": "barometer",
+"uz": "barometr"
+},
+{
+"en": "weather vane",
+"uz": "flyuger"
+},
+{
+"en": "rain gauge",
+"uz": "yog'in o'lchagich"
+},
+{
+"en": "seismograph",
+"uz": "seysmograf"
+},
+{
+"en": "earthquake fault",
+"uz": "yer yorilishi"
+},
+{
+"en": "tectonic plates",
+"uz": "litosfera plitalari"
+},
+{
+"en": "Earth layers cutaway",
+"uz": "Yer qatlamlari"
+},
+{
+"en": "mineral crystals",
+"uz": "minerallar"
+},
+{
+"en": "granite rock",
+"uz": "granit"
+},
+{
+"en": "limestone",
+"uz": "ohaktosh"
+},
+{
+"en": "coal lump",
+"uz": "ko'mir"
+},
+{
+"en": "oil derrick",
+"uz": "neft minorasi"
+},
+{
+"en": "gas pipeline",
+"uz": "gaz quvuri"
+},
+{
+"en": "gold nugget",
+"uz": "oltin"
+},
+{
+"en": "cotton field",
+"uz": "paxta dalasi"
+},
+{
+"en": "dam hydroelectric",
+"uz": "GES to'g'oni"
+},
+{
+"en": "windmill",
+"uz": "shamol tegirmoni"
+},
+{
+"en": "solar farm",
+"uz": "quyosh elektr stansiyasi"
+},
+{
+"en": "Aral sea ship wreck",
+"uz": "Orol dengizi"
+},
+{
+"en": "saxaul desert",
+"uz": "cho'l"
+},
+{
+"en": "steppe grass",
+"uz": "dasht"
+},
+{
+"en": "taiga forest",
+"uz": "tayga"
+},
+{
+"en": "tundra",
+"uz": "tundra"
+},
+{
+"en": "tropical rainforest",
+"uz": "tropik o'rmon"
+},
+{
+"en": "mountain spring",
+"uz": "buloq"
+}
+],
+"fizika-1": [
+{
+"en": "lever",
+"uz": "richag"
+},
+{
+"en": "pulley",
+"uz": "blok"
+},
+{
+"en": "inclined plane",
+"uz": "qiya tekislik"
+},
+{
+"en": "wheel and axle",
+"uz": "g'ildirak va o'q"
+},
+{
+"en": "gear set",
+"uz": "tishli g'ildiraklar"
+},
+{
+"en": "spring",
+"uz": "prujina"
+},
+{
+"en": "dynamometer",
+"uz": "dinamometr"
+},
+{
+"en": "balance scale",
+"uz": "tarozi"
+},
+{
+"en": "weights set",
+"uz": "toshlar to'plami"
+},
+{
+"en": "pendulum",
+"uz": "mayatnik"
+},
+{
+"en": "stopwatch",
+"uz": "sekundomer"
+},
+{
+"en": "ruler",
+"uz": "chizg'ich"
+},
+{
+"en": "caliper",
+"uz": "shtangensirkul"
+},
+{
+"en": "measuring cylinder",
+"uz": "menzurka"
+},
+{
+"en": "hydraulic press",
+"uz": "gidravlik press"
+},
+{
+"en": "barometer aneroid",
+"uz": "aneroid barometr"
+},
+{
+"en": "manometer",
+"uz": "manometr"
+},
+{
+"en": "thermometer",
+"uz": "termometr"
+},
+{
+"en": "thermos",
+"uz": "termos"
+},
+{
+"en": "steam engine model",
+"uz": "bug' dvigateli"
+},
+{
+"en": "internal combustion engine",
+"uz": "ichki yonuv dvigateli"
+},
+{
+"en": "jet engine",
+"uz": "reaktiv dvigatel"
+},
+{
+"en": "battery",
+"uz": "batareya"
+},
+{
+"en": "electric circuit",
+"uz": "elektr zanjir"
+},
+{
+"en": "switch",
+"uz": "kalit"
+},
+{
+"en": "resistor",
+"uz": "rezistor"
+},
+{
+"en": "ammeter",
+"uz": "ampermetr"
+},
+{
+"en": "voltmeter",
+"uz": "voltmetr"
+},
+{
+"en": "electromagnet",
+"uz": "elektromagnit"
+},
+{
+"en": "compass needle",
+"uz": "kompas strelkasi"
+},
+{
+"en": "transformer",
+"uz": "transformator"
+},
+{
+"en": "generator",
+"uz": "generator"
+},
+{
+"en": "electric motor",
+"uz": "elektr dvigatel"
+},
+{
+"en": "capacitor",
+"uz": "kondensator"
+},
+{
+"en": "diode",
+"uz": "diod"
+},
+{
+"en": "transistor",
+"uz": "tranzistor"
+},
+{
+"en": "solar cell",
+"uz": "quyosh elementi"
+},
+{
+"en": "convex lens",
+"uz": "qavariq linza"
+},
+{
+"en": "concave lens",
+"uz": "botiq linza"
+},
+{
+"en": "prism",
+"uz": "prizma"
+},
+{
+"en": "plane mirror",
+"uz": "yassi ko'zgu"
+},
+{
+"en": "magnifying glass",
+"uz": "lupa"
+},
+{
+"en": "microscope",
+"uz": "mikroskop"
+},
+{
+"en": "periscope",
+"uz": "periskop"
+},
+{
+"en": "camera obscura",
+"uz": "fotoapparat"
+},
+{
+"en": "laser",
+"uz": "lazer"
+},
+{
+"en": "tuning fork",
+"uz": "kamerton"
+},
+{
+"en": "loudspeaker",
+"uz": "karnay"
+},
+{
+"en": "microphone",
+"uz": "mikrofon"
+},
+{
+"en": "atom model",
+"uz": "atom modeli"
+}
+],
+"kimyo-1": [
+{
+"en": "test tube",
+"uz": "probirka"
+},
+{
+"en": "test tube rack",
+"uz": "probirka shtativi"
+},
+{
+"en": "beaker",
+"uz": "stakan"
+},
+{
+"en": "conical flask",
+"uz": "konussimon kolba"
+},
+{
+"en": "round bottom flask",
+"uz": "yumaloq kolba"
+},
+{
+"en": "volumetric flask",
+"uz": "o'lchov kolbasi"
+},
+{
+"en": "graduated cylinder",
+"uz": "o'lchov silindri"
+},
+{
+"en": "burette",
+"uz": "byuretka"
+},
+{
+"en": "pipette",
+"uz": "pipetka"
+},
+{
+"en": "funnel",
+"uz": "voronka"
+},
+{
+"en": "separating funnel",
+"uz": "ajratgich voronka"
+},
+{
+"en": "filter paper",
+"uz": "filtr qog'oz"
+},
+{
+"en": "watch glass",
+"uz": "soat oynasi"
+},
+{
+"en": "evaporating dish",
+"uz": "chinni kosacha"
+},
+{
+"en": "mortar and pestle",
+"uz": "hovoncha"
+},
+{
+"en": "crucible",
+"uz": "tigel"
+},
+{
+"en": "Bunsen burner",
+"uz": "gaz gorelka"
+},
+{
+"en": "alcohol lamp",
+"uz": "spirt lampa"
+},
+{
+"en": "tripod stand with gauze",
+"uz": "uchoyoq"
+},
+{
+"en": "lab stand clamp",
+"uz": "shtativ"
+},
+{
+"en": "tongs",
+"uz": "qisqich"
+},
+{
+"en": "spatula",
+"uz": "shpatel"
+},
+{
+"en": "wash bottle",
+"uz": "yuvgich"
+},
+{
+"en": "desiccator",
+"uz": "eksikator"
+},
+{
+"en": "distillation apparatus",
+"uz": "haydash qurilmasi"
+},
+{
+"en": "Kipp apparatus",
+"uz": "Kipp apparati"
+},
+{
+"en": "thermometer lab",
+"uz": "laboratoriya termometri"
+},
+{
+"en": "pH strip",
+"uz": "indikator qog'oz"
+},
+{
+"en": "litmus paper",
+"uz": "lakmus"
+},
+{
+"en": "safety goggles",
+"uz": "himoya ko'zoynagi"
+},
+{
+"en": "lab coat",
+"uz": "xalat"
+},
+{
+"en": "gloves",
+"uz": "qo'lqop"
+},
+{
+"en": "periodic table cube",
+"uz": "davriy jadval"
+},
+{
+"en": "water molecule",
+"uz": "suv molekulasi"
+},
+{
+"en": "carbon dioxide molecule",
+"uz": "karbonat angidrid molekulasi"
+},
+{
+"en": "methane molecule",
+"uz": "metan molekulasi"
+},
+{
+"en": "ethanol molecule",
+"uz": "etanol molekulasi"
+},
+{
+"en": "glucose molecule",
+"uz": "glyukoza molekulasi"
+},
+{
+"en": "benzene ring",
+"uz": "benzol halqasi"
+},
+{
+"en": "diamond crystal",
+"uz": "olmos"
+},
+{
+"en": "graphite",
+"uz": "grafit"
+},
+{
+"en": "salt crystals",
+"uz": "osh tuzi"
+},
+{
+"en": "sulfur lumps",
+"uz": "oltingugurt"
+},
+{
+"en": "copper wire",
+"uz": "mis sim"
+},
+{
+"en": "iron nails rusty",
+"uz": "zanglagan mixlar"
+},
+{
+"en": "aluminum foil",
+"uz": "alyuminiy"
+},
+{
+"en": "mercury drop",
+"uz": "simob"
+},
+{
+"en": "magnesium flame",
+"uz": "magniy yonishi"
+},
+{
+"en": "fireworks",
+"uz": "mushak"
+},
+{
+"en": "soap bubbles",
+"uz": "sovun ko'pigi"
+}
+],
+"astronomiya-1": [
+{
+"en": "Sun",
+"uz": "Quyosh"
+},
+{
+"en": "Mercury planet",
+"uz": "Merkuriy"
+},
+{
+"en": "Venus planet",
+"uz": "Venera"
+},
+{
+"en": "Earth planet",
+"uz": "Yer"
+},
+{
+"en": "Moon",
+"uz": "Oy"
+},
+{
+"en": "Mars planet",
+"uz": "Mars"
+},
+{
+"en": "Jupiter planet",
+"uz": "Yupiter"
+},
+{
+"en": "Saturn planet",
+"uz": "Saturn"
+},
+{
+"en": "Uranus planet",
+"uz": "Uran"
+},
+{
+"en": "Neptune planet",
+"uz": "Neptun"
+},
+{
+"en": "Pluto",
+"uz": "Pluton"
+},
+{
+"en": "asteroid",
+"uz": "asteroid"
+},
+{
+"en": "comet",
+"uz": "kometa"
+},
+{
+"en": "meteorite",
+"uz": "meteorit"
+},
+{
+"en": "crater",
+"uz": "krater"
+},
+{
+"en": "solar eclipse",
+"uz": "Quyosh tutilishi"
+},
+{
+"en": "lunar phases",
+"uz": "Oy fazalari"
+},
+{
+"en": "galaxy spiral",
+"uz": "galaktika"
+},
+{
+"en": "nebula",
+"uz": "tumanlik"
+},
+{
+"en": "black hole",
+"uz": "qora tuynuk"
+},
+{
+"en": "star cluster",
+"uz": "yulduz to'dasi"
+},
+{
+"en": "red giant star",
+"uz": "qizil gigant"
+},
+{
+"en": "neutron star",
+"uz": "neytron yulduz"
+},
+{
+"en": "constellation Ursa Major",
+"uz": "Katta ayiq"
+},
+{
+"en": "telescope refractor",
+"uz": "refraktor teleskop"
+},
+{
+"en": "radio telescope",
+"uz": "radioteleskop"
+},
+{
+"en": "observatory dome",
+"uz": "rasadxona"
+},
+{
+"en": "Hubble telescope",
+"uz": "Xabbl teleskopi"
+},
+{
+"en": "space rocket",
+"uz": "kosmik raketa"
+},
+{
+"en": "Vostok spacecraft",
+"uz": "Vostok kemasi"
+},
+{
+"en": "space shuttle",
+"uz": "kosmik kema"
+},
+{
+"en": "ISS space station",
+"uz": "xalqaro kosmik stansiya"
+},
+{
+"en": "satellite",
+"uz": "sun'iy yo'ldosh"
+},
+{
+"en": "Mars rover",
+"uz": "Mars roveri"
+},
+{
+"en": "lunar module",
+"uz": "Oy moduli"
+},
+{
+"en": "astronaut suit",
+"uz": "skafandr"
+},
+{
+"en": "astronaut helmet",
+"uz": "kosmonavt dubulg'asi"
+},
+{
+"en": "spacesuit glove",
+"uz": "skafandr qo'lqopi"
+},
+{
+"en": "space food tube",
+"uz": "kosmik ovqat"
+},
+{
+"en": "rocket engine nozzle",
+"uz": "raketa dvigateli"
+},
+{
+"en": "parachute capsule",
+"uz": "qo'nish kapsulasi"
+},
+{
+"en": "sundial",
+"uz": "quyosh soati"
+},
+{
+"en": "armillary sphere",
+"uz": "armillyar sfera"
+},
+{
+"en": "star map",
+"uz": "yulduzlar xaritasi"
+},
+{
+"en": "Ulugh Beg observatory",
+"uz": "Ulug'bek rasadxonasi"
+},
+{
+"en": "astrolabe brass",
+"uz": "usturlob"
+},
+{
+"en": "zodiac wheel",
+"uz": "zodiak doirasi"
+},
+{
+"en": "aurora borealis",
+"uz": "qutb yog'dusi"
+},
+{
+"en": "Milky Way band",
+"uz": "Somon yo'li"
+},
+{
+"en": "space probe Voyager",
+"uz": "kosmik zond"
+}
+],
+"informatika": [
+{
+"en": "desktop computer",
+"uz": "kompyuter"
+},
+{
+"en": "laptop",
+"uz": "noutbuk"
+},
+{
+"en": "tablet",
+"uz": "planshet"
+},
+{
+"en": "smartphone",
+"uz": "smartfon"
+},
+{
+"en": "keyboard",
+"uz": "klaviatura"
+},
+{
+"en": "computer mouse",
+"uz": "sichqoncha"
+},
+{
+"en": "monitor",
+"uz": "monitor"
+},
+{
+"en": "printer",
+"uz": "printer"
+},
+{
+"en": "scanner",
+"uz": "skaner"
+},
+{
+"en": "webcam",
+"uz": "veb-kamera"
+},
+{
+"en": "headphones",
+"uz": "quloqchin"
+},
+{
+"en": "USB flash drive",
+"uz": "fleshka"
+},
+{
+"en": "hard disk drive",
+"uz": "qattiq disk"
+},
+{
+"en": "SSD drive",
+"uz": "SSD"
+},
+{
+"en": "RAM memory stick",
+"uz": "operativ xotira"
+},
+{
+"en": "CPU processor",
+"uz": "protsessor"
+},
+{
+"en": "motherboard",
+"uz": "ona plata"
+},
+{
+"en": "graphics card",
+"uz": "videokarta"
+},
+{
+"en": "power supply",
+"uz": "quvvat bloki"
+},
+{
+"en": "router",
+"uz": "router"
+},
+{
+"en": "network cable",
+"uz": "tarmoq kabeli"
+},
+{
+"en": "server rack",
+"uz": "server"
+},
+{
+"en": "cloud storage icon",
+"uz": "bulutli xotira"
+},
+{
+"en": "robot arm",
+"uz": "robot qo'l"
+},
+{
+"en": "humanoid robot",
+"uz": "robot"
+},
+{
+"en": "drone",
+"uz": "dron"
+},
+{
+"en": "3D printer",
+"uz": "3D printer"
+},
+{
+"en": "VR headset",
+"uz": "VR ko'zoynak"
+},
+{
+"en": "smartwatch",
+"uz": "aqlli soat"
+},
+{
+"en": "game controller",
+"uz": "o'yin pulti"
+},
+{
+"en": "floppy disk",
+"uz": "disket"
+},
+{
+"en": "CD disc",
+"uz": "kompakt disk"
+},
+{
+"en": "abacus",
+"uz": "cho't"
+},
+{
+"en": "calculator",
+"uz": "kalkulyator"
+},
+{
+"en": "old computer ENIAC",
+"uz": "birinchi kompyuter"
+},
+{
+"en": "punch card",
+"uz": "perfokarta"
+},
+{
+"en": "microchip",
+"uz": "mikrosxema"
+},
+{
+"en": "circuit board",
+"uz": "elektron plata"
+},
+{
+"en": "soldering iron",
+"uz": "kavsharlagich"
+},
+{
+"en": "multimeter",
+"uz": "multimetr"
+},
+{
+"en": "screwdriver set",
+"uz": "otvyortkalar"
+},
+{
+"en": "hammer",
+"uz": "bolg'a"
+},
+{
+"en": "saw",
+"uz": "arra"
+},
+{
+"en": "drill",
+"uz": "drel"
+},
+{
+"en": "sewing machine",
+"uz": "tikuv mashinasi"
+},
+{
+"en": "scissors",
+"uz": "qaychi"
+},
+{
+"en": "tape measure",
+"uz": "ruletka"
+},
+{
+"en": "spirit level",
+"uz": "daraja o'lchagich"
+},
+{
+"en": "wrench",
+"uz": "kalit"
+},
+{
+"en": "pliers",
+"uz": "ombir"
+}
+]
+}
