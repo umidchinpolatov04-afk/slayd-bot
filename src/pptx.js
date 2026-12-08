@@ -258,7 +258,8 @@ export async function attachImages(env, data, opts = {}) {
   await loadCustomIcons(env, data);
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
   const museum = th.style === "museum";
-  data._bg = th.style === "parchment" || th.style === "cinema" || th.style === "dk" ? null : await loadBg(env, data);
+  // Shablon rasm: kirish (bosh sahifa) va yakun slaydlarida — har biriga alohida rasm (barcha dizaynlarda)
+  data._bg = await loadBg(env, data); data._bgEnd = data._bg ? (await loadBg(env, data, data._bg.name)) || data._bg : null;
   if (th.style === "parchment" && env?.ASSETS) try { const r = await env.ASSETS.fetch(new Request("https://assets.local/tex/parchment.jpg")); if (r.ok) data._tex = { bytes: new Uint8Array(await r.arrayBuffer()), ext: "jpeg", w: 1600, h: 900, src: "tex" }; } catch (e) { console.log("tex", e?.message); }
   // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
   const docPool = await sourceImages(env, opts.rows);
@@ -715,7 +716,7 @@ function bgSection(t, d, n, total) {
   return s;
 }
 function bgEnd(t, d) {
-  const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = bgW(bg, X, W * 0.5);
+  const bg = d._bgEnd || d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = bgW(bg, X, W * 0.5);
   s.image(bg, 0, 0, W, H); s._full = true; bgWash(s, bg, X, Wt);
   s.text(X, 1.2 * IN, Wt, 1.8 * IN, [{ t: STR.thx || STR.thanks, sz: Wt < W * 0.42 ? 6000 : 7200, b: true, color: ink.main, font: "Georgia" }], { anchor: "b", inset: 0, fit: false });
   s.shape(X, 3.2 * IN, 1.1 * IN, 0.06 * IN, { color: t.accent });
@@ -737,9 +738,9 @@ function parchTitle(t, d) {
 }
 
 function titleSlide(t, d) {
+  if (d._bg) return bgTitle(t, d);
   if (t.style === "cinema") return cineTitle(t, d);
   if (t.style === "dk") return dkTitle(t, d);
-  if (d._bg) return bgTitle(t, d);
   if (t.style === "parchment") return parchTitle(t, d);
   if (t.style === "museum") return museumTitle(t, d);
   const s = new Slide(t.dark);
@@ -1051,9 +1052,9 @@ function parchEnd(t, d) {
   return s;
 }
 function endSlide(t, d) {
+  if (d._bgEnd || d._bg) return bgEnd(t, d);
   if (t.style === "cinema") return cineEnd(t, d);
   if (t.style === "dk") return dkEnd(t, d);
-  if (d._bg) return bgEnd(t, d);
   if (t.style === "parchment") return parchEnd(t, d);
   if (t.style === "museum") return museumEnd(t, d);
   const s = new Slide(t.dark);
@@ -2055,20 +2056,20 @@ export function addSections(data) {
 
 // AI bergan dars maydonlaridan qo'shimcha slaydlar: motivatsiya → reja → ... interaktiv mashqlar ... → javob → reflektsiya
 export function addLessonSlides(data) {
-  const orig = data.slides || [], out = [], mt = data.motivatsiya || {}, inter = (data.interaktiv || []).filter(x => x?.nomi).slice(0, 3);
-  if (mt.savol) out.push({ layout: "question", metod: String(mt.metod || "Qarmoq").replace(/[«»]|metodi/g, "").trim(), text: mt.savol, title: mt.metod || "" });
+  // Tuzilma: reja → asosiy slaydlar (orasida 2 ta interaktiv metod) → xulosa → Venn+SWOT. Qarmoq/Zeyngarnik savoli va bo'lim slaydlari yo'q.
+  const orig = data.slides || [], out = [], inter = (data.interaktiv || []).filter(x => x?.nomi).slice(0, 2);
   if ((data.reja || []).length >= 2) out.push({ layout: "agenda", items: data.reja });
   const mk = m => ({ layout: "method", title: /metod/i.test(m.nomi) ? String(m.nomi) : `«${String(m.nomi).replace(/[«»]/g, "")}» metodi`, task: m.topshiriq || "", steps: (m.bosqichlar || []).filter(Boolean).slice(0, 4).map(String), vaqt: m.vaqt, shakl: m.shakl, natija: m.natija, items: (m.vizual || []).map(x => typeof x === "string" ? x : Object.values(x || {}).join(" — ")), _mt: m });
-  const last = orig.length - 1, placed = new Set(); let ci = 0;
+  const put = m => { const tf = /avtofokus/i.test(m.nomi); if (tf) { out.push(mk({ ...m, _hide: true })); out.push({ ...mk(m), title: `${mk(m).title} — ${STR.answer || "Javob"}`, task: "" }); } else out.push(mk(m)); };
+  // Xulosa va tahlil slaydlari oxirida qoladi; metodlar asosiy qismga teng taqsimlanadi (joyi berilgan bo'lsa — o'sha yerda)
+  const tailN = orig.filter((s, i) => i >= orig.length - 2 && ["venn_swot", "venn", "swot"].includes(s.layout)).length + 1;
+  const body = Math.max(1, orig.length - tailN), placed = new Set();
+  const spot = inter.map((m, k) => { const j = Math.round(Number(m.joy)); return j >= 2 && j < body ? j : Math.round(body * (k + 1) / (inter.length + 1)); });
   orig.forEach((sl, i) => {
     out.push(sl);
-    if (sl.layout === "section") return; ci++;
-    const put = m => { const tf = /avtofokus/i.test(m.nomi); if (tf) { out.push(mk({ ...m, _hide: true })); out.push({ ...mk(m), title: `${mk(m).title} — ${STR.answer || "Javob"}`, task: "" }); } else out.push(mk(m)); };
-    inter.forEach((m, k) => { const j = Math.round(Number(m.joy)); if (!placed.has(k) && j === ci && i < last && orig[i + 1]?.layout !== undefined) { put(m); placed.add(k); } });
-    if (i === last - 1) inter.forEach((m, k) => { if (!placed.has(k)) { put(m); placed.add(k); } }); // joyi noto'g'ri bo'lsa — xulosadan oldin
+    inter.forEach((m, k) => { if (!placed.has(k) && i + 1 === spot[k] && i < body) { put(m); placed.add(k); } });
   });
-  if (mt.javob && /zeyn|zeig/i.test(mt.metod || "")) out.push({ layout: "question", answer: true, metod: "Zeyngarnik", text: mt.javob });
-  if ((data.reflektsiya || []).length || data.uyga_vazifa) out.push({ layout: "closing", refl: data.reflektsiya || [], home: data.uyga_vazifa || "" });
+  inter.forEach((m, k) => { if (!placed.has(k)) { out.splice(Math.max(1, out.length - tailN), 0, mk(m)); placed.add(k); } });
   data.slides = out;
   return data;
 }

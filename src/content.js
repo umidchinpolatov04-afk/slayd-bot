@@ -86,7 +86,6 @@ const srcRule = hasSrc => hasSrc
 
 // ---------------- Prezentatsiya ----------------
 export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz, methods, illus, sections, avoid = [], tahlil = true }) {
-  const motiv = Math.random() < 0.5 ? "Qarmoq" : "Zeyngarnik";
   const task = hasSrc
     ? `Yuqoridagi MANBA(lar) (darslik, qo'llanma yoki konspekt) asosida ${count} ta asosiy slayddan iborat chiroyli, ko'rgazmali o'quv prezentatsiyasi tuz.
 ${topic ? `O'qituvchining izohi / mavzu: "${topic}"` : "Mavzuni manbaning o'zidan aniqla."}
@@ -101,7 +100,7 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "image": rasm + 3-4 ta punkt, ixtiyoriy "natija" (1 gaplik xulosa). Kamida 3 ta slayd shu bo'lsin.
 - "hero": butun slayd katta rasm, ustida sarlavha va 1-2 gaplik "text" (25-45 so'z). Eng ta'sirli voqea, shaxs yoki obida uchun. 8+ slaydli prezentatsiyada 1-2 ta bo'lsin.
 - "story": hikoya — voqea qanday kechganini tushuntiradi: "vaziyat" (boshlang'ich holat, 1 gap, 12-25 so'z), "steps": aynan 3 ta {name — 1-3 so'z, text — 12-25 so'z}, "natija" (oqibat, 1 gap, 10-20 so'z), "image_query", "image_prompt". Jang, yurish, islohot, kashfiyot, tajriba yoki jarayon uchun. 8+ slaydli prezentatsiyada 2-3 ta bo'lsin.
-- "explain": TUSHUNTIRISH — obyektning ichki tuzilishini ko'rsatadigan tayyor ilmiy 3D rasm, qismlari o'zbekcha nom va izoh bilan avtomatik belgilanadi: {"layout":"explain","explain":"id","title":"...","text":"1-2 gaplik umumiy izoh (15-30 so'z)"}. Bu prezentatsiyaning ENG MUHIM qismi: ro'yxatda mavzuga yoki uning biror qismiga (organ, hujayra, qurilma, inshoot, obida, qurol, mashina, sayyora va h.k.) mos rasm bo'lsa, ALBATTA qo'y — 3-4 ta (har id bir marta, mavzuning tegishli joyida). "text" — obyekt nima uchun muhimligi va qanday ishlashini aniq tushuntirsin. Faqat shu ro'yxatdagi id (mos kelmasa explain slayd qo'yma): ${explainPrompt(topic)}.
+- "explain": TUSHUNTIRISH — obyektning ichki tuzilishini ko'rsatadigan tayyor ilmiy 3D rasm, qismlari o'zbekcha nom va izoh bilan avtomatik belgilanadi: {"layout":"explain","explain":"id","title":"...","text":"1-2 gaplik umumiy izoh (15-30 so'z)"}. Bu prezentatsiyaning ENG MUHIM qismi: ro'yxatda mavzuga yoki uning biror qismiga (organ, hujayra, qurilma, inshoot, obida, qurol, mashina, sayyora va h.k.) mos rasm bo'lsa, ALBATTA qo'y — 5 ta (har id bir marta, mavzuning tegishli joyida). "text" — obyekt nima uchun muhimligi va qanday ishlashini aniq tushuntirsin. Faqat shu ro'yxatdagi id (mos kelmasa explain slayd qo'yma): ${explainPrompt(topic)}.
 - "gallery": 3 ta rasmli kartochka — "items": [{name — 1-4 so'z, text — 8-16 so'z, image_query, image_prompt}]. Mavzuda 3 ta aniq shaxs, obida, shahar yoki buyum bo'lsa, 1 ta qo'sh.
 - "timeline": xronologiya, 3-6 ta voqea (year — qisqa yil/sana, text — 7-16 so'z). Tarixiy mavzuda albatta 1 ta bo'lsin.
 - "process": jarayon bosqichlari, 3-5 ta qadam (name — 1-3 so'z, text — 8-16 so'z).
@@ -155,7 +154,7 @@ RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ish
 Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
 NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram", "person" dan mavzuga mosini (kamida 2 tasini) va 1 ta "facts" ishlat. Raqamli ma'lumoti bor mavzularda "kpi", "ranking", "glass_bars", "trend", "percents" dan kamida 2 tasini ishlat; sanalar bo'lsa "milestones", jarayon bo'lsa "steps". Oddiy matnli ro'yxat o'rniga imkon qadar "roadmap", "snake", "hexagons", "petals", "arrows", "hub", "target", "tiles", "wordcloud" dan mosini tanla (prezentatsiyada kamida 3 xil sxema). Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
-BO'LIMLAR: "bolimlar" — prezentatsiyani ${sections || "3-5"} ta mantiqiy bo'limga ajrat: [{"nomi": bo'lim nomi 2-6 so'z, "image_query": inglizcha Wikipedia nomi yoki null, "image_prompt": inglizcha rasm tavsifi}]. Har bir slaydga "bolim": shu slayd tegishli bo'lim raqami (1, 2, 3...) qo'sh; bo'limlar tartib bilan ketsin.
+TUZILMA (qat'iy tartib, bo'lim slaydlari YO'Q): 1) "reja" — mavzuning ${sections || "3-5"} ta aniq bandi; 2) asosiy slaydlar AYNAN reja tartibida boradi — har bir band 2-4 ta slaydda yoritiladi, har slaydga "reja": shu slayd tegishli band raqami (1, 2, 3...) qo'sh; 3) mavzuga mos 5 ta "explain" (tushuntirish) slaydi — tegishli band ichida; 4) fanga qarab ko'rgazmali sxema: tarix va geografiyada "map" (xarita), biologiya/kimyo/fizikada jarayon ("cycle", "process", "steps") va "cluster" (aqliy xarita), boshqa fanlarda "cluster" (aqliy xarita) va mos infografika; 5) «Xulosa» (layout "image"); 6) eng oxirida "venn_swot" (Eyler-Venn va SWOT tahlil).
 FAN: yuqori darajadagi "fan" — mavzu qaysi fanga tegishli, FAQAT shulardan biri: tarix (O'zbekiston va Markaziy Osiyo tarixi), tarix-jahon (jahon va qadimgi dunyo tarixi), ona-tili, adabiyot, chet-tili, matematika, fizika, kimyo, biologiya, geografiya, informatika, huquq, iqtisodiyot, texnologiya, musiqa, san-at, jismoniy-tarbiya, astronomiya, tarbiya, umumiy.
 IKONKALAR: "image" slaydida "icons" — har bir punkt uchun bittadan ikonka nomi (punktlar soniga teng massiv); "pictogram" va "facts" elementlarida "icon". Faqat shu ro'yxatdan: ${ICON_NAMES.join(", ")}.
 ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazmunini KO'RGAZMALI TUSHUNTIRADIGAN rasm uchun: {"tasvir": inglizcha 1-3 gap — nimani chizish kerak (jarayon, sabab→oqibat, taqqoslash, tuzilma, tarixiy sahna, obyekt qismlari...), qaysi obyektlar, strelkalar, bosqichlar; "yozuvlar": rasm ustiga yoziladigan 2-5 ta JUDA qisqa yorliq (1-3 so'z) ${LANGS_NAME(lang)} tilida}. Rasm mazmunni tushuntirsin, shunchaki bezak bo'lmasin.
@@ -166,29 +165,29 @@ ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazm
 Matn: punktlar mavzuni ANIQ va BATAFSIL TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (15-30 so'z): nima, qachon, kim, nima uchun muhim; aniq sana, raqam, ism, joy nomlari bo'lsin. Asosiy slaydlarda 4-5 ta punkt. Bitta slaydda 5 tadan ortiq punkt bo'lmasin. Umumiy, bo'sh gaplar yozma — har bir punkt yangi fakt bersin.
 USLUB: ilmiy (ensiklopedik) — aniq atamalar, ta'riflar, sabab-oqibat, raqam va dalillar; so'zlashuv va bo'sh maqtovlarsiz.
 ANIQLIK: faqat ishonchli, darslikdagi faktlarni yoz. Aniq bilmagan raqam, sana, joy va sonlarni O'YLAB TOPMA — bunday holda umumiy ifoda ishlat. Shaxs mavzusida uning asosiy asarlari/ishlari NOMI bilan albatta keltirilsin (masalan, shoir — asosiy asarlari, olim — kashfiyotlari). Test variantlari faqat o'zbek (lotin) yozuvida.
-MAJBURIY ELEMENTLAR (har prezentatsiyada albatta bo'lsin): kamida 1 ta "table" (jadval: 3-4 ustun, 4-6 qator, katakchalar 3-12 so'z, aniq faktlar bilan), ${tahlil ? `aynan 1 ta "venn_swot" (Eyler-Venn va SWOT BITTA slaydda; u oxirgi slaydlardan biri — «Xulosa»dan bevosita OLDIN turadi; alohida "venn" va "swot" slaydlarini ishlatma)` : `"venn", "swot" va "venn_swot" ishlatma — tahlil slaydi keyingi qismda`}. "explain" slaydlari — ro'yxatda mosi bo'lsa 3-4 ta, bu eng muhim element.
+MAJBURIY ELEMENTLAR (har prezentatsiyada albatta bo'lsin): kamida 1 ta "table" (jadval: 3-4 ustun, 4-6 qator, katakchalar 3-12 so'z, aniq faktlar bilan), ${tahlil ? `aynan 1 ta "venn_swot" (Eyler-Venn va SWOT BITTA slaydda; u ENG OXIRGI slayd — «Xulosa»dan KEYIN turadi; alohida "venn" va "swot" slaydlarini ishlatma)` : `"venn", "swot" va "venn_swot" ishlatma — tahlil slaydi keyingi qismda`}. "explain" slaydlari — ro'yxatda mosi bo'lsa 5 ta, bu eng muhim element.
 
 "visual_style" — butun prezentatsiya rasmlari uchun yagona uslub (inglizcha, 8-15 so'z). Tarix uchun: "classical oil painting style, warm golden light, historically accurate"; tabiiy fanlar uchun: "realistic high quality photo, natural light"; boshqa mavzularda mosini tanla.
 Rasm maydonlari ("image", "hero", "quote", "gallery" elementlari hamda bosh sahifa uchun):
 - "image_query": RASM SLAYD MAZMUNIGA AYNAN MOS bo'lishi shart. Slaydda aniq shaxs, bino, shahar, jang, hayvon, o'simlik yoki asbob bo'lsa — SHU OBYEKTNING inglizcha Wikipedia maqolasining aniq nomi ("Timur", "Registan", "Bibi-Khanym Mosque", "Battle of Ankara", "Gur-e-Amir", "Photosynthesis"). Umumiy mavzu nomini (masalan har slaydga "Timurid Empire") QO'YMA — har slayd o'z obyektiga ega bo'lsin, bir xil image_query takrorlanmasin. Slayd mavhum g'oya haqida bo'lsa (sabablar, ahamiyat, xulosa) — null (rasmni AI image_prompt bo'yicha chizadi). Bir xil nomli boshqa shaxs bilan adashtirma: zarur bo'lsa aniqlashtir ("Babur", "Ulugh Beg", "Alisher Navoi").
 - "image_prompt": har doim inglizcha yoz: AYNAN shu slayd mazmunini ko'rsatadigan sahna (kim, nima qilyapti, qayerda, qaysi davr — 25-50 so'z), uslub: "detailed educational illustration, historically accurate clothing and architecture, cinematic lighting, no text, no letters".
 ${notes ? `
-Ma'ruzachi matni: har bir slaydga "notes" maydoni qo'sh — o'qituvchi shu slaydni ko'rsatayotganda o'quvchilarga aytadigan jonli tushuntirish (4-7 gap, slayddagi punktlarni takrorlamay, ularni kengaytirib). Bosh sahifa uchun yuqori darajadagi "notes" — darsga kirish so'zi (3-4 gap).` : ""}
+TUSHUNTIRISH: har bir slaydga "notes" maydoni qo'sh — o'qituvchi shu slaydni ko'rsatayotganda o'quvchilarga aytadigan tushuntirish (2-3 gap, slayddagi punktlarni takrorlamay, ularni kengaytirib: nima uchun, qanday, misol). Bosh sahifa uchun yuqori darajadagi "notes" — darsga kirish so'zi (2 gap).` : ""}
+
+"reja" — dars rejasi, ${sections || "3-5"} ta band: har biri {"band": mavzuning aniq qismi (2-5 so'z), "savol": shu qismda javob topiladigan aniq muammoli savol (5-12 so'z)}. Bandlar umumiy bo'lmasin ("Kirish", "Asosiy qism" EMAS). Slaydlar aynan shu bandlar tartibida boradi.
 ${methods ? `
 DARS TUZILISHI (prezentatsiya darsda ishlatiladi — quyidagi maydonlarni ham to'ldir, ular alohida slaydlarga aylanadi):
-"reja" — dars rejasi: bandlar soni "bolimlar" soniga TENG va har bir band AYNAN bitta bo'lim nomi (prezentatsiya shu reja bo'yicha boradi), har biri {"band": bo'lim nomi (2-5 so'z), "savol": shu qismda javob topiladigan aniq muammoli savol (5-12 so'z)}. Bandlar umumiy bo'lmasin ("Kirish", "Asosiy qism" EMAS) — mavzuning aniq qismlari bo'lsin.
-"motivatsiya" — dars boshidagi savol slaydi: {"metod": "${motiv}", "savol": hayratlanarli savol yoki fakt (12-30 so'z), "javob": Zeyngarnik bo'lsa dars oxirida ochiladigan javob (10-30 so'z), Qarmoq bo'lsa bo'sh}.
-"interaktiv" — ${count <= 18 ? "1 ta" : "2 ta (har xil)"} interaktiv mashq slaydi, faqat quyidagi ro'yxatdagi metodlardan (mavzuga eng mosini tanla). Metod NOMI emas, o'quvchi NIMA QILISHI aniq ko'rsatilsin:
+"interaktiv" — aynan 2 ta (har xil) interaktiv mashq slaydi, faqat quyidagi ro'yxatdagi metodlardan (mavzuga eng mosini tanla). Metod NOMI emas, o'quvchi NIMA QILISHI aniq ko'rsatilsin:
 ${slideMethodPicks(4, avoid)}
   Har biri: {"nomi": "«...» metodi", "joy": qaysi asosiy slayddan keyin qo'yiladi (1..${count} raqam, mavzu tushuntirilgandan keyin), "topshiriq": shu mavzu bo'yicha 1 gaplik aniq vazifa, "bosqichlar": 3-4 ta qadam — o'quvchi ketma-ket NIMA qiladi (har biri 6-14 so'z, fe'l bilan boshlansin: «O'qing...», «Yozing...», «Taqqoslang...»), "vaqt": "5 daqiqa" kabi, "shakl": "yakka" | "juftlikda" | "guruhda (4-5 kishi)", "natija": o'quvchilar oxirida nimani taqdim etadi (6-14 so'z), "vizual": shu metodning VIZUAL ko'rsatmasiga AYNAN mos massiv, SHU MAVZUDAN aniq faktlar bilan}.
-"reflektsiya" — dars yakunida 3 ta savol (masalan «Bugun nimani bilib oldim?»), "uyga_vazifa" — 1-2 gaplik aniq uyga vazifa.` : ""}
+` : ""}
 ${quiz ? `
 Test: "quiz" maydoniga mavzu bo'yicha 5 ta test savoli yoz: {"q": savol, "options": [4 ta variant], "answer": to'g'ri variant indeksi 0-3}. To'g'ri javoblar har xil o'rinlarda bo'lsin, variantlar qisqa (1-6 so'z).` : ""}
 
 Faqat JSON qaytar:
-{"title":"...","subtitle":"...","fan":"...","visual_style":"...","image_query":"...","image_prompt":"...",${notes ? '"notes":"...",' : ""}"bolimlar":[{"nomi":"...","image_query":"...","image_prompt":"..."}],
+{"title":"...","subtitle":"...","fan":"...","visual_style":"...","image_query":"...","image_prompt":"...",${notes ? '"notes":"...",' : ""}"reja":[{"band":"...","savol":"..."}],
  "slides":[
-  {"layout":"image","bolim":1,"title":"...","bullets":["..."],"icons":["..."],"illus":"...",${illus ? '"chizma":{"tasvir":"...","yozuvlar":["..."]},' : ""}"image_query":"... yoki null","photo_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
+  {"layout":"image","reja":1,"title":"...","bullets":["..."],"icons":["..."],"illus":"...",${illus ? '"chizma":{"tasvir":"...","yozuvlar":["..."]},' : ""}"image_query":"... yoki null","photo_query":"... yoki null","image_prompt":"..."${notes ? ',"notes":"..."' : ""}},
   {"layout":"hero","title":"...","text":"...","image_query":"... yoki null","image_prompt":"..."},
   {"layout":"gallery","title":"...","items":[{"name":"...","text":"...","image_query":"...","image_prompt":"..."}]},
   {"layout":"process","title":"...","steps":[{"name":"...","text":"..."}]},
@@ -221,7 +220,7 @@ Faqat JSON qaytar:
   {"layout":"proscons","title":"...","pros":["..."],"cons":["..."]},
   {"layout":"numbered","title":"...","items":[{"name":"...","text":"..."}]},
   {"layout":"quote","title":"...","quote":"...","author":"...","image_query":"...","image_prompt":"..."}
- ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "reja":[{"band":"...","savol":"..."}],"motivatsiya":{"metod":"...","savol":"...","javob":"..."},"interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","bosqichlar":["..."],"vaqt":"...","shakl":"...","natija":"...","vizual":["..."]}],"reflektsiya":["..."],"uyga_vazifa":"..."' : ""}}`;
+ ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","bosqichlar":["..."],"vaqt":"...","shakl":"...","natija":"...","vizual":["..."]}]' : ""}}`;
 }
 
 export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki, sections, avoid }) {
@@ -247,14 +246,14 @@ export async function makePresPart(env, { topic, count, lang, notes, quiz, metho
   const c1 = Math.ceil(count / 2), c2 = count - c1;
   if (part === 1) {
   const p1 = presentationPrompt({ topic, count: c1, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus, sections, avoid, tahlil: false }) +
-    `\n\nMUHIM: bu ${count} slaydlik prezentatsiyaning 1-QISMI. Faqat dastlabki ${c1} ta asosiy slaydni yoz (mavzuning birinchi yarmi), «Xulosa» slaydini YOZMA — u 2-qismda bo'ladi.${methods ? ` "reja" — butun ${count} slaydlik prezentatsiya uchun 4-5 band.` : ""}` + tail;
+    `\n\nMUHIM: bu ${count} slaydlik prezentatsiyaning 1-QISMI. Faqat dastlabki ${c1} ta asosiy slaydni yoz (mavzuning birinchi yarmi), «Xulosa» slaydini YOZMA — u 2-qismda bo'ladi. "reja" — butun ${count} slaydlik prezentatsiya uchun 4-5 band.` + tail;
     const data = await llmJson(env, { prompt: p1, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
     if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
     return data;
   }
   const titles = data.slides.map((x, i) => `${i + 1}. ${x.title} (${x.layout})`).join("; ");
   const p2 = presentationPrompt({ topic, count: c2, hasSrc: parts.length > 0, lang, notes, quiz: false, methods: false, illus }) +
-    `\n\nMUHIM: bu prezentatsiyaning 2-QISMI (davomi). 1-qismdagi slaydlar: ${titles}. Ularni TAKRORLAMA — mavzuning qolgan qismini davom ettir, layoutlarni ham imkon qadar boshqacha tanla.${(data.bolimlar || []).length ? ` Bo'limlar: ${data.bolimlar.map((b, i) => `${i + 1}. ${b.nomi}`).join("; ")} — har slaydga mos "bolim" raqamini qo'y (1-qism tugagan bo'limdan davom et), "bolimlar" ni qayta yozma.` : ""} Oxirgi slayd «Xulosa». title, subtitle, visual_style va bosh sahifa rasm maydonlari kerak emas — faqat {"slides":[...]} qaytar.` + tail;
+    `\n\nMUHIM: bu prezentatsiyaning 2-QISMI (davomi). 1-qismdagi slaydlar: ${titles}. Ularni TAKRORLAMA — mavzuning qolgan qismini davom ettir, layoutlarni ham imkon qadar boshqacha tanla.${(data.reja || []).length ? ` Reja: ${data.reja.map((b, i) => `${i + 1}. ${b.band || b}`).join("; ")} — har slaydga mos "reja" raqamini qo'y (1-qism tugagan banddan davom et), "reja" ni qayta yozma.` : ""} «Xulosa» dan keyin eng oxirida "venn_swot" slaydi. title, subtitle, visual_style va bosh sahifa rasm maydonlari kerak emas — faqat {"slides":[...]} qaytar.` + tail;
   try {
     const d2 = await llmJson(env, { prompt: p2, parts: [...parts, ...ref], key, maxTokens: 16000 });
     if (d2?.slides?.length) data.slides.push(...d2.slides);
@@ -290,7 +289,7 @@ export async function reviewPresentation(env, data, { lang, parts = [], key, wik
 3. Tuzilma: layoutlar xilma-xil bo'lsin, bir xil layout ketma-ket 2 martadan ortiq kelmasin; har layout talab qilgan maydonlar to'liq bo'lsin (masalan venn — ikkala doira va umumiy qism, cycle — 4-6 bosqich).
 4. Test savollari (bo'lsa) to'g'ri javobi aniq to'g'ri bo'lsin.
 ${langRule(lang)}
-Maydon nomlari, chizma, image_query, photo_query, image_prompt, icons, illus, lat, lon, hudud, bolim va bolimlar ni o'zgartirma. Xarita koordinatalari (lat, lon) to'g'riligini tekshir. Nisbat: har 5 slaydda ≥2 rasmli va ≥2 infografika, bir xil layout ketma-ket kelmasin — buzilgan bo'lsa layoutni almashtir. Faqat to'liq tuzatilgan JSON qaytar.
+Maydon nomlari, chizma, image_query, photo_query, image_prompt, icons, illus, lat, lon, hudud va reja ni o'zgartirma. Xarita koordinatalari (lat, lon) to'g'riligini tekshir. Nisbat: har 5 slaydda ≥2 rasmli va ≥2 infografika, bir xil layout ketma-ket kelmasin — buzilgan bo'lsa layoutni almashtir. Faqat to'liq tuzatilgan JSON qaytar.
 
 JSON:
 ${JSON.stringify(data)}`;

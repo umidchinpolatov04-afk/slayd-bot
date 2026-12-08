@@ -66,7 +66,7 @@ async function tick(env, p, text, from, to, est, fn) {
   try { return await fn(); } finally { clearInterval(iv); }
 }
 
-// Eyler-Venn va SWOT — bitta "venn_swot" slaydi, «Xulosa»dan oldin (oxirgi slaydlardan biri)
+// Eyler-Venn va SWOT — bitta "venn_swot" slaydi, ENG OXIRIDA («Xulosa»dan keyin)
 function mergeTahlil(d) {
   const sl = d.slides || [], vs = sl.find(x => x.layout === "venn_swot");
   const v = vs?.venn?.left ? vs.venn : sl.find(x => x.layout === "venn" && x.left?.title);
@@ -76,15 +76,14 @@ function mergeTahlil(d) {
     venn: v ? { left: v.left, right: v.right, common: v.common || [], common_title: v.common_title } : {}, swot: sw ? { quadrants: sw.quadrants, letters: sw.letters } : {} };
   if (!v || !sw) Object.assign(one, v ? { layout: "venn", title: v.title || one.title, ...one.venn } : { layout: "swot", title: sw.title || one.title, ...one.swot });
   const rest = sl.filter(x => !["venn_swot", "venn", "swot"].includes(x.layout));
-  const last = rest.length - 1; // «Xulosa»
-  if (last >= 0) one.bolim = one.bolim || rest[last].bolim;
-  rest.splice(Math.max(0, last), 0, one);
+  rest.push(one);
   d.slides = rest;
 }
 
-// Jami slaydlar → AI yozadigan asosiy slaydlar soni
-const secCount = total => total <= 14 ? 2 : total <= 20 ? 3 : total <= 28 ? 4 : 5;
-const contentCount = (total, metod, quiz) => Math.max(7, total - 2 - secCount(total) - (metod ? (total <= 20 ? 3 : 4) : 0) - (quiz ? 3 : 0));
+// Jami slaydlar → AI yozadigan asosiy slaydlar soni. Tuzilma: mavzu → reja → asosiy slaydlar (5 ta explaining, xarita/aqliy xarita) → xulosa → Venn+SWOT → yakun.
+// Bo'lim slaydlari yo'q; reja bandlari soni slaydlar soniga qarab; metodlar — 2 ta.
+const secCount = total => total <= 14 ? 3 : total <= 22 ? 4 : 5;
+const contentCount = (total, metod, quiz) => Math.max(8, total - 2 - 1 - (metod ? 2 : 0) - (quiz ? 3 : 0));
 
 // ---------------- Har bir xizmat: make — AI matn tuzadi, file — tayyor faylni yig'adi ----------------
 const GEN = {
@@ -95,7 +94,7 @@ const GEN = {
       const count = contentCount(total, o.metod !== false, !!o.quiz);
       // Oxirgi prezentatsiyalarda ishlatilgan metodlar — yangisida takrorlanmasin (metodlar almashib turadi)
       let avoid = []; try { const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'recent:methods'").first(); avoid = JSON.parse(r?.v || "[]"); } catch {}
-      const args = { ...ctx, count, sections: secCount(total), notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus, avoid };
+      const args = { ...ctx, count, sections: secCount(total), notes: true, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus, avoid };
       if (count <= 16) return step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda...", 8, 60, 70, () => makePresentationData(env, args)));
       // Katta prezentatsiya: ikki qism — har biri alohida qadam (har biriga o'z vaqt chegarasi)
       const d1 = await step.do(`${tag}matn 1`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (1/2)...", 8, 34, 60, () => makePresPart(env, args, 1)));
@@ -103,11 +102,11 @@ const GEN = {
     },
     async file(env, p, d, o, lang) {
       const total = Math.min(30, Math.max(10, Number(o.count) || 18));
-      { const seen = new Set(), maxEx = total <= 20 ? 3 : 4; d.slides = d.slides.filter(sl => sl.layout !== "explain" || (!seen.has(sl.explain) && seen.add(sl.explain) && seen.size <= maxEx)); } // tushuntirish slaydlari — 3-4 ta, takrorlanmasin
+      { const seen = new Set(), maxEx = 5; d.slides = d.slides.filter(sl => sl.layout !== "explain" || (!seen.has(sl.explain) && seen.add(sl.explain) && seen.size <= maxEx)); } // tushuntirish slaydlari — 5 ta, takrorlanmasin
       if (!d._tahlil) { mergeTahlil(d); d._tahlil = true; }
-      if (!d._sec) { d.bolimlar = (d.bolimlar || []).slice(0, secCount(total)); addSections(d); d._sec = true; }
+      if (!d._sec) { d.reja = (d.reja || []).map(x => typeof x === "string" ? { band: x } : x).filter(x => x?.band).slice(0, secCount(total) + 1); d._sec = true; } // bo'lim slaydlari yo'q — prezentatsiya reja bo'yicha boradi
       if (o.metod !== false && !d._lesson) {
-        d.interaktiv = (d.interaktiv || []).slice(0, total <= 20 ? 1 : 2); addLessonSlides(d); d._lesson = true;
+        d.interaktiv = (d.interaktiv || []).slice(0, 2); addLessonSlides(d); d._lesson = true;
         try {
           const used = d.interaktiv.map(m => String(m.nomi || "").replace(/[«»]|metodi/g, "").trim()).filter(Boolean);
           const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'recent:methods'").first();
@@ -115,6 +114,7 @@ const GEN = {
           await env.DB.prepare("INSERT INTO kv (k, v) VALUES ('recent:methods', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(list)).run();
         } catch {}
       }
+      if (!d._agenda) { d._agenda = true; if (!d.slides.some(x => x.layout === "agenda") && d.reja.length >= 2) d.slides.unshift({ layout: "agenda", items: d.reja }); }
       // Ortiqcha bo'lsa, xulosadan oldingi oddiy slaydlardan qisqartiramiz (bo'lim, metod va xulosa saqlanadi)
       const extra = d.slides.length + 2 + (o.quiz && d.quiz?.length ? 3 : 0) - total;
       if (extra > 0) {
@@ -126,7 +126,7 @@ const GEN = {
       await tick(env, p, o.illus ? "🎨 Rasmlar, sxemalar va AI chizmalar chizilmoqda..." : "🖼 Rasmlar va sxemalar chizilmoqda...", 62, 93, o.illus ? 50 : 25,
         () => attachImages(env, d, { theme: o.theme || 0, rows: p.rows, illus: !!o.illus, lang }));
       await progress(env, p, "📦 PowerPoint fayli yig'ilmoqda...", 96, 5);
-      const { bytes, count } = await buildPptx(d, { theme: o.theme || 0, lang, notes: false, quiz: !!o.quiz && d.quiz?.length });
+      const { bytes, count } = await buildPptx(d, { theme: o.theme || 0, lang, notes: true, quiz: !!o.quiz && d.quiz?.length });
       return { bytes, mime: PPTX_MIME, name: `${safeName(d.title || p.topic)}.pptx`, title: d.title || p.topic, n: count, drawn: d._stats?.drawn || 0,
         caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.metod !== false && d._lesson ? " · kreativ metodlar bilan" : ""}${o.quiz && d.quiz?.length ? " · test bilan" : ""}${d._stats ? `\n🖼 ${d._stats.photos} ta rasm${d._stats.drawn ? ` (🎨 ${d._stats.drawn} ta AI chizma)` : ""} · 📈 ${d._stats.infographics} ta infografika` : ""}` };
     },
