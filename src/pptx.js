@@ -272,7 +272,10 @@ export async function attachImages(env, data, opts = {}) {
   // 3D modellar: mavzuga mos model bo'lsa, rasm o'rniga PowerPoint'da aylanadigan 3D obyekt (ko'pi bilan 2 ta)
   const norm = x => String(x || "").toLowerCase().replace(/[ʻʼ’‘`']/g, "'");
   // Kalit so'z so'z boshidan mos kelishi kerak; eng uzun mos kalit g'olib
-  const hit = (t, keys) => Math.max(0, ...keys.map(k => new RegExp(`(^|[^a-z'])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(t) ? k.length : 0));
+  // Qisqa kalitlar (ot, oy, til, sun) faqat butun so'z yoki odatiy qo'shimcha bilan: «film» → «fil» emas
+  const SUF = "(?=$|[^a-z']|(lar|lari|ning|ni|ga|da|dan|ning|i|si|s|es)(?![a-z']))";
+  const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const hit = (t, keys) => Math.max(0, ...keys.map(k => new RegExp(`(^|[^a-z'])${esc(k)}${k.length < 6 ? SUF : ""}`).test(t) ? k.length : 0));
   const best = (list, used, txt) => { const t = norm(txt); let b = null, bs = 0; for (const m of list) { if (used.has(m.id)) continue; const v = hit(t, m.keys); if (v > bs) { bs = v; b = m; } } return b; };
   const used3d = new Set(), load3d = async m => { try {
     const [g, p] = await Promise.all([env.ASSETS.fetch(new Request(`https://assets.local/3d/${m.id}.glb`)), env.ASSETS.fetch(new Request(`https://assets.local/3d/${m.id}.png`))]);
@@ -281,7 +284,10 @@ export async function attachImages(env, data, opts = {}) {
   const pick3dPeek = txt => { if (!env?.ASSETS || used3d.size >= 2) return false; return !!best(MODELS3D, used3d, txt); };
   const pick3d = txt => { if (!env?.ASSETS || used3d.size >= 2) return null; return best(MODELS3D, used3d, txt); };
   // DK uslubi: mavzuga mos kesilgan obyekt (shaffof PNG) — foto o'rniga
-  const usedObj = new Set(), pickObj = txt => { if (!env?.ASSETS || th.style !== "dk") return null; return best(OBJECTS, usedObj, txt); };
+  // Obyekt faqat o'z fani (yoki yaqin fan) prezentatsiyasiga tushadi: tarixda «ot» — hayvon rasmi emas
+  const objFan = pickFan(data), fanOk = f => !f || objFan === "umumiy" || f === objFan || (NEAR[objFan] || []).includes(f) || (NEAR[f] || []).includes(objFan);
+  const OBJS = OBJECTS.filter(o => fanOk(o.fan));
+  const usedObj = new Set(), pickObj = txt => { if (!env?.ASSETS || th.style !== "dk") return null; return best(OBJS, usedObj, txt); };
   const loadObj = async o => { try { const r = await env.ASSETS.fetch(new Request(`https://assets.local/obj/${o.id}.png`)); if (r.ok) return { bytes: new Uint8Array(await r.arrayBuffer()), ext: "png", w: o.w, h: o.h, src: "obj" }; } catch (e) { console.log("obj", e?.message); } return null; };
   for (const s of data.slides) {
     const ob = ["image", "hero", "story"].includes(s.layout) ? pickObj(`${s.title} ${(s.bullets || []).join(" ")} ${s.image_query || ""}`) : null;
