@@ -87,5 +87,24 @@ export const MODELS3D = [
 "w": 630,
 "h": 630,
 "credit": ""
+},
+{
+"id": "3d-yurak",
+"title": "Odam yuragi",
+"keys": [
+"yurak",
+"qon aylanish",
+"yurak qon-tomir",
+"qon tomir",
+"aorta",
+"yurak tuzilishi",
+"qorincha",
+"bo'lmacha"
+],
+"fan": "biologiya",
+"E": 0.9995,
+"w": 445,
+"h": 723,
+"credit": "3D model: Tripo AI"
 }
 ];

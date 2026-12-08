@@ -18,6 +18,14 @@ if max(abs(x) for x in c) > E * 0.02:  # markazga keltirish: yangi ildiz tugun
     sc['nodes'] = [len(j['nodes']) - 1]
     js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * ((4 - len(js) % 4) % 4)
     b = struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + len(rest)) + struct.pack('<I4s', len(js), b'JSON') + js + rest
+YAW = float(os.environ.get('YAW', '0'))  # oldindan ko'rinadigan tomonni tanlash (gradus, Y o'qi atrofida)
+if YAW:
+    import math
+    cl = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + cl]); rest = b[20 + cl:]
+    sc = j['scenes'][j.get('scene', 0)]; h = math.radians(YAW) / 2
+    j['nodes'].append({'name': 'yaw', 'rotation': [0, math.sin(h), 0, math.cos(h)], 'children': sc['nodes']}); sc['nodes'] = [len(j['nodes']) - 1]
+    js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * ((4 - len(js) % 4) % 4)
+    b = struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + len(rest)) + struct.pack('<I4s', len(js), b'JSON') + js + rest
 open(os.path.join(ROOT, f'public/3d/{mid}.glb'), 'wb').write(b)
 open('/tmp/_c.glb', 'wb').write(b); info = render('/tmp/_c.glb', '/tmp/_m.png')
 im = Image.open('/tmp/_m.png').convert('RGBA'); bb = im.getbbox(); im = im.crop(bb); im.thumbnail((900, 900))
