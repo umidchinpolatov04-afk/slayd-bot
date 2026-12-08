@@ -1,0 +1,5153 @@
+{
+ "tarix-ex-01": [
+  {
+   "uz": "Teshiktosh g'ori makoni",
+   "en": "Teshik-Tash cave dwelling of Neanderthals, cutaway of the cave",
+   "parts": [
+    "g'or kirishi",
+    "o'choq",
+    "tosh qurollar",
+    "hayvon suyaklari"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  },
+  {
+   "uz": "Mamont suyagidan chayla",
+   "en": "Stone Age hut built of mammoth bones and hides, cutaway",
+   "parts": [
+    "mamont suyaklari",
+    "teri yopqich",
+    "o'choq",
+    "kirish yo'li"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  },
+  {
+   "uz": "Tosh qurollar yasash",
+   "en": "Stone Age toolmaking: flint knapping process",
+   "parts": [
+    "chaqmoqtosh",
+    "zarb toshi",
+    "qirg'ich",
+    "nayza uchi"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  },
+  {
+   "uz": "Zarautsoy qoyatosh rasmlari",
+   "en": "Zaraut-Kamar rock paintings on a cliff with hunters and wild bulls",
+   "parts": [
+    "ovchilar",
+    "yovvoyi buqalar",
+    "qoya yuzasi",
+    "bo'yoq"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  },
+  {
+   "uz": "Ibtidoiy ov",
+   "en": "prehistoric mammoth hunt with a pit trap",
+   "parts": [
+    "tuzoq chuqur",
+    "mamont",
+    "nayzali ovchilar",
+    "mash'ala"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  },
+  {
+   "uz": "Neolit yerto'lasi",
+   "en": "Neolithic semi-dugout house, cross-section",
+   "parts": [
+    "yerto'la chuqurligi",
+    "yog'och ustunlar",
+    "qamish tom",
+    "o'choq"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  },
+  {
+   "uz": "Ilk dehqonchilik",
+   "en": "early farming: stone sickle, grinding stone, grain",
+   "parts": [
+    "tosh o'roq",
+    "don ezgich tosh",
+    "bug'doy boshog'i",
+    "sopol idish"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  },
+  {
+   "uz": "Qo'lda sopol yasash",
+   "en": "making pottery by hand and firing in a pit kiln",
+   "parts": [
+    "loy",
+    "qo'lda shakllash",
+    "xumdon",
+    "tayyor ko'za"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  },
+  {
+   "uz": "Kamon va o'q (mezolit)",
+   "en": "Mesolithic bow and arrows with microlith tips",
+   "parts": [
+    "kamon",
+    "kamon ipi",
+    "mikrolit uchlar",
+    "o'qdon"
+   ],
+   "bo'lim": "Tosh davri va ilk dehqonlar"
+  }
+ ],
+ "tarix-ex-02": [
+  {
+   "uz": "Sopollitepa manzilgohi",
+   "en": "Sapallitepa Bronze Age fortified settlement, cutaway",
+   "parts": [
+    "mudofaa devori",
+    "turar joylar",
+    "ichki hovli",
+    "darvoza"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  },
+  {
+   "uz": "Jarqo'ton shahri",
+   "en": "Djarkutan Bronze Age city with temple and citadel, aerial cutaway",
+   "parts": [
+    "ibodatxona",
+    "qal'a",
+    "turar joylar",
+    "mudofaa devori"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  },
+  {
+   "uz": "Bronza quyish",
+   "en": "Bronze Age metal casting workshop",
+   "parts": [
+    "eritish xumdoni",
+    "tigel",
+    "qolip",
+    "bronza buyum"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  },
+  {
+   "uz": "Jang aravasi (bronza davri)",
+   "en": "Bronze Age spoked-wheel war chariot",
+   "parts": [
+    "kegayli g'ildirak",
+    "o'q",
+    "arava kuzovi",
+    "ot jabdug'i"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  },
+  {
+   "uz": "Qadimgi sug'orish ariqlari",
+   "en": "ancient irrigation canals from a river to fields",
+   "parts": [
+    "daryo",
+    "bosh ariq",
+    "tarmoq ariqlar",
+    "ekin maydoni"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  },
+  {
+   "uz": "Ko'chmanchi chorvadorlar qarorgohi",
+   "en": "Bronze Age nomadic herders camp",
+   "parts": [
+    "o'tov",
+    "chorva",
+    "arava",
+    "o'choq"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  },
+  {
+   "uz": "Qo'rg'on (dafn tepaligi)",
+   "en": "Saka burial mound kurgan, cross-section",
+   "parts": [
+    "tuproq tepalik",
+    "dafn xonasi",
+    "yog'och tom",
+    "qabr buyumlari"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  },
+  {
+   "uz": "Bronza oyna",
+   "en": "ancient bronze mirror with decorated back",
+   "parts": [
+    "yaltiroq yuza",
+    "bezakli orqa tomon",
+    "dasta",
+    "halqa"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  },
+  {
+   "uz": "Tosh moydon (don tegirmoni)",
+   "en": "ancient hand quern for grinding grain",
+   "parts": [
+    "pastki tosh",
+    "ustki tosh",
+    "dasta",
+    "un"
+   ],
+   "bo'lim": "Bronza davri va ilk shaharlar"
+  }
+ ],
+ "tarix-ex-03": [
+  {
+   "uz": "Sak jangchisi",
+   "en": "Saka warrior with pointed cap, armour and weapons",
+   "parts": [
+    "uchli qalpoq",
+    "akinak xanjar",
+    "kamon qini",
+    "teri kiyim"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  },
+  {
+   "uz": "Oltin kiyimli odam (Issiq qo'rg'oni)",
+   "en": "Golden Man of Issyk: Saka warrior costume covered with gold plaques",
+   "parts": [
+    "baland bosh kiyim",
+    "oltin plastinkalar",
+    "kamar",
+    "xanjar"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  },
+  {
+   "uz": "Sak otliq kamonchisi",
+   "en": "mounted Saka horse archer in action",
+   "parts": [
+    "ot",
+    "kamonchi",
+    "egar yopqichi",
+    "o'qdon"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  },
+  {
+   "uz": "Hayvon uslubidagi san'at",
+   "en": "Saka animal-style gold plaques: deer, snow leopard, griffin",
+   "parts": [
+    "bug'u",
+    "qor qoploni",
+    "grifon",
+    "oltin plastinka"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  },
+  {
+   "uz": "Sak arava-uyi",
+   "en": "nomadic wagon house of the Saka",
+   "parts": [
+    "yopiq kuzov",
+    "g'ildiraklar",
+    "ho'kizlar",
+    "kigiz yopqich"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  },
+  {
+   "uz": "Massaget qal'asi",
+   "en": "Massagetae fortified settlement in the Khorezm delta",
+   "parts": [
+    "qal'a devori",
+    "minoralar",
+    "turar joylar",
+    "ariq"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  },
+  {
+   "uz": "Sak dafn marosimi",
+   "en": "Saka royal burial chamber, cutaway",
+   "parts": [
+    "dafn xonasi",
+    "yog'och sinch",
+    "ot dafni",
+    "buyumlar"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  },
+  {
+   "uz": "To'maris qo'shini",
+   "en": "Massagetae army of Queen Tomyris: cavalry formation",
+   "parts": [
+    "otliq jangchilar",
+    "kamonchilar",
+    "bayroq",
+    "malika"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  },
+  {
+   "uz": "Akinak va qilich",
+   "en": "Scythian akinakes short sword and scabbard",
+   "parts": [
+    "tig'",
+    "dasta",
+    "qin",
+    "bezak"
+   ],
+   "bo'lim": "Saklar va massagetlar"
+  }
+ ],
+ "tarix-ex-04": [
+  {
+   "uz": "Ahamoniylar satrapligi",
+   "en": "Achaemenid satrapy tribute procession (Persepolis relief style)",
+   "parts": [
+    "soliq olib kelganlar",
+    "sovg'alar",
+    "soqchilar",
+    "satrap"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  },
+  {
+   "uz": "Shoh yo'li va chopar stansiyasi",
+   "en": "Achaemenid Royal Road post station",
+   "parts": [
+    "yo'l",
+    "chopar",
+    "ot almashtirish joyi",
+    "qorovul"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  },
+  {
+   "uz": "Persepol saroyi",
+   "en": "Persepolis Apadana palace, cutaway",
+   "parts": [
+    "ustunlar",
+    "zinapoya",
+    "relyeflar",
+    "tom"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  },
+  {
+   "uz": "Ahamoniy jangchisi (o'lmaslar)",
+   "en": "Achaemenid Immortal soldier with spear and wicker shield",
+   "parts": [
+    "nayza",
+    "to'qima qalqon",
+    "kamon",
+    "libos"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  },
+  {
+   "uz": "Aleksandr falangasi",
+   "en": "Macedonian phalanx with long sarissa pikes",
+   "parts": [
+    "sarissa nayzalar",
+    "qalqonlar",
+    "qatorlar",
+    "sarkarda"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  },
+  {
+   "uz": "Kiropol qamali",
+   "en": "Alexander's siege of Cyropolis, siege engines",
+   "parts": [
+    "shahar devori",
+    "qamal minorasi",
+    "manjaniq",
+    "askarlar"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  },
+  {
+   "uz": "Spitamen qo'zg'oloni",
+   "en": "Spitamenes' Sogdian horsemen ambush at the Zarafshan river",
+   "parts": [
+    "otliq sug'diylar",
+    "daryo",
+    "makedon askarlari",
+    "tepalik"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  },
+  {
+   "uz": "Aleksandriya Esxata",
+   "en": "Alexandria Eschate Greek fortress on the Syr Darya",
+   "parts": [
+    "qal'a devori",
+    "daryo",
+    "yunon uylari",
+    "minora"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  },
+  {
+   "uz": "Yunon-Baqtriya tangasi",
+   "en": "Greco-Bactrian silver coin, both sides",
+   "parts": [
+    "shoh portreti",
+    "yunoncha yozuv",
+    "xudo tasviri",
+    "kumush"
+   ],
+   "bo'lim": "Ahamoniylar va Aleksandr davri"
+  }
+ ],
+ "tarix-ex-05": [
+  {
+   "uz": "Ayxonum shahri",
+   "en": "Ai-Khanoum Greco-Bactrian city, aerial view",
+   "parts": [
+    "teatr",
+    "saroy",
+    "gimnaziya",
+    "akropol"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  },
+  {
+   "uz": "Kushon podshosi Kanishka",
+   "en": "Kushan king Kanishka statue in long coat and boots",
+   "parts": [
+    "uzun to'n",
+    "etik",
+    "qilich",
+    "toj"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  },
+  {
+   "uz": "Fayoztepa budda majmuasi",
+   "en": "Fayaz Tepe Buddhist monastery near Termez, cutaway",
+   "parts": [
+    "stupa",
+    "ibodatxona",
+    "rohiblar hujralari",
+    "hovli"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  },
+  {
+   "uz": "Qoratepa g'or monastiri",
+   "en": "Kara Tepe cave monastery",
+   "parts": [
+    "g'or hujralari",
+    "stupa",
+    "kirish",
+    "devoriy rasm"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  },
+  {
+   "uz": "Kushon tangasi",
+   "en": "Kushan gold coin",
+   "parts": [
+    "shoh tasviri",
+    "baqtriy yozuv",
+    "xudo tasviri",
+    "oltin"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  },
+  {
+   "uz": "Dalvarzintepa xazinasi",
+   "en": "Dalverzin Tepe gold treasure",
+   "parts": [
+    "oltin bezaklar",
+    "quyma oltin",
+    "marjon",
+    "ko'za"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  },
+  {
+   "uz": "Ipak yo'li karvoni",
+   "en": "Silk Road caravan with Bactrian camels",
+   "parts": [
+    "tuyalar",
+    "yuklar",
+    "karvonboshi",
+    "yo'l"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  },
+  {
+   "uz": "Kushon shahar uyi",
+   "en": "Kushan-era urban house, cutaway",
+   "parts": [
+    "hovli",
+    "xonalar",
+    "devoriy rasm",
+    "tom"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  },
+  {
+   "uz": "Termiz buddaviy stupasi",
+   "en": "Buddhist stupa, cross-section",
+   "parts": [
+    "gumbaz",
+    "poydevor",
+    "muqaddas xona",
+    "aylanma yo'lak"
+   ],
+   "bo'lim": "Yunon-Baqtriya va Kushon davri"
+  }
+ ],
+ "tarix-ex-06": [
+  {
+   "uz": "Sug'd savdogari",
+   "en": "Sogdian merchant with goods and scales",
+   "parts": [
+    "libos",
+    "tarozi",
+    "ipak",
+    "tangalar"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  },
+  {
+   "uz": "Panjikent uyi",
+   "en": "Sogdian house in Panjikent with painted hall, cutaway",
+   "parts": [
+    "mehmonxona zali",
+    "devoriy rasm",
+    "ikkinchi qavat",
+    "ko'cha"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  },
+  {
+   "uz": "Afrosiyob elchilar zali",
+   "en": "Afrasiyab Ambassadors' Hall wall painting scene",
+   "parts": [
+    "elchilar",
+    "sovg'alar",
+    "shoh",
+    "yozuv"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  },
+  {
+   "uz": "Tuproqqal'a saroyi",
+   "en": "Toprak-Kala palace of Khorezm, cutaway",
+   "parts": [
+    "saroy",
+    "minoralar",
+    "mudofaa devori",
+    "zallar"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  },
+  {
+   "uz": "Qo'yqirilganqal'a",
+   "en": "Koy-Krylgan-Kala round temple-observatory of Khorezm",
+   "parts": [
+    "doira bino",
+    "ichki minora",
+    "devor",
+    "derazalar"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  },
+  {
+   "uz": "Ayozqal'a",
+   "en": "Ayaz-Kala desert fortress of Khorezm",
+   "parts": [
+    "qal'a devori",
+    "minoralar",
+    "darvoza",
+    "tepalik"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  },
+  {
+   "uz": "Xorazm dehqonchilik vohasi",
+   "en": "ancient Khorezm oasis with canals and fortified farms",
+   "parts": [
+    "kanal",
+    "qo'rg'on",
+    "dalalar",
+    "qal'a"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  },
+  {
+   "uz": "Sug'd yozuvi va hujjat",
+   "en": "Sogdian letter on paper and wooden writing tools",
+   "parts": [
+    "qog'oz xat",
+    "sug'd yozuvi",
+    "qalam",
+    "muhr"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  },
+  {
+   "uz": "Varaxsha saroyi",
+   "en": "Varakhsha palace with carved stucco, cutaway",
+   "parts": [
+    "o'ymakor ganch",
+    "qizil zal",
+    "ustunlar",
+    "hovli"
+   ],
+   "bo'lim": "Sug'd va Xorazm"
+  }
+ ],
+ "tarix-ex-07": [
+  {
+   "uz": "Eftaliy jangchisi",
+   "en": "Hephthalite warrior with long sword and armour",
+   "parts": [
+    "uzun qilich",
+    "sovut",
+    "dubulg'a",
+    "ot"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  },
+  {
+   "uz": "Turk xoqoni qarorgohi",
+   "en": "Turkic Khagan's golden tent camp",
+   "parts": [
+    "oltin chodir",
+    "bayroq",
+    "soqchilar",
+    "otlar"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  },
+  {
+   "uz": "Turk bitiktoshi",
+   "en": "Old Turkic runic inscription stele (Orkhon)",
+   "parts": [
+    "tosh lavha",
+    "run yozuvi",
+    "poydevor",
+    "bezak"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  },
+  {
+   "uz": "Balbal tosh haykal",
+   "en": "Turkic stone statue balbal",
+   "parts": [
+    "tosh haykal",
+    "qo'lidagi idish",
+    "kamar",
+    "qilich"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  },
+  {
+   "uz": "Ko'chmanchilar ko'chi",
+   "en": "nomadic migration with carts, yurts, herds",
+   "parts": [
+    "aravalar",
+    "ot",
+    "qo'y suruvi",
+    "yig'ilgan o'tov"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  },
+  {
+   "uz": "Turk jangovar egari",
+   "en": "Turkic saddle with iron stirrups",
+   "parts": [
+    "egar",
+    "uzangi",
+    "ayil",
+    "jabduq"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  },
+  {
+   "uz": "Turk kamondori",
+   "en": "Turkic horse archer shooting backwards",
+   "parts": [
+    "ot",
+    "kamonchi",
+    "murakkab kamon",
+    "o'qdon"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  },
+  {
+   "uz": "Ipak yo'li savdo bekati",
+   "en": "Silk Road trading post with merchants of many nations",
+   "parts": [
+    "karvonsaroy",
+    "savdogarlar",
+    "tovarlar",
+    "tuyalar"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  },
+  {
+   "uz": "Turk ayol bezaklari",
+   "en": "Turkic noblewoman's jewellery and headdress",
+   "parts": [
+    "bosh kiyim",
+    "sirg'a",
+    "marjon",
+    "kamar"
+   ],
+   "bo'lim": "Eftaliylar va Turk xoqonligi"
+  }
+ ],
+ "tarix-ex-08": [
+  {
+   "uz": "Arab qo'shinining yurishi",
+   "en": "Arab cavalry army crossing into Mawarannahr",
+   "parts": [
+    "otliqlar",
+    "tuya",
+    "bayroq",
+    "daryo"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  },
+  {
+   "uz": "Muqanna qo'zg'oloni qal'asi",
+   "en": "fortress of the al-Muqanna revolt in the mountains",
+   "parts": [
+    "tog' qal'asi",
+    "devor",
+    "qo'zg'olonchilar",
+    "darvoza"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  },
+  {
+   "uz": "Somoniylar saroyi (Buxoro)",
+   "en": "Samanid palace in Bukhara, cutaway",
+   "parts": [
+    "qabul zali",
+    "hovli",
+    "gumbaz",
+    "ayvon"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  },
+  {
+   "uz": "Somoniylar kumush dirhami",
+   "en": "Samanid silver dirham coin",
+   "parts": [
+    "kufiy yozuv",
+    "doira hoshiya",
+    "zarb yili",
+    "kumush"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  },
+  {
+   "uz": "Bayt ul-hikma kutubxonasi",
+   "en": "medieval House of Wisdom library with scholars",
+   "parts": [
+    "kitob javonlari",
+    "olimlar",
+    "qo'lyozmalar",
+    "stol"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  },
+  {
+   "uz": "Qog'oz ishlab chiqarish (Samarqand)",
+   "en": "medieval Samarkand paper making workshop",
+   "parts": [
+    "tut po'stlog'i",
+    "suv hovuzi",
+    "elak",
+    "quritish"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  },
+  {
+   "uz": "Xorazmiy va algebra",
+   "en": "al-Khwarizmi's study with astronomical instruments and manuscripts",
+   "parts": [
+    "olim",
+    "qo'lyozma",
+    "usturlob",
+    "hisob jadvali"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  },
+  {
+   "uz": "Ibn Sinoning tabiblik xonasi",
+   "en": "Avicenna's medical room with patient and herbs",
+   "parts": [
+    "tabib",
+    "bemor",
+    "dorivor o'tlar",
+    "kitob"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  },
+  {
+   "uz": "Beruniy globusi",
+   "en": "al-Biruni with his earth globe",
+   "parts": [
+    "globus",
+    "olim",
+    "yozuvlar",
+    "asboblar"
+   ],
+   "bo'lim": "Arab xalifaligi va Somoniylar"
+  }
+ ],
+ "tarix-ex-09": [
+  {
+   "uz": "Qoraxoniylar saroyi",
+   "en": "Karakhanid palace with painted halls, cutaway",
+   "parts": [
+    "zallar",
+    "devoriy rasm",
+    "ayvon",
+    "hovli"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  },
+  {
+   "uz": "Minorai Kalon qurilishi",
+   "en": "construction of the Kalon minaret in 1127 with scaffolding",
+   "parts": [
+    "g'isht terish",
+    "havoza",
+    "quruvchilar",
+    "usta"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  },
+  {
+   "uz": "Mag'oki Attori",
+   "en": "Magoki-Attari mosque with sunken carved portal",
+   "parts": [
+    "peshtoq",
+    "o'yma g'isht",
+    "yerdan pastda kirish",
+    "gumbaz"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  },
+  {
+   "uz": "G'aznaviy jangovar fili",
+   "en": "Ghaznavid war elephant with armour and howdah",
+   "parts": [
+    "kajava",
+    "sovut",
+    "filboqar",
+    "jangchi"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  },
+  {
+   "uz": "Saljuqiy karvonsaroyi",
+   "en": "Seljuk caravanserai, cutaway",
+   "parts": [
+    "peshtoq",
+    "hovli",
+    "hujralar",
+    "otxona"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  },
+  {
+   "uz": "Saljuqiy otliq jangchisi",
+   "en": "Seljuk heavy cavalryman",
+   "parts": [
+    "dubulg'a",
+    "zirh",
+    "nayza",
+    "ot"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  },
+  {
+   "uz": "Raboti Malik",
+   "en": "Rabat-i Malik caravanserai portal near Bukhara",
+   "parts": [
+    "peshtoq",
+    "yarim ustunlar",
+    "devor",
+    "darvoza"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  },
+  {
+   "uz": "Qoraxoniylar tangasi",
+   "en": "Karakhanid coin",
+   "parts": [
+    "yozuv",
+    "naqsh",
+    "hoshiya",
+    "mis"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  },
+  {
+   "uz": "Qutadg'u bilig qo'lyozmasi",
+   "en": "Kutadgu Bilig manuscript and the scribe",
+   "parts": [
+    "qo'lyozma",
+    "kotib",
+    "qalam",
+    "siyohdon"
+   ],
+   "bo'lim": "Qoraxoniylar, G'aznaviylar, Saljuqiylar"
+  }
+ ],
+ "tarix-ex-10": [
+  {
+   "uz": "Urganch shahri",
+   "en": "medieval Gurganj (Urgench) city view",
+   "parts": [
+    "qal'a",
+    "masjid",
+    "minora",
+    "bozor"
+   ],
+   "bo'lim": "Xorazmshohlar va mo'g'ul bosqini"
+  },
+  {
+   "uz": "Xorazmshoh qo'shini",
+   "en": "Khwarazmshah army camp",
+   "parts": [
+    "chodirlar",
+    "jangchilar",
+    "bayroqlar",
+    "otlar"
+   ],
+   "bo'lim": "Xorazmshohlar va mo'g'ul bosqini"
+  },
+  {
+   "uz": "Mo'g'ul otliq jangchisi",
+   "en": "Mongol horse archer with equipment",
+   "parts": [
+    "kamon",
+    "o'qdon",
+    "teri sovut",
+    "ot"
+   ],
+   "bo'lim": "Xorazmshohlar va mo'g'ul bosqini"
+  },
+  {
+   "uz": "Mo'g'ul qamal mashinalari",
+   "en": "Mongol siege of Bukhara with catapults",
+   "parts": [
+    "manjaniq",
+    "shahar devori",
+    "tosh o'qlar",
+    "askarlar"
+   ],
+   "bo'lim": "Xorazmshohlar va mo'g'ul bosqini"
+  },
+  {
+   "uz": "O'tror qamali",
+   "en": "siege of Otrar fortress",
+   "parts": [
+    "qal'a",
+    "qamal qiluvchilar",
+    "minora",
+    "darvoza"
+   ],
+   "bo'lim": "Xorazmshohlar va mo'g'ul bosqini"
+  },
+  {
+   "uz": "Xo'jand himoyasi (Temur Malik)",
+   "en": "Temur Malik's defense of Khujand on a river island",
+   "parts": [
+    "orol qal'asi",
+    "daryo",
+    "qayiqlar",
+    "kamonchilar"
+   ],
+   "bo'lim": "Xorazmshohlar va mo'g'ul bosqini"
+  },
+  {
+   "uz": "Jaloliddin Sind daryosi bo'yida",
+   "en": "Jalal ad-Din leaping into the Indus river on horseback",
+   "parts": [
+    "jarlik",
+    "daryo",
+    "ot",
+    "jangchilar"
+   ],
+   "bo'lim": "Xorazmshohlar va mo'g'ul bosqini"
+  },
+  {
+   "uz": "Mo'g'ul pochta xizmati (yam)",
+   "en": "Mongol yam postal relay station",
+   "parts": [
+    "chopar",
+    "ot almashtirish",
+    "paiza (yorliq)",
+    "bekat"
+   ],
+   "bo'lim": "Xorazmshohlar va mo'g'ul bosqini"
+  },
+  {
+   "uz": "Amir Temur qo'shini tuzilishi",
+   "en": "Timur's army battle formation: centre, flanks, vanguard",
+   "parts": [
+    "markaz (qo'l)",
+    "o'ng qanot",
+    "so'l qanot",
+    "avangard"
+   ],
+   "bo'lim": "Amir Temur davri"
+  }
+ ],
+ "tarix-ex-11": [
+  {
+   "uz": "Temuriy otliq jangchi",
+   "en": "Timurid heavy cavalryman with armour",
+   "parts": [
+    "dubulg'a",
+    "ko'zgu sovut",
+    "nayza",
+    "jabduqli ot"
+   ],
+   "bo'lim": "Amir Temur davri"
+  },
+  {
+   "uz": "Shahrisabz Oqsaroy",
+   "en": "Ak-Saray palace portal in Shahrisabz, reconstruction",
+   "parts": [
+    "peshtoq",
+    "ravoqlar",
+    "koshinlar",
+    "minoralar"
+   ],
+   "bo'lim": "Amir Temur davri"
+  },
+  {
+   "uz": "Bibixonim masjidi",
+   "en": "Bibi-Khanym mosque, cutaway",
+   "parts": [
+    "bosh gumbaz",
+    "peshtoq",
+    "hovli",
+    "minoralar"
+   ],
+   "bo'lim": "Amir Temur davri"
+  },
+  {
+   "uz": "Temur davlati poytaxti Samarqand",
+   "en": "Timurid Samarkand city, aerial view",
+   "parts": [
+    "Registon",
+    "Bibixonim",
+    "Ko'ksaroy",
+    "shahar devori"
+   ],
+   "bo'lim": "Amir Temur davri"
+  },
+  {
+   "uz": "Ko'ksaroy qal'asi",
+   "en": "Kok-Saray citadel of Samarkand",
+   "parts": [
+    "saroy",
+    "mudofaa devori",
+    "minoralar",
+    "darvoza"
+   ],
+   "bo'lim": "Amir Temur davri"
+  },
+  {
+   "uz": "Temur tuzuklari kitobi",
+   "en": "Timurid manuscript with miniature painting",
+   "parts": [
+    "miniatyura",
+    "nasta'liq yozuv",
+    "hoshiya",
+    "muqova"
+   ],
+   "bo'lim": "Amir Temur davri"
+  },
+  {
+   "uz": "Temuriylar bog'i",
+   "en": "Timurid garden with pavilion and water channels",
+   "parts": [
+    "ko'shk",
+    "ariqlar",
+    "hovuz",
+    "daraxtlar"
+   ],
+   "bo'lim": "Amir Temur davri"
+  },
+  {
+   "uz": "Temur jangovar bayrog'i",
+   "en": "Timurid banner with three circles symbol",
+   "parts": [
+    "uch halqa belgi",
+    "bayroq",
+    "nayza",
+    "tug'"
+   ],
+   "bo'lim": "Amir Temur davri"
+  },
+  {
+   "uz": "Ulug'bek madrasasi",
+   "en": "Ulugh Beg madrasa in Registan, cutaway",
+   "parts": [
+    "peshtoq",
+    "darsxona",
+    "hujralar",
+    "minora"
+   ],
+   "bo'lim": "Temuriylar madaniyati"
+  }
+ ],
+ "tarix-ex-12": [
+  {
+   "uz": "Ulug'bek sekstanti",
+   "en": "Ulugh Beg's giant meridian sextant, cutaway",
+   "parts": [
+    "marmar yoy",
+    "daraja belgilari",
+    "yer osti qismi",
+    "yorug'lik tirqishi"
+   ],
+   "bo'lim": "Temuriylar madaniyati"
+  },
+  {
+   "uz": "Ziji jadidi Ko'ragoniy",
+   "en": "Ulugh Beg's star catalogue manuscript",
+   "parts": [
+    "yulduzlar jadvali",
+    "qo'lyozma",
+    "usturlob",
+    "olim"
+   ],
+   "bo'lim": "Temuriylar madaniyati"
+  },
+  {
+   "uz": "Hirot kitobat ustaxonasi",
+   "en": "Timurid book workshop in Herat",
+   "parts": [
+    "xattot",
+    "musavvir",
+    "muqovachi",
+    "qo'lyozma"
+   ],
+   "bo'lim": "Temuriylar madaniyati"
+  },
+  {
+   "uz": "Behzod miniatyurasi",
+   "en": "Persian miniature painting technique",
+   "parts": [
+    "mo'yqalam",
+    "bo'yoqlar",
+    "oltin varaq",
+    "miniatyura"
+   ],
+   "bo'lim": "Temuriylar madaniyati"
+  },
+  {
+   "uz": "Shohizinda ansambli",
+   "en": "Shah-i-Zinda necropolis street of mausoleums",
+   "parts": [
+    "maqbaralar",
+    "zinapoya",
+    "gumbazlar",
+    "koshinlar"
+   ],
+   "bo'lim": "Temuriylar madaniyati"
+  },
+  {
+   "uz": "Koshin ishlash",
+   "en": "Timurid glazed tile making workshop",
+   "parts": [
+    "xumdon",
+    "sopol koshin",
+    "naqsh",
+    "bo'yoq"
+   ],
+   "bo'lim": "Temuriylar madaniyati"
+  },
+  {
+   "uz": "Navoiy kutubxonasi",
+   "en": "Alisher Navoi in his library",
+   "parts": [
+    "shoir",
+    "kitoblar",
+    "qalamdon",
+    "stol"
+   ],
+   "bo'lim": "Temuriylar madaniyati"
+  },
+  {
+   "uz": "Buxoro Ark qal'asi",
+   "en": "Ark citadel of Bukhara, cutaway",
+   "parts": [
+    "darvoza",
+    "ko'tarma yo'l",
+    "saroy",
+    "zindon"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Ko'kaldosh madrasasi",
+   "en": "Kukeldash madrasa in Bukhara, cutaway",
+   "parts": [
+    "peshtoq",
+    "hujralar",
+    "hovli",
+    "gumbaz"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  }
+ ],
+ "tarix-ex-13": [
+  {
+   "uz": "Labi hovuz ansambli",
+   "en": "Lyab-i Hauz ensemble with pool",
+   "parts": [
+    "hovuz",
+    "madrasa",
+    "xonaqoh",
+    "tut daraxtlari"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Toqi Zargaron (savdo gumbazi)",
+   "en": "Taqi Zargaron covered bazaar dome in Bukhara",
+   "parts": [
+    "gumbaz",
+    "do'konlar",
+    "chorraha",
+    "kirish ravoqlari"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Ichan qal'a",
+   "en": "Itchan Kala walled inner city of Khiva, aerial",
+   "parts": [
+    "shahar devori",
+    "darvozalar",
+    "minoralar",
+    "masjidlar"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Kalta minor",
+   "en": "Kalta Minor unfinished minaret of Khiva",
+   "parts": [
+    "koshin qatlamlari",
+    "poydevor",
+    "kesilgan uch",
+    "madrasa"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Xiva Juma masjidi",
+   "en": "Juma Mosque of Khiva with 200+ wooden columns",
+   "parts": [
+    "o'ymakor ustunlar",
+    "tom",
+    "yorug'lik tuynuklari",
+    "minora"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Qo'qon Xudoyorxon o'rdasi",
+   "en": "Khudayar Khan palace in Kokand",
+   "parts": [
+    "peshtoq",
+    "koshinlar",
+    "hovli",
+    "minoralar"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Xonlik qo'shini",
+   "en": "Central Asian khanate army with matchlock guns",
+   "parts": [
+    "piltali miltiq",
+    "qilich",
+    "to'p",
+    "otliq"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Buxoro bozori va karvon",
+   "en": "Bukhara bazaar and caravan in the 18th century",
+   "parts": [
+    "bozor",
+    "savdogarlar",
+    "tuyalar",
+    "do'konlar"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Toshhovli saroyi",
+   "en": "Tash-Hauli palace harem courtyard in Khiva",
+   "parts": [
+    "ayvon",
+    "o'ymakor ustun",
+    "koshinlar",
+    "hovli"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  }
+ ],
+ "tarix-ex-14": [
+  {
+   "uz": "Buxoro zarbxonasi",
+   "en": "khanate mint striking coins",
+   "parts": [
+    "zarb qolipi",
+    "bolg'a",
+    "tangalar",
+    "usta"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Hunarmand mahallasi",
+   "en": "craftsmen's quarter: potter, blacksmith, weaver",
+   "parts": [
+    "kulol",
+    "temirchi",
+    "to'quvchi",
+    "do'kon"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Choyxona va guzar",
+   "en": "traditional Uzbek tea house and street square",
+   "parts": [
+    "so'ri",
+    "samovar",
+    "choynak",
+    "guzar"
+   ],
+   "bo'lim": "Shayboniylar va xonliklar"
+  },
+  {
+   "uz": "Toshkent qamali (1865)",
+   "en": "Russian siege of Tashkent 1865",
+   "parts": [
+    "shahar devori",
+    "to'plar",
+    "askarlar",
+    "darvoza"
+   ],
+   "bo'lim": "Rossiya bosqini va mustamlaka davri"
+  },
+  {
+   "uz": "Chor armiyasi askari",
+   "en": "Russian imperial soldier in Turkestan with rifle",
+   "parts": [
+    "miltiq",
+    "nayza",
+    "shinel",
+    "furajka"
+   ],
+   "bo'lim": "Rossiya bosqini va mustamlaka davri"
+  },
+  {
+   "uz": "Jizzax qo'zg'oloni (1916)",
+   "en": "1916 uprising in Jizzakh",
+   "parts": [
+    "qo'zg'olonchilar",
+    "ketmon va tayoqlar",
+    "askarlar",
+    "qishloq"
+   ],
+   "bo'lim": "Rossiya bosqini va mustamlaka davri"
+  },
+  {
+   "uz": "Paxta tozalash zavodi",
+   "en": "colonial-era cotton gin factory",
+   "parts": [
+    "paxta",
+    "tozalash mashinasi",
+    "toylar",
+    "ishchilar"
+   ],
+   "bo'lim": "Rossiya bosqini va mustamlaka davri"
+  },
+  {
+   "uz": "Temir yo'l (Zakaspiy)",
+   "en": "Trans-Caspian railway station and steam train",
+   "parts": [
+    "parovoz",
+    "vagonlar",
+    "vokzal",
+    "relslar"
+   ],
+   "bo'lim": "Rossiya bosqini va mustamlaka davri"
+  },
+  {
+   "uz": "Mustamlaka Toshkent shahri",
+   "en": "colonial Tashkent: old city and new Russian city",
+   "parts": [
+    "eski shahar",
+    "yangi shahar",
+    "kanal",
+    "ko'priklar"
+   ],
+   "bo'lim": "Rossiya bosqini va mustamlaka davri"
+  }
+ ],
+ "tarix-ex-15": [
+  {
+   "uz": "Telegraf liniyasi",
+   "en": "19th century telegraph line in Turkestan",
+   "parts": [
+    "ustunlar",
+    "sim",
+    "telegraf stansiyasi",
+    "chopar"
+   ],
+   "bo'lim": "Rossiya bosqini va mustamlaka davri"
+  },
+  {
+   "uz": "Usuli jadid maktabi",
+   "en": "Jadid new-method school classroom",
+   "parts": [
+    "partalar",
+    "doska",
+    "xarita",
+    "o'qituvchi"
+   ],
+   "bo'lim": "Jadidlar"
+  },
+  {
+   "uz": "Jadid gazetasi bosmaxonasi",
+   "en": "printing house of a Jadid newspaper",
+   "parts": [
+    "bosma dastgoh",
+    "harflar",
+    "gazeta",
+    "muharrir"
+   ],
+   "bo'lim": "Jadidlar"
+  },
+  {
+   "uz": "Jadid teatri sahnasi",
+   "en": "Jadid theatre stage with actors and audience",
+   "parts": [
+    "sahna",
+    "aktyorlar",
+    "parda",
+    "tomoshabinlar"
+   ],
+   "bo'lim": "Jadidlar"
+  },
+  {
+   "uz": "Behbudiy kutubxonasi",
+   "en": "Behbudi's library and reading room",
+   "parts": [
+    "kitob javoni",
+    "o'quvchilar",
+    "gazetalar",
+    "stol"
+   ],
+   "bo'lim": "Jadidlar"
+  },
+  {
+   "uz": "Jadid darsligi",
+   "en": "Jadid school textbook and writing tools",
+   "parts": [
+    "darslik",
+    "alifbo",
+    "qalam",
+    "daftar"
+   ],
+   "bo'lim": "Jadidlar"
+  },
+  {
+   "uz": "Turkiston muxtoriyati",
+   "en": "Turkestan Autonomy congress in Kokand 1917",
+   "parts": [
+    "qurultoy",
+    "delegatlar",
+    "bayroq",
+    "minbar"
+   ],
+   "bo'lim": "Jadidlar"
+  },
+  {
+   "uz": "Qatag'on qurbonlari xotirasi",
+   "en": "memorial to victims of Soviet repressions in Tashkent",
+   "parts": [
+    "yodgorlik",
+    "gumbaz",
+    "ustunlar",
+    "bog'"
+   ],
+   "bo'lim": "Sovet davri"
+  },
+  {
+   "uz": "Kollektivlashtirish (kolxoz)",
+   "en": "Soviet collective farm with tractors in 1930s",
+   "parts": [
+    "traktor",
+    "dalalar",
+    "dehqonlar",
+    "omborxona"
+   ],
+   "bo'lim": "Sovet davri"
+  }
+ ],
+ "tarix-ex-16": [
+  {
+   "uz": "Katta Farg'ona kanali qurilishi",
+   "en": "Great Fergana Canal construction 1939",
+   "parts": [
+    "ketmonchilar",
+    "kanal o'zani",
+    "tuproq",
+    "to'g'on"
+   ],
+   "bo'lim": "Sovet davri"
+  },
+  {
+   "uz": "Front orqasi zavodi",
+   "en": "WWII evacuated factory in Tashkent",
+   "parts": [
+    "dastgohlar",
+    "ishchilar",
+    "snaryadlar",
+    "sex"
+   ],
+   "bo'lim": "Sovet davri"
+  },
+  {
+   "uz": "Ikkinchi jahon urushi jangchisi",
+   "en": "Soviet soldier of WWII with equipment",
+   "parts": [
+    "miltiq",
+    "kaska",
+    "shinel",
+    "ryukzak"
+   ],
+   "bo'lim": "Sovet davri"
+  },
+  {
+   "uz": "Paxta terimi",
+   "en": "Soviet-era cotton harvest with machines",
+   "parts": [
+    "paxta terim mashinasi",
+    "dala",
+    "terimchilar",
+    "xirmon"
+   ],
+   "bo'lim": "Sovet davri"
+  },
+  {
+   "uz": "Toshkent zilzilasi (1966)",
+   "en": "1966 Tashkent earthquake and reconstruction",
+   "parts": [
+    "vayron uylar",
+    "chodirlar",
+    "quruvchilar",
+    "yangi binolar"
+   ],
+   "bo'lim": "Sovet davri"
+  },
+  {
+   "uz": "Orol dengizining qurishi",
+   "en": "shrinking Aral Sea with stranded ships",
+   "parts": [
+    "qurigan tub",
+    "kemalar",
+    "qirg'oq chizig'i",
+    "tuz"
+   ],
+   "bo'lim": "Sovet davri"
+  },
+  {
+   "uz": "Toshkent metrosi",
+   "en": "Tashkent metro station, cutaway",
+   "parts": [
+    "bekat",
+    "poyezd",
+    "eskalator",
+    "bezak"
+   ],
+   "bo'lim": "Sovet davri"
+  },
+  {
+   "uz": "Mustaqillik maydoni",
+   "en": "Mustaqillik Square in Tashkent",
+   "parts": [
+    "Ezgulik arkasi",
+    "monument",
+    "favvora",
+    "bog'"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  },
+  {
+   "uz": "O'zbekiston davlat gerbi",
+   "en": "State emblem of Uzbekistan",
+   "parts": [
+    "Humo qushi",
+    "quyosh",
+    "paxta va bug'doy",
+    "tog'lar"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  }
+ ],
+ "tarix-ex-17": [
+  {
+   "uz": "O'zbekiston davlat bayrog'i",
+   "en": "State flag of Uzbekistan",
+   "parts": [
+    "ko'k",
+    "oq",
+    "yashil",
+    "yarim oy va yulduzlar"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  },
+  {
+   "uz": "Oliy Majlis binosi",
+   "en": "Oliy Majlis parliament building",
+   "parts": [
+    "bino",
+    "gumbaz",
+    "ustunlar",
+    "maydon"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  },
+  {
+   "uz": "Amir Temur hiyoboni",
+   "en": "Amir Temur square with equestrian statue",
+   "parts": [
+    "haykal",
+    "ot",
+    "maydon",
+    "daraxtlar"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  },
+  {
+   "uz": "Imom Buxoriy majmuasi",
+   "en": "Imam al-Bukhari memorial complex",
+   "parts": [
+    "masjid",
+    "maqbara",
+    "minora",
+    "bog'"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  },
+  {
+   "uz": "Hazrati Imom majmuasi",
+   "en": "Hazrati Imam complex in Tashkent",
+   "parts": [
+    "masjid",
+    "minoralar",
+    "madrasa",
+    "maydon"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  },
+  {
+   "uz": "Toshkent teleminorasi",
+   "en": "Tashkent TV Tower, cross-section",
+   "parts": [
+    "antenna",
+    "kuzatuv maydoni",
+    "ustunlar",
+    "poydevor"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  },
+  {
+   "uz": "Yangi O'zbekiston bog'i",
+   "en": "New Uzbekistan park monument",
+   "parts": [
+    "monument",
+    "xiyobon",
+    "favvoralar",
+    "bog'"
+   ],
+   "bo'lim": "Mustaqil O'zbekiston"
+  },
+  {
+   "uz": "Ur shahri",
+   "en": "Sumerian city of Ur, aerial reconstruction",
+   "parts": [
+    "zikkurat",
+    "shahar devori",
+    "uylar",
+    "kanal"
+   ],
+   "bo'lim": "Mesopotamiya"
+  },
+  {
+   "uz": "Mixxat yozish",
+   "en": "writing cuneiform on a clay tablet",
+   "parts": [
+    "loy lavha",
+    "qamish qalam",
+    "mixsimon belgilar",
+    "kotib"
+   ],
+   "bo'lim": "Mesopotamiya"
+  }
+ ],
+ "tarix-ex-18": [
+  {
+   "uz": "Shumer g'ildiragi",
+   "en": "early Sumerian solid wooden wheel and cart",
+   "parts": [
+    "yaxlit g'ildirak",
+    "o'q",
+    "arava",
+    "eshak"
+   ],
+   "bo'lim": "Mesopotamiya"
+  },
+  {
+   "uz": "Ur standarti",
+   "en": "Standard of Ur mosaic box (war and peace sides)",
+   "parts": [
+    "urush tomoni",
+    "tinchlik tomoni",
+    "lojuvard",
+    "aravalar"
+   ],
+   "bo'lim": "Mesopotamiya"
+  },
+  {
+   "uz": "Bobil Ishtar darvozasi",
+   "en": "Ishtar Gate of Babylon",
+   "parts": [
+    "ko'k koshin",
+    "sher va ajdar tasvirlari",
+    "ravoq",
+    "minoralar"
+   ],
+   "bo'lim": "Mesopotamiya"
+  },
+  {
+   "uz": "Bobil osma bog'lari",
+   "en": "Hanging Gardens of Babylon, cutaway",
+   "parts": [
+    "terrasalar",
+    "suv chig'iriq",
+    "daraxtlar",
+    "ustunlar"
+   ],
+   "bo'lim": "Mesopotamiya"
+  },
+  {
+   "uz": "Ossuriya qamal mashinasi",
+   "en": "Assyrian battering ram siege engine",
+   "parts": [
+    "taran",
+    "g'ildiraklar",
+    "yopiq kuzov",
+    "kamonchilar"
+   ],
+   "bo'lim": "Mesopotamiya"
+  },
+  {
+   "uz": "Ossuriya saroy relyefi",
+   "en": "Assyrian palace lion-hunt relief",
+   "parts": [
+    "shoh",
+    "arava",
+    "sherlar",
+    "kamon"
+   ],
+   "bo'lim": "Mesopotamiya"
+  },
+  {
+   "uz": "Shumer maktabi (eduba)",
+   "en": "Sumerian school tablet house",
+   "parts": [
+    "o'qituvchi",
+    "shogirdlar",
+    "loy lavhalar",
+    "o'rindiqlar"
+   ],
+   "bo'lim": "Mesopotamiya"
+  },
+  {
+   "uz": "Nil daryosi vodiysi",
+   "en": "Nile valley farming and flooding",
+   "parts": [
+    "daryo",
+    "dalalar",
+    "shaduf",
+    "kanal"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  },
+  {
+   "uz": "Shaduf",
+   "en": "Egyptian shaduf water lifting device",
+   "parts": [
+    "tayanch ustun",
+    "yog'och dasta",
+    "chelak",
+    "qarshi yuk"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  }
+ ],
+ "tarix-ex-19": [
+  {
+   "uz": "Misr ibodatxonasi (Karnak)",
+   "en": "Karnak temple hypostyle hall, cutaway",
+   "parts": [
+    "ustunlar zali",
+    "pilon",
+    "obelisk",
+    "muqaddas xona"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  },
+  {
+   "uz": "Papirus tayyorlash",
+   "en": "making papyrus sheets from reeds",
+   "parts": [
+    "papirus qamishi",
+    "tilimlar",
+    "presslash",
+    "tayyor varaq"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  },
+  {
+   "uz": "Misr kotibi",
+   "en": "Egyptian scribe with palette and papyrus",
+   "parts": [
+    "kotib",
+    "papirus",
+    "qamish qalam",
+    "siyoh palitrasi"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  },
+  {
+   "uz": "Abu Simbel",
+   "en": "Abu Simbel rock temple facade",
+   "parts": [
+    "ulkan haykallar",
+    "qoya",
+    "kirish",
+    "ichki zal"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  },
+  {
+   "uz": "Fir'avn dafn xonasi",
+   "en": "pharaoh's burial chamber with treasures",
+   "parts": [
+    "sarkofag",
+    "xazina",
+    "devoriy rasm",
+    "kanop idishlar"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  },
+  {
+   "uz": "Misr qayig'i",
+   "en": "ancient Egyptian Nile sailing boat",
+   "parts": [
+    "yelkan",
+    "eshkaklar",
+    "kayuta",
+    "rul eshkagi"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  },
+  {
+   "uz": "Piramida qurilishi",
+   "en": "building a pyramid: ramps and stone blocks",
+   "parts": [
+    "tosh bloklar",
+    "nishab yo'l",
+    "ishchilar",
+    "chana"
+   ],
+   "bo'lim": "Qadimgi Misr"
+  },
+  {
+   "uz": "Mohenjo-Daro shahri",
+   "en": "Mohenjo-daro Indus city with Great Bath",
+   "parts": [
+    "katta hovuz",
+    "ko'chalar",
+    "uylar",
+    "kanalizatsiya"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  },
+  {
+   "uz": "Ashoka ustuni",
+   "en": "Ashoka pillar with lion capital",
+   "parts": [
+    "sherlar boshi",
+    "ustun",
+    "yozuv",
+    "poydevor"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  }
+ ],
+ "tarix-ex-20": [
+  {
+   "uz": "Sanchi stupasi",
+   "en": "Great Stupa at Sanchi",
+   "parts": [
+    "gumbaz",
+    "darvozalar (torana)",
+    "panjara",
+    "ustki soyabon"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  },
+  {
+   "uz": "Terrakota armiyasi",
+   "en": "Terracotta Army pit of Qin Shi Huang",
+   "parts": [
+    "askar haykallari",
+    "otlar",
+    "qatorlar",
+    "chuqur"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  },
+  {
+   "uz": "Xitoy ipak ishlab chiqarish",
+   "en": "ancient Chinese silk making process",
+   "parts": [
+    "tut barglari",
+    "ipak qurti",
+    "pilla",
+    "dastgoh"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  },
+  {
+   "uz": "Xitoy qog'oz ixtirosi",
+   "en": "Cai Lun paper making in Han China",
+   "parts": [
+    "kanop tolalari",
+    "suv",
+    "elak",
+    "quritish"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  },
+  {
+   "uz": "Xitoy seysmoskopi",
+   "en": "Zhang Heng's seismoscope",
+   "parts": [
+    "ajdar boshlari",
+    "sharchalar",
+    "baqalar",
+    "idish"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  },
+  {
+   "uz": "Xitoy kompasi (qoshiq)",
+   "en": "Han dynasty south-pointing spoon compass",
+   "parts": [
+    "magnit qoshiq",
+    "bronza taxta",
+    "yo'nalishlar",
+    "dasta"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  },
+  {
+   "uz": "Xitoy devori minorasi",
+   "en": "Great Wall watchtower, cutaway",
+   "parts": [
+    "minora",
+    "devor yo'lagi",
+    "tishli parapet",
+    "signal olovi"
+   ],
+   "bo'lim": "Qadimgi Hindiston va Xitoy"
+  },
+  {
+   "uz": "Afina akropoli",
+   "en": "Athenian Acropolis reconstruction",
+   "parts": [
+    "Parfenon",
+    "Propileya",
+    "Erexteyon",
+    "Afina haykali"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  },
+  {
+   "uz": "Yunon teatri",
+   "en": "ancient Greek theatre, cutaway",
+   "parts": [
+    "orxestra",
+    "sahna (skena)",
+    "tomoshabinlar o'rni",
+    "aktyorlar"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  }
+ ],
+ "tarix-ex-21": [
+  {
+   "uz": "Olimpiya o'yinlari",
+   "en": "ancient Olympic games stadium",
+   "parts": [
+    "yugurish yo'lagi",
+    "sportchilar",
+    "hakamlar",
+    "tomoshabinlar"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  },
+  {
+   "uz": "Yunon gopliti",
+   "en": "Greek hoplite with armour",
+   "parts": [
+    "dubulg'a",
+    "katta qalqon",
+    "nayza",
+    "kirasa"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  },
+  {
+   "uz": "Yunon polisi agorasi",
+   "en": "Greek agora marketplace",
+   "parts": [
+    "stoa ayvoni",
+    "bozor",
+    "fuqarolar",
+    "ibodatxona"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  },
+  {
+   "uz": "Afina demokratiyasi (ekklesiya)",
+   "en": "Athenian assembly on the Pnyx",
+   "parts": [
+    "notiq",
+    "minbar",
+    "fuqarolar",
+    "ovoz berish"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  },
+  {
+   "uz": "Yunon ustun orderlari",
+   "en": "Greek column orders: Doric, Ionic, Corinthian",
+   "parts": [
+    "dorik",
+    "ionik",
+    "korinf",
+    "kapitel"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  },
+  {
+   "uz": "Arximed vinti",
+   "en": "Archimedes' screw water pump",
+   "parts": [
+    "vint",
+    "quvur",
+    "dasta",
+    "suv"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  },
+  {
+   "uz": "Antikitera mexanizmi",
+   "en": "Antikythera mechanism, cutaway",
+   "parts": [
+    "tishli g'ildiraklar",
+    "korpus",
+    "shkala",
+    "dasta"
+   ],
+   "bo'lim": "Qadimgi Yunoniston"
+  },
+  {
+   "uz": "Rim forumi",
+   "en": "Roman Forum reconstruction",
+   "parts": [
+    "ibodatxonalar",
+    "bazilika",
+    "zafar arkasi",
+    "maydon"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  },
+  {
+   "uz": "Rim yo'li",
+   "en": "Roman road cross-section",
+   "parts": [
+    "tosh qoplama",
+    "shag'al qatlami",
+    "poydevor",
+    "ariqcha"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  }
+ ],
+ "tarix-ex-22": [
+  {
+   "uz": "Rim termasi",
+   "en": "Roman public bath, cutaway",
+   "parts": [
+    "issiq xona",
+    "iliq xona",
+    "sovuq hovuz",
+    "gipokaust isitish"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  },
+  {
+   "uz": "Rim legioni tuzilishi",
+   "en": "Roman legion formation: cohorts and centuries",
+   "parts": [
+    "kogortalar",
+    "senturion",
+    "burgut bayrog'i",
+    "qalqonlar"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  },
+  {
+   "uz": "Toshbaqa tizimi (testudo)",
+   "en": "Roman testudo shield formation",
+   "parts": [
+    "qalqonlar tomi",
+    "legionerlar",
+    "old qator",
+    "qanotlar"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  },
+  {
+   "uz": "Rim harbiy lageri",
+   "en": "Roman military camp castrum",
+   "parts": [
+    "devor va xandaq",
+    "chodirlar",
+    "darvozalar",
+    "shtab"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  },
+  {
+   "uz": "Pompey uyi",
+   "en": "Pompeii house with atrium, cutaway",
+   "parts": [
+    "atrium",
+    "impluvium",
+    "peristil bog'",
+    "xonalar"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  },
+  {
+   "uz": "Panteon",
+   "en": "Roman Pantheon, cutaway",
+   "parts": [
+    "gumbaz",
+    "okulus",
+    "portik ustunlari",
+    "ichki zal"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  },
+  {
+   "uz": "Rim gladiatorlari",
+   "en": "types of Roman gladiators",
+   "parts": [
+    "mirmillon",
+    "retiarius (to'r)",
+    "sekutor",
+    "arena"
+   ],
+   "bo'lim": "Qadimgi Rim"
+  },
+  {
+   "uz": "Rim harbiy kemasi",
+   "en": "Roman war galley with corvus boarding bridge",
+   "parts": [
+    "korvus ko'prigi",
+    "eshkaklar",
+    "taran",
+    "askarlar"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  },
+  {
+   "uz": "Rim insulasi",
+   "en": "Roman apartment block insula, cutaway",
+   "parts": [
+    "do'konlar",
+    "kvartiralar",
+    "zinapoya",
+    "tom"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  }
+ ],
+ "tarix-ex-23": [
+  {
+   "uz": "Adrian devori",
+   "en": "Hadrian's Wall with milecastle",
+   "parts": [
+    "devor",
+    "qal'acha",
+    "xandaq",
+    "qo'riqchilar"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  },
+  {
+   "uz": "Avliyo Sofiya sobori",
+   "en": "Hagia Sophia, cutaway",
+   "parts": [
+    "katta gumbaz",
+    "yarim gumbazlar",
+    "derazalar",
+    "minoralar"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  },
+  {
+   "uz": "Konstantinopol devorlari",
+   "en": "Theodosian Walls of Constantinople",
+   "parts": [
+    "ichki devor",
+    "tashqi devor",
+    "xandaq",
+    "minoralar"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  },
+  {
+   "uz": "Yunon olovi",
+   "en": "Byzantine Greek fire siphon on a ship",
+   "parts": [
+    "sifon",
+    "kema",
+    "nasos",
+    "olov"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  },
+  {
+   "uz": "Vizantiya mozaikasi",
+   "en": "Byzantine mosaic making",
+   "parts": [
+    "tessera toshlar",
+    "devor",
+    "usta",
+    "oltin fon"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  },
+  {
+   "uz": "Rim suv tegirmoni (Barbegal)",
+   "en": "Roman watermill complex at Barbegal",
+   "parts": [
+    "suv kanali",
+    "g'ildiraklar",
+    "tegirmon toshlari",
+    "tepalik"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  },
+  {
+   "uz": "Rim kranlari",
+   "en": "Roman treadwheel crane",
+   "parts": [
+    "yurish g'ildiragi",
+    "strela",
+    "arqon",
+    "tosh blok"
+   ],
+   "bo'lim": "Rim imperiyasi va Vizantiya"
+  },
+  {
+   "uz": "Bag'dod — Doira shahar",
+   "en": "round city of Baghdad, aerial reconstruction",
+   "parts": [
+    "doira devor",
+    "saroy",
+    "masjid",
+    "to'rt darvoza"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  },
+  {
+   "uz": "Kordova masjidi",
+   "en": "Great Mosque of Cordoba arches",
+   "parts": [
+    "ikki qavatli ravoqlar",
+    "ustunlar",
+    "mehrob",
+    "hovli"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  }
+ ],
+ "tarix-ex-24": [
+  {
+   "uz": "Al-Hambra saroyi",
+   "en": "Alhambra Court of the Lions",
+   "parts": [
+    "sherlar favvorasi",
+    "ustunlar",
+    "o'ymakor naqsh",
+    "hovli"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  },
+  {
+   "uz": "Al-Jazariy fil soati",
+   "en": "al-Jazari's elephant water clock, cutaway",
+   "parts": [
+    "fil",
+    "suv idishi",
+    "kajava",
+    "mexanizm"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  },
+  {
+   "uz": "Islom kasalxonasi (bimoriston)",
+   "en": "medieval Islamic hospital bimaristan",
+   "parts": [
+    "bemorlar xonasi",
+    "tabiblar",
+    "dorixona",
+    "hovli"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  },
+  {
+   "uz": "Islom geometrik naqshi",
+   "en": "Islamic geometric pattern construction",
+   "parts": [
+    "yulduz shakl",
+    "aylana",
+    "to'r",
+    "girih"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  },
+  {
+   "uz": "Arab dengiz kemasi (dau)",
+   "en": "Arab dhow trading ship",
+   "parts": [
+    "lateen yelkan",
+    "tovarlar",
+    "kuzov",
+    "dengizchilar"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  },
+  {
+   "uz": "Usturlob bilan kuzatish",
+   "en": "astronomer measuring a star with an astrolabe",
+   "parts": [
+    "usturlob",
+    "yulduz",
+    "olim",
+    "minora"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  },
+  {
+   "uz": "Suv chig'irig'i (noriya)",
+   "en": "noria water wheel lifting water",
+   "parts": [
+    "g'ildirak",
+    "ko'zachalar",
+    "tarnov",
+    "daryo"
+   ],
+   "bo'lim": "Islom sivilizatsiyasi"
+  },
+  {
+   "uz": "Feodal zinapoyasi",
+   "en": "feudal hierarchy pyramid",
+   "parts": [
+    "qirol",
+    "gersoglar",
+    "ritsarlar",
+    "dehqonlar"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  },
+  {
+   "uz": "Feodal qasr-mulki",
+   "en": "medieval manor estate",
+   "parts": [
+    "qasr",
+    "qishloq",
+    "cherkov",
+    "dalalar"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  }
+ ],
+ "tarix-ex-25": [
+  {
+   "uz": "Monastir skriptoriysi",
+   "en": "monastery scriptorium with monks copying books",
+   "parts": [
+    "rohiblar",
+    "qo'lyozma",
+    "pero",
+    "pergament"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  },
+  {
+   "uz": "Ritsarlar turniri",
+   "en": "medieval jousting tournament",
+   "parts": [
+    "ritsarlar",
+    "nayzalar",
+    "to'siq",
+    "tomoshabinlar"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  },
+  {
+   "uz": "Ritsar bo'lish (inisiatsiya)",
+   "en": "stages of becoming a knight: page, squire, knight",
+   "parts": [
+    "paj",
+    "oruzhenoset",
+    "ritsar",
+    "qilich"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  },
+  {
+   "uz": "Qal'a darvozasi va ko'prik",
+   "en": "castle gatehouse with drawbridge and portcullis",
+   "parts": [
+    "ko'tarma ko'prik",
+    "panjara darvoza",
+    "xandaq",
+    "minoralar"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  },
+  {
+   "uz": "O'rta asr shahar bozori",
+   "en": "medieval market town square",
+   "parts": [
+    "bozor",
+    "ratusha",
+    "sexlar",
+    "cherkov"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  },
+  {
+   "uz": "Vabo (Qora o'lim)",
+   "en": "Black Death plague doctor and spread",
+   "parts": [
+    "vabo shifokori",
+    "niqob",
+    "kalamushlar",
+    "shahar"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  },
+  {
+   "uz": "Shamol tegirmoni (o'rta asr)",
+   "en": "medieval post windmill, cutaway",
+   "parts": [
+    "qanotlar",
+    "tegirmon toshi",
+    "o'q",
+    "ustun"
+   ],
+   "bo'lim": "O'rta asrlar Yevropasi"
+  },
+  {
+   "uz": "Salibchilar qal'asi (Krak de Shevale)",
+   "en": "Krak des Chevaliers crusader castle",
+   "parts": [
+    "ichki devor",
+    "tashqi devor",
+    "minoralar",
+    "cherkov"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  },
+  {
+   "uz": "Salibchi ritsar",
+   "en": "crusader knight with chainmail and shield",
+   "parts": [
+    "kolchuga",
+    "xoch belgili qalqon",
+    "dubulg'a",
+    "qilich"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  }
+ ],
+ "tarix-ex-26": [
+  {
+   "uz": "Salohiddin qo'shini",
+   "en": "Saladin's army at Hattin",
+   "parts": [
+    "otliqlar",
+    "bayroqlar",
+    "kamonchilar",
+    "sarkarda"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  },
+  {
+   "uz": "Konstantinopolning olinishi (1453)",
+   "en": "Ottoman siege of Constantinople 1453",
+   "parts": [
+    "ulkan to'p",
+    "devorlar",
+    "kemalar",
+    "yanichalar"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  },
+  {
+   "uz": "Usmonli yanichasi",
+   "en": "Ottoman Janissary soldier",
+   "parts": [
+    "bo'rk qalpoq",
+    "miltiq",
+    "qilich",
+    "kiyim"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  },
+  {
+   "uz": "To'pqopi saroyi",
+   "en": "Topkapi Palace, aerial",
+   "parts": [
+    "darvozalar",
+    "hovlilar",
+    "haram",
+    "xazina"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  },
+  {
+   "uz": "Sulaymoniya masjidi",
+   "en": "Suleymaniye Mosque, cutaway",
+   "parts": [
+    "gumbaz",
+    "minoralar",
+    "hovli",
+    "mehrob"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  },
+  {
+   "uz": "Usmonli harbiy orkestri (mehter)",
+   "en": "Ottoman mehter military band",
+   "parts": [
+    "nog'ora",
+    "zurna",
+    "sanj",
+    "libos"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  },
+  {
+   "uz": "Sipohi otliq",
+   "en": "Ottoman sipahi cavalryman",
+   "parts": [
+    "nayza",
+    "qalqon",
+    "dubulg'a",
+    "ot"
+   ],
+   "bo'lim": "Salib yurishlari va Usmonlilar"
+  },
+  {
+   "uz": "Qoraqurum shahri",
+   "en": "Karakorum Mongol capital reconstruction",
+   "parts": [
+    "saroy",
+    "kumush daraxt favvorasi",
+    "uylar",
+    "devor"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  },
+  {
+   "uz": "Mo'g'ul qurultoyi",
+   "en": "Mongol kurultai assembly",
+   "parts": [
+    "xon",
+    "noyonlar",
+    "o'tovlar",
+    "bayroqlar"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  }
+ ],
+ "tarix-ex-27": [
+  {
+   "uz": "Xubilay floti",
+   "en": "Kublai Khan's fleet invading Japan",
+   "parts": [
+    "kemalar",
+    "askarlar",
+    "to'lqinlar",
+    "bo'ron"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  },
+  {
+   "uz": "Taj Mahal",
+   "en": "Taj Mahal, cutaway",
+   "parts": [
+    "asosiy gumbaz",
+    "minoralar",
+    "maqbara xonasi",
+    "bog'"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  },
+  {
+   "uz": "Boburiylar bog'i (chorbog')",
+   "en": "Mughal charbagh garden",
+   "parts": [
+    "to'rt qism",
+    "suv kanallari",
+    "ko'shk",
+    "favvoralar"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  },
+  {
+   "uz": "Qizil qal'a (Dehli)",
+   "en": "Red Fort of Delhi",
+   "parts": [
+    "qizil devor",
+    "darvoza",
+    "saroylar",
+    "minoralar"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  },
+  {
+   "uz": "Samuray va qasr",
+   "en": "Japanese Himeji castle and samurai",
+   "parts": [
+    "qasr minorasi",
+    "mudofaa devori",
+    "samuray",
+    "xandaq"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  },
+  {
+   "uz": "Xitoy imperator saroyi",
+   "en": "Forbidden City palace, aerial",
+   "parts": [
+    "taxt zali",
+    "darvozalar",
+    "hovlilar",
+    "tomlar"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  },
+  {
+   "uz": "Chjen Xe kemasi",
+   "en": "Zheng He treasure ship compared with Columbus's ship",
+   "parts": [
+    "katta kema",
+    "yelkanlar",
+    "Kolumb kemasi",
+    "dengizchilar"
+   ],
+   "bo'lim": "Mo'g'ullar imperiyasi va Osiyo"
+  },
+  {
+   "uz": "Mayya piramidasi (Chichen-Itsa)",
+   "en": "Maya pyramid El Castillo, cutaway",
+   "parts": [
+    "zinapoya",
+    "ibodatxona",
+    "ichki piramida",
+    "platforma"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  },
+  {
+   "uz": "Mayya kalendari",
+   "en": "Maya calendar wheels",
+   "parts": [
+    "tishli g'ildirak",
+    "belgilar",
+    "kunlar",
+    "sikl"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  }
+ ],
+ "tarix-ex-28": [
+  {
+   "uz": "Atstek poytaxti Tenochtitlan",
+   "en": "Aztec Tenochtitlan on the lake, aerial",
+   "parts": [
+    "Buyuk ibodatxona",
+    "dambalar",
+    "ko'l",
+    "chinampa bog'lar"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  },
+  {
+   "uz": "Inklar Machu-Pikchu",
+   "en": "Machu Picchu Inca city",
+   "parts": [
+    "terrasalar",
+    "ibodatxona",
+    "uylar",
+    "tog'"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  },
+  {
+   "uz": "Inklar kipu yozuvi",
+   "en": "Inca quipu knotted cords",
+   "parts": [
+    "asosiy ip",
+    "tugunlar",
+    "osma iplar",
+    "rang"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  },
+  {
+   "uz": "Inklar yo'li va osma ko'prik",
+   "en": "Inca rope suspension bridge",
+   "parts": [
+    "arqon ko'prik",
+    "daryo darasi",
+    "tayanchlar",
+    "yo'l"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  },
+  {
+   "uz": "Atstek jangchisi",
+   "en": "Aztec jaguar warrior",
+   "parts": [
+    "yagua terisi",
+    "makuaxuitl qurol",
+    "qalqon",
+    "bosh kiyim"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  },
+  {
+   "uz": "Chinampa (suzuvchi bog')",
+   "en": "Aztec chinampa floating garden, cross-section",
+   "parts": [
+    "qatlamli tuproq",
+    "ustunlar",
+    "kanal",
+    "ekinlar"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  },
+  {
+   "uz": "Totem ustuni",
+   "en": "Native American totem pole",
+   "parts": [
+    "o'ymakor figuralar",
+    "ustun",
+    "bo'yoqlar",
+    "poydevor"
+   ],
+   "bo'lim": "Amerika tsivilizatsiyalari"
+  },
+  {
+   "uz": "Kolumb kemasi Santa-Mariya",
+   "en": "Santa Maria ship, cutaway",
+   "parts": [
+    "machtalar",
+    "trum",
+    "kapitan kayutasi",
+    "rul"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  },
+  {
+   "uz": "Magellan sayohati yo'li",
+   "en": "Magellan's circumnavigation route on a globe",
+   "parts": [
+    "yo'nalish",
+    "okeanlar",
+    "bo'g'oz",
+    "kemalar"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  }
+ ],
+ "tarix-ex-29": [
+  {
+   "uz": "Navigatsiya asboblari",
+   "en": "Age of Discovery navigation tools",
+   "parts": [
+    "kompas",
+    "kvadrant",
+    "qum soati",
+    "xarita"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  },
+  {
+   "uz": "Galeon kemasi",
+   "en": "Spanish galleon, cutaway",
+   "parts": [
+    "to'p palubasi",
+    "yuk trumi",
+    "yelkanlar",
+    "kormasi"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  },
+  {
+   "uz": "Portugal karrakasi",
+   "en": "Portuguese carrack nau",
+   "parts": [
+    "baland korma",
+    "yelkanlar",
+    "to'plar",
+    "kuzov"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  },
+  {
+   "uz": "Ziravor savdosi",
+   "en": "spice trade goods and ships",
+   "parts": [
+    "qalampir",
+    "dolchin",
+    "qalampirmunchoq",
+    "kemalar"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  },
+  {
+   "uz": "Ispan konkistadori",
+   "en": "Spanish conquistador with morion helmet",
+   "parts": [
+    "morion dubulg'a",
+    "kirasa",
+    "arkebuza",
+    "qilich"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  },
+  {
+   "uz": "Yangi dunyo mustamlakasi",
+   "en": "early colonial settlement fort",
+   "parts": [
+    "qal'a",
+    "uylar",
+    "kema",
+    "cherkov"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  },
+  {
+   "uz": "Kartografiya ustaxonasi",
+   "en": "16th century mapmaker's workshop",
+   "parts": [
+    "xarita",
+    "globus",
+    "sirkul",
+    "kartograf"
+   ],
+   "bo'lim": "Buyuk geografik kashfiyotlar"
+  },
+  {
+   "uz": "Leonardo uchish mashinasi",
+   "en": "Leonardo da Vinci's ornithopter",
+   "parts": [
+    "qanotlar",
+    "ramka",
+    "pedallar",
+    "uchuvchi"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  },
+  {
+   "uz": "Leonardo tanki",
+   "en": "Leonardo da Vinci's armoured vehicle, cutaway",
+   "parts": [
+    "qobiq",
+    "to'plar",
+    "g'ildiraklar",
+    "dasta"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  }
+ ],
+ "tarix-ex-30": [
+  {
+   "uz": "Florensiya gumbazi (Brunelleski)",
+   "en": "Brunelleschi's dome of Florence, cutaway",
+   "parts": [
+    "ichki gumbaz",
+    "tashqi gumbaz",
+    "qovurg'alar",
+    "fonar"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  },
+  {
+   "uz": "Rassom ustaxonasi",
+   "en": "Renaissance painter's workshop",
+   "parts": [
+    "molbert",
+    "bo'yoqlar",
+    "shogirdlar",
+    "usta"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  },
+  {
+   "uz": "Perspektiva qoidasi",
+   "en": "linear perspective drawing construction",
+   "parts": [
+    "ufq chizig'i",
+    "yo'qolish nuqtasi",
+    "chiziqlar",
+    "rasm"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  },
+  {
+   "uz": "Kopernik tizimi",
+   "en": "Copernican heliocentric model",
+   "parts": [
+    "Quyosh",
+    "sayyoralar",
+    "orbitalar",
+    "Yer"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  },
+  {
+   "uz": "Galiley teleskopi",
+   "en": "Galileo's telescope, cutaway",
+   "parts": [
+    "ob'ektiv linza",
+    "okular",
+    "quvur",
+    "Oy"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  },
+  {
+   "uz": "Anatomiya teatri",
+   "en": "Renaissance anatomy theatre at Padua",
+   "parts": [
+    "stol",
+    "tomoshabin qatorlari",
+    "professor",
+    "talabalar"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  },
+  {
+   "uz": "Kitob bosish jarayoni",
+   "en": "Renaissance book printing process",
+   "parts": [
+    "harf terish",
+    "bo'yoq surtish",
+    "press",
+    "varaq quritish"
+   ],
+   "bo'lim": "Uyg'onish davri"
+  },
+  {
+   "uz": "Versal saroyi",
+   "en": "Palace of Versailles, aerial",
+   "parts": [
+    "saroy",
+    "bog'lar",
+    "favvoralar",
+    "hovli"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  },
+  {
+   "uz": "Ko'zgular zali",
+   "en": "Hall of Mirrors at Versailles",
+   "parts": [
+    "ko'zgular",
+    "qandillar",
+    "derazalar",
+    "shift rasmi"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  }
+ ],
+ "tarix-ex-31": [
+  {
+   "uz": "Mushketyor",
+   "en": "17th century musketeer with equipment",
+   "parts": [
+    "mushket",
+    "tayanch vilka",
+    "porox idishi",
+    "shlyapa"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  },
+  {
+   "uz": "Pikinerlar va mushketyorlar",
+   "en": "pike and shot formation",
+   "parts": [
+    "pikalar",
+    "mushketyorlar",
+    "ofitser",
+    "bayroq"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  },
+  {
+   "uz": "Yulduzsimon qal'a (bastion)",
+   "en": "star fort bastion fortress, aerial",
+   "parts": [
+    "bastionlar",
+    "xandaq",
+    "ravelin",
+    "darvoza"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  },
+  {
+   "uz": "London Globus teatri",
+   "en": "Shakespeare's Globe Theatre, cutaway",
+   "parts": [
+    "sahna",
+    "galereyalar",
+    "tik turgan joy",
+    "tom"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  },
+  {
+   "uz": "Gollandiya savdo kemasi",
+   "en": "Dutch East India Company fluyt ship",
+   "parts": [
+    "yuk trumi",
+    "machtalar",
+    "kuzov",
+    "bayroq"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  },
+  {
+   "uz": "Amsterdam birjasi",
+   "en": "Amsterdam stock exchange 17th century",
+   "parts": [
+    "hovli",
+    "savdogarlar",
+    "ayvonlar",
+    "soat minorasi"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  },
+  {
+   "uz": "Sankt-Peterburg qurilishi",
+   "en": "founding of St Petersburg by Peter the Great",
+   "parts": [
+    "Petropavlovsk qal'asi",
+    "kemasozlik",
+    "daryo",
+    "quruvchilar"
+   ],
+   "bo'lim": "Reformatsiya va absolyutizm"
+  },
+  {
+   "uz": "Bug' mashinasi (Uatt)",
+   "en": "James Watt steam engine, cutaway",
+   "parts": [
+    "qozon",
+    "silindr",
+    "porshen",
+    "maxovik"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  },
+  {
+   "uz": "To'qimachilik fabrikasi",
+   "en": "cotton mill with spinning machines",
+   "parts": [
+    "yigiruv mashinalari",
+    "transmissiya",
+    "ishchilar",
+    "mo'ri"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  }
+ ],
+ "tarix-ex-32": [
+  {
+   "uz": "Ko'mir koni",
+   "en": "19th century coal mine, cross-section",
+   "parts": [
+    "shaxta",
+    "ko'tarma",
+    "ko'mir qatlami",
+    "vagonetka"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  },
+  {
+   "uz": "Paroxod",
+   "en": "paddle steamer ship, cutaway",
+   "parts": [
+    "eshkak g'ildirak",
+    "bug' qozoni",
+    "mo'ri",
+    "kayuta"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  },
+  {
+   "uz": "Ishchilar mahallasi",
+   "en": "industrial workers' housing and factory",
+   "parts": [
+    "uylar",
+    "zavod",
+    "mo'rilar",
+    "ko'cha"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  },
+  {
+   "uz": "Domna pechi",
+   "en": "iron blast furnace, cross-section",
+   "parts": [
+    "ko'mir va ruda",
+    "havo puflagich",
+    "suyuq cho'yan",
+    "shlak"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  },
+  {
+   "uz": "Tikuv mashinasi (ilk)",
+   "en": "early sewing machine mechanism",
+   "parts": [
+    "igna",
+    "g'altak",
+    "pedal",
+    "mexanizm"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  },
+  {
+   "uz": "Fotoapparat (dagerrotip)",
+   "en": "early daguerreotype camera",
+   "parts": [
+    "ob'ektiv",
+    "quti",
+    "plastinka",
+    "shtativ"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  },
+  {
+   "uz": "Velosiped evolyutsiyasi",
+   "en": "evolution of the bicycle: draisine, penny-farthing, safety bicycle",
+   "parts": [
+    "drezina",
+    "katta g'ildirakli",
+    "zamonaviy",
+    "zanjir"
+   ],
+   "bo'lim": "Sanoat inqilobi"
+  },
+  {
+   "uz": "Bastiliya qal'asi",
+   "en": "storming of the Bastille 1789",
+   "parts": [
+    "qal'a minoralari",
+    "ko'tarma ko'prik",
+    "qo'zg'olonchilar",
+    "to'plar"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  },
+  {
+   "uz": "Gilyotina va inqilob maydoni",
+   "en": "French Revolution Place de la Révolution scene",
+   "parts": [
+    "maydon",
+    "olomon",
+    "bayroqlar",
+    "askarlar"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  }
+ ],
+ "tarix-ex-33": [
+  {
+   "uz": "Uch toifali jamiyat (Fransiya)",
+   "en": "three estates of pre-revolution France",
+   "parts": [
+    "ruhoniylar",
+    "zodagonlar",
+    "uchinchi toifa",
+    "qirol"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  },
+  {
+   "uz": "Napoleon qo'shini",
+   "en": "Napoleonic army formation: infantry, cavalry, artillery",
+   "parts": [
+    "piyoda kare",
+    "kirasirlar",
+    "to'pchilar",
+    "imperator gvardiyasi"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  },
+  {
+   "uz": "Napoleon davri to'pi",
+   "en": "Napoleonic field cannon, cutaway",
+   "parts": [
+    "stvol",
+    "lafet",
+    "g'ildiraklar",
+    "o'q va porox"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  },
+  {
+   "uz": "Amerika mustaqillik deklaratsiyasi",
+   "en": "signing of the US Declaration of Independence",
+   "parts": [
+    "hujjat",
+    "delegatlar",
+    "stol",
+    "zal"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  },
+  {
+   "uz": "Amerika mustaqillik urushi askari",
+   "en": "Continental Army soldier",
+   "parts": [
+    "mushket",
+    "uch burchakli shlyapa",
+    "mundir",
+    "porox xaltasi"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  },
+  {
+   "uz": "Gaiti inqilobi",
+   "en": "Haitian Revolution leaders and fortress Citadelle",
+   "parts": [
+    "qal'a",
+    "qo'zg'olonchilar",
+    "tog'",
+    "bayroq"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  },
+  {
+   "uz": "Lotin Amerikasi ozodligi",
+   "en": "Simón Bolívar's army crossing the Andes",
+   "parts": [
+    "tog'lar",
+    "otliqlar",
+    "bayroq",
+    "askarlar"
+   ],
+   "bo'lim": "Inqiloblar davri"
+  },
+  {
+   "uz": "Fuqarolar urushi (AQSh)",
+   "en": "American Civil War soldiers and ironclad",
+   "parts": [
+    "shimolliklar",
+    "janubliklar",
+    "zirhli kema",
+    "to'p"
+   ],
+   "bo'lim": "XIX asr"
+  },
+  {
+   "uz": "Zirhli kema (monitor)",
+   "en": "USS Monitor ironclad with turret, cutaway",
+   "parts": [
+    "aylanma minora",
+    "to'plar",
+    "past kuzov",
+    "bug' mashinasi"
+   ],
+   "bo'lim": "XIX asr"
+  }
+ ],
+ "tarix-ex-34": [
+  {
+   "uz": "Suvaysh kanali",
+   "en": "Suez Canal construction and route",
+   "parts": [
+    "kanal",
+    "kemalar",
+    "qum",
+    "shlyuzsiz o'zan"
+   ],
+   "bo'lim": "XIX asr"
+  },
+  {
+   "uz": "Telegraf kabeli (okean osti)",
+   "en": "transatlantic telegraph cable laying ship",
+   "parts": [
+    "kema",
+    "kabel",
+    "dengiz tubi",
+    "g'altak"
+   ],
+   "bo'lim": "XIX asr"
+  },
+  {
+   "uz": "Edison laboratoriyasi",
+   "en": "Edison's Menlo Park laboratory",
+   "parts": [
+    "lampochkalar",
+    "asboblar",
+    "ixtirochilar",
+    "stol"
+   ],
+   "bo'lim": "XIX asr"
+  },
+  {
+   "uz": "Ilk avtomobil (Benz)",
+   "en": "Benz Patent-Motorwagen 1886, cutaway",
+   "parts": [
+    "dvigatel",
+    "uch g'ildirak",
+    "o'rindiq",
+    "rul dastagi"
+   ],
+   "bo'lim": "XIX asr"
+  },
+  {
+   "uz": "Ilk metro (London)",
+   "en": "London Underground steam train 1863, cutaway",
+   "parts": [
+    "tunnel",
+    "parovoz",
+    "vagonlar",
+    "bekat"
+   ],
+   "bo'lim": "XIX asr"
+  },
+  {
+   "uz": "Eyfel minorasi qurilishi",
+   "en": "Eiffel Tower construction 1888",
+   "parts": [
+    "temir to'r",
+    "kranlar",
+    "tayanchlar",
+    "ishchilar"
+   ],
+   "bo'lim": "XIX asr"
+  },
+  {
+   "uz": "Ozodlik haykali ichki tuzilishi",
+   "en": "Statue of Liberty internal iron frame, cutaway",
+   "parts": [
+    "mis qoplama",
+    "temir sinch",
+    "zinapoya",
+    "mash'ala"
+   ],
+   "bo'lim": "XIX asr"
+  },
+  {
+   "uz": "Birinchi jahon urushi askari jihozlari",
+   "en": "WWI soldier equipment",
+   "parts": [
+    "kaska",
+    "miltiq",
+    "protivogaz",
+    "ryukzak"
+   ],
+   "bo'lim": "Birinchi jahon urushi"
+  },
+  {
+   "uz": "Ilk tank (Mark I)",
+   "en": "British Mark I tank, cutaway",
+   "parts": [
+    "gusenitsa",
+    "to'plar",
+    "ekipaj",
+    "dvigatel"
+   ],
+   "bo'lim": "Birinchi jahon urushi"
+  }
+ ],
+ "tarix-ex-35": [
+  {
+   "uz": "Biplan qiruvchi samolyot",
+   "en": "WWI biplane fighter, cutaway",
+   "parts": [
+    "ikki qanot",
+    "pulemyot",
+    "propeller",
+    "kabina"
+   ],
+   "bo'lim": "Birinchi jahon urushi"
+  },
+  {
+   "uz": "Zeppelin dirijabli",
+   "en": "Zeppelin airship, cutaway",
+   "parts": [
+    "gaz qoplari",
+    "sinch",
+    "gondola",
+    "motorlar"
+   ],
+   "bo'lim": "Birinchi jahon urushi"
+  },
+  {
+   "uz": "Suvosti kemasi (U-bot)",
+   "en": "WWI U-boat submarine, cutaway",
+   "parts": [
+    "periskop",
+    "torpeda",
+    "ballast sisternalar",
+    "dvigatel"
+   ],
+   "bo'lim": "Birinchi jahon urushi"
+  },
+  {
+   "uz": "Og'ir artilleriya",
+   "en": "WWI heavy howitzer",
+   "parts": [
+    "stvol",
+    "lafet",
+    "snaryad",
+    "to'pchilar"
+   ],
+   "bo'lim": "Birinchi jahon urushi"
+  },
+  {
+   "uz": "Gaz hujumi va protivogaz",
+   "en": "WWI gas mask and gas attack",
+   "parts": [
+    "protivogaz",
+    "gaz buluti",
+    "okop",
+    "askarlar"
+   ],
+   "bo'lim": "Birinchi jahon urushi"
+  },
+  {
+   "uz": "Urush davri xaritasi (1914)",
+   "en": "map of alliances in 1914 Europe",
+   "parts": [
+    "Antanta",
+    "Uchlar ittifoqi",
+    "front chizig'i",
+    "davlatlar"
+   ],
+   "bo'lim": "Birinchi jahon urushi"
+  },
+  {
+   "uz": "Buyuk depressiya",
+   "en": "Great Depression bread line",
+   "parts": [
+    "navbat",
+    "ishsizlar",
+    "non",
+    "shahar"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  },
+  {
+   "uz": "Millatlar Ligasi",
+   "en": "League of Nations assembly in Geneva",
+   "parts": [
+    "zal",
+    "delegatlar",
+    "bayroqlar",
+    "minbar"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  },
+  {
+   "uz": "Radio priyomnik (1930-yillar)",
+   "en": "1930s radio set, cutaway",
+   "parts": [
+    "lampalar",
+    "karnay",
+    "tyuner",
+    "korpus"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  }
+ ],
+ "tarix-ex-36": [
+  {
+   "uz": "Ilk televizor",
+   "en": "early mechanical television, cutaway",
+   "parts": [
+    "disk",
+    "ekran",
+    "lampa",
+    "korpus"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  },
+  {
+   "uz": "Imperiya shtat binosi",
+   "en": "Empire State Building construction",
+   "parts": [
+    "po'lat sinch",
+    "ishchilar",
+    "kranlar",
+    "ko'chalar"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  },
+  {
+   "uz": "Ilk yo'lovchi samolyoti",
+   "en": "Douglas DC-3 passenger airliner, cutaway",
+   "parts": [
+    "salon",
+    "kabina",
+    "motorlar",
+    "qanot"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  },
+  {
+   "uz": "Dnepr GES",
+   "en": "Soviet hydroelectric dam construction 1930s",
+   "parts": [
+    "to'g'on",
+    "turbinalar",
+    "suv",
+    "quruvchilar"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  },
+  {
+   "uz": "Industrlashtirish zavodi",
+   "en": "Soviet tractor factory assembly line",
+   "parts": [
+    "konveyer",
+    "traktorlar",
+    "ishchilar",
+    "sex"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  },
+  {
+   "uz": "Penitsillin kashfiyoti",
+   "en": "Alexander Fleming's laboratory and penicillin mould",
+   "parts": [
+    "Petri likopchasi",
+    "mog'or",
+    "mikroskop",
+    "olim"
+   ],
+   "bo'lim": "Urushlar oralig'i"
+  },
+  {
+   "uz": "T-34 tanki",
+   "en": "Soviet T-34 tank, cutaway",
+   "parts": [
+    "to'p",
+    "minora",
+    "dvigatel",
+    "ekipaj"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  },
+  {
+   "uz": "Stalingrad jangi",
+   "en": "Battle of Stalingrad ruined city",
+   "parts": [
+    "vayron binolar",
+    "askarlar",
+    "tanklar",
+    "Volga"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  },
+  {
+   "uz": "Normandiya desanti",
+   "en": "D-Day Normandy landing",
+   "parts": [
+    "desant kemalari",
+    "qirg'oq",
+    "askarlar",
+    "to'siqlar"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  }
+ ],
+ "tarix-ex-37": [
+  {
+   "uz": "Aviatashuvchi kema",
+   "en": "WWII aircraft carrier, cutaway",
+   "parts": [
+    "uchish palubasi",
+    "angar",
+    "samolyotlar",
+    "ko'prikcha"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  },
+  {
+   "uz": "Qiruvchi samolyot (Spitfire)",
+   "en": "Spitfire fighter plane, cutaway",
+   "parts": [
+    "dvigatel",
+    "propeller",
+    "kabina",
+    "pulemyotlar"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  },
+  {
+   "uz": "Enigma shifrlash mashinasi",
+   "en": "Enigma cipher machine, cutaway",
+   "parts": [
+    "rotorlar",
+    "klaviatura",
+    "chiroqlar",
+    "kommutator"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  },
+  {
+   "uz": "Radar stansiyasi",
+   "en": "WWII radar station",
+   "parts": [
+    "antenna",
+    "ekran",
+    "operatorlar",
+    "minora"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  },
+  {
+   "uz": "Leningrad blokadasi va Hayot yo'li",
+   "en": "Leningrad siege Road of Life across frozen Lake Ladoga",
+   "parts": [
+    "muz yo'l",
+    "yuk mashinalari",
+    "ko'l",
+    "shahar"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  },
+  {
+   "uz": "G'alaba bayrog'i (Berlin)",
+   "en": "Victory Banner over the Reichstag 1945",
+   "parts": [
+    "Reyxstag binosi",
+    "bayroq",
+    "askarlar",
+    "vayronalar"
+   ],
+   "bo'lim": "Ikkinchi jahon urushi"
+  },
+  {
+   "uz": "Berlin devori",
+   "en": "Berlin Wall with death strip, cross-section",
+   "parts": [
+    "devor",
+    "o'lim yo'lagi",
+    "kuzatuv minorasi",
+    "nazorat punkti"
+   ],
+   "bo'lim": "Sovuq urush"
+  },
+  {
+   "uz": "Yadro qurolining ta'siri",
+   "en": "nuclear explosion effects zones",
+   "parts": [
+    "zarba to'lqini",
+    "issiqlik nurlanishi",
+    "radiatsiya",
+    "qo'ziqorin bulut"
+   ],
+   "bo'lim": "Sovuq urush"
+  },
+  {
+   "uz": "Kuba raketa inqirozi",
+   "en": "Cuban missile crisis map and missile site",
+   "parts": [
+    "raketa bazasi",
+    "kemalar blokadasi",
+    "Kuba",
+    "AQSh"
+   ],
+   "bo'lim": "Sovuq urush"
+  }
+ ],
+ "tarix-ex-38": [
+  {
+   "uz": "Kosmik poyga: Sputnik-1",
+   "en": "Sputnik 1 satellite, cutaway",
+   "parts": [
+    "sfera korpus",
+    "antennalar",
+    "radiouzatkich",
+    "batareyalar"
+   ],
+   "bo'lim": "Sovuq urush"
+  },
+  {
+   "uz": "Vostok-1 kemasi",
+   "en": "Vostok 1 spacecraft of Gagarin, cutaway",
+   "parts": [
+    "tushish apparati",
+    "asboblar bo'limi",
+    "katapult o'rindig'i",
+    "antenna"
+   ],
+   "bo'lim": "Sovuq urush"
+  },
+  {
+   "uz": "Apollon-11 va Oyga qo'nish",
+   "en": "Apollo 11 lunar module on the Moon",
+   "parts": [
+    "Oy moduli",
+    "astronavt",
+    "bayroq",
+    "iz"
+   ],
+   "bo'lim": "Sovuq urush"
+  },
+  {
+   "uz": "Varshava shartnomasi va NATO",
+   "en": "Cold War map: NATO and Warsaw Pact",
+   "parts": [
+    "NATO",
+    "Varshava shartnomasi",
+    "temir parda",
+    "betaraf davlatlar"
+   ],
+   "bo'lim": "Sovuq urush"
+  },
+  {
+   "uz": "Sovet Ittifoqining tarqalishi",
+   "en": "map of the 15 post-Soviet states 1991",
+   "parts": [
+    "Rossiya",
+    "O'rta Osiyo",
+    "Boltiqbo'yi",
+    "Kavkaz"
+   ],
+   "bo'lim": "Sovuq urush"
+  },
+  {
+   "uz": "Mir kosmik stansiyasi",
+   "en": "Mir space station, cutaway",
+   "parts": [
+    "modullar",
+    "quyosh panellari",
+    "tutashtiruv qismi",
+    "ekipaj"
+   ],
+   "bo'lim": "Sovuq urush"
+  },
+  {
+   "uz": "BMT bosh qarorgohi",
+   "en": "United Nations headquarters, cutaway",
+   "parts": [
+    "Bosh Assambleya zali",
+    "Xavfsizlik Kengashi",
+    "kotibiyat binosi",
+    "bayroqlar"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  },
+  {
+   "uz": "Yevropa Ittifoqi",
+   "en": "European Union institutions",
+   "parts": [
+    "parlament",
+    "komissiya",
+    "bayroq",
+    "a'zo davlatlar"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  },
+  {
+   "uz": "Internetning paydo bo'lishi",
+   "en": "early internet ARPANET network map",
+   "parts": [
+    "kompyuterlar",
+    "tugunlar",
+    "kabel",
+    "serverlar"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  }
+ ],
+ "tarix-ex-39": [
+  {
+   "uz": "Shaxsiy kompyuter (1980-yillar)",
+   "en": "1980s personal computer, cutaway",
+   "parts": [
+    "monitor",
+    "klaviatura",
+    "disk yurituvchi",
+    "protsessor"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  },
+  {
+   "uz": "Mobil telefon evolyutsiyasi",
+   "en": "evolution of the mobile phone",
+   "parts": [
+    "ilk mobil",
+    "tugmali telefon",
+    "smartfon",
+    "batareya"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  },
+  {
+   "uz": "Xalqaro kosmik stansiya",
+   "en": "International Space Station, cutaway",
+   "parts": [
+    "modullar",
+    "quyosh batareyalari",
+    "robot qo'l",
+    "ekipaj"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  },
+  {
+   "uz": "Zamonaviy shahar infratuzilmasi",
+   "en": "modern sustainable city infrastructure",
+   "parts": [
+    "osmono'par binolar",
+    "metro",
+    "quyosh panellari",
+    "bog'lar"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  },
+  {
+   "uz": "Olimpiya stadioni",
+   "en": "modern Olympic stadium, cutaway",
+   "parts": [
+    "maydon",
+    "tribunalar",
+    "tom",
+    "mash'ala"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  },
+  {
+   "uz": "Mustaqil davlatlar xaritasi (Afrika)",
+   "en": "decolonization of Africa map",
+   "parts": [
+    "mustaqillik yillari",
+    "davlatlar",
+    "chegara",
+    "qit'a"
+   ],
+   "bo'lim": "Zamonaviy dunyo"
+  },
+  {
+   "uz": "Finikiya savdo kemasi",
+   "en": "Phoenician trading ship",
+   "parts": [
+    "yelkan",
+    "eshkaklar",
+    "amforalar",
+    "dengizchilar"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  },
+  {
+   "uz": "Finikiya alifbosi",
+   "en": "Phoenician alphabet evolution",
+   "parts": [
+    "finikiya harflari",
+    "yunon harflari",
+    "lotin harflari",
+    "lavha"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  },
+  {
+   "uz": "Karfagen porti",
+   "en": "Carthage circular military harbour",
+   "parts": [
+    "doira port",
+    "kema xonalari",
+    "orol shtab",
+    "savdo porti"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  }
+ ],
+ "tarix-ex-40": [
+  {
+   "uz": "Kelt qal'asi (gillfort)",
+   "en": "Celtic hillfort, aerial",
+   "parts": [
+    "tuproq devorlar",
+    "aylana uylar",
+    "darvoza",
+    "tepalik"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  },
+  {
+   "uz": "Stounxenj",
+   "en": "Stonehenge, reconstruction",
+   "parts": [
+    "katta toshlar",
+    "ustki toshlar",
+    "aylana",
+    "quyosh chiqishi"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  },
+  {
+   "uz": "Aksum obeliski",
+   "en": "Aksum stele of ancient Ethiopia",
+   "parts": [
+    "obelisk",
+    "o'yma eshik tasviri",
+    "poydevor",
+    "ko'p qavat bezak"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  },
+  {
+   "uz": "Buyuk Zimbabve",
+   "en": "Great Zimbabwe stone enclosure",
+   "parts": [
+    "tosh devor",
+    "konus minora",
+    "ichki hovli",
+    "uylar"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  },
+  {
+   "uz": "Mali Jenne masjidi",
+   "en": "Great Mosque of Djenné mud architecture",
+   "parts": [
+    "loy devorlar",
+    "yog'och tirgaklar",
+    "minoralar",
+    "maydon"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  },
+  {
+   "uz": "Polineziya katamarani",
+   "en": "Polynesian voyaging canoe",
+   "parts": [
+    "ikki kuzov",
+    "yelkan",
+    "supa",
+    "dengizchilar"
+   ],
+   "bo'lim": "Ko'hna xalqlar va madaniyatlar"
+  },
+  {
+   "uz": "O'zbek milliy kiyimi (erkak)",
+   "en": "traditional Uzbek men's costume",
+   "parts": [
+    "chopon",
+    "do'ppi",
+    "belbog'",
+    "etik"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  },
+  {
+   "uz": "O'zbek milliy kiyimi (ayol)",
+   "en": "traditional Uzbek women's costume",
+   "parts": [
+    "atlas ko'ylak",
+    "lozim",
+    "kamzul",
+    "ro'mol"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  },
+  {
+   "uz": "O'zbek xonadoni (hovli)",
+   "en": "traditional Uzbek house with courtyard, cutaway",
+   "parts": [
+    "ayvon",
+    "mehmonxona",
+    "hovli",
+    "supa"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  }
+ ],
+ "tarix-ex-41": [
+  {
+   "uz": "Atlas to'qish",
+   "en": "ikat atlas weaving process",
+   "parts": [
+    "ip bog'lash",
+    "bo'yash",
+    "dastgoh",
+    "tayyor mato"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  },
+  {
+   "uz": "Rishton kulolchiligi",
+   "en": "Rishtan ceramics making",
+   "parts": [
+    "kulolchilik charxi",
+    "ishqor sir",
+    "naqsh",
+    "xumdon"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  },
+  {
+   "uz": "Chust pichog'i yasash",
+   "en": "Chust knife forging",
+   "parts": [
+    "temirchilik",
+    "tig'",
+    "dasta",
+    "qin"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  },
+  {
+   "uz": "So'zana kashtachiligi",
+   "en": "suzani embroidery",
+   "parts": [
+    "chambarak",
+    "ignalar",
+    "ipak ip",
+    "naqsh"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  },
+  {
+   "uz": "Tandir va non yopish",
+   "en": "Uzbek tandoor oven, cross-section",
+   "parts": [
+    "tandir",
+    "olov",
+    "non",
+    "tandirchi"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  },
+  {
+   "uz": "Ganch o'ymakorligi",
+   "en": "carved ganch stucco decoration",
+   "parts": [
+    "naqsh",
+    "usta",
+    "asboblar",
+    "devor"
+   ],
+   "bo'lim": "O'zbek etnografiyasi"
+  },
+  {
+   "uz": "Yog'och o'ymakorligi (Xiva eshigi)",
+   "en": "carved wooden door of Khiva",
+   "parts": [
+    "o'yma naqsh",
+    "eshik tabaqalari",
+    "ramka",
+    "usta"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  },
+  {
+   "uz": "Misgarlik",
+   "en": "Uzbek copper chasing craft",
+   "parts": [
+    "mis lagan",
+    "bolg'acha",
+    "naqsh",
+    "usta"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  },
+  {
+   "uz": "Zargarlik",
+   "en": "Uzbek jeweller's workshop",
+   "parts": [
+    "oltin taqinchoq",
+    "olov",
+    "asboblar",
+    "zargar"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  }
+ ],
+ "tarix-ex-42": [
+  {
+   "uz": "Pichoqchilik bozori",
+   "en": "craft bazaar stalls",
+   "parts": [
+    "do'konlar",
+    "mahsulotlar",
+    "xaridorlar",
+    "usta"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  },
+  {
+   "uz": "Do'ppichilik",
+   "en": "making the Chust doppi skullcap",
+   "parts": [
+    "bodom naqsh",
+    "tikuv",
+    "qolip",
+    "tayyor do'ppi"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  },
+  {
+   "uz": "Gilamdo'zlik",
+   "en": "Uzbek carpet weaving loom",
+   "parts": [
+    "dastgoh",
+    "tugunlar",
+    "naqsh",
+    "gilamdo'z"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  },
+  {
+   "uz": "Dutor va tanbur",
+   "en": "Uzbek string instruments dutar and tanbur",
+   "parts": [
+    "dutor",
+    "tanbur",
+    "pardalar",
+    "kosa"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  },
+  {
+   "uz": "Karnay-surnay",
+   "en": "karnay and surnay wind instruments",
+   "parts": [
+    "karnay",
+    "surnay",
+    "doira",
+    "sozandalar"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  },
+  {
+   "uz": "Kigiz bosish",
+   "en": "felt making by rolling",
+   "parts": [
+    "jun",
+    "suv",
+    "o'rash",
+    "tayyor kigiz"
+   ],
+   "bo'lim": "O'zbek hunarmandchiligi va musiqasi"
+  },
+  {
+   "uz": "Afrosiyob shahri",
+   "en": "Afrasiyab ancient Samarkand, aerial reconstruction",
+   "parts": [
+    "qal'a",
+    "shahar devori",
+    "saroy",
+    "ariq"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  },
+  {
+   "uz": "Varaxsha shahar xarobalari",
+   "en": "Varakhsha excavation site",
+   "parts": [
+    "qazilma",
+    "devor qoldiqlari",
+    "arxeologlar",
+    "topilmalar"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  },
+  {
+   "uz": "Qo'yqirilgan qal'a qazilmasi",
+   "en": "archaeological excavation of a Khorezm fortress",
+   "parts": [
+    "qazilma kvadratlari",
+    "arxeologlar",
+    "devor",
+    "topilmalar"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  }
+ ],
+ "tarix-ex-43": [
+  {
+   "uz": "Mingo'rik shahar xarobasi",
+   "en": "Mingurik ancient Tashkent site",
+   "parts": [
+    "tepalik",
+    "qal'a",
+    "devorlar",
+    "qazilma"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  },
+  {
+   "uz": "Kampirtepa (qadimgi port)",
+   "en": "Kampyrtepa ancient river port near Termez",
+   "parts": [
+    "qal'a",
+    "daryo bo'yi",
+    "minoralar",
+    "darvoza"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  },
+  {
+   "uz": "Ko'hna Termiz",
+   "en": "Old Termez citadel ruins",
+   "parts": [
+    "qal'a",
+    "shahar devori",
+    "daryo",
+    "tepalik"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  },
+  {
+   "uz": "Ahsikent shahri",
+   "en": "Akhsikent medieval Fergana city",
+   "parts": [
+    "qal'a",
+    "hunarmandlar mahallasi",
+    "devor",
+    "daryo"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  },
+  {
+   "uz": "Qo'rg'oncha (dehqon qo'rg'oni)",
+   "en": "fortified farmstead kurgancha",
+   "parts": [
+    "minorali devor",
+    "hovli",
+    "uy",
+    "omborxona"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  },
+  {
+   "uz": "Jarqo'ton ibodatxonasi",
+   "en": "Djarkutan fire temple ruins",
+   "parts": [
+    "o'choq-mehrob",
+    "xonalar",
+    "devorlar",
+    "qazilma"
+   ],
+   "bo'lim": "O'zbekiston arxeologik yodgorliklari"
+  },
+  {
+   "uz": "Misr oilasi uyi",
+   "en": "ancient Egyptian house, cutaway",
+   "parts": [
+    "tom ayvon",
+    "xonalar",
+    "omborxona",
+    "hovli"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  },
+  {
+   "uz": "Yunon oilasi uyi",
+   "en": "ancient Greek house, cutaway",
+   "parts": [
+    "hovli",
+    "erkaklar xonasi",
+    "ayollar xonasi",
+    "quduq"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  },
+  {
+   "uz": "Rim oshxonasi",
+   "en": "Roman kitchen with hearth",
+   "parts": [
+    "o'choq",
+    "amforalar",
+    "idishlar",
+    "oshpaz"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  }
+ ],
+ "tarix-ex-44": [
+  {
+   "uz": "Qadimgi maktab",
+   "en": "school in ancient Greece",
+   "parts": [
+    "ustoz",
+    "shogirdlar",
+    "yozuv taxtachalari",
+    "lira"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  },
+  {
+   "uz": "Qadimgi bozor",
+   "en": "ancient market of the Silk Road",
+   "parts": [
+    "savdogarlar",
+    "tovarlar",
+    "tarozi",
+    "tangalar"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  },
+  {
+   "uz": "O'rta asr oshxonasi",
+   "en": "medieval castle kitchen",
+   "parts": [
+    "o'choq",
+    "qozon",
+    "xizmatkorlar",
+    "go'sht"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  },
+  {
+   "uz": "Dehqon kulbasi (o'rta asr)",
+   "en": "medieval peasant cottage, cutaway",
+   "parts": [
+    "somon tom",
+    "o'choq",
+    "chorva joyi",
+    "oila"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  },
+  {
+   "uz": "Kiyim-kechak tarixi",
+   "en": "history of clothing: ancient to medieval",
+   "parts": [
+    "Misr",
+    "Rim",
+    "o'rta asr",
+    "Sharq"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  },
+  {
+   "uz": "Qadimgi Olimpiya sportchisi",
+   "en": "ancient Olympic athlete events",
+   "parts": [
+    "disk",
+    "nayza",
+    "yugurish",
+    "kurash"
+   ],
+   "bo'lim": "Qadimgi xalqlarning kundalik hayoti"
+  },
+  {
+   "uz": "Hammurapi qonunlari ustuni",
+   "en": "Code of Hammurabi stele",
+   "parts": [
+    "shoh va xudo relyefi",
+    "mixxat qonunlar",
+    "bazalt",
+    "poydevor"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  },
+  {
+   "uz": "Rim senati",
+   "en": "Roman Senate in session",
+   "parts": [
+    "senatorlar",
+    "konsul",
+    "notiq",
+    "zal"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  },
+  {
+   "uz": "Magna Karta",
+   "en": "signing of Magna Carta 1215",
+   "parts": [
+    "qirol Ioann",
+    "baronlar",
+    "hujjat",
+    "chodir"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  }
+ ],
+ "tarix-ex-45": [
+  {
+   "uz": "Angliya parlamenti",
+   "en": "English Parliament: Lords and Commons",
+   "parts": [
+    "Lordlar palatasi",
+    "Jamoalar palatasi",
+    "spiker",
+    "deputatlar"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  },
+  {
+   "uz": "Temur tuzuklari va devon",
+   "en": "Timurid state council (devon)",
+   "parts": [
+    "hukmdor",
+    "vazirlar",
+    "kotiblar",
+    "qabul zali"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  },
+  {
+   "uz": "Hokimiyatlar bo'linishi",
+   "en": "separation of powers scheme",
+   "parts": [
+    "qonun chiqaruvchi",
+    "ijro etuvchi",
+    "sud",
+    "muvozanat"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  },
+  {
+   "uz": "Qadimgi sud",
+   "en": "ancient court trial in Athens",
+   "parts": [
+    "sudyalar",
+    "ovoz toshlari",
+    "ayblanuvchi",
+    "notiq"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  },
+  {
+   "uz": "Ovoz berish tarixi",
+   "en": "history of voting: ostraka to ballot box",
+   "parts": [
+    "ostrakon",
+    "ovoz qutisi",
+    "byulleten",
+    "saylovchi"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  },
+  {
+   "uz": "Konstitutsiya hujjati",
+   "en": "historic constitution document and signing",
+   "parts": [
+    "hujjat",
+    "muhr",
+    "imzolar",
+    "zal"
+   ],
+   "bo'lim": "Davlat va huquq tarixi"
+  },
+  {
+   "uz": "Tosh boltadan qilichgacha",
+   "en": "evolution of edged weapons: stone axe to steel sword",
+   "parts": [
+    "tosh bolta",
+    "bronza qilich",
+    "temir qilich",
+    "po'lat qilich"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  },
+  {
+   "uz": "Kamon turlari",
+   "en": "types of bows: simple, composite, longbow, crossbow",
+   "parts": [
+    "oddiy kamon",
+    "murakkab kamon",
+    "uzun kamon",
+    "arbalet"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  },
+  {
+   "uz": "Arbalet",
+   "en": "medieval crossbow, cutaway",
+   "parts": [
+    "kamon yoyi",
+    "tetik",
+    "o'q yo'nalgich",
+    "burama dastak"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  }
+ ],
+ "tarix-ex-46": [
+  {
+   "uz": "Damashq po'lati",
+   "en": "Damascus steel blade forging",
+   "parts": [
+    "naqshli tig'",
+    "temirchilik",
+    "po'lat qatlamlari",
+    "usta"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  },
+  {
+   "uz": "Sovut evolyutsiyasi",
+   "en": "evolution of armour: scale, mail, plate",
+   "parts": [
+    "tangachali sovut",
+    "kolchuga",
+    "plastinkali sovut",
+    "dubulg'a"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  },
+  {
+   "uz": "Porox quroli evolyutsiyasi",
+   "en": "evolution of firearms: hand cannon to rifle",
+   "parts": [
+    "qo'l to'pi",
+    "pilta miltiq",
+    "chaqmoqtosh miltiq",
+    "vintovka"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  },
+  {
+   "uz": "Qal'a mudofaasi evolyutsiyasi",
+   "en": "evolution of fortifications",
+   "parts": [
+    "tuproq qo'rg'on",
+    "tosh qal'a",
+    "bastion qal'a",
+    "beton DOT"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  },
+  {
+   "uz": "Jangovar kemalar evolyutsiyasi",
+   "en": "evolution of warships: trireme to battleship",
+   "parts": [
+    "trirema",
+    "galera",
+    "yelkanli linkor",
+    "zirhli kema"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  },
+  {
+   "uz": "Otliq qo'shin evolyutsiyasi",
+   "en": "evolution of cavalry",
+   "parts": [
+    "arava",
+    "ko'chmanchi otliq",
+    "ritsar",
+    "gusar"
+   ],
+   "bo'lim": "Qurollar evolyutsiyasi"
+  },
+  {
+   "uz": "Yozuv evolyutsiyasi",
+   "en": "evolution of writing systems",
+   "parts": [
+    "piktogramma",
+    "mixxat",
+    "iyeroglif",
+    "alifbo"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  },
+  {
+   "uz": "Kitob evolyutsiyasi",
+   "en": "evolution of the book: tablet, scroll, codex, printed book",
+   "parts": [
+    "loy lavha",
+    "o'ram",
+    "qo'lyozma kitob",
+    "bosma kitob"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  },
+  {
+   "uz": "O'zbek yozuvlari tarixi",
+   "en": "history of scripts used for Uzbek",
+   "parts": [
+    "sug'd",
+    "turk runik",
+    "arab",
+    "lotin"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  }
+ ],
+ "tarix-ex-47": [
+  {
+   "uz": "Qo'lyozma kitob tayyorlash",
+   "en": "making a medieval manuscript book",
+   "parts": [
+    "qog'oz",
+    "xattot",
+    "musavvir",
+    "muqova"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  },
+  {
+   "uz": "Iskandariya kutubxonasi",
+   "en": "Library of Alexandria",
+   "parts": [
+    "o'ram javonlar",
+    "o'quv zali",
+    "olimlar",
+    "hovli"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  },
+  {
+   "uz": "Bosma harflar (Bi Sheng)",
+   "en": "Chinese movable type printing",
+   "parts": [
+    "loy harflar",
+    "ramka",
+    "bo'yoq",
+    "qog'oz"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  },
+  {
+   "uz": "Yozuv quroli evolyutsiyasi",
+   "en": "evolution of writing tools",
+   "parts": [
+    "qamish qalam",
+    "pero",
+    "avtoruchka",
+    "qalam"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  },
+  {
+   "uz": "Gazetaning paydo bo'lishi",
+   "en": "early newspaper printing press",
+   "parts": [
+    "rotatsion mashina",
+    "gazeta",
+    "harf teruvchi",
+    "muharrir"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  },
+  {
+   "uz": "Kutubxona katalogi",
+   "en": "historic library with catalogue",
+   "parts": [
+    "kartochkalar",
+    "javonlar",
+    "kutubxonachi",
+    "o'quvchi"
+   ],
+   "bo'lim": "Yozuv va kitob tarixi"
+  },
+  {
+   "uz": "Pul evolyutsiyasi",
+   "en": "evolution of money: barter to card",
+   "parts": [
+    "ayirboshlash",
+    "tanga",
+    "qog'oz pul",
+    "bank kartasi"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  },
+  {
+   "uz": "Lidiya tangasi (ilk tanga)",
+   "en": "first coin of Lydia, electrum",
+   "parts": [
+    "elektr tanga",
+    "sher boshi",
+    "zarb",
+    "tarozi"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  },
+  {
+   "uz": "Tanga zarb qilish",
+   "en": "ancient coin striking process",
+   "parts": [
+    "tanga bo'lagi",
+    "pastki qolip",
+    "ustki qolip",
+    "bolg'a"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  }
+ ],
+ "tarix-ex-48": [
+  {
+   "uz": "Qog'oz pul (Xitoy)",
+   "en": "first Chinese paper money",
+   "parts": [
+    "qog'oz pul",
+    "muhr",
+    "yozuv",
+    "bosma taxta"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  },
+  {
+   "uz": "Ipak yo'li xaritasi",
+   "en": "map of the Silk Road routes",
+   "parts": [
+    "shaharlar",
+    "yo'llar",
+    "tog'lar",
+    "cho'llar"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  },
+  {
+   "uz": "Buyuk ipak yo'li tovarlari",
+   "en": "goods traded on the Silk Road",
+   "parts": [
+    "ipak",
+    "ziravorlar",
+    "chinni",
+    "shisha"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  },
+  {
+   "uz": "O'rta asr banki",
+   "en": "medieval Italian bank",
+   "parts": [
+    "bankir",
+    "hisob kitobi",
+    "tangalar",
+    "mijoz"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  },
+  {
+   "uz": "Savdo karvoni marshruti",
+   "en": "caravan route with stations every day's journey",
+   "parts": [
+    "karvonsaroylar",
+    "quduqlar",
+    "yo'l",
+    "tuyalar"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  },
+  {
+   "uz": "Tarozi va o'lchov birliklari",
+   "en": "historic weights and measures",
+   "parts": [
+    "tarozi",
+    "toshlar",
+    "gaz (uzunlik)",
+    "o'lchov idishi"
+   ],
+   "bo'lim": "Pul va savdo tarixi"
+  },
+  {
+   "uz": "Transport evolyutsiyasi",
+   "en": "evolution of land transport",
+   "parts": [
+    "arava",
+    "ot arava",
+    "parovoz",
+    "avtomobil"
+   ],
+   "bo'lim": "Transport tarixi"
+  },
+  {
+   "uz": "G'ildirak evolyutsiyasi",
+   "en": "evolution of the wheel",
+   "parts": [
+    "yaxlit g'ildirak",
+    "kegayli",
+    "temir gardishli",
+    "shinali"
+   ],
+   "bo'lim": "Transport tarixi"
+  },
+  {
+   "uz": "Suv transporti evolyutsiyasi",
+   "en": "evolution of boats",
+   "parts": [
+    "sol",
+    "qayiq",
+    "yelkanli kema",
+    "paroxod"
+   ],
+   "bo'lim": "Transport tarixi"
+  }
+ ],
+ "tarix-ex-49": [
+  {
+   "uz": "Havo transporti evolyutsiyasi",
+   "en": "evolution of aircraft",
+   "parts": [
+    "havo shari",
+    "Raytlar samolyoti",
+    "biplan",
+    "reaktiv samolyot"
+   ],
+   "bo'lim": "Transport tarixi"
+  },
+  {
+   "uz": "Havo shari (Montgolfye)",
+   "en": "Montgolfier hot air balloon 1783",
+   "parts": [
+    "shar",
+    "olov",
+    "savat",
+    "arqonlar"
+   ],
+   "bo'lim": "Transport tarixi"
+  },
+  {
+   "uz": "Arava va ot jabdug'i",
+   "en": "horse harness and cart evolution",
+   "parts": [
+    "bo'yinturuq",
+    "xomut",
+    "arava",
+    "ot"
+   ],
+   "bo'lim": "Transport tarixi"
+  },
+  {
+   "uz": "Dirijabl Gindenburg",
+   "en": "Hindenburg airship, cutaway",
+   "parts": [
+    "vodorod qoplari",
+    "yo'lovchi salon",
+    "motorlar",
+    "sinch"
+   ],
+   "bo'lim": "Transport tarixi"
+  },
+  {
+   "uz": "Konkord samolyoti",
+   "en": "Concorde supersonic airliner, cutaway",
+   "parts": [
+    "delta qanot",
+    "dvigatellar",
+    "salon",
+    "tumshuq"
+   ],
+   "bo'lim": "Transport tarixi"
+  },
+  {
+   "uz": "Arxeologik qazilma",
+   "en": "archaeological excavation grid",
+   "parts": [
+    "kvadratlar",
+    "qatlamlar",
+    "arxeolog",
+    "asboblar"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  },
+  {
+   "uz": "Madaniy qatlamlar",
+   "en": "stratigraphy: cultural layers in the ground",
+   "parts": [
+    "eng yangi qatlam",
+    "o'rta asrlar",
+    "antik davr",
+    "tosh davri"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  },
+  {
+   "uz": "Radiouglerod usuli",
+   "en": "radiocarbon dating explained",
+   "parts": [
+    "namuna",
+    "uglerod-14",
+    "yarim yemirilish",
+    "laboratoriya"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  },
+  {
+   "uz": "Muzey restavratsiyasi",
+   "en": "museum restoration of an ancient vase",
+   "parts": [
+    "bo'laklar",
+    "yelim",
+    "restavrator",
+    "asboblar"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  }
+ ],
+ "tarix-ex-50": [
+  {
+   "uz": "Tarixiy manbalar turlari",
+   "en": "types of historical sources",
+   "parts": [
+    "yozma manba",
+    "ashyoviy manba",
+    "og'zaki manba",
+    "tasviriy manba"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  },
+  {
+   "uz": "Suv osti arxeologiyasi",
+   "en": "underwater archaeology of a shipwreck",
+   "parts": [
+    "g'avvos",
+    "kema qoldig'i",
+    "amforalar",
+    "to'r"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  },
+  {
+   "uz": "Tarixiy xarita o'qish",
+   "en": "reading a historical map",
+   "parts": [
+    "shartli belgilar",
+    "masshtab",
+    "chegaralar",
+    "yurish yo'li"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  },
+  {
+   "uz": "Vaqt chizig'i (eralar)",
+   "en": "historical timeline of eras",
+   "parts": [
+    "qadimgi davr",
+    "o'rta asrlar",
+    "yangi davr",
+    "eng yangi davr"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  },
+  {
+   "uz": "Antropologik rekonstruksiya",
+   "en": "facial reconstruction from a skull (Gerasimov method)",
+   "parts": [
+    "bosh suyagi",
+    "muskul qatlamlari",
+    "teri",
+    "tayyor yuz"
+   ],
+   "bo'lim": "Arxeologiya va tarix fani"
+  },
+  {
+   "uz": "Amir Temur maqbarasi ichki bezagi",
+   "en": "interior of Gur-e-Amir crypt and dome hall",
+   "parts": [
+    "nefrit qabr toshi",
+    "oltin bezak",
+    "gumbaz ichi",
+    "panjara"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Xiva Islomxo'ja minorasi",
+   "en": "Islam Khodja minaret of Khiva, cross-section",
+   "parts": [
+    "koshin belbog'lar",
+    "ichki zinapoya",
+    "tepa fonar",
+    "poydevor"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Chor Minor (Buxoro)",
+   "en": "Chor Minor gatehouse in Bukhara",
+   "parts": [
+    "to'rt minora",
+    "gumbaz",
+    "kirish ravoqi",
+    "hovuz"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Sitorai Mohi Xosa saroyi",
+   "en": "Sitorai Mokhi-Khosa palace of the Emir of Bukhara",
+   "parts": [
+    "oq zal",
+    "ayvon",
+    "bog'",
+    "hovuz"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  }
+ ],
+ "tarix-ex-51": [
+  {
+   "uz": "Navoiy davri Hirot shahri",
+   "en": "Herat in the time of Navoi, aerial",
+   "parts": [
+    "Musallo majmuasi",
+    "qal'a",
+    "bog'lar",
+    "minoralar"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Bobur Kobul bog'i",
+   "en": "Babur's garden in Kabul",
+   "parts": [
+    "terrasalar",
+    "ariq",
+    "maqbara",
+    "daraxtlar"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Qadimgi Toshkent (Choch) qal'asi",
+   "en": "ancient Chach fortress",
+   "parts": [
+    "qal'a devori",
+    "darvoza",
+    "tepalik",
+    "shahriston"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Ipak yo'li Samarqand bozori",
+   "en": "medieval Samarkand Silk Road bazaar",
+   "parts": [
+    "chorsu",
+    "savdogarlar",
+    "ipak",
+    "ziravorlar"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Termiz Sulton Saodat majmuasi",
+   "en": "Sultan Saodat ensemble in Termez",
+   "parts": [
+    "maqbaralar",
+    "peshtoqlar",
+    "gumbazlar",
+    "hovli"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Qoraqalpoq o'tovi va jihozlari",
+   "en": "Karakalpak yurt interior with decorations",
+   "parts": [
+    "kigiz",
+    "sandiq",
+    "gilam",
+    "bezakli bog'ichlar"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Buxoro hammomi",
+   "en": "traditional Bukhara bathhouse, cutaway",
+   "parts": [
+    "gumbaz",
+    "issiq xona",
+    "isitish tizimi",
+    "yechinish xonasi"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Qo'qon xonligi qo'shini va to'plari",
+   "en": "Kokand khanate fortress with cannons",
+   "parts": [
+    "to'plar",
+    "qal'a devori",
+    "askarlar",
+    "bayroq"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  },
+  {
+   "uz": "Mo'g'ul paizasi (yorliq)",
+   "en": "Mongol paiza passport tablet",
+   "parts": [
+    "oltin plastinka",
+    "yozuv",
+    "teshik",
+    "ip"
+   ],
+   "bo'lim": "Qo'shimcha mavzular"
+  }
+ ]
+}
