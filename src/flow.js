@@ -66,20 +66,35 @@ async function tick(env, p, text, from, to, est, fn) {
   try { return await fn(); } finally { clearInterval(iv); }
 }
 
+// Jami slaydlar → AI yozadigan asosiy slaydlar soni
+const secCount = total => total <= 18 ? 2 : total <= 25 ? 3 : 4;
+const contentCount = (total, metod, quiz) => Math.max(7, total - 2 - secCount(total) - (metod ? (total <= 20 ? 4 : 5) : 0) - (quiz ? 3 : 0));
+
 // ---------------- Har bir xizmat: make — AI matn tuzadi, file — tayyor faylni yig'adi ----------------
 const GEN = {
   pres: {
     async make(step, env, p, ctx, o, tag) {
-      const count = Math.min(30, Math.max(18, Number(o.count) || 18));
-      const args = { ...ctx, count, notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus };
+      // Foydalanuvchi tanlagan son — JAMI slaydlar soni. Bosh/yakun, bo'lim va metod slaydlari ham shunga kiradi.
+      const total = Math.min(30, Math.max(10, Number(o.count) || 18));
+      const count = contentCount(total, o.metod !== false, !!o.quiz);
+      const args = { ...ctx, count, sections: secCount(total), notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus };
       if (count <= 16) return step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda...", 8, 60, 70, () => makePresentationData(env, args)));
       // Katta prezentatsiya: ikki qism — har biri alohida qadam (har biriga o'z vaqt chegarasi)
       const d1 = await step.do(`${tag}matn 1`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (1/2)...", 8, 34, 60, () => makePresPart(env, args, 1)));
       return step.do(`${tag}matn 2`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (2/2)...", 34, 60, 60, () => makePresPart(env, args, 2, structuredClone(d1))));
     },
     async file(env, p, d, o, lang) {
-      if (!d._sec) { addSections(d); d._sec = true; }
-      if (o.metod !== false && !d._lesson) { addLessonSlides(d); d._lesson = true; }
+      const total = Math.min(30, Math.max(10, Number(o.count) || 18));
+      if (!d._sec) { d.bolimlar = (d.bolimlar || []).slice(0, secCount(total)); addSections(d); d._sec = true; }
+      if (o.metod !== false && !d._lesson) { d.interaktiv = (d.interaktiv || []).slice(0, total <= 20 ? 2 : 3); addLessonSlides(d); d._lesson = true; }
+      // Ortiqcha bo'lsa, xulosadan oldingi oddiy slaydlardan qisqartiramiz (bo'lim, metod va xulosa saqlanadi)
+      const extra = d.slides.length + 2 + (o.quiz && d.quiz?.length ? 3 : 0) - total;
+      if (extra > 0) {
+        const keep = new Set(["section", "question", "agenda", "method", "closing"]);
+        const cand = d.slides.map((s, i) => i).filter(i => i > 0 && i < d.slides.length - 2 && !keep.has(d.slides[i].layout) && d.slides[i + 1]?.layout !== "section");
+        const drop = new Set(cand.filter((_, k) => k % 2 === 1).slice(0, extra).concat(cand.filter((_, k) => k % 2 === 0)).slice(0, extra));
+        d.slides = d.slides.filter((_, i) => !drop.has(i));
+      }
       await tick(env, p, o.illus ? "🎨 Rasmlar, sxemalar va AI chizmalar chizilmoqda..." : "🖼 Rasmlar va sxemalar chizilmoqda...", 62, 93, o.illus ? 50 : 25,
         () => attachImages(env, d, { theme: o.theme || 0, rows: p.rows, illus: !!o.illus, lang }));
       await progress(env, p, "📦 PowerPoint fayli yig'ilmoqda...", 96, 5);

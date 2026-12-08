@@ -85,7 +85,7 @@ const srcRule = hasSrc => hasSrc
   : "Faktlar aniq va ishonchli bo'lsin, sanalar va raqamlarni o'ylab topma.";
 
 // ---------------- Prezentatsiya ----------------
-export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz, methods, illus }) {
+export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz, methods, illus, sections }) {
   const task = hasSrc
     ? `Yuqoridagi MANBA(lar) (darslik, qo'llanma yoki konspekt) asosida ${count} ta asosiy slayddan iborat chiroyli, ko'rgazmali o'quv prezentatsiyasi tuz.
 ${topic ? `O'qituvchining izohi / mavzu: "${topic}"` : "Mavzuni manbaning o'zidan aniqla."}
@@ -153,7 +153,7 @@ RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ish
 Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" yoki "venn" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 Oxirgi slayd "Xulosa" (layout "image").
 NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram", "person" dan mavzuga mosini (kamida 2 tasini) va 1 ta "facts" ishlat. Raqamli ma'lumoti bor mavzularda "kpi", "ranking", "glass_bars", "trend", "percents" dan kamida 2 tasini ishlat; sanalar bo'lsa "milestones", jarayon bo'lsa "steps". Oddiy matnli ro'yxat o'rniga imkon qadar "roadmap", "snake", "hexagons", "petals", "arrows", "hub", "target", "tiles", "wordcloud" dan mosini tanla (prezentatsiyada kamida 3 xil sxema). Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
-BO'LIMLAR: "bolimlar" — prezentatsiyani 3-5 ta mantiqiy bo'limga ajrat: [{"nomi": bo'lim nomi 2-6 so'z, "image_query": inglizcha Wikipedia nomi yoki null, "image_prompt": inglizcha rasm tavsifi}]. Har bir slaydga "bolim": shu slayd tegishli bo'lim raqami (1, 2, 3...) qo'sh; bo'limlar tartib bilan ketsin.
+BO'LIMLAR: "bolimlar" — prezentatsiyani ${sections || "3-5"} ta mantiqiy bo'limga ajrat: [{"nomi": bo'lim nomi 2-6 so'z, "image_query": inglizcha Wikipedia nomi yoki null, "image_prompt": inglizcha rasm tavsifi}]. Har bir slaydga "bolim": shu slayd tegishli bo'lim raqami (1, 2, 3...) qo'sh; bo'limlar tartib bilan ketsin.
 FAN: yuqori darajadagi "fan" — mavzu qaysi fanga tegishli, FAQAT shulardan biri: tarix (O'zbekiston va Markaziy Osiyo tarixi), tarix-jahon (jahon va qadimgi dunyo tarixi), ona-tili, adabiyot, chet-tili, matematika, fizika, kimyo, biologiya, geografiya, informatika, huquq, iqtisodiyot, texnologiya, musiqa, san-at, jismoniy-tarbiya, astronomiya, tarbiya, umumiy.
 IKONKALAR: "image" slaydida "icons" — har bir punkt uchun bittadan ikonka nomi (punktlar soniga teng massiv); "pictogram" va "facts" elementlarida "icon". Faqat shu ro'yxatdan: ${ICON_NAMES.join(", ")}.
 ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazmunini KO'RGAZMALI TUSHUNTIRADIGAN rasm uchun: {"tasvir": inglizcha 1-3 gap — nimani chizish kerak (jarayon, sabab→oqibat, taqqoslash, tuzilma, tarixiy sahna, obyekt qismlari...), qaysi obyektlar, strelkalar, bosqichlar; "yozuvlar": rasm ustiga yoziladigan 2-5 ta JUDA qisqa yorliq (1-3 so'z) ${LANGS_NAME(lang)} tilida}. Rasm mazmunni tushuntirsin, shunchaki bezak bo'lmasin.
@@ -218,9 +218,9 @@ Faqat JSON qaytar:
  ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "reja":["..."],"motivatsiya":{"metod":"...","savol":"...","javob":"..."},"interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","vizual":["..."]}],"reflektsiya":["..."],"uyga_vazifa":"..."' : ""}}`;
 }
 
-export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki }) {
+export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki, sections }) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
-  const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus }) +
+  const p = presentationPrompt({ topic, count, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus, sections }) +
     (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
   const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
   if (count <= 16) {
@@ -235,12 +235,12 @@ export async function makePresentationData(env, { topic, count, lang, notes, qui
 }
 
 // Katta prezentatsiyaning bir qismi (workflow'da har qism alohida qadam — vaqt chegarasiga sig'ishi uchun)
-export async function makePresPart(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki }, part, data = null) {
+export async function makePresPart(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki, sections }, part, data = null) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
   const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
   const c1 = Math.ceil(count / 2), c2 = count - c1;
   if (part === 1) {
-  const p1 = presentationPrompt({ topic, count: c1, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus }) +
+  const p1 = presentationPrompt({ topic, count: c1, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus, sections }) +
     `\n\nMUHIM: bu ${count} slaydlik prezentatsiyaning 1-QISMI. Faqat dastlabki ${c1} ta asosiy slaydni yoz (mavzuning birinchi yarmi), «Xulosa» slaydini YOZMA — u 2-qismda bo'ladi.${methods ? ` "reja" — butun ${count} slaydlik prezentatsiya uchun 4-6 band.` : ""}` + tail;
     const data = await llmJson(env, { prompt: p1, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
     if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
