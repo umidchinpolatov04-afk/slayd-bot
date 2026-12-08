@@ -1865,6 +1865,8 @@ export function addLessonSlides(data) {
   const orig = data.slides || [], out = [], mt = data.motivatsiya || {}, inter = (data.interaktiv || []).filter(x => x?.nomi).slice(0, 3);
   if (mt.savol) out.push({ layout: "question", metod: String(mt.metod || "Qarmoq").replace(/[«»]|metodi/g, "").trim(), text: mt.savol, title: mt.metod || "" });
   if ((data.reja || []).length >= 3) out.push({ layout: "agenda", items: data.reja });
+  const bg = (data.bloom_maqsadlar || []).filter(g => g?.maqsad), bq = (data.bloom_savollar || []).filter(g => g?.savol);
+  if (bg.length >= 4) { out.push({ layout: "bloom_goals", items: bg }); data._bloom = true; }
   const mk = m => ({ layout: "method", title: /metod/i.test(m.nomi) ? String(m.nomi) : `«${String(m.nomi).replace(/[«»]/g, "")}» metodi`, task: m.topshiriq || "", items: (m.vizual || []).map(x => typeof x === "string" ? x : Object.values(x || {}).join(" — ")), _mt: m });
   const last = orig.length - 1, placed = new Set(); let ci = 0;
   orig.forEach((sl, i) => {
@@ -1875,6 +1877,7 @@ export function addLessonSlides(data) {
     if (i === last - 1) inter.forEach((m, k) => { if (!placed.has(k)) { put(m); placed.add(k); } }); // joyi noto'g'ri bo'lsa — xulosadan oldin
   });
   if (mt.javob && /zeyn|zeig/i.test(mt.metod || "")) out.push({ layout: "question", answer: true, metod: "Zeyngarnik", text: mt.javob });
+  if (bq.length >= 4) { out.push({ layout: "bloom_questions", items: bq }); data._bloom = true; }
   if ((data.reflektsiya || []).length || data.uyga_vazifa) out.push({ layout: "closing", refl: data.reflektsiya || [], home: data.uyga_vazifa || "" });
   data.slides = out;
   return data;
@@ -1938,7 +1941,61 @@ function explainSlide(t, d, n, total) {
   return s;
 }
 
-const LAYOUTS = { explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+// ---- Bloom taksonomiyasi ----
+const BLOOM = [
+  { uz: "Bilish", ru: "Знание", en: "Remember", c: "7B3FA0" },
+  { uz: "Tushunish", ru: "Понимание", en: "Understand", c: "2F6DB5" },
+  { uz: "Qo‘llash", ru: "Применение", en: "Apply", c: "2E9B6A" },
+  { uz: "Tahlil", ru: "Анализ", en: "Analyze", c: "D9A21B" },
+  { uz: "Baholash", ru: "Оценка", en: "Evaluate", c: "E0702A" },
+  { uz: "Yaratish", ru: "Создание", en: "Create", c: "C8382F" },
+];
+const bloomName = i => { const b = BLOOM[i]; return (STR === STRINGS.ru ? b.ru : STR === STRINGS.en ? b.en : b.uz); };
+const bloomLv = x => { const k = Math.round(Number(x)); return k >= 1 && k <= 6 ? k - 1 : -1; };
+function bloomBadge(s, lv) {
+  const b = BLOOM[lv], w = 1.75 * IN, h = 0.34 * IN, x = 0.45 * IN, y = H - 0.55 * IN;
+  s.shape(x, y, w, h, { geom: "roundRect", color: b.c, adj: '<a:gd name="adj" fmla="val 50000"/>' });
+  s.text(x, y, w, h, [{ t: `${lv + 1} · ${bloomName(lv)}`, sz: 1050, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+}
+// Maqsadlar: 6 qavatli Bloom piramidasi (pastda Bilish, tepada Yaratish) + har daraja maqsadi
+function bloomGoalsSlide(t, d, n, total) {
+  const s = new Slide(t.light);
+  header(s, t, d.title || STR.bloomGoals || "Dars maqsadlari (Bloom taksonomiyasi)", n, total);
+  const goals = Array.from({ length: 6 }, (_, i) => (d.items || []).find(g => bloomLv(g.daraja) === i)?.maqsad || "");
+  const top = 1.6 * IN, Ht = 5.2 * IN, Wb = 5.4 * IN, cx = 3.35 * IN, gap = 0.06 * IN, h = (Ht - gap * 5) / 6;
+  for (let r = 0; r < 6; r++) {
+    const lv = 5 - r, b = BLOOM[lv], _a = s.mark();
+    const y0 = top + r * (h + gap), wTop = Wb * (0.18 + 0.82 * (r * (h + gap)) / Ht), wBot = Wb * (0.18 + 0.82 * (r * (h + gap) + h) / Ht);
+    const inset = (wBot - wTop) / 2, adj = Math.round(inset / Math.min(wBot, h) * 100000);
+    s.shape(cx - wBot / 2, y0, wBot, h, { geom: "trapezoid", color: b.c, adj: `<a:gd name="adj" fmla="val ${adj}"/>` });
+    s.text(cx - wBot / 2, y0, wBot, h, [{ t: bloomName(lv), sz: 1700, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+    const ty = y0 + h / 2, lx = 6.35 * IN;
+    s.line(cx + wBot / 2 - inset / 2 + 0.08 * IN, ty, lx - 0.1 * IN, ty, b.c, 12700);
+    s.shape(lx - 0.17 * IN, ty - 0.07 * IN, 0.14 * IN, 0.14 * IN, { geom: "ellipse", color: b.c });
+    s.text(lx, y0 - 0.04 * IN, W - lx - 0.6 * IN, h + 0.08 * IN, [{ t: goals[lv], sz: 1500, color: t.text }], { anchor: "ctr", inset: 0 });
+    s.anim(_a);
+  }
+  return s;
+}
+// Yakuniy savollar: 6 ta karta, har biri o'z Bloom darajasi rangida
+function bloomQuestionsSlide(t, d, n, total) {
+  const s = new Slide(t.light);
+  header(s, t, d.title || STR.bloomQs || "Bloom savollari", n, total);
+  const qs = Array.from({ length: 6 }, (_, i) => (d.items || []).find(g => bloomLv(g.daraja) === i)?.savol || "");
+  const x0 = 0.6 * IN, y0 = 1.6 * IN, gx = 0.25 * IN, gy = 0.22 * IN, cw = (W - 2 * x0 - 2 * gx) / 3, ch = (H - y0 - 0.75 * IN - gy) / 2;
+  let fs = 2000; while (fs > 1100 && !qs.every(q => measure([{ t: q, sz: fs }], cw - 0.4 * IN, 0, 1) <= ch - 0.8 * IN)) fs -= 100;
+  qs.forEach((q, i) => {
+    const b = BLOOM[i], x = x0 + (i % 3) * (cw + gx), y = y0 + Math.floor(i / 3) * (ch + gy), _a = s.mark();
+    s.shape(x, y, cw, ch, { geom: "roundRect", color: "FFFFFF", line: b.c, lineW: 19050, shadow: true, adj: '<a:gd name="adj" fmla="val 8000"/>' });
+    s.shape(x, y, cw, 0.55 * IN, { geom: "round2SameRect", color: b.c, adj: '<a:gd name="adj1" fmla="val 30000"/><a:gd name="adj2" fmla="val 0"/>' });
+    s.text(x + 0.15 * IN, y, cw - 0.3 * IN, 0.55 * IN, [{ t: `${i + 1}. ${bloomName(i)}`, sz: 1600, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0, fit: false });
+    s.text(x + 0.2 * IN, y + 0.65 * IN, cw - 0.4 * IN, ch - 0.8 * IN, [{ t: q, sz: fs, color: t.text }], { anchor: "ctr", inset: 0, fit: false });
+    s.anim(_a);
+  });
+  return s;
+}
+
+const LAYOUTS = { bloom_goals: bloomGoalsSlide, bloom_questions: bloomQuestionsSlide, explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
@@ -1980,6 +2037,7 @@ export async function buildPptx(data, opts = {}) {
     const tt = t.style ? { ...t, _eb: sec || data.title } : t;
     let sl;
     try { sl = fn(tt, d, i + 1, total); } catch { sl = imageSlide(t, { title: d.title, bullets: d.bullets || [] }, i + 1, total); }
+    if (data._bloom && bloomLv(d.bloom) >= 0 && !["section", "question", "agenda", "method", "closing", "bloom_goals", "bloom_questions"].includes(d.layout)) bloomBadge(sl, bloomLv(d.bloom));
     slides.push(sl); notes.push(d.notes || "");
   });
   let n = data.slides.length;

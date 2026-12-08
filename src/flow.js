@@ -68,7 +68,7 @@ async function tick(env, p, text, from, to, est, fn) {
 
 // Jami slaydlar → AI yozadigan asosiy slaydlar soni
 const secCount = total => total <= 18 ? 2 : total <= 25 ? 3 : 4;
-const contentCount = (total, metod, quiz) => Math.max(7, total - 2 - secCount(total) - (metod ? (total <= 20 ? 4 : 5) : 0) - (quiz ? 3 : 0));
+const contentCount = (total, metod, quiz) => Math.max(7, total - 2 - secCount(total) - (metod ? (total <= 20 ? 6 : 7) : 0) - (quiz ? 3 : 0));
 
 // ---------------- Har bir xizmat: make — AI matn tuzadi, file — tayyor faylni yig'adi ----------------
 const GEN = {
@@ -91,7 +91,7 @@ const GEN = {
       // Ortiqcha bo'lsa, xulosadan oldingi oddiy slaydlardan qisqartiramiz (bo'lim, metod va xulosa saqlanadi)
       const extra = d.slides.length + 2 + (o.quiz && d.quiz?.length ? 3 : 0) - total;
       if (extra > 0) {
-        const keep = new Set(["section", "question", "agenda", "method", "closing", "table", "venn", "swot", "explain"]);
+        const keep = new Set(["section", "question", "agenda", "method", "closing", "bloom_goals", "bloom_questions", "table", "venn", "swot", "explain"]);
         const cand = d.slides.map((s, i) => i).filter(i => i > 0 && i < d.slides.length - 2 && !keep.has(d.slides[i].layout) && d.slides[i + 1]?.layout !== "section");
         const drop = new Set(cand.filter((_, k) => k % 2 === 1).slice(0, extra).concat(cand.filter((_, k) => k % 2 === 0)).slice(0, extra));
         d.slides = d.slides.filter((_, i) => !drop.has(i));

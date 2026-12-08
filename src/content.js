@@ -177,6 +177,10 @@ DARS TUZILISHI (prezentatsiya darsda ishlatiladi — quyidagi maydonlarni ham to
 "interaktiv" — 2 ta interaktiv mashq slaydi, faqat quyidagi ro'yxatdagi metodlardan (mavzuga eng mosini tanla):
 ${slideMethodPicks(6)}
   Har biri: {"nomi": "«...» metodi", "joy": qaysi asosiy slayddan keyin qo'yiladi (1..${count} raqam, mavzu tushuntirilgandan keyin), "topshiriq": o'quvchilarga 1-2 gaplik aniq topshiriq, "vizual": shu metodning VIZUAL ko'rsatmasiga AYNAN mos massiv, SHU MAVZUDAN aniq faktlar bilan}.
+BLOOM TAKSONOMIYASI (prezentatsiya Bloom darajalari bo'yicha quriladi):
+- Asosiy slaydlar oddiydan murakkabga borsin va har biriga "bloom" raqami qo'y: 1 — Bilish (faktlar, ta'riflar, sanalar), 2 — Tushunish (sabab, mohiyat, tushuntirish), 3 — Qo'llash (misol, amaliy holat, xarita), 4 — Tahlil (taqqoslash, jadval, Venn, sabab-oqibat), 5 — Baholash (SWOT, afzallik-kamchilik, ahamiyat, xulosa), 6 — Yaratish (loyiha, taklif, yangi g'oya). Avval 1-2, so'ng 3-4, oxirida 5-6 darajali slaydlar bo'lsin; har darajadan kamida bitta.
+"bloom_maqsadlar" — dars maqsadlari: aynan 6 ta {"daraja": 1..6, "maqsad": o'quvchi nima qila olishi, Bloom fe'li bilan (8-16 so'z), masalan "Temur yurishlari sanalarini sanab beradi"}.
+"bloom_savollar" — dars yakunidagi savollar: aynan 6 ta {"daraja": 1..6, "savol": shu darajaga mos savol yoki topshiriq (10-25 so'z)}.
 "reflektsiya" — dars yakunida 3 ta savol (masalan «Bugun nimani bilib oldim?»), "uyga_vazifa" — 1-2 gaplik aniq uyga vazifa.` : ""}
 ${quiz ? `
 Test: "quiz" maydoniga mavzu bo'yicha 5 ta test savoli yoz: {"q": savol, "options": [4 ta variant], "answer": to'g'ri variant indeksi 0-3}. To'g'ri javoblar har xil o'rinlarda bo'lsin, variantlar qisqa (1-6 so'z).` : ""}
@@ -216,7 +220,7 @@ Faqat JSON qaytar:
   {"layout":"proscons","title":"...","pros":["..."],"cons":["..."]},
   {"layout":"numbered","title":"...","items":[{"name":"...","text":"..."}]},
   {"layout":"quote","title":"...","quote":"...","author":"...","image_query":"...","image_prompt":"..."}
- ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "reja":["..."],"motivatsiya":{"metod":"...","savol":"...","javob":"..."},"interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","vizual":["..."]}],"reflektsiya":["..."],"uyga_vazifa":"..."' : ""}}`;
+ ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "reja":["..."],"motivatsiya":{"metod":"...","savol":"...","javob":"..."},"bloom_maqsadlar":[{"daraja":1,"maqsad":"..."}],"bloom_savollar":[{"daraja":1,"savol":"..."}],"interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","vizual":["..."]}],"reflektsiya":["..."],"uyga_vazifa":"..."' : ""}}`;
 }
 
 export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki, sections }) {
