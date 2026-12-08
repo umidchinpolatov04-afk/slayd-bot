@@ -2018,5 +2018,1334 @@
 "en": "pliers",
 "uz": "ombir"
 }
+],
+"shaxs-uz-1": [
+{
+"en": "Queen Tomyris of the Massagetae",
+"uz": "To'maris",
+"keys": [
+"to'maris",
+"tomiris",
+"tomyris"
+],
+"person": true
+},
+{
+"en": "Shiraq, Saka shepherd hero",
+"uz": "Shiroq",
+"keys": [
+"shiroq"
+],
+"person": true
+},
+{
+"en": "Spitamenes, Sogdian leader",
+"uz": "Spitamen",
+"keys": [
+"spitamen"
+],
+"person": true
+},
+{
+"en": "Kanishka, Kushan emperor",
+"uz": "Kanishka",
+"keys": [
+"kanishka",
+"kushon podshosi"
+],
+"person": true
+},
+{
+"en": "Devashtich, Sogdian ruler of Panjikent",
+"uz": "Devashtich",
+"keys": [
+"devashtich"
+],
+"person": true
+},
+{
+"en": "al-Muqanna, veiled rebel leader",
+"uz": "Muqanna",
+"keys": [
+"muqanna"
+],
+"person": true
+},
+{
+"en": "Ismail Samani",
+"uz": "Ismoil Somoniy",
+"keys": [
+"ismoil somoniy",
+"ismail samani"
+],
+"person": true
+},
+{
+"en": "Rudaki, poet",
+"uz": "Rudakiy",
+"keys": [
+"rudakiy",
+"rudaki"
+],
+"person": true
+},
+{
+"en": "al-Khwarizmi, mathematician",
+"uz": "Muhammad al-Xorazmiy",
+"keys": [
+"xorazmiy",
+"al-xorazmiy",
+"khwarizmi"
+],
+"person": true
+},
+{
+"en": "Ahmad al-Farghani, astronomer",
+"uz": "Ahmad al-Farg'oniy",
+"keys": [
+"farg'oniy",
+"al-farg'oniy",
+"farghani"
+],
+"person": true
+},
+{
+"en": "al-Farabi, philosopher",
+"uz": "Abu Nasr Forobiy",
+"keys": [
+"forobiy",
+"farabi"
+],
+"person": true
+},
+{
+"en": "al-Biruni, scholar",
+"uz": "Abu Rayhon Beruniy",
+"keys": [
+"beruniy",
+"biruni"
+],
+"person": true
+},
+{
+"en": "Avicenna (Ibn Sina), physician",
+"uz": "Abu Ali ibn Sino",
+"keys": [
+"ibn sino",
+"avitsenna",
+"avicenna",
+"ibn sina"
+],
+"person": true
+},
+{
+"en": "Narshakhi, historian of Bukhara",
+"uz": "Narshaxiy",
+"keys": [
+"narshaxiy"
+],
+"person": true
+},
+{
+"en": "Mahmud of Ghazni",
+"uz": "Mahmud G'aznaviy",
+"keys": [
+"mahmud g'aznaviy",
+"g'aznaviy"
+],
+"person": true
+},
+{
+"en": "Mahmud al-Kashgari, linguist",
+"uz": "Mahmud Koshg'ariy",
+"keys": [
+"koshg'ariy",
+"kashgari"
+],
+"person": true
+},
+{
+"en": "Yusuf Khass Hajib, poet",
+"uz": "Yusuf Xos Hojib",
+"keys": [
+"yusuf xos hojib",
+"xos hojib"
+],
+"person": true
+},
+{
+"en": "Ahmad Yugnaki, poet",
+"uz": "Ahmad Yugnakiy",
+"keys": [
+"yugnakiy"
+],
+"person": true
+},
+{
+"en": "al-Zamakhshari, linguist",
+"uz": "Mahmud Zamaxshariy",
+"keys": [
+"zamaxshariy"
+],
+"person": true
+},
+{
+"en": "Alp Arslan, Seljuk sultan",
+"uz": "Alp Arslon",
+"keys": [
+"alp arslon",
+"alp arslan"
+],
+"person": true
+},
+{
+"en": "Muhammad II of Khwarazm",
+"uz": "Muhammad Xorazmshoh",
+"keys": [
+"muhammad xorazmshoh",
+"alouddin muhammad",
+"alovuddin muhammad"
+],
+"person": true
+},
+{
+"en": "Jalal ad-Din Mingburnu",
+"uz": "Jaloliddin Manguberdi",
+"keys": [
+"jaloliddin",
+"manguberdi",
+"mangu berdi"
+],
+"person": true
+},
+{
+"en": "Temur Malik, defender of Khujand",
+"uz": "Temur Malik",
+"keys": [
+"temur malik"
+],
+"person": true
+},
+{
+"en": "Mahmud Tarabi, rebel leader",
+"uz": "Mahmud Torobiy",
+"keys": [
+"torobiy"
+],
+"person": true
+},
+{
+"en": "Genghis Khan",
+"uz": "Chingizxon",
+"keys": [
+"chingizxon",
+"chingiz xon",
+"genghis khan"
+],
+"person": true
+}
+],
+"shaxs-uz-2": [
+{
+"en": "Amir Timur (Tamerlane)",
+"uz": "Amir Temur",
+"keys": [
+"amir temur",
+"sohibqiron",
+"temuriy hukmdor",
+"tamerlane",
+"timur"
+],
+"person": true
+},
+{
+"en": "Saray Mulk Khanum (Bibi Khanum)",
+"uz": "Saroy Mulk xonim",
+"keys": [
+"saroy mulk",
+"bibixonim"
+],
+"person": true
+},
+{
+"en": "Shah Rukh",
+"uz": "Shohruh Mirzo",
+"keys": [
+"shohruh"
+],
+"person": true
+},
+{
+"en": "Ulugh Beg, astronomer king",
+"uz": "Mirzo Ulug'bek",
+"keys": [
+"ulug'bek",
+"ulugh beg"
+],
+"person": true
+},
+{
+"en": "Gawhar Shad",
+"uz": "Gavharshodbegim",
+"keys": [
+"gavharshod"
+],
+"person": true
+},
+{
+"en": "Ali Qushji, astronomer",
+"uz": "Ali Qushchi",
+"keys": [
+"ali qushchi",
+"qushchi"
+],
+"person": true
+},
+{
+"en": "Qadi Zada al-Rumi, mathematician",
+"uz": "Qozizoda Rumiy",
+"keys": [
+"qozizoda rumiy"
+],
+"person": true
+},
+{
+"en": "Jamshid al-Kashi, mathematician",
+"uz": "G'iyosiddin Koshiy",
+"keys": [
+"g'iyosiddin koshiy",
+"jamshid koshiy",
+"al-koshiy"
+],
+"person": true
+},
+{
+"en": "Alisher Navoi, poet",
+"uz": "Alisher Navoiy",
+"keys": [
+"navoiy",
+"alisher navoiy",
+"navoi"
+],
+"person": true
+},
+{
+"en": "Jami, Persian poet",
+"uz": "Abdurahmon Jomiy",
+"keys": [
+"jomiy",
+"abdurahmon jomiy"
+],
+"person": true
+},
+{
+"en": "Sultan Husayn Bayqara",
+"uz": "Husayn Boyqaro",
+"keys": [
+"husayn boyqaro",
+"boyqaro"
+],
+"person": true
+},
+{
+"en": "Kamal ud-Din Behzad, miniature painter",
+"uz": "Kamoliddin Behzod",
+"keys": [
+"behzod",
+"bihzod"
+],
+"person": true
+},
+{
+"en": "Sharaf ad-Din Ali Yazdi, historian",
+"uz": "Sharafiddin Ali Yazdiy",
+"keys": [
+"ali yazdiy",
+"yazdiy"
+],
+"person": true
+},
+{
+"en": "Lutfi, poet",
+"uz": "Lutfiy",
+"keys": [
+"lutfiy"
+],
+"person": true
+},
+{
+"en": "Babur, founder of the Mughal empire",
+"uz": "Zahiriddin Muhammad Bobur",
+"keys": [
+"bobur",
+"zahiriddin muhammad bobur",
+"babur"
+],
+"person": true
+},
+{
+"en": "Gulbadan Begum",
+"uz": "Gulbadanbegim",
+"keys": [
+"gulbadanbegim",
+"gulbadan"
+],
+"person": true
+},
+{
+"en": "Humayun, Mughal emperor",
+"uz": "Humoyun",
+"keys": [
+"humoyun",
+"humayun"
+],
+"person": true
+},
+{
+"en": "Akbar the Great",
+"uz": "Akbarshoh",
+"keys": [
+"akbarshoh",
+"akbar"
+],
+"person": true
+},
+{
+"en": "Shah Jahan",
+"uz": "Shoh Jahon",
+"keys": [
+"shoh jahon",
+"shah jahan"
+],
+"person": true
+},
+{
+"en": "Mirza Muhammad Haidar Dughlat",
+"uz": "Mirzo Haydar",
+"keys": [
+"mirzo haydar"
+],
+"person": true
+},
+{
+"en": "Muhammad Shaybani Khan",
+"uz": "Muhammad Shayboniyxon",
+"keys": [
+"shayboniyxon",
+"shayboniy"
+],
+"person": true
+},
+{
+"en": "Ubaydullah Khan of Bukhara",
+"uz": "Ubaydullaxon",
+"keys": [
+"ubaydullaxon"
+],
+"person": true
+},
+{
+"en": "Abdullah Khan II of Bukhara",
+"uz": "Abdullaxon II",
+"keys": [
+"abdullaxon"
+],
+"person": true
+},
+{
+"en": "Hafiz Tanish Bukhari, historian",
+"uz": "Hofiz Tanish Buxoriy",
+"keys": [
+"hofiz tanish"
+],
+"person": true
+},
+{
+"en": "Ibn Arabshah, historian",
+"uz": "Ibn Arabshoh",
+"keys": [
+"ibn arabshoh"
+],
+"person": true
+}
+],
+"shaxs-uz-3": [
+{
+"en": "Abu al-Ghazi Bahadur Khan of Khiva",
+"uz": "Abulg'oziy Bahodirxon",
+"keys": [
+"abulg'oziy"
+],
+"person": true
+},
+{
+"en": "Muhammad Rahim Khan II Feruz",
+"uz": "Muhammad Rahimxon Feruz",
+"keys": [
+"feruz",
+"muhammad rahimxon"
+],
+"person": true
+},
+{
+"en": "Ogahi, poet and historian",
+"uz": "Ogahiy",
+"keys": [
+"ogahiy"
+],
+"person": true
+},
+{
+"en": "Munis Khorezmi, poet",
+"uz": "Munis Xorazmiy",
+"keys": [
+"munis"
+],
+"person": true
+},
+{
+"en": "Nodira, poetess of Kokand",
+"uz": "Nodirabegim",
+"keys": [
+"nodira",
+"nodirabegim"
+],
+"person": true
+},
+{
+"en": "Uvaysiy, poetess",
+"uz": "Uvaysiy",
+"keys": [
+"uvaysiy"
+],
+"person": true
+},
+{
+"en": "Mashrab, poet",
+"uz": "Boborahim Mashrab",
+"keys": [
+"mashrab"
+],
+"person": true
+},
+{
+"en": "Umar Khan of Kokand",
+"uz": "Amir Umarxon",
+"keys": [
+"umarxon"
+],
+"person": true
+},
+{
+"en": "Nasrullah Khan of Bukhara",
+"uz": "Amir Nasrulloxon",
+"keys": [
+"nasrulloxon"
+],
+"person": true
+},
+{
+"en": "Alim Khan, last Emir of Bukhara",
+"uz": "Amir Olimxon",
+"keys": [
+"olimxon"
+],
+"person": true
+},
+{
+"en": "Khudayar Khan of Kokand",
+"uz": "Xudoyorxon",
+"keys": [
+"xudoyorxon"
+],
+"person": true
+},
+{
+"en": "Muqimi, poet",
+"uz": "Muqimiy",
+"keys": [
+"muqimiy"
+],
+"person": true
+},
+{
+"en": "Furqat, poet",
+"uz": "Furqat",
+"keys": [
+"furqat"
+],
+"person": true
+},
+{
+"en": "Zavqi, satirical poet",
+"uz": "Zavqiy",
+"keys": [
+"zavqiy"
+],
+"person": true
+},
+{
+"en": "Ishaq Khan Ibrat, enlightener",
+"uz": "Ishoqxon Ibrat",
+"keys": [
+"ibrat",
+"ishoqxon"
+],
+"person": true
+},
+{
+"en": "Mahmudkhoja Behbudi, Jadid leader",
+"uz": "Mahmudxo'ja Behbudiy",
+"keys": [
+"behbudiy"
+],
+"person": true
+},
+{
+"en": "Munawwar Qari Abdurashidkhanov",
+"uz": "Munavvar qori",
+"keys": [
+"munavvar qori"
+],
+"person": true
+},
+{
+"en": "Abdulla Avloni, educator",
+"uz": "Abdulla Avloniy",
+"keys": [
+"avloniy"
+],
+"person": true
+},
+{
+"en": "Abdurauf Fitrat, writer",
+"uz": "Abdurauf Fitrat",
+"keys": [
+"fitrat"
+],
+"person": true
+},
+{
+"en": "Abdulla Qodiriy, novelist",
+"uz": "Abdulla Qodiriy",
+"keys": [
+"qodiriy"
+],
+"person": true
+},
+{
+"en": "Cho'lpon, poet",
+"uz": "Abdulhamid Cho'lpon",
+"keys": [
+"cho'lpon"
+],
+"person": true
+},
+{
+"en": "Usmon Nosir, poet",
+"uz": "Usmon Nosir",
+"keys": [
+"usmon nosir"
+],
+"person": true
+},
+{
+"en": "Hamza Hakimzoda Niyoziy, writer",
+"uz": "Hamza Hakimzoda",
+"keys": [
+"hamza hakimzoda",
+"hamza niyoziy"
+],
+"person": true
+},
+{
+"en": "Fayzulla Khodzhayev, statesman",
+"uz": "Fayzulla Xo'jayev",
+"keys": [
+"fayzulla xo'jayev"
+],
+"person": true
+},
+{
+"en": "Akmal Ikramov, statesman",
+"uz": "Akmal Ikromov",
+"keys": [
+"akmal ikromov"
+],
+"person": true
+}
+],
+"shaxs-jahon-1": [
+{
+"en": "Hammurabi, king of Babylon",
+"uz": "Hammurapi",
+"keys": [
+"hammurapi",
+"hammurabi"
+],
+"person": true
+},
+{
+"en": "Pharaoh Ramesses II",
+"uz": "Ramses II",
+"keys": [
+"ramses"
+],
+"person": true
+},
+{
+"en": "Pharaoh Tutankhamun",
+"uz": "Tutanxamon",
+"keys": [
+"tutanxamon",
+"tutankhamun"
+],
+"person": true
+},
+{
+"en": "Queen Nefertiti",
+"uz": "Nefertiti",
+"keys": [
+"nefertiti"
+],
+"person": true
+},
+{
+"en": "Cyrus the Great",
+"uz": "Kir II",
+"keys": [
+"kir ii",
+"buyuk kir",
+"cyrus"
+],
+"person": true
+},
+{
+"en": "Darius the Great",
+"uz": "Doro I",
+"keys": [
+"doro i",
+"buyuk doro",
+"darius"
+],
+"person": true
+},
+{
+"en": "Pythagoras",
+"uz": "Pifagor",
+"keys": [
+"pifagor",
+"pythagoras"
+],
+"person": true
+},
+{
+"en": "Herodotus",
+"uz": "Gerodot",
+"keys": [
+"gerodot",
+"herodotus"
+],
+"person": true
+},
+{
+"en": "Socrates",
+"uz": "Sokrat",
+"keys": [
+"sokrat",
+"socrates"
+],
+"person": true
+},
+{
+"en": "Plato",
+"uz": "Platon",
+"keys": [
+"platon",
+"aflotun",
+"plato"
+],
+"person": true
+},
+{
+"en": "Aristotle",
+"uz": "Arastu",
+"keys": [
+"arastu",
+"aristotel",
+"aristotle"
+],
+"person": true
+},
+{
+"en": "Alexander the Great",
+"uz": "Aleksandr Makedonskiy",
+"keys": [
+"makedonskiy",
+"iskandar zulqarnayn",
+"alexander the great"
+],
+"person": true
+},
+{
+"en": "Archimedes",
+"uz": "Arximed",
+"keys": [
+"arximed",
+"archimedes"
+],
+"person": true
+},
+{
+"en": "Hannibal Barca",
+"uz": "Gannibal",
+"keys": [
+"gannibal",
+"hannibal"
+],
+"person": true
+},
+{
+"en": "Spartacus",
+"uz": "Spartak",
+"keys": [
+"spartak",
+"spartacus"
+],
+"person": true
+},
+{
+"en": "Julius Caesar",
+"uz": "Yuliy Sezar",
+"keys": [
+"sezar",
+"yuliy sezar",
+"julius caesar"
+],
+"person": true
+},
+{
+"en": "Cleopatra VII",
+"uz": "Kleopatra",
+"keys": [
+"kleopatra",
+"cleopatra"
+],
+"person": true
+},
+{
+"en": "Emperor Augustus",
+"uz": "Oktavian Avgust",
+"keys": [
+"oktavian",
+"avgust imperator",
+"augustus"
+],
+"person": true
+},
+{
+"en": "Confucius",
+"uz": "Konfutsiy",
+"keys": [
+"konfutsiy",
+"confucius"
+],
+"person": true
+},
+{
+"en": "Qin Shi Huang",
+"uz": "Sin Shixuandi",
+"keys": [
+"shixuandi",
+"qin shi huang"
+],
+"person": true
+},
+{
+"en": "Attila the Hun",
+"uz": "Attila",
+"keys": [
+"attila"
+],
+"person": true
+},
+{
+"en": "Emperor Justinian I",
+"uz": "Yustinian",
+"keys": [
+"yustinian",
+"justinian"
+],
+"person": true
+},
+{
+"en": "Charlemagne",
+"uz": "Buyuk Karl",
+"keys": [
+"buyuk karl",
+"karl buyuk",
+"charlemagne"
+],
+"person": true
+},
+{
+"en": "Harun al-Rashid, caliph",
+"uz": "Horun ar-Rashid",
+"keys": [
+"horun ar-rashid",
+"harun al-rashid"
+],
+"person": true
+},
+{
+"en": "Marco Polo",
+"uz": "Marko Polo",
+"keys": [
+"marko polo",
+"marco polo"
+],
+"person": true
+}
+],
+"shaxs-jahon-2": [
+{
+"en": "Ibn Battuta, traveller",
+"uz": "Ibn Battuta",
+"keys": [
+"ibn battuta"
+],
+"person": true
+},
+{
+"en": "Joan of Arc",
+"uz": "Jan d'Ark",
+"keys": [
+"jan d'ark",
+"joan of arc"
+],
+"person": true
+},
+{
+"en": "Johannes Gutenberg",
+"uz": "Iogann Gutenberg",
+"keys": [
+"gutenberg"
+],
+"person": true
+},
+{
+"en": "Christopher Columbus",
+"uz": "Kristofor Kolumb",
+"keys": [
+"kolumb",
+"columbus"
+],
+"person": true
+},
+{
+"en": "Vasco da Gama",
+"uz": "Vasko da Gama",
+"keys": [
+"vasko da gama",
+"vasco da gama"
+],
+"person": true
+},
+{
+"en": "Ferdinand Magellan",
+"uz": "Fernan Magellan",
+"keys": [
+"magellan"
+],
+"person": true
+},
+{
+"en": "Leonardo da Vinci",
+"uz": "Leonardo da Vinchi",
+"keys": [
+"leonardo da vinchi",
+"da vinci"
+],
+"person": true
+},
+{
+"en": "Michelangelo",
+"uz": "Mikelanjelo",
+"keys": [
+"mikelanjelo",
+"michelangelo"
+],
+"person": true
+},
+{
+"en": "Nicolaus Copernicus",
+"uz": "Nikolay Kopernik",
+"keys": [
+"kopernik",
+"copernicus"
+],
+"person": true
+},
+{
+"en": "Galileo Galilei",
+"uz": "Galileo Galiley",
+"keys": [
+"galiley",
+"galileo"
+],
+"person": true
+},
+{
+"en": "Sultan Mehmed II the Conqueror",
+"uz": "Mehmed II Fotih",
+"keys": [
+"mehmed ii",
+"mehmed fotih",
+"sulton mehmed"
+],
+"person": true
+},
+{
+"en": "Suleiman the Magnificent",
+"uz": "Sulaymon Qonuniy",
+"keys": [
+"sulaymon qonuniy",
+"suleiman"
+],
+"person": true
+},
+{
+"en": "Queen Elizabeth I of England",
+"uz": "Yelizaveta I",
+"keys": [
+"yelizaveta i",
+"elizabeth i"
+],
+"person": true
+},
+{
+"en": "William Shakespeare",
+"uz": "Uilyam Shekspir",
+"keys": [
+"shekspir",
+"shakespeare"
+],
+"person": true
+},
+{
+"en": "Ivan the Terrible",
+"uz": "Ivan IV Grozniy",
+"keys": [
+"ivan iv",
+"ivan grozniy"
+],
+"person": true
+},
+{
+"en": "Peter the Great",
+"uz": "Pyotr I",
+"keys": [
+"pyotr i",
+"buyuk pyotr",
+"peter the great"
+],
+"person": true
+},
+{
+"en": "Isaac Newton",
+"uz": "Isaak Nyuton",
+"keys": [
+"nyuton",
+"newton"
+],
+"person": true
+},
+{
+"en": "Louis XIV of France",
+"uz": "Lyudovik XIV",
+"keys": [
+"lyudovik xiv",
+"louis xiv"
+],
+"person": true
+},
+{
+"en": "Catherine the Great",
+"uz": "Yekaterina II",
+"keys": [
+"yekaterina ii",
+"catherine the great"
+],
+"person": true
+},
+{
+"en": "George Washington",
+"uz": "Jorj Vashington",
+"keys": [
+"vashington",
+"washington"
+],
+"person": true
+},
+{
+"en": "Benjamin Franklin",
+"uz": "Benjamin Franklin",
+"keys": [
+"franklin"
+],
+"person": true
+},
+{
+"en": "Voltaire",
+"uz": "Volter",
+"keys": [
+"volter",
+"voltaire"
+],
+"person": true
+},
+{
+"en": "Napoleon Bonaparte",
+"uz": "Napoleon Bonapart",
+"keys": [
+"napoleon"
+],
+"person": true
+},
+{
+"en": "James Watt, inventor",
+"uz": "Jeyms Uatt",
+"keys": [
+"jeyms uatt",
+"james watt"
+],
+"person": true
+},
+{
+"en": "Abraham Lincoln",
+"uz": "Avraam Linkoln",
+"keys": [
+"linkoln",
+"lincoln"
+],
+"person": true
+}
+],
+"shaxs-jahon-3": [
+{
+"en": "Charles Darwin",
+"uz": "Charlz Darvin",
+"keys": [
+"darvin",
+"darwin"
+],
+"person": true
+},
+{
+"en": "Louis Pasteur",
+"uz": "Lui Paster",
+"keys": [
+"paster",
+"pasteur"
+],
+"person": true
+},
+{
+"en": "Queen Victoria",
+"uz": "Qirolicha Viktoriya",
+"keys": [
+"qirolicha viktoriya",
+"queen victoria"
+],
+"person": true
+},
+{
+"en": "Otto von Bismarck",
+"uz": "Otto fon Bismark",
+"keys": [
+"bismark",
+"bismarck"
+],
+"person": true
+},
+{
+"en": "Giuseppe Garibaldi",
+"uz": "Djuzeppe Garibaldi",
+"keys": [
+"garibaldi"
+],
+"person": true
+},
+{
+"en": "Dmitri Mendeleev",
+"uz": "Dmitriy Mendeleyev",
+"keys": [
+"mendeleyev",
+"mendeleev"
+],
+"person": true
+},
+{
+"en": "Leo Tolstoy",
+"uz": "Lev Tolstoy",
+"keys": [
+"tolstoy"
+],
+"person": true
+},
+{
+"en": "Thomas Edison",
+"uz": "Tomas Edison",
+"keys": [
+"edison"
+],
+"person": true
+},
+{
+"en": "Nikola Tesla",
+"uz": "Nikola Tesla",
+"keys": [
+"tesla"
+],
+"person": true
+},
+{
+"en": "Marie Curie",
+"uz": "Mariya Kyuri",
+"keys": [
+"kyuri",
+"curie"
+],
+"person": true
+},
+{
+"en": "Albert Einstein",
+"uz": "Albert Eynshteyn",
+"keys": [
+"eynshteyn",
+"einstein"
+],
+"person": true
+},
+{
+"en": "the Wright brothers",
+"uz": "Aka-uka Raytlar",
+"keys": [
+"raytlar",
+"wright brothers"
+],
+"person": true
+},
+{
+"en": "Vladimir Lenin",
+"uz": "Vladimir Lenin",
+"keys": [
+"lenin"
+],
+"person": true
+},
+{
+"en": "Joseph Stalin",
+"uz": "Iosif Stalin",
+"keys": [
+"stalin"
+],
+"person": true
+},
+{
+"en": "Mustafa Kemal Ataturk",
+"uz": "Mustafo Kamol Otaturk",
+"keys": [
+"otaturk",
+"ataturk"
+],
+"person": true
+},
+{
+"en": "Mahatma Gandhi",
+"uz": "Mahatma Gandi",
+"keys": [
+"gandi",
+"gandhi"
+],
+"person": true
+},
+{
+"en": "Winston Churchill",
+"uz": "Uinston Cherchill",
+"keys": [
+"cherchill",
+"churchill"
+],
+"person": true
+},
+{
+"en": "Franklin D. Roosevelt",
+"uz": "Franklin Ruzvelt",
+"keys": [
+"ruzvelt",
+"roosevelt"
+],
+"person": true
+},
+{
+"en": "Charles de Gaulle",
+"uz": "Sharl de Goll",
+"keys": [
+"de goll",
+"de gaulle"
+],
+"person": true
+},
+{
+"en": "Alexander Fleming",
+"uz": "Aleksandr Fleming",
+"keys": [
+"fleming"
+],
+"person": true
+},
+{
+"en": "Yuri Gagarin",
+"uz": "Yuriy Gagarin",
+"keys": [
+"gagarin"
+],
+"person": true
+},
+{
+"en": "Neil Armstrong",
+"uz": "Nil Armstrong",
+"keys": [
+"armstrong"
+],
+"person": true
+},
+{
+"en": "Martin Luther King Jr.",
+"uz": "Martin Lyuter King",
+"keys": [
+"martin lyuter king",
+"luther king"
+],
+"person": true
+},
+{
+"en": "Nelson Mandela",
+"uz": "Nelson Mandela",
+"keys": [
+"mandela"
+],
+"person": true
+},
+{
+"en": "Sergei Korolev, rocket designer",
+"uz": "Sergey Korolyov",
+"keys": [
+"korolyov",
+"korolev"
+],
+"person": true
+}
 ]
 }

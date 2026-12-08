@@ -291,7 +291,7 @@ export async function attachImages(env, data, opts = {}) {
   const loadObj = async o => { try { const r = await env.ASSETS.fetch(new Request(`https://assets.local/obj/${o.id}.png`)); if (r.ok) return { bytes: new Uint8Array(await r.arrayBuffer()), ext: "png", w: o.w, h: o.h, src: "obj" }; } catch (e) { console.log("obj", e?.message); } return null; };
   for (const s of data.slides) {
     const ob = ["image", "hero", "story"].includes(s.layout) ? pickObj(`${s.title} ${(s.bullets || []).join(" ")} ${s.image_query || ""}`) : null;
-    if (ob && !pick3dPeek(`${s.title} ${(s.bullets || []).join(" ")}`)) { usedObj.add(ob.id); jobs.push(loadObj(ob).then(async x => { s._img = x || await img(s.image_query, null, false, s.photo_query); })); continue; }
+    if (ob && !pick3dPeek(`${s.title} ${(s.bullets || []).join(" ")}`)) { usedObj.add(ob.id); if (ob.person && !s.caption) s.caption = ob.title; jobs.push(loadObj(ob).then(async x => { s._img = x || await img(s.image_query, null, false, s.photo_query); })); continue; }
     const m3 = ["image", "hero", "story"].includes(s.layout) ? pick3d(`${s.title} ${(s.bullets || []).join(" ")} ${s.image_query || ""}`) : null;
     if (m3) { used3d.add(m3.id); jobs.push(load3d(m3).then(async x => { s._img = x || await img(s.image_query, null, false, s.photo_query); })); continue; }
     if (IMAGE_LAYOUTS.has(s.layout) || s.layout === "section" || !LAYOUTS[s.layout]) {

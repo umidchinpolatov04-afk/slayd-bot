@@ -9,7 +9,7 @@ spec = importlib.util.spec_from_file_location("cutobj", os.path.join(os.path.dir
 key, src, out = sys.argv[1:4]
 names = json.load(open(os.path.join(os.path.dirname(__file__), "obj50.json")))[key]
 im = np.asarray(Image.open(src).convert("RGB")); H, W, _ = im.shape
-COLS, ROWS = 10, 5
+COLS, ROWS = (5, 5) if len(names) == 25 else (10, 5)  # portretlar 5×5, obyektlar 10×5
 g = im.astype(np.int16); fg = (255 * 3 - g.sum(2) > 40) | ((g.max(2) - g.min(2)) > 18)
 fg = nd.binary_opening(fg, iterations=1); fg = nd.binary_dilation(fg, iterations=3)
 lb, n = nd.label(fg); objs = nd.find_objects(lb); cms = nd.center_of_mass(fg, lb, range(1, n + 1)); sz = nd.sum(fg, lb, range(1, n + 1))
@@ -43,6 +43,6 @@ for idx, nm in enumerate(names):
     tmp = f"/tmp/c50_{key}_{idx}.png"; Image.fromarray(crop).save(tmp)
     oid = re.sub(r"[^a-z0-9]+", "-", nm["en"].lower()).strip("-")
     w, h = co.cut(tmp, f"{out}/{oid}.png")
-    res.append({"id": oid, "uz": nm["uz"], "w": w, "h": h, "row": r, "col": c})
+    res.append({"id": oid, "uz": nm["uz"], "w": w, "h": h, "row": r, "col": c})  # kalitlar import_obj.py da
 json.dump(res, open(f"{out}/{key}.json", "w"), ensure_ascii=False)
 print(key, len(res))
