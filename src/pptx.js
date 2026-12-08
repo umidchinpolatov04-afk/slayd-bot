@@ -1,4 +1,5 @@
 // PowerPoint (.pptx) yasash: slayd turlari, rasmlar, ma'ruza matni, test slaydlari
+import { MODELS3D } from "./models3d.js";
 import { esc, HDR, zip, b64ToBytes, toB64 } from "./util.js";
 
 const W = 12192000, H = 6858000, IN = 914400;
@@ -266,7 +267,16 @@ export async function attachImages(env, data, opts = {}) {
   const icon3d = name => { const c = ICON3D[name]; return c && EMOJI3D[c] ? { bytes: b64ToBytes(EMOJI3D[c]), ext: "png", w: 128, h: 128 } : null; };
   const iconCache = new Map(), iconPng = (name, color) => { const t3 = icon3d(name); if (t3) return Promise.resolve(t3); const k = name + color; if (!iconCache.has(k)) iconCache.set(k, png(() => ({ svg: iconBadgeSvg(name, color) }), 160)); return iconCache.get(k); };
   const jobs = [img(data.image_query, data.image_prompt, true).then(x => { data._img = x; })];
+  // 3D modellar: mavzuga mos model bo'lsa, rasm o'rniga PowerPoint'da aylanadigan 3D obyekt (ko'pi bilan 2 ta)
+  const norm = x => String(x || "").toLowerCase().replace(/[ʻʼ’‘`']/g, "'");
+  const used3d = new Set(), load3d = async m => { try {
+    const [g, p] = await Promise.all([env.ASSETS.fetch(new Request(`https://assets.local/3d/${m.id}.glb`)), env.ASSETS.fetch(new Request(`https://assets.local/3d/${m.id}.png`))]);
+    if (g.ok && p.ok) return { bytes: new Uint8Array(await p.arrayBuffer()), ext: "png", w: m.w, h: m.h, src: "model3d", glb: new Uint8Array(await g.arrayBuffer()), E: m.E, title: m.title, credit: m.credit };
+  } catch (e) { console.log("3d", e?.message); } return null; };
+  const pick3d = txt => { if (!env?.ASSETS || used3d.size >= 2) return null; const t = norm(txt); return MODELS3D.find(m => !used3d.has(m.id) && m.keys.some(k => t.includes(k))) || null; };
   for (const s of data.slides) {
+    const m3 = ["image", "hero", "story"].includes(s.layout) ? pick3d(`${s.title} ${(s.bullets || []).join(" ")} ${s.image_query || ""}`) : null;
+    if (m3) { used3d.add(m3.id); jobs.push(load3d(m3).then(async x => { s._img = x || await img(s.image_query, null, false, s.photo_query); })); continue; }
     if (IMAGE_LAYOUTS.has(s.layout) || s.layout === "section" || !LAYOUTS[s.layout]) {
       const prompt = s.image_prompt || (s.title ? `${s.title}, ${data.title}, detailed educational illustration` : null);
       const fromDoc = s.layout === "image" && docPool.length ? docPool.shift() : null;
@@ -465,6 +475,7 @@ class Slide {
   image(img, x, y, w, h, frame) {
     const rid = `rId${this.images.length + 2}`;
     this.images.push({ rid, img });
+    if (img.glb) return this.model3d(img, rid, x, y, w, h);
     const fr = w / h, ir = img.w / img.h;
     let l = 0, t = 0;
     let r2 = null;
@@ -476,6 +487,15 @@ class Slide {
     this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${r2 ?? l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm>${frame
       ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${frame.r ?? 6000}"/></a:avLst></a:prstGeom>${frame.lineW === 0 ? "<a:ln><a:noFill/></a:ln>" : `<a:ln w="${frame.lineW ?? 38100}"><a:solidFill><a:srgbClr val="${frame.line || "FFFFFF"}"/></a:solidFill></a:ln>`}<a:effectLst><a:outerShdw blurRad="190500" dist="63500" dir="5400000" algn="t" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="30000"/></a:srgbClr></a:outerShdw></a:effectLst>`
       : `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`}</p:spPr></p:pic>`);
+  }
+  // Haqiqiy 3D model (PowerPoint 2019+/365 da aylanadi); boshqa dasturlarda zaxira PNG ko'rinadi
+  model3d(img, rid, x, y, w, h) {
+    const mid = `rId${this.images.length + 2}`; this.images.push({ rid: mid, glb: img });
+    const k = Math.min(w / img.w, h / img.h) * 0.96, mw = R(img.w * k), mh = R(img.h * k), mx = R(x + (w - mw) / 2), my = R(y + (h - mh) / 2), id = this.id++;
+    const mpu = R(1000000 / Math.max(img.E || 2, 0.0001)), nm = `!!pic`;
+    const L = (r, g, b, n, px, py, pz) => `<am3d:ptLight rad="0"><am3d:clr><a:scrgbClr r="${r}" g="${g}" b="${b}"/></am3d:clr><am3d:intensity n="${n}" d="1000000"/><am3d:pos x="${px}" y="${py}" z="${pz}"/></am3d:ptLight>`;
+    this.shapes.push(`<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" Requires="am3d"><p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="${nm}" descr="${esc(img.title || "3D model")}"/><p:cNvGraphicFramePr><a:graphicFrameLocks/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${mx}" y="${my}"/><a:ext cx="${mw}" cy="${mh}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/drawing/2017/model3d"><am3d:model3d r:embed="${mid}"><am3d:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${mw}" cy="${mh}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></am3d:spPr><am3d:camera><am3d:pos x="0" y="0" z="81469202"/><am3d:up dx="0" dy="36000000" dz="0"/><am3d:lookAt x="0" y="0" z="0"/><am3d:perspective fov="2700000"/></am3d:camera><am3d:trans><am3d:meterPerModelUnit n="${mpu}" d="1000000"/><am3d:preTrans dx="0" dy="0" dz="0"/><am3d:scale><am3d:sx n="1000000" d="1000000"/><am3d:sy n="1000000" d="1000000"/><am3d:sz n="1000000" d="1000000"/></am3d:scale><am3d:rot/><am3d:postTrans dx="0" dy="0" dz="0"/></am3d:trans><am3d:raster rName="Office3DRenderer" rVer="16.0.8326"><am3d:blip r:embed="${rid}"/></am3d:raster><am3d:objViewport viewportSz="${R(Math.max(mw, mh) * 1.095)}"/><am3d:ambientLight><am3d:clr><a:scrgbClr r="50000" g="50000" b="50000"/></am3d:clr><am3d:illuminance n="500000" d="1000000"/></am3d:ambientLight>${L(100000, 75000, 50000, 9765625, 21959998, 70920001, 16344003)}${L(40000, 60000, 95000, 12250000, -37964106, 51130435, 57631972)}${L(86837, 72700, 100000, 3125000, -37739122, 58056624, -34769649)}</am3d:model3d></a:graphicData></a:graphic></p:graphicFrame></mc:Choice><mc:Fallback><p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${nm}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${mx}" y="${my}"/><a:ext cx="${mw}" cy="${mh}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic></mc:Fallback></mc:AlternateContent>`);
+    if (img.credit) this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${this.id++}" name="Manba"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${mx}" y="${my + mh}"/><a:ext cx="${mw}" cy="${R(0.25 * IN)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="uz-UZ" sz="800"><a:solidFill><a:srgbClr val="888888"/></a:solidFill></a:rPr><a:t>${esc(img.credit)}</a:t></a:r></a:p></p:txBody></p:sp>`);
   }
   xml() {
     return HDR + `<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${this.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GRP}${this.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${this.morph === false ? '<p:transition spd="med"><p:fade/></p:transition>' : '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159"><p:transition spd="slow" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="1400"><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="med"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'}${this.timing()}</p:sld>`;
@@ -2110,6 +2130,7 @@ export async function buildPptx(data, opts = {}) {
   slides.push(endSlide(t, data)); notes.push("");
   // Morph: har slayddagi eng katta rasm "!!pic" nomini oladi — PowerPoint uni keyingi slaydga silliq ko'chiradi
   for (const sl of slides) {
+    if (sl.shapes.some(x => x.includes('name="!!pic"'))) continue; // 3D model allaqachon nomlangan
     let best = -1, area = 0;
     sl.shapes.forEach((x, i) => { if (!x.startsWith("<p:pic>")) return; const m = x.match(/<a:ext cx="(\d+)" cy="(\d+)"/); const a = m ? +m[1] * +m[2] : 0; if (a > area) { area = a; best = i; } });
     if (best >= 0) sl.shapes[best] = sl.shapes[best].replace(/name="[^"]*"/, 'name="!!pic"');
@@ -2126,6 +2147,10 @@ export async function buildPptx(data, opts = {}) {
   slides.forEach((s, i) => {
     let rels = `<Relationship Id="rId1" Type="${RT}/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>`;
     for (const im of s.images) {
+      if (im.glb) { // 3D model fayli
+        if (!media.has(im.glb.glb)) { const nm = `model3d${media.size + 1}.glb`; media.set(im.glb.glb, nm); files[`ppt/media/${nm}`] = im.glb.glb; }
+        rels += `<Relationship Id="${im.rid}" Type="http://schemas.microsoft.com/office/2017/06/relationships/model3d" Target="../media/${media.get(im.glb.glb)}"/>`; continue;
+      }
       if (!media.has(im.img)) { const nm = `image${media.size + 1}.${im.img.ext === "png" ? "png" : "jpeg"}`; media.set(im.img, nm); files[`ppt/media/${nm}`] = im.img.bytes; }
       rels += `<Relationship Id="${im.rid}" Type="${RT}/image" Target="../media/${media.get(im.img)}"/>`;
     }
@@ -2146,7 +2171,7 @@ export async function buildPptx(data, opts = {}) {
   });
 
   const ns = slides.length;
-  files["[Content_Types].xml"] = HDR + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>` +
+  files["[Content_Types].xml"] = HDR + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Default Extension="glb" ContentType="model/gltf.binary"/><Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>` +
     slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("") +
     charts.map(k => `<Override PartName="/ppt/charts/chart${k}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join("") +
     (withNotes ? `<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/><Override PartName="/ppt/theme/theme2.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>` +
