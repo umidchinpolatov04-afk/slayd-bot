@@ -1025,10 +1025,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", more: "Batafsil", thx: "Rahmat!" },
-  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", more: "Батафсил", thx: "Раҳмат!" },
-  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", more: "Подробнее", thx: "Спасибо!" },
-  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", more: "Learn more", thx: "Thank you!" },
+  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
+  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
+  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
+  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
 };
 let STR = STRINGS.uz;
 
@@ -1191,6 +1191,52 @@ function vennSlide(t, d, n, total) {
   s.text(W / 2 - lw / 2, cy - 1.35 * IN, lw, 0.45 * IN, [{ t: d.common_title || STR.common || "Umumiy", sz: 1500, b: true, color: ink, align: "ctr" }], { anchor: "ctr", inset: 0 });
   s.text(W / 2 - lw / 2, cy - 0.85 * IN, lw, 2.3 * IN, common.map(b => ({ t: b, sz: 1200, color: ink, align: "ctr", space: 400 })), { anchor: "t", inset: 0 });
   s.anim(_a);
+  return s;
+}
+
+// Tahlil: chapda Eyler-Venn, o'ngda SWOT — bitta slaydda
+function vennSwotSlide(t, d, n, total) {
+  const v = d.venn || {}, L = v.left || {}, Rr = v.right || {}, q = (d.swot?.quadrants || []).filter(x => x?.title).slice(0, 4);
+  if (!L.title || !Rr.title) return q.length === 4 ? swotSlide(t, { ...d, quadrants: q }, n, total) : comparisonSlide(t, d, n, total);
+  if (q.length < 4) return vennSlide(t, { ...d, ...v }, n, total);
+  const s = new Slide(t.light);
+  header(s, t, d.title, n, total);
+  const top = 1.5 * IN, capH = 0.45 * IN, bot = H - 0.55 * IN, split = 7.0 * IN;
+  const cap = (x, w, txt) => s.text(x, top, w, capH, [{ t: txt, sz: 1600, b: true, color: t.accent, align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+  cap(0.4 * IN, split - 0.6 * IN, STR.venn || "Eyler-Venn diagrammasi");
+  cap(split + 0.15 * IN, W - split - 0.55 * IN, STR.swot || "SWOT tahlil");
+  // Venn
+  const areaT = top + capH + 0.05 * IN, cx = 0.4 * IN + (split - 0.6 * IN) / 2, cy = (areaT + bot) / 2;
+  const r = Math.min((bot - areaT) / 2, 2.15 * IN), off = r * 0.62, ink = "FFFFFF", common = (v.common || []).slice(0, 3);
+  const bw0 = off + r - 0.55 * IN - (r - off) - 0.12 * IN, bh0 = r * 1.45 - 0.66 * IN;
+  let vs = 1600; while (vs > 1100 && ![L, Rr].every(P => measure((P.bullets || []).slice(0, 4).map(b => ({ t: b, sz: vs, bullet: true, space: 400 })), bw0, 0, 1) <= bh0)) vs -= 50;
+  const side = (ccx, P, color, bul, left) => {
+    const _a = s.mark();
+    s.shape(ccx - r, cy - r, 2 * r, 2 * r, { geom: "ellipse", color, alpha: 82 });
+    const bw = r + off - (r - off) - 0.55 * IN - (r - off) * 0.15, x = left ? cx - off - r + 0.55 * IN : cx + (r - off) + 0.12 * IN;
+    const w = (left ? cx - (r - off) - 0.12 * IN : cx + off + r - 0.55 * IN) - x;
+    s.text(x, cy - r * 0.78, w, 0.62 * IN, [{ t: P.title, sz: 1800, b: true, color: ink, align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+    s.text(x, cy - r * 0.78 + 0.66 * IN, w, r * 1.45 - 0.66 * IN, (P.bullets || []).slice(0, 4).map(b => ({ t: b, sz: vs, color: ink, bullet: bul, space: 400 })), { anchor: "t", inset: 0, fit: false });
+    s.anim(_a);
+  };
+  side(cx - off, L, t.dark, t.accent, true);
+  side(cx + off, Rr, t.accent, t.dark, false);
+  const _c = s.mark(), lw = 2 * (r - off) - 0.12 * IN;
+  s.text(cx - lw / 2, cy - 0.95 * IN, lw, 0.4 * IN, [{ t: v.common_title || STR.common || "Umumiy", sz: 1200, b: true, color: ink, align: "ctr" }], { anchor: "ctr", inset: 0 });
+  s.text(cx - lw / 2, cy - 0.5 * IN, lw, 1.6 * IN, common.map(b => ({ t: b, sz: 1200, color: ink, align: "ctr", space: 300 })), { anchor: "t", inset: 0 });
+  s.anim(_c);
+  // SWOT
+  const x0 = split + 0.15 * IN, sw = W - split - 0.55 * IN, g = 0.14 * IN, cw = (sw - g) / 2, ch = (bot - areaT - g) / 2;
+  const cols = [t.dark, t.accent, mixHex(t.dark, t.accent, 0.5), t.muted || t.dark], letters = d.swot?.letters || ["S", "W", "O", "T"];
+  q.forEach((x, i) => {
+    const _a = s.mark(), qx = x0 + (i % 2) * (cw + g), qy = areaT + Math.floor(i / 2) * (ch + g), col = cols[i];
+    s.shape(qx, qy, cw, ch, { geom: "roundRect", color: "FFFFFF", line: col, lineW: 22225, adj: '<a:gd name="adj" fmla="val 7000"/>' });
+    s.shape(qx, qy, cw, 0.62 * IN, { geom: "round2SameRect", color: col, adj: '<a:gd name="adj1" fmla="val 22000"/><a:gd name="adj2" fmla="val 0"/>' });
+    s.text(qx + 0.1 * IN, qy, 0.55 * IN, 0.62 * IN, [{ t: letters[i] || String(i + 1), sz: 2600, b: true, color: "FFFFFF", font: "Georgia" }], { anchor: "ctr", inset: 0, fit: false });
+    s.text(qx + 0.62 * IN, qy, cw - 0.7 * IN, 0.62 * IN, [{ t: x.title, sz: 1600, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0 });
+    s.text(qx + 0.15 * IN, qy + 0.72 * IN, cw - 0.3 * IN, ch - 0.82 * IN, (x.bullets || []).slice(0, 3).map(b => ({ t: b, sz: 1650, color: t.text, bullet: col, space: 700 })), { anchor: "ctr", inset: 0 });
+    s.anim(_a);
+  });
   return s;
 }
 
@@ -1800,14 +1846,19 @@ function questionSlide(t, d, n, total) {
 function agendaSlide(t, d, n, total) {
   const s = new Slide(t.light);
   header(s, t, d.title || STR.plan || "Dars rejasi", n, total);
-  const items = (d.items || []).filter(Boolean).slice(0, 6), k = items.length, two = k > 4;
-  const cols = two ? 2 : 1, rows = Math.ceil(k / cols), x0 = 0.9 * IN, cw = (W - 1.8 * IN - (cols - 1) * 0.5 * IN) / cols, y0 = 1.85 * IN, rh = Math.min(1.3 * IN, (H - 2.5 * IN) / rows);
+  const items = (d.items || []).map(x => typeof x === "string" ? { band: x } : { band: x?.band || x?.nomi || "", savol: x?.savol || x?.izoh || "" }).filter(x => x.band).slice(0, 6);
+  const k = items.length, x0 = 0.9 * IN, w = W - 1.8 * IN, y0 = 1.65 * IN, gap = 0.16 * IN, rh = Math.min(1.25 * IN, (H - y0 - 0.6 * IN - gap * (k - 1)) / k);
   items.forEach((it, i) => {
-    const c = i % cols === 0 && two ? Math.floor(i / rows) : (two ? Math.floor(i / rows) : 0), r = two ? i % rows : i, x = x0 + c * (cw + 0.5 * IN), y = y0 + r * rh, _a = s.mark();
-    s.shape(x, y, cw, rh - 0.18 * IN, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 18000"/>' });
-    s.shape(x, y, 0.95 * IN, rh - 0.18 * IN, { geom: "roundRect", color: i % 2 ? t.dark : t.accent, adj: '<a:gd name="adj" fmla="val 18000"/>' });
-    s.text(x, y, 0.95 * IN, rh - 0.18 * IN, [{ t: String(i + 1).padStart(2, "0"), sz: 2600, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr", inset: 0 });
-    s.text(x + 1.15 * IN, y, cw - 1.3 * IN, rh - 0.18 * IN, [{ t: it, sz: 2600, b: true, color: t.text }], { anchor: "ctr" });
+    const y = y0 + i * (rh + gap), _a = s.mark(), col = i % 2 ? t.dark : t.accent;
+    s.shape(x0, y, w, rh, { geom: "roundRect", color: "FFFFFF", line: t.soft, shadow: true, adj: '<a:gd name="adj" fmla="val 16000"/>' });
+    s.shape(x0, y, 1.0 * IN, rh, { geom: "roundRect", color: col, adj: '<a:gd name="adj" fmla="val 16000"/>' });
+    s.text(x0, y, 1.0 * IN, rh, [{ t: String(i + 1).padStart(2, "0"), sz: 2600, b: true, color: "FFFFFF", align: "ctr", font: "Georgia" }], { anchor: "ctr", inset: 0, fit: false });
+    const tx = x0 + 1.25 * IN, tw = w - 1.45 * IN;
+    if (it.savol) {
+      s.text(tx, y + 0.06 * IN, tw * 0.42, rh - 0.12 * IN, [{ t: it.band, sz: 2200, b: true, color: t.text }], { anchor: "ctr", inset: 0 });
+      s.line(tx + tw * 0.44, y + 0.2 * IN, tx + tw * 0.44, y + rh - 0.2 * IN, t.soft, 19050);
+      s.text(tx + tw * 0.47, y + 0.06 * IN, tw * 0.53, rh - 0.12 * IN, [{ t: `❓ ${it.savol}`, sz: 1700, i: true, color: t.muted || t.text }], { anchor: "ctr", inset: 0 });
+    } else s.text(tx, y, tw, rh, [{ t: it.band, sz: 2400, b: true, color: t.text }], { anchor: "ctr", inset: 0 });
     s.anim(_a);
   });
   return s;
@@ -1865,8 +1916,6 @@ export function addLessonSlides(data) {
   const orig = data.slides || [], out = [], mt = data.motivatsiya || {}, inter = (data.interaktiv || []).filter(x => x?.nomi).slice(0, 3);
   if (mt.savol) out.push({ layout: "question", metod: String(mt.metod || "Qarmoq").replace(/[«»]|metodi/g, "").trim(), text: mt.savol, title: mt.metod || "" });
   if ((data.reja || []).length >= 3) out.push({ layout: "agenda", items: data.reja });
-  const bg = (data.bloom_maqsadlar || []).filter(g => g?.maqsad), bq = (data.bloom_savollar || []).filter(g => g?.savol);
-  if (bg.length >= 4) { out.push({ layout: "bloom_goals", items: bg }); data._bloom = true; }
   const mk = m => ({ layout: "method", title: /metod/i.test(m.nomi) ? String(m.nomi) : `«${String(m.nomi).replace(/[«»]/g, "")}» metodi`, task: m.topshiriq || "", items: (m.vizual || []).map(x => typeof x === "string" ? x : Object.values(x || {}).join(" — ")), _mt: m });
   const last = orig.length - 1, placed = new Set(); let ci = 0;
   orig.forEach((sl, i) => {
@@ -1877,7 +1926,6 @@ export function addLessonSlides(data) {
     if (i === last - 1) inter.forEach((m, k) => { if (!placed.has(k)) { put(m); placed.add(k); } }); // joyi noto'g'ri bo'lsa — xulosadan oldin
   });
   if (mt.javob && /zeyn|zeig/i.test(mt.metod || "")) out.push({ layout: "question", answer: true, metod: "Zeyngarnik", text: mt.javob });
-  if (bq.length >= 4) { out.push({ layout: "bloom_questions", items: bq }); data._bloom = true; }
   if ((data.reflektsiya || []).length || data.uyga_vazifa) out.push({ layout: "closing", refl: data.reflektsiya || [], home: data.uyga_vazifa || "" });
   data.slides = out;
   return data;
@@ -1941,61 +1989,7 @@ function explainSlide(t, d, n, total) {
   return s;
 }
 
-// ---- Bloom taksonomiyasi ----
-const BLOOM = [
-  { uz: "Bilish", ru: "Знание", en: "Remember", c: "7B3FA0" },
-  { uz: "Tushunish", ru: "Понимание", en: "Understand", c: "2F6DB5" },
-  { uz: "Qo‘llash", ru: "Применение", en: "Apply", c: "2E9B6A" },
-  { uz: "Tahlil", ru: "Анализ", en: "Analyze", c: "D9A21B" },
-  { uz: "Baholash", ru: "Оценка", en: "Evaluate", c: "E0702A" },
-  { uz: "Yaratish", ru: "Создание", en: "Create", c: "C8382F" },
-];
-const bloomName = i => { const b = BLOOM[i]; return (STR === STRINGS.ru ? b.ru : STR === STRINGS.en ? b.en : b.uz); };
-const bloomLv = x => { const k = Math.round(Number(x)); return k >= 1 && k <= 6 ? k - 1 : -1; };
-function bloomBadge(s, lv) {
-  const b = BLOOM[lv], w = 1.75 * IN, h = 0.34 * IN, x = 0.45 * IN, y = H - 0.55 * IN;
-  s.shape(x, y, w, h, { geom: "roundRect", color: b.c, adj: '<a:gd name="adj" fmla="val 50000"/>' });
-  s.text(x, y, w, h, [{ t: `${lv + 1} · ${bloomName(lv)}`, sz: 1050, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
-}
-// Maqsadlar: 6 qavatli Bloom piramidasi (pastda Bilish, tepada Yaratish) + har daraja maqsadi
-function bloomGoalsSlide(t, d, n, total) {
-  const s = new Slide(t.light);
-  header(s, t, d.title || STR.bloomGoals || "Dars maqsadlari (Bloom taksonomiyasi)", n, total);
-  const goals = Array.from({ length: 6 }, (_, i) => (d.items || []).find(g => bloomLv(g.daraja) === i)?.maqsad || "");
-  const top = 1.6 * IN, Ht = 5.2 * IN, Wb = 5.4 * IN, cx = 3.35 * IN, gap = 0.06 * IN, h = (Ht - gap * 5) / 6;
-  for (let r = 0; r < 6; r++) {
-    const lv = 5 - r, b = BLOOM[lv], _a = s.mark();
-    const y0 = top + r * (h + gap), wTop = Wb * (0.18 + 0.82 * (r * (h + gap)) / Ht), wBot = Wb * (0.18 + 0.82 * (r * (h + gap) + h) / Ht);
-    const inset = (wBot - wTop) / 2, adj = Math.round(inset / Math.min(wBot, h) * 100000);
-    s.shape(cx - wBot / 2, y0, wBot, h, { geom: "trapezoid", color: b.c, adj: `<a:gd name="adj" fmla="val ${adj}"/>` });
-    s.text(cx - wBot / 2, y0, wBot, h, [{ t: bloomName(lv), sz: 1700, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
-    const ty = y0 + h / 2, lx = 6.35 * IN;
-    s.line(cx + wBot / 2 - inset / 2 + 0.08 * IN, ty, lx - 0.1 * IN, ty, b.c, 12700);
-    s.shape(lx - 0.17 * IN, ty - 0.07 * IN, 0.14 * IN, 0.14 * IN, { geom: "ellipse", color: b.c });
-    s.text(lx, y0 - 0.04 * IN, W - lx - 0.6 * IN, h + 0.08 * IN, [{ t: goals[lv], sz: 1500, color: t.text }], { anchor: "ctr", inset: 0 });
-    s.anim(_a);
-  }
-  return s;
-}
-// Yakuniy savollar: 6 ta karta, har biri o'z Bloom darajasi rangida
-function bloomQuestionsSlide(t, d, n, total) {
-  const s = new Slide(t.light);
-  header(s, t, d.title || STR.bloomQs || "Bloom savollari", n, total);
-  const qs = Array.from({ length: 6 }, (_, i) => (d.items || []).find(g => bloomLv(g.daraja) === i)?.savol || "");
-  const x0 = 0.6 * IN, y0 = 1.6 * IN, gx = 0.25 * IN, gy = 0.22 * IN, cw = (W - 2 * x0 - 2 * gx) / 3, ch = (H - y0 - 0.75 * IN - gy) / 2;
-  let fs = 2000; while (fs > 1100 && !qs.every(q => measure([{ t: q, sz: fs }], cw - 0.4 * IN, 0, 1) <= ch - 0.8 * IN)) fs -= 100;
-  qs.forEach((q, i) => {
-    const b = BLOOM[i], x = x0 + (i % 3) * (cw + gx), y = y0 + Math.floor(i / 3) * (ch + gy), _a = s.mark();
-    s.shape(x, y, cw, ch, { geom: "roundRect", color: "FFFFFF", line: b.c, lineW: 19050, shadow: true, adj: '<a:gd name="adj" fmla="val 8000"/>' });
-    s.shape(x, y, cw, 0.55 * IN, { geom: "round2SameRect", color: b.c, adj: '<a:gd name="adj1" fmla="val 30000"/><a:gd name="adj2" fmla="val 0"/>' });
-    s.text(x + 0.15 * IN, y, cw - 0.3 * IN, 0.55 * IN, [{ t: `${i + 1}. ${bloomName(i)}`, sz: 1600, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0, fit: false });
-    s.text(x + 0.2 * IN, y + 0.65 * IN, cw - 0.4 * IN, ch - 0.8 * IN, [{ t: q, sz: fs, color: t.text }], { anchor: "ctr", inset: 0, fit: false });
-    s.anim(_a);
-  });
-  return s;
-}
-
-const LAYOUTS = { bloom_goals: bloomGoalsSlide, bloom_questions: bloomQuestionsSlide, explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+const LAYOUTS = { venn_swot: vennSwotSlide, explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
@@ -2037,7 +2031,6 @@ export async function buildPptx(data, opts = {}) {
     const tt = t.style ? { ...t, _eb: sec || data.title } : t;
     let sl;
     try { sl = fn(tt, d, i + 1, total); } catch { sl = imageSlide(t, { title: d.title, bullets: d.bullets || [] }, i + 1, total); }
-    if (data._bloom && bloomLv(d.bloom) >= 0 && !["section", "question", "agenda", "method", "closing", "bloom_goals", "bloom_questions"].includes(d.layout)) bloomBadge(sl, bloomLv(d.bloom));
     slides.push(sl); notes.push(d.notes || "");
   });
   let n = data.slides.length;

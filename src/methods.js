@@ -112,7 +112,8 @@ export function findMethod(name) {
 
 // Prezentatsiya slaydida yaxshi ko'rinadigan interaktiv metodlar
 export const SLIDE_METHODS = ["Avtofokus", "Aql charxi", "6 ta shlyapa", "To'rt kvadrat", "Uchburchak", "SPIN", "Fokus", "Do'stingni top", "Sayohat", "Qadam baqadam", "Kognitiv fikrlash", "Digging texnikasi", "3D", "Solishtirish", "Puzzle", "Zakovat", "Shturm", "Quvnoq koptok", "Muxbir"];
-export function slideMethodPicks(n = 6) {
-  const pick = [...SLIDE_METHODS].sort(() => Math.random() - 0.5).slice(0, n);
+export function slideMethodPicks(n = 6, avoid = []) {
+  const fresh = SLIDE_METHODS.filter(m => !avoid.includes(m));
+  const pick = [...(fresh.length >= n ? fresh : SLIDE_METHODS)].sort(() => Math.random() - 0.5).slice(0, n);
   return pick.map(nm => { const m = METHODS.find(x => x.n === nm); return `• «${nm}» — ${m?.d || ""}\n   VIZUAL: ${VIS[nm]?.sp || "3-5 ta qisqa band"}`; }).join("\n");
 }
