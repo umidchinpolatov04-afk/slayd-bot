@@ -2,7 +2,7 @@
 import { BG_LIST, BG_FREE, BG_COLOR } from "./bglist.js";
 
 export const FANLAR = ["tarix", "tarix-jahon", "ona-tili", "adabiyot", "chet-tili", "matematika", "fizika", "kimyo", "biologiya", "geografiya", "informatika", "huquq", "iqtisodiyot", "texnologiya", "musiqa", "san-at", "jismoniy-tarbiya", "astronomiya", "tarbiya", "umumiy"];
-const NEAR = { "tarix": ["tarix-jahon"], "tarix-jahon": ["tarix"], "adabiyot": ["ona-tili"], "ona-tili": ["adabiyot"], "astronomiya": ["fizika"], "fizika": ["astronomiya"], "geografiya": ["biologiya"], "biologiya": ["kimyo"], "kimyo": ["biologiya"], "texnologiya": ["informatika"], "iqtisodiyot": ["huquq"] };
+export const NEAR = { "tarix": ["tarix-jahon"], "tarix-jahon": ["tarix"], "adabiyot": ["ona-tili"], "ona-tili": ["adabiyot"], "astronomiya": ["fizika"], "fizika": ["astronomiya"], "geografiya": ["biologiya"], "biologiya": ["kimyo"], "kimyo": ["biologiya"], "texnologiya": ["informatika"], "iqtisodiyot": ["huquq"] };
 // AI "fan" bermasa — sarlavhadan taxmin
 const GUESS = [
   ["tarix-jahon", /jahon tarix|qadimgi dunyo|rim |yunon|misr|o'rta asrlar yevropa|world history/i],

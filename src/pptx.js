@@ -207,7 +207,7 @@ export async function getImage(env, query, prompt, style, big) {
 import { chartXml, chartXlsx } from "./pptchart.js";
 import { ICON3D, EMOJI3D } from "./icons3d.js";
 import { loadCustomIcons } from "./iconbase.js";
-import { loadBg } from "./bgbase.js";
+import { loadBg, pickFan, NEAR } from "./bgbase.js";
 import { explainById, explainFor } from "./explain.js";
 import { geoMapSvg, hasGeo, regionsSvg } from "./geomap.js";
 import { pdfImages, docxRead, imgSize } from "./docread.js";
@@ -318,7 +318,9 @@ export async function attachImages(env, data, opts = {}) {
   // Tushuntirish rasmlari bazadan (public/explain)
   for (const s of data.slides) if (s.layout === "explain") {
     const ex = explainById(s.explain) || explainFor(`${s.explain || ""} ${s.title || ""}`);
-    if (!ex || !env?.ASSETS) { s.layout = "image"; s.bullets = s.bullets || (s.text ? [s.text] : []); continue; }
+    // Boshqa fanning rasmi kirib qolmasin (masalan, «Lison ut-tayr» → qush anatomiyasi)
+    const df = pickFan(data), exOk = ex && (!ex.fan || df === "umumiy" || ex.fan === df || (NEAR[df] || []).includes(ex.fan) || (NEAR[ex.fan] || []).includes(df));
+    if (!exOk || !env?.ASSETS) { s.layout = "image"; s.bullets = s.bullets || (s.text ? [s.text] : []); continue; }
     s._ex = ex;
     jobs.push((async () => { try { const r = await env.ASSETS.fetch(new Request(`https://assets.local/explain/${ex.id}.png`)); if (r.ok) s._exImg = { bytes: new Uint8Array(await r.arrayBuffer()), ext: "png", w: 720, h: 720, src: "explain" }; } catch (e) { console.log("explain", e?.message); } })());
   }
@@ -930,7 +932,7 @@ function photoTimeline(s, t, ev) {
   ev.forEach((e, i) => {
     const _a = s.mark(), cx = x0 + step * (i + 0.5), col = i % 2 ? t.dark : t.accent;
     if (e._img) { s.shape(cx - ps / 2 - 0.05 * IN, ly - 0.35 * IN - ps - 0.05 * IN, ps + 0.1 * IN, ps + 0.1 * IN, { geom: "ellipse", color: col }); s.image(e._img, cx - ps / 2, ly - 0.35 * IN - ps, ps, ps, { r: 50000, lineW: 0 }); s.shapes[s.shapes.length - 1] = s.shapes[s.shapes.length - 1].replace('prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 50000"/></a:avLst>', 'prst="ellipse"><a:avLst/>'); }
-    else { s.shape(cx - ps / 2, ly - 0.35 * IN - ps, ps, ps, { geom: "ellipse", color: col, alpha: 25 }); }
+    else { s.shape(cx - ps / 2, ly - 0.35 * IN - ps, ps, ps, { geom: "ellipse", color: col, alpha: 18 }); s.text(cx - ps / 2, ly - 0.35 * IN - ps, ps, ps, [{ t: "✦", sz: 3200, color: col, align: "ctr" }], { anchor: "ctr", inset: 0, fit: false }); }
     s.shape(cx - 0.17 * IN, ly - 0.17 * IN, 0.34 * IN, 0.34 * IN, { geom: "ellipse", color: col, line: "FFFFFF", lineW: 38100 });
     s.text(cx - step / 2, ly + 0.3 * IN, step, 0.55 * IN, [{ t: e.year, sz: 2400, b: true, color: col, align: "ctr" }], { anchor: "t" });
     s.text(cx - step / 2 + 0.05 * IN, ly + 0.85 * IN, step - 0.1 * IN, 2.2 * IN, [{ t: e.text, sz: k > 4 ? 1500 : 1700, color: t.text, align: "ctr" }]);
