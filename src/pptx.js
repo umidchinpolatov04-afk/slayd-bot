@@ -14,6 +14,7 @@ export const THEMES = [
   { name: "Okean",     dark: "0B3954", accent: "08A4BD", light: "F3FAFC", text: "102A36", muted: "5A7482", soft: "D3EEF4", sub: "B5E6F0" },
   { name: "Quyosh",    dark: "7C2D12", accent: "F59E0B", light: "FFF9F0", text: "2B1A10", muted: "7A6355", soft: "FBE6CC", sub: "FDE2B0" },
   { name: "Minimal",   dark: "1F2937", accent: "2563EB", light: "FFFFFF", text: "111827", muted: "6B7280", soft: "E5E7EB", sub: "BFDBFE" },
+  { name: "DK Ensiklopediya", dark: "111111", accent: "D62828", light: "FFFFFF", text: "222222", muted: "6B6B6B", soft: "E6E6E6", sub: "FAD4D4", style: "dk" },
   { name: "Kinematik", dark: "0A1633", accent: "F2B632", light: "F3F5FA", text: "141B2D", muted: "5B6478", soft: "DCE3F2", sub: "FCE3A6", style: "cinema" },
 ];
 // Kinematik mavzu: to'q ko'k sahna, diagonal yorug' chiziqlar va porlash
@@ -256,7 +257,7 @@ export async function attachImages(env, data, opts = {}) {
   await loadCustomIcons(env, data);
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
   const museum = th.style === "museum";
-  data._bg = th.style === "parchment" || th.style === "cinema" ? null : await loadBg(env, data);
+  data._bg = th.style === "parchment" || th.style === "cinema" || th.style === "dk" ? null : await loadBg(env, data);
   if (th.style === "parchment" && env?.ASSETS) try { const r = await env.ASSETS.fetch(new Request("https://assets.local/tex/parchment.jpg")); if (r.ok) data._tex = { bytes: new Uint8Array(await r.arrayBuffer()), ext: "jpeg", w: 1600, h: 900, src: "tex" }; } catch (e) { console.log("tex", e?.message); }
   // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
   const docPool = await sourceImages(env, opts.rows);
@@ -504,6 +505,13 @@ class Slide {
 
 // ---------------- Slayd turlari ----------------
 function header(s, t, title, n, total) {
+  if (t.style === "dk") { // DK ensiklopediya: tepada rangli chiziq, bo'lim nomi, katta qalin sarlavha
+    s.shape(0, 0, W, 0.1 * IN, { color: t.accent });
+    s.shape(0.7 * IN, 0.42 * IN, 0.14 * IN, 0.14 * IN, { color: t.accent });
+    s.text(0.95 * IN, 0.33 * IN, 8 * IN, 0.32 * IN, [{ t: String(t._eb || "").toUpperCase().slice(0, 70), sz: 1050, b: true, color: t.accent }], { anchor: "ctr", inset: 0, fit: false });
+    s.text(0.7 * IN, 0.66 * IN, W - 1.4 * IN, 0.85 * IN, [{ t: title, sz: String(title || "").length > 48 ? 2800 : 3400, b: true, color: t.dark, font: "Arial" }], { anchor: "t", inset: 0 });
+    footer(s, t, n, total); return;
+  }
   if (t.style === "parchment") {
     if (t._eb) s.text(1.25 * IN, 0.3 * IN, 7 * IN, 0.3 * IN, [{ t: String(t._eb).slice(0, 70), sz: 1100, b: true, color: t.accent }], { inset: 0, fit: false });
     s.text(0.62 * IN, 0.62 * IN, 0.5 * IN, 0.6 * IN, [{ t: "◆", sz: 2000, color: t.accent, align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
@@ -522,6 +530,7 @@ function header(s, t, title, n, total) {
   footer(s, t, n, total);
 }
 function footer(s, t, n, total) {
+  if (t.style === "dk") { s.line(0.7 * IN, H - 0.48 * IN, W - 0.7 * IN, H - 0.48 * IN, t.soft, 9525); s.text(0.7 * IN, H - 0.44 * IN, 1.2 * IN, 0.32 * IN, [{ t: String(n), sz: 1100, b: true, color: t.accent }], { anchor: "ctr", inset: 0, fit: false }); s.text(1.3 * IN, H - 0.44 * IN, W - 2 * IN, 0.32 * IN, [{ t: String(t._eb || "").slice(0, 80), sz: 950, color: t.muted }], { anchor: "ctr", inset: 0, fit: false }); return; }
   if (t.style === "parchment") { s.shape(W - 1.75 * IN, H - 0.5 * IN, 1.35 * IN, 0.32 * IN, { geom: "roundRect", color: "FBF6EA", line: t.soft, lineW: 9525 }); s.text(W - 1.75 * IN, H - 0.5 * IN, 1.35 * IN, 0.32 * IN, [{ t: `${n} / ${total}`, sz: 1000, b: true, color: t.muted, align: "ctr" }], { anchor: "ctr", inset: 0, fit: false }); return; }
   if (t.style === "museum") { s.text(W - 1.9 * IN, H - 0.45 * IN, 1.5 * IN, 0.3 * IN, [{ t: `${String(n).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, sz: 1000, b: true, color: t.muted, align: "r" }], { anchor: "ctr", inset: 0 }); return; }
   s.text(W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: t.muted, align: "r" }], { anchor: "ctr" });
@@ -711,6 +720,7 @@ function parchTitle(t, d) {
 
 function titleSlide(t, d) {
   if (t.style === "cinema") return cineTitle(t, d);
+  if (t.style === "dk") return dkTitle(t, d);
   if (d._bg) return bgTitle(t, d);
   if (t.style === "parchment") return parchTitle(t, d);
   if (t.style === "museum") return museumTitle(t, d);
@@ -774,10 +784,57 @@ function gallerySlide(t, d, n, total) {
   return s;
 }
 
+// DK sahifasi: chapda kesilgan obyekt/rasm va izoh, o'ngda kirish matni + qisqa faktlar
+function dkImage(t, d, n, total, bullets) {
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  const im = d._img, cut = im.ext === "png" || im.glb, right = n % 2 === 0;
+  const iw = W * 0.5, ih = 4.75 * IN, ix = right ? W - iw - 0.6 * IN : 0.6 * IN, iy = 1.65 * IN;
+  { const _a = s.mark(); if (cut) s.image(im, ix, iy, iw, ih); else s.image(im, ix, iy, iw, ih); s.anim(_a); }
+  if (!im.glb) s.text(ix, iy + ih + 0.05 * IN, iw, 0.3 * IN, [{ t: `▲ ${d.caption || d.title}`, sz: 1000, i: true, color: t.muted }], { anchor: "t", inset: 0, fit: false });
+  const tx = right ? 0.7 * IN : ix + iw + 0.45 * IN, tw = W - iw - 1.75 * IN; let y = 1.7 * IN;
+  const [intro, ...rest] = bullets;
+  if (intro) { const _a = s.mark(); s.text(tx, y, tw, 1.5 * IN, [{ t: intro, sz: 2000, color: t.dark }], { anchor: "t", inset: 0 }); s.anim(_a); y += 1.6 * IN; }
+  const fact = d.natija || (rest.length > 2 ? rest.pop() : null), bh = (fact ? 4.45 : 5.2) * IN - (y - 1.7 * IN);
+  if (rest.length) { const _a = s.mark(); s.text(tx, y, tw, bh, rest.map(b => ({ t: b, sz: 1700, color: t.text, bullet: t.accent, space: 900 })), { anchor: "t", inset: 0 }); s.anim(_a); }
+  if (fact) { const _a = s.mark(), fy = H - 1.75 * IN; s.shape(tx, fy, tw, 1.1 * IN, { color: t.sub }); s.shape(tx, fy, 0.08 * IN, 1.1 * IN, { color: t.accent });
+    s.text(tx + 0.25 * IN, fy + 0.08 * IN, tw - 0.4 * IN, 0.3 * IN, [{ t: STR.fact || "BILASIZMI?", sz: 1000, b: true, color: t.accent }], { inset: 0, fit: false });
+    s.text(tx + 0.25 * IN, fy + 0.38 * IN, tw - 0.4 * IN, 0.68 * IN, [{ t: fact, sz: 1500, color: t.dark }], { anchor: "t", inset: 0 }); s.anim(_a); }
+  return s;
+}
+function dkTitle(t, d) {
+  const s = new Slide("FFFFFF"), X = 0.8 * IN, has = !!d._img, Wt = has ? W * 0.46 : W - 1.6 * IN;
+  s.shape(0, 0, W, 0.16 * IN, { color: t.accent });
+  if (has) s.image(d._img, W * 0.52, 0.75 * IN, W * 0.43, H - 1.5 * IN);
+  s.shape(X, 1.25 * IN, 1.9 * IN, 0.42 * IN, { color: t.accent });
+  s.text(X, 1.25 * IN, 1.9 * IN, 0.42 * IN, [{ t: (STR.present || "Taqdimot").toUpperCase(), sz: 1200, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+  const tl = String(d.title || "").length, lw = Math.max(...String(d.title || "").split(/\s+/).map(w => w.length), 1);
+  s.text(X, 1.9 * IN, Wt, 3.0 * IN, [{ t: d.title, sz: Math.min(tl > 60 ? 4000 : tl > 36 ? 4800 : 5600, Math.floor(Wt / IN * 72 / (lw * 0.62)) * 100), b: true, color: t.dark, font: "Arial" }], { anchor: "t", inset: 0 });
+  s.line(X, 5.15 * IN, X + Wt, 5.15 * IN, t.soft, 12700);
+  s.text(X, 5.3 * IN, Wt, 0.9 * IN, [{ t: d.subtitle || "", sz: 1800, color: t.muted }], { inset: 0 });
+  s._full = true; return s;
+}
+function dkSection(t, d, n, total) {
+  const s = new Slide("FFFFFF"), pw = d._img ? W * 0.42 : W;
+  s.shape(0, 0, pw, H, { color: t.accent });
+  s.text(0.8 * IN, 1.0 * IN, pw - 1.4 * IN, 0.4 * IN, [{ t: `${STR.section || "Bo‘lim"}`.toUpperCase(), sz: 1300, b: true, color: "FFFFFF" }], { inset: 0, fit: false });
+  s.text(0.75 * IN, 1.4 * IN, pw - 1.4 * IN, 2.2 * IN, [{ t: String(d.num || 1).padStart(2, "0"), sz: 13000, b: true, color: "FFFFFF", font: "Arial" }], { anchor: "t", inset: 0, fit: false });
+  s.text(0.8 * IN, 3.9 * IN, pw - 1.4 * IN, 2.2 * IN, [{ t: d.title, sz: 3400, b: true, color: "FFFFFF", font: "Arial" }], { anchor: "t", inset: 0 });
+  if (d._img) s.image(d._img, pw + 0.5 * IN, 0.8 * IN, W - pw - 1.0 * IN, H - 1.6 * IN);
+  s._full = true; return s;
+}
+function dkEnd(t, d) {
+  const s = new Slide("FFFFFF");
+  s.shape(0, 0, W, 0.16 * IN, { color: t.accent });
+  s.text(0.8 * IN, 2.1 * IN, W - 1.6 * IN, 1.6 * IN, [{ t: STR.thx || STR.thanks, sz: 7600, b: true, color: t.dark, align: "ctr", font: "Arial" }], { anchor: "b", inset: 0, fit: false });
+  s.shape(W / 2 - 0.7 * IN, 3.95 * IN, 1.4 * IN, 0.09 * IN, { color: t.accent });
+  s.text(0.8 * IN, 4.25 * IN, W - 1.6 * IN, 1 * IN, [{ t: STR.thanks, sz: 2000, b: true, color: t.muted, align: "ctr" }, { t: d.title, sz: 1500, color: t.muted, align: "ctr", space: 400 }], { inset: 0 });
+  s._full = true; return s;
+}
 function imageSlide(t, d, n, total) {
   const s = new Slide(t.light);
   const bullets = (d.bullets || []).slice(0, 5);
   const sz = bulletSize(bullets);
+  if (t.style === "dk" && d._img && d._img.src !== "drawn") return dkImage(t, d, n, total, bullets);
   if (t.style === "museum" && d._img && d._img.src !== "drawn") return museumImage(t, d, n, total, bullets, sz);
   if (t.style === "parchment" && d._fade) { // rasm o'ngda fonga eriydi, matn chapda
     header(s, t, d.title, n, total);
@@ -977,6 +1034,7 @@ function parchEnd(t, d) {
 }
 function endSlide(t, d) {
   if (t.style === "cinema") return cineEnd(t, d);
+  if (t.style === "dk") return dkEnd(t, d);
   if (d._bg) return bgEnd(t, d);
   if (t.style === "parchment") return parchEnd(t, d);
   if (t.style === "museum") return museumEnd(t, d);
@@ -1065,10 +1123,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", inside: "Ichki tuzilishi", parts: "ta asosiy qism", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
-  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", inside: "Ички тузилиши", parts: "та асосий қисм", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
-  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", inside: "Внутреннее строение", parts: "основных частей", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
-  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", inside: "Inside view", parts: "main parts", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
+  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", fact: "BILASIZMI?", inside: "Ichki tuzilishi", parts: "ta asosiy qism", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
+  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", fact: "БИЛАСИЗМИ?", inside: "Ички тузилиши", parts: "та асосий қисм", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
+  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", fact: "А ЗНАЕТЕ ЛИ ВЫ?", inside: "Внутреннее строение", parts: "основных частей", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
+  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", fact: "DID YOU KNOW?", inside: "Inside view", parts: "main parts", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
 };
 let STR = STRINGS.uz;
 
@@ -1844,6 +1902,7 @@ function regionsSlide(t, d, n, total) {
 // ---------------- Bo'lim slaydi va rasmli infografikalar ----------------
 function sectionSlide(t, d, n, total) {
   if (t.style === "cinema") return cineSection(t, d, n, total);
+  if (t.style === "dk") return dkSection(t, d, n, total);
   if (CUR_BG) return bgSection(t, d, n, total);
   if (t.style === "museum") return museumSection(t, d, n, total);
   const s = new Slide(t.dark);
@@ -2023,7 +2082,7 @@ function explainSlide(t, d, n, total) {
       const ax = side ? lx - 0.05 * IN : lx + colW + 0.05 * IN;
       s.line(p.px, p.py, ax, cy, acc, 15875);
       s.shape(p.px - 0.07 * IN, p.py - 0.07 * IN, 0.14 * IN, 0.14 * IN, { geom: "ellipse", color: acc, line: "FFFFFF", lineW: 15875 });
-      s.shape(lx, by, colW, bh, { geom: "roundRect", color: t.card || "FFFFFF", line: acc, lineW: 12700, shadow: true, adj: '<a:gd name="adj" fmla="val 12000"/>' });
+      if (t.style !== "dk") s.shape(lx, by, colW, bh, { geom: "roundRect", color: t.card || "FFFFFF", line: acc, lineW: 12700, shadow: true, adj: '<a:gd name="adj" fmla="val 12000"/>' });
       s.shape(side ? lx : lx + colW - 0.09 * IN, by + 0.12 * IN, 0.09 * IN, bh - 0.24 * IN, { color: acc });
       s.text(lx + 0.2 * IN, by + 0.05 * IN, colW - 0.4 * IN, bh - 0.1 * IN, [{ t: p.n, sz: 1700, b: true, color: ink, align: side ? "l" : "r" }, { t: p.d, sz: 1250, color: t.muted || t.text, align: side ? "l" : "r", space: 200 }], { anchor: "ctr", inset: 0 });
       s.anim(_a);
