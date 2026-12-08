@@ -629,9 +629,13 @@ function museumEnd(t, d) {
 // ---- Fan foni bilan bosh / bo'lim / yakuniy slaydlar (har qanday mavzu uchun) ----
 let CUR_BG = null;
 const bgInk = bg => bg?.dark ? { main: "FFFFFF", sub: "E6E6EE", muted: "C8C8D4" } : { main: "2A2119", sub: "4A3F35", muted: "7A6E62" };
+// Sarlavha eni — fondagi 3D buyumlarga tegmasin
+const bgW = (bg, X, def) => Math.max(W * 0.4, Math.min(def, bg?.free ? bg.free * W - X - 0.2 * IN : def));
+// Buyumlar matnga yaqin kelsa — chap tomonda fon rangidagi yumshoq parda (matn o'qilishi uchun)
+const bgWash = (s, bg, X, Wt) => { if (!bg?.color || !bg.free || bg.free * W >= X + Wt + 0.15 * IN) return; const w = X + Wt + 1.4 * IN; s.shape(0, 0, w, H, { grad: [[0, bg.color, 88], [62, bg.color, 72], [100, bg.color, 0]], gradAng: 0 }); };
 function bgTitle(t, d) {
-  const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.5;
-  s.image(bg, 0, 0, W, H); s._full = true;
+  const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = bgW(bg, X, W * 0.5);
+  s.image(bg, 0, 0, W, H); s._full = true; bgWash(s, bg, X, Wt);
   s.text(X, 0.75 * IN, Wt, 0.4 * IN, [{ t: (STR.present || "Taqdimot").toUpperCase(), sz: 1200, b: true, color: t.accent }], { inset: 0, fit: false });
   const tl = String(d.title || "").length, tsz = tl > 60 ? 4000 : tl > 36 ? 4800 : 5800;
   s.text(X, 1.25 * IN, Wt, 3.1 * IN, [{ t: d.title, sz: tsz, b: true, color: ink.main, font: "Georgia" }], { anchor: "b", inset: 0 });
@@ -640,8 +644,8 @@ function bgTitle(t, d) {
   return s;
 }
 function bgSection(t, d, n, total) {
-  const bg = CUR_BG, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.44;
-  s.image(bg, 0, 0, W, H); s._full = true;
+  const bg = CUR_BG, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = bgW(bg, X, W * 0.44);
+  s.image(bg, 0, 0, W, H); s._full = true; bgWash(s, bg, X, Wt);
   s.text(X, 0.9 * IN, Wt, 0.4 * IN, [{ t: `${STR.section || "Bo‘lim"} ${d.num || 1}`.toUpperCase(), sz: 1300, b: true, color: t.accent }], { inset: 0, fit: false });
   s.text(X - 0.05 * IN, 1.3 * IN, Wt, 2.1 * IN, [{ t: String(d.num || 1).padStart(2, "0"), sz: 12000, b: true, color: ink.main, font: "Georgia" }], { anchor: "t", inset: 0, fit: false });
   s.text(X, 3.6 * IN, Wt, 2.0 * IN, [{ t: d.title || "", sz: d.title?.length > 40 ? 3600 : 4400, b: true, color: ink.main, font: "Georgia" }], { anchor: "t", inset: 0 });
@@ -650,9 +654,9 @@ function bgSection(t, d, n, total) {
   return s;
 }
 function bgEnd(t, d) {
-  const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = W * 0.5;
-  s.image(bg, 0, 0, W, H); s._full = true;
-  s.text(X, 1.2 * IN, Wt, 1.8 * IN, [{ t: STR.thx || STR.thanks, sz: 7200, b: true, color: ink.main, font: "Georgia" }], { anchor: "b", inset: 0, fit: false });
+  const bg = d._bg, ink = bgInk(bg), s = new Slide(t.light), X = 0.85 * IN, Wt = bgW(bg, X, W * 0.5);
+  s.image(bg, 0, 0, W, H); s._full = true; bgWash(s, bg, X, Wt);
+  s.text(X, 1.2 * IN, Wt, 1.8 * IN, [{ t: STR.thx || STR.thanks, sz: Wt < W * 0.42 ? 6000 : 7200, b: true, color: ink.main, font: "Georgia" }], { anchor: "b", inset: 0, fit: false });
   s.shape(X, 3.2 * IN, 1.1 * IN, 0.06 * IN, { color: t.accent });
   s.text(X, 3.45 * IN, Wt, 1.0 * IN, [{ t: STR.thanks, sz: 2000, b: true, color: ink.sub }, { t: d.title, sz: 1500, color: ink.muted, space: 400 }], { inset: 0 });
   if ((d._credits || []).length) s.text(X, H - 1.3 * IN, Wt, 0.9 * IN, [{ t: `${STR.photos || "Fotosuratlar"}: ${d._credits.join(", ")}`, sz: 900, color: ink.muted }], { inset: 0, fit: false });

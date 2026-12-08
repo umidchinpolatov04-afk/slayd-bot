@@ -1,5 +1,5 @@
 // Fan foni: public/bg/<fan>.jpg (Workers Assets). Bosh, bo'lim va yakuniy slaydlarda ishlatiladi.
-import { BG_LIST } from "./bglist.js";
+import { BG_LIST, BG_FREE, BG_COLOR } from "./bglist.js";
 
 export const FANLAR = ["tarix", "tarix-jahon", "ona-tili", "adabiyot", "chet-tili", "matematika", "fizika", "kimyo", "biologiya", "geografiya", "informatika", "huquq", "iqtisodiyot", "texnologiya", "musiqa", "san-at", "jismoniy-tarbiya", "astronomiya", "tarbiya", "umumiy"];
 const NEAR = { "tarix": ["tarix-jahon"], "tarix-jahon": ["tarix"], "adabiyot": ["ona-tili"], "ona-tili": ["adabiyot"], "astronomiya": ["fizika"], "fizika": ["astronomiya"], "geografiya": ["biologiya"], "biologiya": ["kimyo"], "kimyo": ["biologiya"], "texnologiya": ["informatika"], "iqtisodiyot": ["huquq"] };
@@ -39,6 +39,6 @@ export async function loadBg(env, data) {
   try {
     const r = await env.ASSETS.fetch(new Request(`https://assets.local/bg/${name}.jpg`));
     if (!r.ok) return null;
-    return { bytes: new Uint8Array(await r.arrayBuffer()), ext: "jpeg", w: 1920, h: 1080, src: "bg", dark: base === "astronomiya", name };
+    return { bytes: new Uint8Array(await r.arrayBuffer()), ext: "jpeg", w: 1920, h: 1080, src: "bg", dark: base === "astronomiya", name, free: BG_FREE?.[name] || 0.55, color: BG_COLOR?.[name] };
   } catch (e) { console.log("bg", e?.message); return null; }
 }
