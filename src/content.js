@@ -100,7 +100,7 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "image": rasm + 3-4 ta punkt, ixtiyoriy "natija" (1 gaplik xulosa). Kamida 3 ta slayd shu bo'lsin.
 - "hero": butun slayd katta rasm, ustida sarlavha va 1-2 gaplik "text" (25-45 so'z). Eng ta'sirli voqea, shaxs yoki obida uchun. 8+ slaydli prezentatsiyada 1-2 ta bo'lsin.
 - "story": hikoya — voqea qanday kechganini tushuntiradi: "vaziyat" (boshlang'ich holat, 1 gap, 12-25 so'z), "steps": aynan 3 ta {name — 1-3 so'z, text — 12-25 so'z}, "natija" (oqibat, 1 gap, 10-20 so'z), "image_query", "image_prompt". Jang, yurish, islohot, kashfiyot, tajriba yoki jarayon uchun. 8+ slaydli prezentatsiyada 2-3 ta bo'lsin.
-- "explain": TUSHUNTIRISH — obyektning ichki tuzilishini ko'rsatadigan tayyor ilmiy 3D rasm, qismlari o'zbekcha nom va izoh bilan avtomatik belgilanadi: {"layout":"explain","explain":"id","title":"...","text":"1-2 gaplik umumiy izoh (15-30 so'z)"}. Mavzuga mos rasm bo'lsa ALBATTA 1-3 ta qo'y (har id bir marta). Faqat shu ro'yxatdagi id (mos kelmasa explain slayd qo'yma): ${explainPrompt(topic)}.
+- "explain": TUSHUNTIRISH — obyektning ichki tuzilishini ko'rsatadigan tayyor ilmiy 3D rasm, qismlari o'zbekcha nom va izoh bilan avtomatik belgilanadi: {"layout":"explain","explain":"id","title":"...","text":"1-2 gaplik umumiy izoh (15-30 so'z)"}. Mavzuga mos rasm bo'lsa ALBATTA qo'y, lekin ko'pi bilan 2 ta (har id bir marta). Faqat shu ro'yxatdagi id (mos kelmasa explain slayd qo'yma): ${explainPrompt(topic)}.
 - "gallery": 3 ta rasmli kartochka — "items": [{name — 1-4 so'z, text — 8-16 so'z, image_query, image_prompt}]. Mavzuda 3 ta aniq shaxs, obida, shahar yoki buyum bo'lsa, 1 ta qo'sh.
 - "timeline": xronologiya, 3-6 ta voqea (year — qisqa yil/sana, text — 7-16 so'z). Tarixiy mavzuda albatta 1 ta bo'lsin.
 - "process": jarayon bosqichlari, 3-5 ta qadam (name — 1-3 so'z, text — 8-16 so'z).
@@ -161,7 +161,8 @@ ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazm
 "image" slaydiga "illus" — rasm topilmasa chiziladigan rangli illyustratsiya nomi, shu ro'yxatdan: ${ILLUS_NAMES.join(", ")}.
 "timeline" voqealariga "image_query" qo'sh (shu voqea/shaxs/obidaning inglizcha Wikipedia nomi yoki null) — rasmli vaqt chizig'i bo'ladi.
 
-Matn: punktlar mavzuni ANIQ TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (12-25 so'z): nima, qachon, nima uchun muhim. Bitta slaydda 5 tadan ortiq punkt bo'lmasin.
+Matn: punktlar mavzuni ANIQ va BATAFSIL TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (15-30 so'z): nima, qachon, kim, nima uchun muhim; aniq sana, raqam, ism, joy nomlari bo'lsin. Asosiy slaydlarda 4-5 ta punkt. Bitta slaydda 5 tadan ortiq punkt bo'lmasin. Umumiy, bo'sh gaplar yozma — har bir punkt yangi fakt bersin.
+MAJBURIY ELEMENTLAR (har prezentatsiyada albatta bo'lsin): kamida 1 ta "table" (jadval: 3-4 ustun, 4-6 qator, katakchalar 3-12 so'z, aniq faktlar bilan), 1 ta "venn" (Eyler-Venn diagrammasi: ikki tushuncha/davr/shaxsni taqqoslash, har tomonda 3-4 punkt 6-14 so'z, umumiy jihatlar 2-3 ta), 1 ta "swot" (SWOT tahlil: "letters": ["S","W","O","T"], to'rt chorak sarlavhalari: Kuchli tomonlar, Zaif tomonlar, Imkoniyatlar, Xavflar — har birida 2-3 punkt 6-14 so'z; tarixiy mavzuda davlat/hukmdor/islohot tahlili sifatida). "explain" slaydlari — mos rasm bo'lsa ko'pi bilan 2 ta.
 
 "visual_style" — butun prezentatsiya rasmlari uchun yagona uslub (inglizcha, 8-15 so'z). Tarix uchun: "classical oil painting style, warm golden light, historically accurate"; tabiiy fanlar uchun: "realistic high quality photo, natural light"; boshqa mavzularda mosini tanla.
 Rasm maydonlari ("image", "hero", "quote", "gallery" elementlari hamda bosh sahifa uchun):

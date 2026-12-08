@@ -892,16 +892,18 @@ function tableSlide(t, d, n, total) {
   const lens = Array.from({ length: nc }, (_, c) => Math.max(4, ...[cols[c] || "", ...rows.map(r => String(r[c] ?? ""))].map(x => Math.min(60, x.length))));
   const sum = lens.reduce((a, b) => a + b, 0), cw = lens.map(l => tw * Math.max(0.14, l / sum));
   const k = tw / cw.reduce((a, b) => a + b, 0); for (let i = 0; i < nc; i++) cw[i] *= k;
-  const longest = Math.max(...rows.flat().map(x => String(x ?? "").length), 1);
-  const fs = longest > 70 ? 1300 : longest > 45 ? 1500 : 1700;
+  // Butun jadval uchun bitta shrift o'lchami: eng sig'maydigan katakka qarab
+  let fs = 2000;
+  const cellFits = sz => rows.every(r => cw.every((w, c) => measure([{ t: String(r[c] ?? ""), sz, b: c === 0 }], w, 64008, 1) <= rh));
+  while (fs > 1000 && !cellFits(fs)) fs -= 100;
   let x = x0;
   for (let c = 0; c < nc; c++) {
     s.shape(x, y0, cw[c], hh, { color: c % 2 ? t.accent : t.dark, line: "FFFFFF", lineW: 19050 });
-    s.text(x, y0, cw[c], hh, [{ t: cols[c] || "", sz: 1600, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 45720 });
+    s.text(x, y0, cw[c], hh, [{ t: cols[c] || "", sz: Math.min(1800, fs + 100), b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 45720, fit: false });
     rows.forEach((r, ri) => {
       const y = y0 + hh + ri * rh;
       s.shape(x, y, cw[c], rh, { color: ri % 2 ? t.soft : "FFFFFF", line: "FFFFFF", lineW: 19050 });
-      s.text(x, y, cw[c], rh, [{ t: String(r[c] ?? ""), sz: fs, b: c === 0, color: c === 0 ? t.dark : t.text, align: c === 0 ? "l" : "ctr" }], { anchor: "ctr", inset: 64008 });
+      s.text(x, y, cw[c], rh, [{ t: String(r[c] ?? ""), sz: fs, b: c === 0, color: c === 0 ? t.dark : t.text, align: c === 0 ? "l" : "ctr" }], { anchor: "ctr", inset: 64008, fit: false });
     });
     x += cw[c];
   }
@@ -1173,18 +1175,21 @@ function vennSlide(t, d, n, total) {
   if (!L.title || !Rr.title) return comparisonSlide(t, d, n, total);
   const s = new Slide(t.light);
   header(s, t, d.title, n, total);
-  const r = 2.35 * IN, cy = 4.2 * IN, cxl = W / 2 - 1.65 * IN, cxr = W / 2 + 1.65 * IN;
-  let _a = s.mark();
-  s.shape(cxl - r, cy - r, 2 * r, 2 * r, { geom: "ellipse", color: t.dark, alpha: 78 });
-  s.text(cxl - r + 0.3 * IN, cy - r + 0.35 * IN, 2.9 * IN, 0.6 * IN, [{ t: L.title, sz: 2400, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr" });
-  s.text(cxl - r + 0.45 * IN, cy - 1.1 * IN, 2.45 * IN, 2.4 * IN, (L.bullets || []).slice(0, 3).map(b => ({ t: b, sz: 1600, color: "FFFFFF", bullet: t.accent, space: 600 })), { anchor: "ctr" });
-  s.anim(_a); _a = s.mark();
-  s.shape(cxr - r, cy - r, 2 * r, 2 * r, { geom: "ellipse", color: t.accent, alpha: 78 });
-  s.text(cxr + r - 3.2 * IN, cy - r + 0.35 * IN, 2.9 * IN, 0.6 * IN, [{ t: Rr.title, sz: 2400, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr" });
-  s.text(cxr + r - 2.9 * IN, cy - 1.1 * IN, 2.45 * IN, 2.4 * IN, (Rr.bullets || []).slice(0, 3).map(b => ({ t: b, sz: 1600, color: "FFFFFF", bullet: t.dark, space: 600 })), { anchor: "ctr" });
-  s.anim(_a); _a = s.mark();
-  s.text(W / 2 - 0.85 * IN, cy - 1.25 * IN, 1.7 * IN, 0.45 * IN, [{ t: d.common_title || "Umumiy", sz: 1700, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
-  s.text(W / 2 - 0.85 * IN, cy - 0.8 * IN, 1.7 * IN, 2.0 * IN, common.map(b => ({ t: b, sz: 1400, color: "FFFFFF", align: "ctr", space: 500 })), { anchor: "t", inset: 0 });
+  const r = 2.7 * IN, off = 1.95 * IN, cy = 4.4 * IN, cxl = W / 2 - off, cxr = W / 2 + off;
+  const bw = 2 * off - 0.75 * IN, bh = 2.5 * IN, by = cy - 0.95 * IN, ink = "FFFFFF";
+  const side = (cx, P, color, bul, left) => {
+    const _a = s.mark();
+    s.shape(cx - r, cy - r, 2 * r, 2 * r, { geom: "ellipse", color, alpha: 80 });
+    const x = left ? W / 2 - (r - off) - 0.15 * IN - bw : W / 2 + (r - off) + 0.15 * IN;
+    s.text(x, cy - r + 0.4 * IN, bw, 0.75 * IN, [{ t: P.title, sz: 2200, b: true, color: ink, align: "ctr" }], { anchor: "ctr", inset: 0 });
+    s.text(x, by, bw, bh, (P.bullets || []).slice(0, 4).map(b => ({ t: b, sz: 1500, color: ink, bullet: bul, space: 500 })), { anchor: "ctr", inset: 0 });
+    s.anim(_a);
+  };
+  side(cxl, L, t.dark, t.accent, true);
+  side(cxr, Rr, t.accent, t.dark, false);
+  const _a = s.mark(), lw = 2 * r - 2 * off - 0.2 * IN;
+  s.text(W / 2 - lw / 2, cy - 1.35 * IN, lw, 0.45 * IN, [{ t: d.common_title || STR.common || "Umumiy", sz: 1500, b: true, color: ink, align: "ctr" }], { anchor: "ctr", inset: 0 });
+  s.text(W / 2 - lw / 2, cy - 0.85 * IN, lw, 2.3 * IN, common.map(b => ({ t: b, sz: 1200, color: ink, align: "ctr", space: 400 })), { anchor: "t", inset: 0 });
   s.anim(_a);
   return s;
 }
