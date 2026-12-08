@@ -20,5 +20,72 @@ export const MODELS3D = [
 "w": 464,
 "h": 464,
 "credit": ""
+},
+{
+"id": "3d-atom",
+"title": "Atom tuzilishi",
+"keys": [
+"atom",
+"yadro",
+"elektron",
+"proton",
+"neytron",
+"atom tuzilishi"
+],
+"fan": "fizika",
+"E": 3.42,
+"w": 614,
+"h": 521,
+"credit": ""
+},
+{
+"id": "3d-molekula-suv",
+"title": "Suv molekulasi",
+"keys": [
+"suv molekula",
+"h2o",
+"suvning tarkibi",
+"suv tarkibi",
+"molekula"
+],
+"fan": "kimyo",
+"E": 2.7767,
+"w": 768,
+"h": 494,
+"credit": ""
+},
+{
+"id": "3d-dnk",
+"title": "DNK qo'sh spirali",
+"keys": [
+"dnk",
+"dezoksiribonuklein",
+"irsiyat",
+"gen",
+"xromosoma",
+"nukleotid"
+],
+"fan": "biologiya",
+"E": 7.04,
+"w": 291,
+"h": 895,
+"credit": ""
+},
+{
+"id": "3d-kristall-tuz",
+"title": "Osh tuzi kristall panjarasi",
+"keys": [
+"kristall panjara",
+"osh tuzi",
+"natriy xlorid",
+"nacl",
+"ion bog'lanish",
+"kristall"
+],
+"fan": "kimyo",
+"E": 2.44,
+"w": 630,
+"h": 630,
+"credit": ""
 }
 ];
