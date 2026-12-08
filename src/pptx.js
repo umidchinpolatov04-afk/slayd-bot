@@ -1,5 +1,6 @@
 // PowerPoint (.pptx) yasash: slayd turlari, rasmlar, ma'ruza matni, test slaydlari
 import { MODELS3D } from "./models3d.js";
+import { OBJECTS } from "./objects.js";
 import { esc, HDR, zip, b64ToBytes, toB64 } from "./util.js";
 
 const W = 12192000, H = 6858000, IN = 914400;
@@ -270,12 +271,21 @@ export async function attachImages(env, data, opts = {}) {
   const jobs = [img(data.image_query, data.image_prompt, true).then(x => { data._img = x; })];
   // 3D modellar: mavzuga mos model bo'lsa, rasm o'rniga PowerPoint'da aylanadigan 3D obyekt (ko'pi bilan 2 ta)
   const norm = x => String(x || "").toLowerCase().replace(/[ʻʼ’‘`']/g, "'");
+  // Kalit so'z so'z boshidan mos kelishi kerak; eng uzun mos kalit g'olib
+  const hit = (t, keys) => Math.max(0, ...keys.map(k => new RegExp(`(^|[^a-z'])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(t) ? k.length : 0));
+  const best = (list, used, txt) => { const t = norm(txt); let b = null, bs = 0; for (const m of list) { if (used.has(m.id)) continue; const v = hit(t, m.keys); if (v > bs) { bs = v; b = m; } } return b; };
   const used3d = new Set(), load3d = async m => { try {
     const [g, p] = await Promise.all([env.ASSETS.fetch(new Request(`https://assets.local/3d/${m.id}.glb`)), env.ASSETS.fetch(new Request(`https://assets.local/3d/${m.id}.png`))]);
     if (g.ok && p.ok) return { bytes: new Uint8Array(await p.arrayBuffer()), ext: "png", w: m.w, h: m.h, src: "model3d", glb: new Uint8Array(await g.arrayBuffer()), E: m.E, title: m.title, credit: m.credit };
   } catch (e) { console.log("3d", e?.message); } return null; };
-  const pick3d = txt => { if (!env?.ASSETS || used3d.size >= 2) return null; const t = norm(txt); return MODELS3D.find(m => !used3d.has(m.id) && m.keys.some(k => t.includes(k))) || null; };
+  const pick3dPeek = txt => { if (!env?.ASSETS || used3d.size >= 2) return false; return !!best(MODELS3D, used3d, txt); };
+  const pick3d = txt => { if (!env?.ASSETS || used3d.size >= 2) return null; return best(MODELS3D, used3d, txt); };
+  // DK uslubi: mavzuga mos kesilgan obyekt (shaffof PNG) — foto o'rniga
+  const usedObj = new Set(), pickObj = txt => { if (!env?.ASSETS || th.style !== "dk") return null; return best(OBJECTS, usedObj, txt); };
+  const loadObj = async o => { try { const r = await env.ASSETS.fetch(new Request(`https://assets.local/obj/${o.id}.png`)); if (r.ok) return { bytes: new Uint8Array(await r.arrayBuffer()), ext: "png", w: o.w, h: o.h, src: "obj" }; } catch (e) { console.log("obj", e?.message); } return null; };
   for (const s of data.slides) {
+    const ob = ["image", "hero", "story"].includes(s.layout) ? pickObj(`${s.title} ${(s.bullets || []).join(" ")} ${s.image_query || ""}`) : null;
+    if (ob && !pick3dPeek(`${s.title} ${(s.bullets || []).join(" ")}`)) { usedObj.add(ob.id); jobs.push(loadObj(ob).then(async x => { s._img = x || await img(s.image_query, null, false, s.photo_query); })); continue; }
     const m3 = ["image", "hero", "story"].includes(s.layout) ? pick3d(`${s.title} ${(s.bullets || []).join(" ")} ${s.image_query || ""}`) : null;
     if (m3) { used3d.add(m3.id); jobs.push(load3d(m3).then(async x => { s._img = x || await img(s.image_query, null, false, s.photo_query); })); continue; }
     if (IMAGE_LAYOUTS.has(s.layout) || s.layout === "section" || !LAYOUTS[s.layout]) {
@@ -789,7 +799,7 @@ function dkImage(t, d, n, total, bullets) {
   const s = new Slide(t.light); header(s, t, d.title, n, total);
   const im = d._img, cut = im.ext === "png" || im.glb, right = n % 2 === 0;
   const iw = W * 0.5, ih = 4.75 * IN, ix = right ? W - iw - 0.6 * IN : 0.6 * IN, iy = 1.65 * IN;
-  { const _a = s.mark(); if (cut) s.image(im, ix, iy, iw, ih); else s.image(im, ix, iy, iw, ih); s.anim(_a); }
+  { const _a = s.mark(); if (cut && !im.glb) { const k = Math.min(iw / im.w, ih / im.h), w2 = im.w * k, h2 = im.h * k; s.image(im, ix + (iw - w2) / 2, iy + (ih - h2) / 2, w2, h2); } else s.image(im, ix, iy, iw, ih); s.anim(_a); }
   if (!im.glb) s.text(ix, iy + ih + 0.05 * IN, iw, 0.3 * IN, [{ t: `▲ ${d.caption || d.title}`, sz: 1000, i: true, color: t.muted }], { anchor: "t", inset: 0, fit: false });
   const tx = right ? 0.7 * IN : ix + iw + 0.45 * IN, tw = W - iw - 1.75 * IN; let y = 1.7 * IN;
   const [intro, ...rest] = bullets;

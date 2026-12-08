@@ -25,12 +25,13 @@ export const MODELS3D = [
 "id": "3d-atom",
 "title": "Atom tuzilishi",
 "keys": [
+"atom tuzilishi",
+"atom modeli",
+"atomning",
 "atom",
-"yadro",
-"elektron",
 "proton",
 "neytron",
-"atom tuzilishi"
+"elektron qobiq"
 ],
 "fan": "fizika",
 "E": 3.42,
@@ -45,8 +46,7 @@ export const MODELS3D = [
 "suv molekula",
 "h2o",
 "suvning tarkibi",
-"suv tarkibi",
-"molekula"
+"suv tarkibi"
 ],
 "fan": "kimyo",
 "E": 2.7767,
