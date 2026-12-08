@@ -100,7 +100,7 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "image": rasm + 3-4 ta punkt, ixtiyoriy "natija" (1 gaplik xulosa). Kamida 3 ta slayd shu bo'lsin.
 - "hero": butun slayd katta rasm, ustida sarlavha va 1-2 gaplik "text" (25-45 so'z). Eng ta'sirli voqea, shaxs yoki obida uchun. 8+ slaydli prezentatsiyada 1-2 ta bo'lsin.
 - "story": hikoya — voqea qanday kechganini tushuntiradi: "vaziyat" (boshlang'ich holat, 1 gap, 12-25 so'z), "steps": aynan 3 ta {name — 1-3 so'z, text — 12-25 so'z}, "natija" (oqibat, 1 gap, 10-20 so'z), "image_query", "image_prompt". Jang, yurish, islohot, kashfiyot, tajriba yoki jarayon uchun. 8+ slaydli prezentatsiyada 2-3 ta bo'lsin.
-- "explain": TUSHUNTIRISH — obyektning ichki tuzilishini ko'rsatadigan tayyor ilmiy 3D rasm, qismlari o'zbekcha nom va izoh bilan avtomatik belgilanadi: {"layout":"explain","explain":"id","title":"...","text":"1-2 gaplik umumiy izoh (15-30 so'z)"}. Mavzuga mos rasm bo'lsa ALBATTA 1-3 ta qo'y (har id bir marta). Faqat shu ro'yxatdagi id: ${explainPrompt()}.
+- "explain": TUSHUNTIRISH — obyektning ichki tuzilishini ko'rsatadigan tayyor ilmiy 3D rasm, qismlari o'zbekcha nom va izoh bilan avtomatik belgilanadi: {"layout":"explain","explain":"id","title":"...","text":"1-2 gaplik umumiy izoh (15-30 so'z)"}. Mavzuga mos rasm bo'lsa ALBATTA 1-3 ta qo'y (har id bir marta). Faqat shu ro'yxatdagi id (mos kelmasa explain slayd qo'yma): ${explainPrompt(topic)}.
 - "gallery": 3 ta rasmli kartochka — "items": [{name — 1-4 so'z, text — 8-16 so'z, image_query, image_prompt}]. Mavzuda 3 ta aniq shaxs, obida, shahar yoki buyum bo'lsa, 1 ta qo'sh.
 - "timeline": xronologiya, 3-6 ta voqea (year — qisqa yil/sana, text — 7-16 so'z). Tarixiy mavzuda albatta 1 ta bo'lsin.
 - "process": jarayon bosqichlari, 3-5 ta qadam (name — 1-3 so'z, text — 8-16 so'z).
@@ -229,11 +229,23 @@ export async function makePresentationData(env, { topic, count, lang, notes, qui
     return data;
   }
   // Katta prezentatsiya (17-30 slayd) ikki qismda yoziladi — javob uzilib qolmasligi uchun
+  const data = await makePresPart(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki }, 1);
+  await makePresPart(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki }, 2, data);
+  return data;
+}
+
+// Katta prezentatsiyaning bir qismi (workflow'da har qism alohida qadam — vaqt chegarasiga sig'ishi uchun)
+export async function makePresPart(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki }, part, data = null) {
+  const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia, faktlarni tekshirish uchun) ---\n${wiki}` }] : [];
+  const tail = (ref.length ? "\n\nYuqoridagi MA'LUMOTNOMA'dan sanalar, ismlar va raqamlarni aniqlashtirish uchun foydalan (maktab darsligiga mos bo'lsin)." : "") + LANG_END(lang);
   const c1 = Math.ceil(count / 2), c2 = count - c1;
+  if (part === 1) {
   const p1 = presentationPrompt({ topic, count: c1, hasSrc: parts.length > 0, lang, notes, quiz, methods, illus }) +
     `\n\nMUHIM: bu ${count} slaydlik prezentatsiyaning 1-QISMI. Faqat dastlabki ${c1} ta asosiy slaydni yoz (mavzuning birinchi yarmi), «Xulosa» slaydini YOZMA — u 2-qismda bo'ladi.${methods ? ` "reja" — butun ${count} slaydlik prezentatsiya uchun 4-6 band.` : ""}` + tail;
-  const data = await llmJson(env, { prompt: p1, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
-  if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
+    const data = await llmJson(env, { prompt: p1, parts: [...parts, ...ref], key, maxTokens: methods ? 20000 : 16000 });
+    if (!data?.slides?.length) throw new Error("AI bo'sh javob qaytardi");
+    return data;
+  }
   const titles = data.slides.map((x, i) => `${i + 1}. ${x.title} (${x.layout})`).join("; ");
   const p2 = presentationPrompt({ topic, count: c2, hasSrc: parts.length > 0, lang, notes, quiz: false, methods: false, illus }) +
     `\n\nMUHIM: bu prezentatsiyaning 2-QISMI (davomi). 1-qismdagi slaydlar: ${titles}. Ularni TAKRORLAMA — mavzuning qolgan qismini davom ettir, layoutlarni ham imkon qadar boshqacha tanla.${(data.bolimlar || []).length ? ` Bo'limlar: ${data.bolimlar.map((b, i) => `${i + 1}. ${b.nomi}`).join("; ")} — har slaydga mos "bolim" raqamini qo'y (1-qism tugagan bo'limdan davom et), "bolimlar" ni qayta yozma.` : ""} Oxirgi slayd «Xulosa». title, subtitle, visual_style va bosh sahifa rasm maydonlari kerak emas — faqat {"slides":[...]} qaytar.` + tail;

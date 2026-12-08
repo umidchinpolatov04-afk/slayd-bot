@@ -54,4 +54,16 @@ export function explainFor(text) {
   for (const e of EXPLAIN) for (const k of e.keys) if (t.includes(k) && k.length > score) { best = e; score = k.length; }
   return best;
 }
-export const explainPrompt = () => EXPLAIN.map(e => `${e.id} (${e.title})`).join("; ");
+// Mavzuga eng mos 25 tasini tanlaymiz — prompt qisqa bo'lsin (AI tezroq javob beradi)
+const norm = t => String(t || "").toLowerCase().replace(/[‘’`ʻʼ]/g, "'");
+export function explainPrompt(topic) {
+  const t = norm(topic), words = t.split(/[^a-z'а-яё]+/).filter(w => w.length > 3);
+  const score = e => {
+    let s = 0;
+    for (const k of e.keys) { if (t.includes(norm(k))) s += 10 + k.length; else if (words.some(w => norm(k).includes(w.slice(0, 5)))) s += 3; }
+    if (words.some(w => norm(e.title).includes(w.slice(0, 5)))) s += 4;
+    return s;
+  };
+  const list = EXPLAIN.map(e => [score(e), e]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 25).map(x => x[1]);
+  return list.length ? list.map(e => `${e.id} (${e.title})`).join("; ") : "yo'q — explain slayd qo'yma";
+}

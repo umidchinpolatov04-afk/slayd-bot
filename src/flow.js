@@ -5,11 +5,11 @@ import { tg, say, sendFile, DOCX_MIME, PPTX_MIME } from "./tg.js";
 import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES, getImage, addLessonSlides, addSections } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
-import { makeGameData, makePresentationData, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
+import { makeGameData, makePresentationData, makePresPart, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
   makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, makeKartochka, assembleKartochka, TEST_LEVELS, editData, wikiFacts } from "./content.js";
 import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf, som, illusSom } from "./db.js";
 
-const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "6 minutes" };
+const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "9 minutes" };
 const ONCE = { retries: { limit: 0, delay: "1 second" }, timeout: "10 minutes" };
 
 const safeName = s => String(s || "hujjat").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || "hujjat";
@@ -71,8 +71,11 @@ const GEN = {
   pres: {
     async make(step, env, p, ctx, o, tag) {
       const count = Math.min(30, Math.max(18, Number(o.count) || 18));
-      return step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda...", 8, 60, count > 16 ? 110 : 70,
-        () => makePresentationData(env, { ...ctx, count, notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus })));
+      const args = { ...ctx, count, notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus };
+      if (count <= 16) return step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda...", 8, 60, 70, () => makePresentationData(env, args)));
+      // Katta prezentatsiya: ikki qism — har biri alohida qadam (har biriga o'z vaqt chegarasi)
+      const d1 = await step.do(`${tag}matn 1`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (1/2)...", 8, 34, 60, () => makePresPart(env, args, 1)));
+      return step.do(`${tag}matn 2`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (2/2)...", 34, 60, 60, () => makePresPart(env, args, 2, structuredClone(d1))));
     },
     async file(env, p, d, o, lang) {
       if (!d._sec) { addSections(d); d._sec = true; }

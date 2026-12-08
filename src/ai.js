@@ -39,12 +39,14 @@ async function gemini(env, { prompt, json, parts, key, maxTokens }) {
       const cfg = { temperature: 0.7, maxOutputTokens: maxTokens };
       if (json) cfg.responseMimeType = "application/json";
       if (model.startsWith("gemini-2.5")) cfg.thinkingConfig = { thinkingBudget: 0 };
+      else if (/gemini-3/.test(model)) cfg.thinkingConfig = { thinkingLevel: "low" };
       let r, data;
       try {
         r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": k },
           body: JSON.stringify({ contents: [{ parts: [...parts, { text: tidy(prompt) }] }], generationConfig: cfg }),
+          signal: AbortSignal.timeout(150000),
         });
         data = await r.json().catch(() => ({}));
       } catch (e) { lastErr = String(e?.message || e); continue; }
@@ -60,7 +62,13 @@ async function gemini(env, { prompt, json, parts, key, maxTokens }) {
       return txt;
     }
   }
+  await noteErr(env, "gemini", lastErr);
   throw new Error(lastErr || "Gemini javob bermadi");
+}
+
+// Oxirgi AI xatosini saqlash (admin /stat va tekshiruv uchun)
+export async function noteErr(env, who, msg) {
+  try { await env.DB?.prepare("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(`aierr:${who}`, `${new Date().toISOString()} ${String(msg || "").slice(0, 300)}`).run(); } catch {}
 }
 
 function aiText(out) {
@@ -95,6 +103,7 @@ async function workersAI(env, { prompt, json, source, maxTokens }) {
       return txt;
     } catch (e) { lastErr = `${model}: ${String(e?.message || e).slice(0, 120)}`; }
   }
+  await noteErr(env, "workersai", lastErr);
   throw new Error(lastErr || "Workers AI javob bermadi");
 }
 
