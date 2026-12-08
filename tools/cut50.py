@@ -14,6 +14,15 @@ g = im.astype(np.int16); fg = (255 * 3 - g.sum(2) > 40) | ((g.max(2) - g.min(2))
 fg = nd.binary_opening(fg, iterations=1); fg = nd.binary_dilation(fg, iterations=3)
 lb, n = nd.label(fg); objs = nd.find_objects(lb); cms = nd.center_of_mass(fg, lb, range(1, n + 1)); sz = nd.sum(fg, lb, range(1, n + 1))
 cells = {}
+# Ustun/qator markazlarini portretlarning o'zidan topamiz (rasm teng taqsimlanmagan bo'lishi mumkin)
+big = [(cy, cx) for (cy, cx), s in zip(cms, sz) if s > np.percentile(sz, 90) * 0.25]
+def centers(v, k, L):
+    c = np.linspace(L / k / 2, L - L / k / 2, k)
+    for _ in range(30):
+        a = np.argmin(np.abs(np.array(v)[:, None] - c[None]), 1)
+        c = np.array([np.mean([x for x, j in zip(v, a) if j == i]) if (a == i).any() else c[i] for i in range(k)])
+    return c
+XC = centers([b[1] for b in big], COLS, W); YC = centers([b[0] for b in big], ROWS, H)
 CW, CH = W / COLS, H / ROWS
 for i, (sl, (cy, cx), s) in enumerate(zip(objs, cms, sz)):
     if s < 60: continue
@@ -27,7 +36,7 @@ for i, (sl, (cy, cx), s) in enumerate(zip(objs, cms, sz)):
                 yy, xx = np.nonzero(sub); n += 1; lb[ys0:ys1, xs0:xs1][sub] = n
                 cells.setdefault((r, c), []).append((ys0 + yy.min(), ys0 + yy.max() + 1, xs0 + xx.min(), xs0 + xx.max() + 1, n))
         continue
-    c = min(COLS - 1, int(cx / (W / COLS))); r = min(ROWS - 1, int(cy / (H / ROWS)))
+    c = int(np.argmin(np.abs(XC - cx))); r = int(np.argmin(np.abs(YC - cy)))
     y0, y1, x0, x1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
     cells.setdefault((r, c), []).append((y0, y1, x0, x1, i + 1))
 os.makedirs(out, exist_ok=True); res = []

@@ -3,12 +3,15 @@
 import sys, json, re, shutil
 from PIL import Image
 import imagequant
+import os
+SKIP = set(filter(None, os.environ.get("SKIP", "").split(",")))
 src = json.load(open("tools/obj50.json")); folder = sys.argv[1]
 BAD = {"kalit", "key", "level", "cloud", "server", "spring", "stand", "bar", "cell", "ruler", "seal", "crown"}
 txt = open("src/objects.js").read(); m = re.search(r"export const OBJECTS = (\[.*\]);", txt, re.S); cur = json.loads(m.group(1)); have = {o["id"]: o for o in cur}
 for arg in sys.argv[2:]:
     key, fan = arg.split(":"); fan = None if fan == "-" else fan
     for o in src[key]:
+        if re.sub(r"[^a-z0-9]+", "-", o["en"].lower()).strip("-") in SKIP: continue
         oid = re.sub(r"[^a-z0-9]+", "-", o["en"].lower()).strip("-")
         im = Image.open(f"{folder}/{oid}.png").convert("RGBA"); im.thumbnail((720, 720), Image.LANCZOS)
         imagequant.quantize_pil_image(im, dithering_level=0.8, max_colors=256, min_quality=0, max_quality=92).save(f"public/obj/{oid}.png", optimize=True)
