@@ -145,6 +145,14 @@ const PROVIDERS = {
     base: "https://api.mistral.ai/v1", keyOf: env => env.MISTRAL_KEY, tag: "mi", maxOut: 8000,
     models: env => env.MISTRAL_MODELS ? env.MISTRAL_MODELS.split(",").map(x => x.trim()) : ["mistral-medium-latest", "mistral-small-latest"],
   },
+  together: { // pullik: kamida $15 oldindan to'lov
+    base: "https://api.together.xyz/v1", keyOf: env => env.TOGETHER_KEY, tag: "tg", maxOut: 8000,
+    models: env => env.TOGETHER_MODELS ? env.TOGETHER_MODELS.split(",").map(x => x.trim()) : ["openai/gpt-oss-120b", "meta-llama/Llama-3.3-70B-Instruct-Turbo"],
+  },
+  fireworks: { // ro'yxatdan o'tganda $1 sovg'a, keyin pullik
+    base: "https://api.fireworks.ai/inference/v1", keyOf: env => env.FIREWORKS_KEY, tag: "fw", maxOut: 8000,
+    models: env => env.FIREWORKS_MODELS ? env.FIREWORKS_MODELS.split(",").map(x => x.trim()) : ["accounts/fireworks/models/gpt-oss-120b", "accounts/fireworks/models/llama-v3p3-70b-instruct"],
+  },
   openrouter: {
     base: "https://openrouter.ai/api/v1", keyOf: env => env.OPENROUTER_KEY, tag: "or", maxOut: 8000,
     headers: { "HTTP-Referer": "https://t.me/Slayd_yasovchi_uz_bot", "X-Title": "Slayd Core" },
@@ -184,7 +192,7 @@ async function openaiCompat(env, name, { prompt, json, source, maxTokens }) {
   throw new Error(lastErr || `${name} javob bermadi`);
 }
 
-const ORDER = ["groq", "cerebras", "mistral"]; // OpenRouter bepul modellari sekin — Workers AI'dan keyin
+const ORDER = ["groq", "cerebras", "mistral", "together", "fireworks"]; // OpenRouter bepul modellari sekin — Workers AI'dan keyin
 
 // Admin uchun: har bir AI provayderini kichik so'rov bilan tekshirish (kalitlar ko'rsatilmaydi)
 export async function aiTest(env) {
