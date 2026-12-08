@@ -101,7 +101,7 @@ const ASK_TOPIC = {
 };
 
 const DEFAULTS = {
-  pres: { count: 18, theme: 0, lang: "uz", quiz: true, metod: true },
+  pres: { count: 18, theme: Math.max(0, THEMES.findIndex(x => x.style === "dk")), lang: "uz", quiz: true, metod: true }, // standart: DK (ilmiy-ensiklopedik) uslub
   dars: { minutes: 45, lang: "uz" },
   mustaqil: { size: "std", lang: "uz" },
   kurs: { size: "std", lang: "uz" },

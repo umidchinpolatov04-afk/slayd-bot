@@ -83,8 +83,8 @@ function mergeTahlil(d) {
 }
 
 // Jami slaydlar → AI yozadigan asosiy slaydlar soni
-const secCount = total => total <= 18 ? 2 : total <= 25 ? 3 : 4;
-const contentCount = (total, metod, quiz) => Math.max(7, total - 2 - secCount(total) - (metod ? (total <= 20 ? 4 : 5) : 0) - (quiz ? 3 : 0));
+const secCount = total => total <= 14 ? 2 : total <= 20 ? 3 : total <= 28 ? 4 : 5;
+const contentCount = (total, metod, quiz) => Math.max(7, total - 2 - secCount(total) - (metod ? (total <= 20 ? 3 : 4) : 0) - (quiz ? 3 : 0));
 
 // ---------------- Har bir xizmat: make — AI matn tuzadi, file — tayyor faylni yig'adi ----------------
 const GEN = {
@@ -107,7 +107,7 @@ const GEN = {
       if (!d._tahlil) { mergeTahlil(d); d._tahlil = true; }
       if (!d._sec) { d.bolimlar = (d.bolimlar || []).slice(0, secCount(total)); addSections(d); d._sec = true; }
       if (o.metod !== false && !d._lesson) {
-        d.interaktiv = (d.interaktiv || []).slice(0, total <= 20 ? 2 : 3); addLessonSlides(d); d._lesson = true;
+        d.interaktiv = (d.interaktiv || []).slice(0, total <= 20 ? 1 : 2); addLessonSlides(d); d._lesson = true;
         try {
           const used = d.interaktiv.map(m => String(m.nomi || "").replace(/[«»]|metodi/g, "").trim()).filter(Boolean);
           const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'recent:methods'").first();

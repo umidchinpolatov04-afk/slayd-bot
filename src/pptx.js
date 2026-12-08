@@ -1135,10 +1135,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", fact: "BILASIZMI?", inside: "Ichki tuzilishi", parts: "ta asosiy qism", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
-  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", fact: "БИЛАСИЗМИ?", inside: "Ички тузилиши", parts: "та асосий қисм", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
-  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", fact: "А ЗНАЕТЕ ЛИ ВЫ?", inside: "Внутреннее строение", parts: "основных частей", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
-  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", fact: "DID YOU KNOW?", inside: "Inside view", parts: "main parts", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
+  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", doWhat: "O'quvchilar nima qiladi?", fact: "BILASIZMI?", inside: "Ichki tuzilishi", parts: "ta asosiy qism", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
+  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", doWhat: "Ўқувчилар нима қилади?", fact: "БИЛАСИЗМИ?", inside: "Ички тузилиши", parts: "та асосий қисм", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
+  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", doWhat: "Что делают ученики?", fact: "А ЗНАЕТЕ ЛИ ВЫ?", inside: "Внутреннее строение", parts: "основных частей", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
+  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", doWhat: "What students do", fact: "DID YOU KNOW?", inside: "Inside view", parts: "main parts", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
 };
 let STR = STRINGS.uz;
 
@@ -1987,7 +1987,26 @@ function methodSlide(t, d, n, total) {
     s.text(1.0 * IN, y, W - 2.0 * IN, 0.78 * IN, [{ t: `✍ ${d.task}`, sz: d.task.length > 140 ? 1500 : 1700, b: true, color: t.text }], { anchor: "ctr" });
     y += 0.95 * IN;
   }
-  const bx = 0.8 * IN, bw = W - 1.6 * IN, bh = H - y - 0.7 * IN;
+  const steps = d.steps || [], pw = steps.length ? 4.6 * IN : 0;
+  if (steps.length) { // O'quvchi nima qiladi: qadamlar, vaqt, shakl, natija
+    const px = W - 0.8 * IN - pw, ph = H - y - 0.7 * IN, _a = s.mark();
+    s.shape(px, y, pw, ph, { geom: "roundRect", color: "FFFFFF", line: t.soft, adj: '<a:gd name="adj" fmla="val 5000"/>' });
+    s.shape(px, y, pw, 0.55 * IN, { geom: "round2SameRect", color: t.dark, adj: '<a:gd name="adj1" fmla="val 30000"/><a:gd name="adj2" fmla="val 0"/>' });
+    s.text(px + 0.2 * IN, y, pw - 0.4 * IN, 0.55 * IN, [{ t: STR.doWhat || "O'quvchilar nima qiladi?", sz: 1500, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0, fit: false });
+    const meta = [d.shakl && `👥 ${d.shakl}`, d.vaqt && `⏱ ${d.vaqt}`].filter(Boolean).join("   ");
+    let yy = y + 0.65 * IN;
+    if (meta) { s.text(px + 0.2 * IN, yy, pw - 0.4 * IN, 0.35 * IN, [{ t: meta, sz: 1200, b: true, color: t.accent }], { anchor: "ctr", inset: 0 }); yy += 0.4 * IN; }
+    const nh = d.natija ? 0.9 * IN : 0, sh = (y + ph - 0.15 * IN - nh - yy) / steps.length;
+    steps.forEach((st, i) => {
+      const cy = yy + i * sh;
+      s.shape(px + 0.2 * IN, cy + 0.06 * IN, 0.36 * IN, 0.36 * IN, { geom: "ellipse", color: t.accent });
+      s.text(px + 0.2 * IN, cy + 0.06 * IN, 0.36 * IN, 0.36 * IN, [{ t: String(i + 1), sz: 1200, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+      s.text(px + 0.7 * IN, cy, pw - 0.9 * IN, sh - 0.05 * IN, [{ t: st, sz: 1300, color: t.text }], { anchor: "t", inset: 0 });
+    });
+    if (d.natija) { const ny = y + ph - 0.1 * IN - nh; s.shape(px + 0.15 * IN, ny, pw - 0.3 * IN, nh - 0.05 * IN, { geom: "roundRect", color: t.soft, adj: '<a:gd name="adj" fmla="val 15000"/>' }); s.text(px + 0.3 * IN, ny, pw - 0.6 * IN, nh - 0.05 * IN, [{ t: `🎯 ${d.natija}`, sz: 1250, b: true, color: t.text }], { anchor: "ctr", inset: 0 }); }
+    s.anim(_a);
+  }
+  const bx = 0.8 * IN, bw = W - 1.6 * IN - (pw ? pw + 0.3 * IN : 0), bh = H - y - 0.7 * IN;
   if (d._img) {
     const ir = d._img.w / d._img.h; let w = bw, h = bw / ir; if (h > bh) { h = bh; w = bh * ir; }
     const _a = s.mark(); s.image(d._img, bx + (bw - w) / 2, y + (bh - h) / 2, w, h); s.anim(_a);
@@ -2021,7 +2040,10 @@ export function addSections(data) {
     if (k >= 1 && k <= B.length && !seen.has(k) && i < data.slides.length - 1) { seen.add(k); const b = B[k - 1]; out.push({ layout: "section", num: k, title: b.nomi, image_query: b.image_query, image_prompt: b.image_prompt }); }
     out.push(sl);
   });
-  if (seen.size >= 2) { data.slides = out; if (!(data.reja || []).length || data.reja.length < B.length) data.reja = B.map(b => b.nomi); }
+  if (seen.size >= 2) { // reja = bo'limlar: prezentatsiya aynan reja bo'yicha boradi
+    data.slides = out; const old = (data.reja || []).map(x => typeof x === "string" ? { band: x } : x || {});
+    data.reja = B.map((b, i) => ({ band: b.nomi, savol: (old.find(o => String(o.band || "").toLowerCase() === String(b.nomi).toLowerCase()) || old[i] || {}).savol || "" }));
+  }
   return data;
 }
 
@@ -2029,8 +2051,8 @@ export function addSections(data) {
 export function addLessonSlides(data) {
   const orig = data.slides || [], out = [], mt = data.motivatsiya || {}, inter = (data.interaktiv || []).filter(x => x?.nomi).slice(0, 3);
   if (mt.savol) out.push({ layout: "question", metod: String(mt.metod || "Qarmoq").replace(/[«»]|metodi/g, "").trim(), text: mt.savol, title: mt.metod || "" });
-  if ((data.reja || []).length >= 3) out.push({ layout: "agenda", items: data.reja });
-  const mk = m => ({ layout: "method", title: /metod/i.test(m.nomi) ? String(m.nomi) : `«${String(m.nomi).replace(/[«»]/g, "")}» metodi`, task: m.topshiriq || "", items: (m.vizual || []).map(x => typeof x === "string" ? x : Object.values(x || {}).join(" — ")), _mt: m });
+  if ((data.reja || []).length >= 2) out.push({ layout: "agenda", items: data.reja });
+  const mk = m => ({ layout: "method", title: /metod/i.test(m.nomi) ? String(m.nomi) : `«${String(m.nomi).replace(/[«»]/g, "")}» metodi`, task: m.topshiriq || "", steps: (m.bosqichlar || []).filter(Boolean).slice(0, 4).map(String), vaqt: m.vaqt, shakl: m.shakl, natija: m.natija, items: (m.vizual || []).map(x => typeof x === "string" ? x : Object.values(x || {}).join(" — ")), _mt: m });
   const last = orig.length - 1, placed = new Set(); let ci = 0;
   orig.forEach((sl, i) => {
     out.push(sl);

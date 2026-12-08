@@ -164,6 +164,7 @@ ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazm
 "timeline" voqealariga "image_query" qo'sh (shu voqea/shaxs/obidaning inglizcha Wikipedia nomi yoki null) — rasmli vaqt chizig'i bo'ladi.
 
 Matn: punktlar mavzuni ANIQ va BATAFSIL TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (15-30 so'z): nima, qachon, kim, nima uchun muhim; aniq sana, raqam, ism, joy nomlari bo'lsin. Asosiy slaydlarda 4-5 ta punkt. Bitta slaydda 5 tadan ortiq punkt bo'lmasin. Umumiy, bo'sh gaplar yozma — har bir punkt yangi fakt bersin.
+USLUB: ilmiy (ensiklopedik) — aniq atamalar, ta'riflar, sabab-oqibat, raqam va dalillar; so'zlashuv va bo'sh maqtovlarsiz.
 ANIQLIK: faqat ishonchli, darslikdagi faktlarni yoz. Aniq bilmagan raqam, sana, joy va sonlarni O'YLAB TOPMA — bunday holda umumiy ifoda ishlat. Shaxs mavzusida uning asosiy asarlari/ishlari NOMI bilan albatta keltirilsin (masalan, shoir — asosiy asarlari, olim — kashfiyotlari). Test variantlari faqat o'zbek (lotin) yozuvida.
 MAJBURIY ELEMENTLAR (har prezentatsiyada albatta bo'lsin): kamida 1 ta "table" (jadval: 3-4 ustun, 4-6 qator, katakchalar 3-12 so'z, aniq faktlar bilan), ${tahlil ? `aynan 1 ta "venn_swot" (Eyler-Venn va SWOT BITTA slaydda; u oxirgi slaydlardan biri — «Xulosa»dan bevosita OLDIN turadi; alohida "venn" va "swot" slaydlarini ishlatma)` : `"venn", "swot" va "venn_swot" ishlatma — tahlil slaydi keyingi qismda`}. "explain" slaydlari — ro'yxatda mosi bo'lsa 3-4 ta, bu eng muhim element.
 
@@ -175,11 +176,11 @@ ${notes ? `
 Ma'ruzachi matni: har bir slaydga "notes" maydoni qo'sh — o'qituvchi shu slaydni ko'rsatayotganda o'quvchilarga aytadigan jonli tushuntirish (4-7 gap, slayddagi punktlarni takrorlamay, ularni kengaytirib). Bosh sahifa uchun yuqori darajadagi "notes" — darsga kirish so'zi (3-4 gap).` : ""}
 ${methods ? `
 DARS TUZILISHI (prezentatsiya darsda ishlatiladi — quyidagi maydonlarni ham to'ldir, ular alohida slaydlarga aylanadi):
-"reja" — dars rejasi: 4-5 ta band, har biri {"band": prezentatsiyadagi asosiy qism nomi (2-5 so'z, slaydlar tartibida), "savol": shu qismda javob topiladigan aniq muammoli savol (5-12 so'z)}. Bandlar umumiy bo'lmasin ("Kirish", "Asosiy qism" EMAS) — mavzuning aniq qismlari bo'lsin.
+"reja" — dars rejasi: bandlar soni "bolimlar" soniga TENG va har bir band AYNAN bitta bo'lim nomi (prezentatsiya shu reja bo'yicha boradi), har biri {"band": bo'lim nomi (2-5 so'z), "savol": shu qismda javob topiladigan aniq muammoli savol (5-12 so'z)}. Bandlar umumiy bo'lmasin ("Kirish", "Asosiy qism" EMAS) — mavzuning aniq qismlari bo'lsin.
 "motivatsiya" — dars boshidagi savol slaydi: {"metod": "${motiv}", "savol": hayratlanarli savol yoki fakt (12-30 so'z), "javob": Zeyngarnik bo'lsa dars oxirida ochiladigan javob (10-30 so'z), Qarmoq bo'lsa bo'sh}.
-"interaktiv" — 2 ta interaktiv mashq slaydi, faqat quyidagi ro'yxatdagi metodlardan (ikkalasi har xil metod bo'lsin; mavzuga eng mosini tanla):
+"interaktiv" — ${count <= 18 ? "1 ta" : "2 ta (har xil)"} interaktiv mashq slaydi, faqat quyidagi ro'yxatdagi metodlardan (mavzuga eng mosini tanla). Metod NOMI emas, o'quvchi NIMA QILISHI aniq ko'rsatilsin:
 ${slideMethodPicks(4, avoid)}
-  Har biri: {"nomi": "«...» metodi", "joy": qaysi asosiy slayddan keyin qo'yiladi (1..${count} raqam, mavzu tushuntirilgandan keyin), "topshiriq": o'quvchilarga 1-2 gaplik aniq topshiriq, "vizual": shu metodning VIZUAL ko'rsatmasiga AYNAN mos massiv, SHU MAVZUDAN aniq faktlar bilan}.
+  Har biri: {"nomi": "«...» metodi", "joy": qaysi asosiy slayddan keyin qo'yiladi (1..${count} raqam, mavzu tushuntirilgandan keyin), "topshiriq": shu mavzu bo'yicha 1 gaplik aniq vazifa, "bosqichlar": 3-4 ta qadam — o'quvchi ketma-ket NIMA qiladi (har biri 6-14 so'z, fe'l bilan boshlansin: «O'qing...», «Yozing...», «Taqqoslang...»), "vaqt": "5 daqiqa" kabi, "shakl": "yakka" | "juftlikda" | "guruhda (4-5 kishi)", "natija": o'quvchilar oxirida nimani taqdim etadi (6-14 so'z), "vizual": shu metodning VIZUAL ko'rsatmasiga AYNAN mos massiv, SHU MAVZUDAN aniq faktlar bilan}.
 "reflektsiya" — dars yakunida 3 ta savol (masalan «Bugun nimani bilib oldim?»), "uyga_vazifa" — 1-2 gaplik aniq uyga vazifa.` : ""}
 ${quiz ? `
 Test: "quiz" maydoniga mavzu bo'yicha 5 ta test savoli yoz: {"q": savol, "options": [4 ta variant], "answer": to'g'ri variant indeksi 0-3}. To'g'ri javoblar har xil o'rinlarda bo'lsin, variantlar qisqa (1-6 so'z).` : ""}
@@ -220,7 +221,7 @@ Faqat JSON qaytar:
   {"layout":"proscons","title":"...","pros":["..."],"cons":["..."]},
   {"layout":"numbered","title":"...","items":[{"name":"...","text":"..."}]},
   {"layout":"quote","title":"...","quote":"...","author":"...","image_query":"...","image_prompt":"..."}
- ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "reja":[{"band":"...","savol":"..."}],"motivatsiya":{"metod":"...","savol":"...","javob":"..."},"interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","vizual":["..."]}],"reflektsiya":["..."],"uyga_vazifa":"..."' : ""}}`;
+ ]${quiz ? ',\n "quiz":[{"q":"...","options":["...","...","...","..."],"answer":0}]' : ""}${methods ? ',\n "reja":[{"band":"...","savol":"..."}],"motivatsiya":{"metod":"...","savol":"...","javob":"..."},"interaktiv":[{"nomi":"...","joy":3,"topshiriq":"...","bosqichlar":["..."],"vaqt":"...","shakl":"...","natija":"...","vizual":["..."]}],"reflektsiya":["..."],"uyga_vazifa":"..."' : ""}}`;
 }
 
 export async function makePresentationData(env, { topic, count, lang, notes, quiz, methods, illus, parts, key, wiki, sections, avoid }) {
