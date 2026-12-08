@@ -13,7 +13,17 @@ export const THEMES = [
   { name: "Okean",     dark: "0B3954", accent: "08A4BD", light: "F3FAFC", text: "102A36", muted: "5A7482", soft: "D3EEF4", sub: "B5E6F0" },
   { name: "Quyosh",    dark: "7C2D12", accent: "F59E0B", light: "FFF9F0", text: "2B1A10", muted: "7A6355", soft: "FBE6CC", sub: "FDE2B0" },
   { name: "Minimal",   dark: "1F2937", accent: "2563EB", light: "FFFFFF", text: "111827", muted: "6B7280", soft: "E5E7EB", sub: "BFDBFE" },
+  { name: "Kinematik", dark: "0A1633", accent: "F2B632", light: "F3F5FA", text: "141B2D", muted: "5B6478", soft: "DCE3F2", sub: "FCE3A6", style: "cinema" },
 ];
+// Kinematik mavzu: to'q ko'k sahna, diagonal yorug' chiziqlar va porlash
+const CINE = { bg: "0A1633", bg2: "16306A", ink: "FFFFFF", sub: "C9D5F0", card: "13264D", line: "2C4A86" };
+function cineDeco(s, t, glow) {
+  s.grad(0, 0, W, H, [[0, CINE.bg2, 100], [55, CINE.bg, 100], [100, "050B1C", 100]], 120);
+  [[0.08, 0.9], [0.3, 1.0], [0.52, 0.95], [0.78, 0.85]].forEach(([x, k]) => s.line(W * x, H, W * x + 4.2 * IN * k, 0, "6F8FD8", 6350));
+  s.shape(-1.5 * IN, -2.5 * IN, 6 * IN, 6 * IN, { geom: "ellipse", color: "3A64C8", alpha: 10 });
+  if (glow) s.shape(glow.x - glow.r, glow.y - glow.r * 0.55, glow.r * 2, glow.r * 1.1, { geom: "ellipse", grad: [[0, "6FA0FF", 22], [100, CINE.bg, 0]], gradAng: 90 });
+}
+const cineTheme = t => ({ ...t, light: CINE.bg, dark: CINE.ink, text: "E8EEFA", muted: CINE.sub, soft: CINE.line, card: CINE.card, style: "cinema-dark" });
 const PALETTE = ["accent", "dark", "muted"];
 
 // ---------------- Rasmlar (Wikipedia / Wikimedia) ----------------
@@ -245,7 +255,7 @@ export async function attachImages(env, data, opts = {}) {
   await loadCustomIcons(env, data);
   const style = data.visual_style || "", th = THEMES[(opts.theme || 0) % THEMES.length], cols = [hex(th.accent), hex(th.dark), "#43a047", "#8e24aa"];
   const museum = th.style === "museum";
-  data._bg = th.style === "parchment" ? null : await loadBg(env, data);
+  data._bg = th.style === "parchment" || th.style === "cinema" ? null : await loadBg(env, data);
   if (th.style === "parchment" && env?.ASSETS) try { const r = await env.ASSETS.fetch(new Request("https://assets.local/tex/parchment.jpg")); if (r.ok) data._tex = { bytes: new Uint8Array(await r.arrayBuffer()), ext: "jpeg", w: 1600, h: 900, src: "tex" }; } catch (e) { console.log("tex", e?.message); }
   // O'qituvchi yuborgan darslik (PDF/Word) ichidagi rasmlar — rasmli slaydlarga birinchi navbatda
   const docPool = await sourceImages(env, opts.rows);
@@ -293,6 +303,9 @@ export async function attachImages(env, data, opts = {}) {
   }
   await Promise.all(jobs);
   for (const s of data.slides) if (s.layout === "explain" && !s._exImg) { s.layout = "bullets"; s.bullets = (s._ex?.parts || []).map(p => `${p.n} — ${p.d}`); }
+  // Kirish slaydi faqat rasmi bor tushuntirishdan oldin qoladi (rasm o'sha slayddan olinadi)
+  data.slides = data.slides.filter((s, i) => s.layout !== "explain_intro" || (data.slides[i + 1]?.layout === "explain" && data.slides[i + 1]._exImg));
+  data.slides.forEach((s, i) => { if (s.layout === "explain_intro") { const nx = data.slides[i + 1]; s._ex = nx._ex; s._exImg = nx._exImg; s.title = s.title || nx.title; } });
   // Chetlari fonga eriydigan rasm (hikoya slaydi; Tarixiy mavzudagi rasmli slaydlar)
   const fades = [];
   for (const s of data.slides) {
@@ -454,17 +467,18 @@ class Slide {
     this.images.push({ rid, img });
     const fr = w / h, ir = img.w / img.h;
     let l = 0, t = 0;
-    if (ir > fr) l = R((1 - fr / ir) / 2 * 100000); else t = R((1 - ir / fr) / 2 * 100000);
+    let r2 = null;
+    if (ir > fr) { const tot = (1 - fr / ir) * 100000, fx = frame?.fx ?? 0.5; l = R(tot * fx); r2 = R(tot * (1 - fx)); } else t = R((1 - ir / fr) / 2 * 100000);
     if (frame?.geom) { // shakl bo'yicha kesilgan rasm (ark, doira...) — soyasiz, hoshiyasiz
-      this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="${frame.geom}"><a:avLst>${frame.adj || ""}</a:avLst></a:prstGeom>${frame.line ? `<a:ln w="${frame.lineW ?? 38100}"><a:solidFill><a:srgbClr val="${frame.line}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>"}</p:spPr></p:pic>`);
+      this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${r2 ?? l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm><a:prstGeom prst="${frame.geom}"><a:avLst>${frame.adj || ""}</a:avLst></a:prstGeom>${frame.line ? `<a:ln w="${frame.lineW ?? 38100}"><a:solidFill><a:srgbClr val="${frame.line}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>"}</p:spPr></p:pic>`);
       return;
     }
-    this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm>${frame
+    this.shapes.push(`<p:pic><p:nvPicPr><p:cNvPr id="${this.id++}" name="Rasm"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:srcRect l="${l}" t="${t}" r="${r2 ?? l}" b="${t}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${R(x)}" y="${R(y)}"/><a:ext cx="${R(w)}" cy="${R(h)}"/></a:xfrm>${frame
       ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${frame.r ?? 6000}"/></a:avLst></a:prstGeom>${frame.lineW === 0 ? "<a:ln><a:noFill/></a:ln>" : `<a:ln w="${frame.lineW ?? 38100}"><a:solidFill><a:srgbClr val="${frame.line || "FFFFFF"}"/></a:solidFill></a:ln>`}<a:effectLst><a:outerShdw blurRad="190500" dist="63500" dir="5400000" algn="t" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="30000"/></a:srgbClr></a:outerShdw></a:effectLst>`
       : `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`}</p:spPr></p:pic>`);
   }
   xml() {
-    return HDR + `<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${this.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GRP}${this.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr><p:transition spd="med"><p:fade/></p:transition>${this.timing()}</p:sld>`;
+    return HDR + `<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${this.bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GRP}${this.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${this.morph === false ? '<p:transition spd="med"><p:fade/></p:transition>' : '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159"><p:transition spd="slow" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" p14:dur="1400"><p159:morph option="byObject"/></p:transition></mc:Choice><mc:Fallback><p:transition spd="med"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'}${this.timing()}</p:sld>`;
   }
 }
 
@@ -543,7 +557,7 @@ function museumTitle(t, d) {
   s.text(pw + 0.6 * IN, 3.9 * IN, W - pw - 1.1 * IN, 0.7 * IN, [{ t: d.subtitle || "", sz: 1500, b: true, color: t.text }], { inset: 0 });
   const second = (d.slides || []).find(x => x._img && x._img !== d._img && ["image", "hero"].includes(x.layout))?._img;
   if (second) s.image(second, pw + 0.6 * IN, 4.75 * IN, 1.55 * IN, 2.3 * IN, ARCH); else s.shape(pw + 0.6 * IN, 4.75 * IN, 1.55 * IN, 2.3 * IN, { ...ARCH, color: BLK });
-  const rj = (d.reja || []).slice(0, 2);
+  const rj = (d.reja || []).slice(0, 2).map(x => typeof x === "string" ? x : x?.band || "").filter(Boolean);
   rj.forEach((r, i) => { dots(s, pw + 2.45 * IN, 4.95 * IN + i * 0.85 * IN, t.dark); s.text(pw + 2.45 * IN, 5.07 * IN + i * 0.85 * IN, 3.6 * IN, 0.6 * IN, [{ t: r, sz: 1300, b: true, color: t.dark }], { inset: 0 }); });
   goBtn(s, pw + 2.45 * IN, 6.6 * IN);
   return s;
@@ -676,6 +690,7 @@ function parchTitle(t, d) {
 }
 
 function titleSlide(t, d) {
+  if (t.style === "cinema") return cineTitle(t, d);
   if (d._bg) return bgTitle(t, d);
   if (t.style === "parchment") return parchTitle(t, d);
   if (t.style === "museum") return museumTitle(t, d);
@@ -941,6 +956,7 @@ function parchEnd(t, d) {
   return s;
 }
 function endSlide(t, d) {
+  if (t.style === "cinema") return cineEnd(t, d);
   if (d._bg) return bgEnd(t, d);
   if (t.style === "parchment") return parchEnd(t, d);
   if (t.style === "museum") return museumEnd(t, d);
@@ -1029,10 +1045,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
-  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
-  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
-  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
+  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", inside: "Ichki tuzilishi", parts: "ta asosiy qism", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
+  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", inside: "Ички тузилиши", parts: "та асосий қисм", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
+  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", inside: "Внутреннее строение", parts: "основных частей", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
+  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", inside: "Inside view", parts: "main parts", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
 };
 let STR = STRINGS.uz;
 
@@ -1807,6 +1823,7 @@ function regionsSlide(t, d, n, total) {
 
 // ---------------- Bo'lim slaydi va rasmli infografikalar ----------------
 function sectionSlide(t, d, n, total) {
+  if (t.style === "cinema") return cineSection(t, d, n, total);
   if (CUR_BG) return bgSection(t, d, n, total);
   if (t.style === "museum") return museumSection(t, d, n, total);
   const s = new Slide(t.dark);
@@ -1851,7 +1868,9 @@ function agendaSlide(t, d, n, total) {
   const s = new Slide(t.light);
   header(s, t, d.title || STR.plan || "Dars rejasi", n, total);
   const items = (d.items || []).map(x => typeof x === "string" ? { band: x } : { band: x?.band || x?.nomi || "", savol: x?.savol || x?.izoh || "" }).filter(x => x.band).slice(0, 6);
-  const k = items.length, x0 = 0.9 * IN, w = W - 1.8 * IN, y0 = 1.65 * IN, gap = 0.16 * IN, rh = Math.min(1.25 * IN, (H - y0 - 0.6 * IN - gap * (k - 1)) / k);
+  const hero = d._hero, pw = hero ? W * 0.3 : 0;
+  if (hero) s.image(hero, W - pw - 0.6 * IN, 1.6 * IN, pw, H - 2.25 * IN, { r: 8000, fx: hero.src === "bg" ? 0.82 : 0.5, lineW: 0 }); // Morph: bosh slayddagi rasm shu yerga "uchib" keladi
+  const k = items.length, x0 = 0.9 * IN, w = W - 1.8 * IN - (hero ? pw + 0.35 * IN : 0), y0 = 1.65 * IN, gap = 0.16 * IN, rh = Math.min(1.25 * IN, (H - y0 - 0.6 * IN - gap * (k - 1)) / k);
   items.forEach((it, i) => {
     const y = y0 + i * (rh + gap), _a = s.mark(), col = i % 2 ? t.dark : t.accent;
     s.shape(x0, y, w, rh, { geom: "roundRect", color: "FFFFFF", line: t.soft, shadow: true, adj: '<a:gd name="adj" fmla="val 16000"/>' });
@@ -1968,8 +1987,9 @@ function storySlide(t, d, n, total) {
 // Tushuntirish: markazda ichki tuzilish rasmi, ikki yonda chiziqli o'zbekcha belgilar
 function explainSlide(t, d, n, total) {
   const s = new Slide(t.light), ex = d._ex, im = d._exImg;
-  header(s, t, d.title || ex.title, n, total);
   const top = 1.45 * IN, bot = H - (d.text ? 1.25 : 0.7) * IN, sz = Math.min(bot - top, 5.3 * IN), ix = (W - sz) / 2, iy = top + (bot - top - sz) / 2;
+  if (t.style === "cinema-dark") cineDeco(s, t, { x: W / 2, y: iy + sz * 0.92, r: sz * 0.55 });
+  header(s, t, d.title || ex.title, n, total);
   s.image(im, ix, iy, sz, sz);
   const parts = ex.parts.map((p, i) => ({ ...p, i, px: ix + p.x * sz, py: iy + p.y * sz }));
   const sides = [parts.filter(p => p.x < 0.5).sort((a, b) => a.py - b.py), parts.filter(p => p.x >= 0.5).sort((a, b) => a.py - b.py)];
@@ -1983,7 +2003,7 @@ function explainSlide(t, d, n, total) {
       const ax = side ? lx - 0.05 * IN : lx + colW + 0.05 * IN;
       s.line(p.px, p.py, ax, cy, acc, 15875);
       s.shape(p.px - 0.07 * IN, p.py - 0.07 * IN, 0.14 * IN, 0.14 * IN, { geom: "ellipse", color: acc, line: "FFFFFF", lineW: 15875 });
-      s.shape(lx, by, colW, bh, { geom: "roundRect", color: "FFFFFF", line: acc, lineW: 12700, shadow: true, adj: '<a:gd name="adj" fmla="val 12000"/>' });
+      s.shape(lx, by, colW, bh, { geom: "roundRect", color: t.card || "FFFFFF", line: acc, lineW: 12700, shadow: true, adj: '<a:gd name="adj" fmla="val 12000"/>' });
       s.shape(side ? lx : lx + colW - 0.09 * IN, by + 0.12 * IN, 0.09 * IN, bh - 0.24 * IN, { color: acc });
       s.text(lx + 0.2 * IN, by + 0.05 * IN, colW - 0.4 * IN, bh - 0.1 * IN, [{ t: p.n, sz: 1700, b: true, color: ink, align: side ? "l" : "r" }, { t: p.d, sz: 1250, color: t.muted || t.text, align: side ? "l" : "r", space: 200 }], { anchor: "ctr", inset: 0 });
       s.anim(_a);
@@ -1993,7 +2013,53 @@ function explainSlide(t, d, n, total) {
   return s;
 }
 
-const LAYOUTS = { venn_swot: vennSwotSlide, explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+// Tushuntirishdan oldingi "kirish": obyekt katta ko'rinadi, keyingi slaydda (Morph) kichrayib, qismlari ochiladi
+function explainIntroSlide(t, d, n, total) {
+  const s = new Slide(t.light), ex = d._ex, im = d._exImg, sz = 5.9 * IN, ix = W - sz - 0.7 * IN, iy = (H - sz) / 2 + 0.2 * IN;
+  if (t.style === "cinema-dark") cineDeco(s, t, { x: ix + sz / 2, y: iy + sz * 0.9, r: sz * 0.6 });
+  else s.shape(ix - 0.3 * IN, iy - 0.1 * IN, sz + 0.6 * IN, sz + 0.2 * IN, { geom: "ellipse", color: t.soft, alpha: 55 });
+  s.image(im, ix, iy, sz, sz);
+  const X = 0.85 * IN, Wt = ix - X - 0.4 * IN;
+  s.text(X, 1.3 * IN, Wt, 0.45 * IN, [{ t: (STR.inside || "Ichki tuzilishi").toUpperCase(), sz: 1400, b: true, color: t.accent }], { inset: 0, fit: false });
+  s.text(X, 1.8 * IN, Wt, 2.0 * IN, [{ t: d.title || ex.title, sz: 4400, b: true, color: t.dark, font: "Georgia" }], { anchor: "t", inset: 0 });
+  s.shape(X, 4.05 * IN, 1.1 * IN, 0.06 * IN, { color: t.accent });
+  const names = (ex.parts || []).slice(0, 6).map(p => p.n).join(" · ");
+  s.text(X, 4.3 * IN, Wt, 1.6 * IN, [{ t: `${(ex.parts || []).length} ${STR.parts || "ta asosiy qism"}`, sz: 2000, b: true, color: t.text }, { t: names, sz: 1500, color: t.muted || t.text, space: 300 }], { inset: 0 });
+  footer(s, t, n, total);
+  return s;
+}
+function cineTitle(t, d) {
+  const s = new Slide(CINE.bg), X = 0.85 * IN, has = !!d._img, Wt = has ? W * 0.44 : W - 1.7 * IN;
+  cineDeco(s, t, has ? { x: W * 0.74, y: H * 0.86, r: 3.2 * IN } : null);
+  if (has) s.image(d._img, W * 0.53, 0.9 * IN, W * 0.4, H - 1.8 * IN, { r: 6000, lineW: 0 });
+  s.text(X, 1.0 * IN, Wt, 0.4 * IN, [{ t: (STR.present || "Taqdimot").toUpperCase(), sz: 1300, b: true, color: t.accent }], { inset: 0, fit: false });
+  const tl = String(d.title || "").length, lw = Math.max(...String(d.title || "").split(/\s+/).map(w => w.length), 1);
+  const tsz = Math.min(tl > 60 ? 4000 : tl > 36 ? 4800 : 5600, Math.floor(Wt / IN * 72 / (lw * 0.64)) * 100);
+  s.text(X, 1.5 * IN, Wt, 3.0 * IN, [{ t: d.title, sz: tsz, b: true, color: CINE.ink, font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.shape(X, 4.75 * IN, 1.2 * IN, 0.07 * IN, { color: t.accent });
+  s.text(X, 5.0 * IN, Wt, 1.2 * IN, [{ t: d.subtitle || "", sz: 2000, color: CINE.sub }], { inset: 0 });
+  s._full = true; return s;
+}
+function cineSection(t, d, n, total) {
+  const s = new Slide(CINE.bg), X = 0.85 * IN;
+  cineDeco(s, t, d._img ? { x: W * 0.76, y: H * 0.85, r: 2.8 * IN } : null);
+  if (d._img) s.image(d._img, W * 0.56, 1.1 * IN, W * 0.37, H - 2.2 * IN, { r: 6000, lineW: 0 });
+  s.text(X, 1.2 * IN, 6 * IN, 0.4 * IN, [{ t: `${STR.section || "Bo‘lim"} ${d.num || 1}`.toUpperCase(), sz: 1300, b: true, color: t.accent }], { inset: 0, fit: false });
+  s.text(X - 0.05 * IN, 1.6 * IN, 6 * IN, 2.1 * IN, [{ t: String(d.num || 1).padStart(2, "0"), sz: 12000, b: true, color: CINE.ink, font: "Georgia" }], { anchor: "t", inset: 0, fit: false });
+  s.text(X, 3.9 * IN, d._img ? W * 0.45 : W - 1.7 * IN, 1.8 * IN, [{ t: d.title, sz: 3600, b: true, color: CINE.ink, font: "Georgia" }], { anchor: "t", inset: 0 });
+  s.text(W - 1.9 * IN, H - 0.55 * IN, 1.5 * IN, 0.4 * IN, [{ t: `${n} / ${total}`, sz: 1100, color: CINE.sub, align: "r" }], { anchor: "ctr" });
+  s._full = true; return s;
+}
+function cineEnd(t, d) {
+  const s = new Slide(CINE.bg), X = 0.85 * IN;
+  cineDeco(s, t, { x: W / 2, y: H * 0.9, r: 4 * IN });
+  s.text(X, 2.0 * IN, W - 1.7 * IN, 1.8 * IN, [{ t: STR.thx || STR.thanks, sz: 8000, b: true, color: CINE.ink, align: "ctr", font: "Georgia" }], { anchor: "b", inset: 0, fit: false });
+  s.shape(W / 2 - 0.6 * IN, 4.05 * IN, 1.2 * IN, 0.07 * IN, { color: t.accent });
+  s.text(X, 4.3 * IN, W - 1.7 * IN, 1.0 * IN, [{ t: STR.thanks, sz: 2000, b: true, color: CINE.sub, align: "ctr" }, { t: d.title, sz: 1500, color: CINE.sub, align: "ctr", space: 400 }], { inset: 0 });
+  s._full = true; return s;
+}
+
+const LAYOUTS = { explain_intro: explainIntroSlide, venn_swot: vennSwotSlide, explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
@@ -2032,7 +2098,9 @@ export async function buildPptx(data, opts = {}) {
   data.slides.forEach((d, i) => {
     const fn = LAYOUTS[d.layout] || imageSlide;
     if (d.layout === "section") sec = d.title; else if (B[Math.round(Number(d.bolim)) - 1]?.nomi) sec = B[Math.round(Number(d.bolim)) - 1].nomi;
-    const tt = t.style ? { ...t, _eb: sec || data.title } : t;
+    let tt = t.style ? { ...t, _eb: sec || data.title } : t;
+    if (t.style === "cinema" && (d.layout === "explain" || d.layout === "explain_intro")) tt = cineTheme(t);
+    if (d.layout === "agenda") d._hero = data._bg || data._img;
     let sl;
     try { sl = fn(tt, d, i + 1, total); } catch { sl = imageSlide(t, { title: d.title, bullets: d.bullets || [] }, i + 1, total); }
     slides.push(sl); notes.push(d.notes || "");
@@ -2041,6 +2109,12 @@ export async function buildPptx(data, opts = {}) {
   qChunks.forEach((qs, ci) => { slides.push(quizSlide(t, qs, ci * 3 + 1, ++n, total)); notes.push(""); });
   if (quiz.length) { slides.push(answersSlide(t, quiz, ++n, total)); notes.push(quiz.map((q, i) => `${i + 1}. ${LETTERS[Number(q.answer) || 0]}) ${(q.options || [])[Number(q.answer) || 0] || ""}`).join("\n")); }
   slides.push(endSlide(t, data)); notes.push("");
+  // Morph: har slayddagi eng katta rasm "!!pic" nomini oladi — PowerPoint uni keyingi slaydga silliq ko'chiradi
+  for (const sl of slides) {
+    let best = -1, area = 0;
+    sl.shapes.forEach((x, i) => { if (!x.startsWith("<p:pic>")) return; const m = x.match(/<a:ext cx="(\d+)" cy="(\d+)"/); const a = m ? +m[1] * +m[2] : 0; if (a > area) { area = a; best = i; } });
+    if (best >= 0) sl.shapes[best] = sl.shapes[best].replace(/name="[^"]*"/, 'name="!!pic"');
+  }
   if (t.style === "parchment" && data._tex) for (const sl of slides) if (sl.bg === t.light && !sl._full) { sl.image(data._tex, 0, 0, W, H); sl.shapes.unshift(sl.shapes.pop()); }
 
   const withNotes = !!opts.notes;
