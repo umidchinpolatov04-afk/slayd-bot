@@ -2100,7 +2100,6 @@ export async function buildPptx(data, opts = {}) {
     if (d.layout === "section") sec = d.title; else if (B[Math.round(Number(d.bolim)) - 1]?.nomi) sec = B[Math.round(Number(d.bolim)) - 1].nomi;
     let tt = t.style ? { ...t, _eb: sec || data.title } : t;
     if (t.style === "cinema" && (d.layout === "explain" || d.layout === "explain_intro")) tt = cineTheme(t);
-    if (d.layout === "agenda") d._hero = data._bg || data._img;
     let sl;
     try { sl = fn(tt, d, i + 1, total); } catch { sl = imageSlide(t, { title: d.title, bullets: d.bullets || [] }, i + 1, total); }
     slides.push(sl); notes.push(d.notes || "");

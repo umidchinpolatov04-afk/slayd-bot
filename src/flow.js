@@ -105,8 +105,6 @@ const GEN = {
       const total = Math.min(30, Math.max(10, Number(o.count) || 18));
       { const seen = new Set(), maxEx = total <= 20 ? 3 : 4; d.slides = d.slides.filter(sl => sl.layout !== "explain" || (!seen.has(sl.explain) && seen.add(sl.explain) && seen.size <= maxEx)); } // tushuntirish slaydlari — 3-4 ta, takrorlanmasin
       if (!d._tahlil) { mergeTahlil(d); d._tahlil = true; }
-      // Morph uchun: birinchi 2 ta tushuntirish oldidan "kirish" slaydi (obyekt katta → keyingi slaydda qismlari bilan)
-      if (!d._exIntro && total >= 12) { let k = 0; d.slides = d.slides.flatMap(sl => sl.layout === "explain" && k++ < 2 ? [{ layout: "explain_intro", title: sl.title, bolim: sl.bolim }, sl] : [sl]); d._exIntro = true; }
       if (!d._sec) { d.bolimlar = (d.bolimlar || []).slice(0, secCount(total)); addSections(d); d._sec = true; }
       if (o.metod !== false && !d._lesson) {
         d.interaktiv = (d.interaktiv || []).slice(0, total <= 20 ? 2 : 3); addLessonSlides(d); d._lesson = true;
