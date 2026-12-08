@@ -132,6 +132,19 @@ const PROVIDERS = {
       return (j.data || []).map(m => m.id).filter(id => !/whisper|tts|guard|embed|vision|orpheus|compound|distil/i.test(id)).sort((a, b) => rankModel(a) - rankModel(b)).slice(0, 4);
     }),
   },
+  cerebras: {
+    base: "https://api.cerebras.ai/v1", keyOf: env => env.CEREBRAS_KEY, tag: "cb", maxOut: 8000,
+    models: env => env.CEREBRAS_MODELS ? env.CEREBRAS_MODELS.split(",").map(x => x.trim()) : cachedModels(env, "cerebras", async () => {
+      const r = await fetch("https://api.cerebras.ai/v1/models", { headers: { Authorization: `Bearer ${String(env.CEREBRAS_KEY).trim()}` } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.message || j?.error?.message || `HTTP ${r.status}`);
+      return (j.data || []).map(m => m.id).sort((a, b) => rankModel(a) - rankModel(b)).slice(0, 4);
+    }),
+  },
+  mistral: {
+    base: "https://api.mistral.ai/v1", keyOf: env => env.MISTRAL_KEY, tag: "mi", maxOut: 8000,
+    models: env => env.MISTRAL_MODELS ? env.MISTRAL_MODELS.split(",").map(x => x.trim()) : ["mistral-medium-latest", "mistral-small-latest"],
+  },
   openrouter: {
     base: "https://openrouter.ai/api/v1", keyOf: env => env.OPENROUTER_KEY, tag: "or", maxOut: 8000,
     headers: { "HTTP-Referer": "https://t.me/Slayd_yasovchi_uz_bot", "X-Title": "Slayd Core" },
@@ -167,6 +180,8 @@ async function openaiCompat(env, name, { prompt, json, source, maxTokens }) {
   throw new Error(lastErr || `${name} javob bermadi`);
 }
 
+const ORDER = ["groq", "cerebras", "mistral", "openrouter"];
+
 // Admin uchun: har bir AI provayderini kichik so'rov bilan tekshirish (kalitlar ko'rsatilmaydi)
 export async function aiTest(env) {
   const prompt = 'Faqat shu JSON ni qaytar: {"ok":true}';
@@ -177,8 +192,8 @@ export async function aiTest(env) {
     catch (e) { out.push(`❌ ${name} — ${String(e?.message || e).slice(0, 220)}`); }
   };
   await t(`Gemini (${geminiKeys(env).length} ta kalit)`, () => gemini(env, { prompt, json: true, parts: [], key: null, maxTokens: 200 }));
-  for (const name of ["groq", "openrouter"]) {
-    if (!PROVIDERS[name].keyOf(env)) { out.push(`⚪️ ${name} — kalit qo'shilmagan (${name === "groq" ? "GROQ_KEY" : "OPENROUTER_KEY"} Secret)`); continue; }
+  for (const name of ORDER) {
+    if (!PROVIDERS[name].keyOf(env)) { out.push(`⚪️ ${name} — kalit qo'shilmagan (${name.toUpperCase()}_KEY Secret)`); continue; }
     await t(name, () => openaiCompat(env, name, { prompt, json: true, source: "", maxTokens: 200 }));
   }
   await t("Cloudflare Workers AI", () => workersAI(env, { prompt, json: true, source: "", maxTokens: 200 }));
@@ -197,7 +212,7 @@ export async function llm(env, { prompt, json = true, parts = [], key = null, ma
     if (parts.some(p => p.inlineData || p.fileData) && !source.trim()) throw e; // PDF/rasmni faqat Gemini o'qiy oladi
     // Zaxira tartibi: Groq → OpenRouter → Cloudflare Workers AI
     const errs = [e.message];
-    for (const name of ["groq", "openrouter"]) {
+    for (const name of ORDER) {
       if (!PROVIDERS[name].keyOf(env)) continue;
       try { return await openaiCompat(env, name, { prompt, json, source, maxTokens }); } catch (e2) { errs.push(e2.message); }
     }
