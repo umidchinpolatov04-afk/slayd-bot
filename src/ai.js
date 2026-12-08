@@ -63,8 +63,12 @@ async function gemini(env, { prompt, json, parts, key, maxTokens }) {
     }
   }
   await noteErr(env, "gemini", lastErr);
+  if (/quota|RESOURCE_EXHAUSTED|429|rate/i.test(lastErr)) await kvSet(env, "gemini:cool", String(Date.now() + 15 * 60000));
   throw new Error(lastErr || "Gemini javob bermadi");
 }
+
+async function kvSet(env, k, v) { try { await env.DB?.prepare("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, v).run(); } catch {} }
+async function geminiCooling(env) { try { const r = await env.DB?.prepare("SELECT v FROM kv WHERE k = 'gemini:cool'").first(); return +(r?.v || 0) > Date.now(); } catch { return false; } }
 
 // Oxirgi AI xatosini saqlash (admin /stat va tekshiruv uchun)
 export async function noteErr(env, who, msg) {
@@ -183,7 +187,10 @@ export async function aiTest(env) {
 
 // Umumiy chaqiruv. parts — Gemini formatidagi manba qismlari; key — manba yuklangan Gemini kaliti.
 export async function llm(env, { prompt, json = true, parts = [], key = null, maxTokens = 8192 }) {
+  const needGemini = parts.some(p => p.inlineData || p.fileData);
   try {
+    // Gemini limiti tugagan bo'lsa, 15 daqiqa uni chetlab o'tamiz (vaqt yo'qotmaslik uchun)
+    if (!needGemini && await geminiCooling(env)) throw new Error("Gemini limiti tugagan (vaqtincha o'tkazib yuborildi)");
     return await gemini(env, { prompt, json, parts, key, maxTokens });
   } catch (e) {
     const source = parts.filter(p => typeof p.text === "string").map(p => p.text).join("\n");
