@@ -5,6 +5,12 @@
   "compatibility_date": "2026-11-20",
   // Dashboard'dagi o'zgaruvchilar (ADMIN_ID, GEMINI_MODEL va h.k.) o'chib ketmasin
   "keep_vars": true,
+  // Sayt manzillari: edcore.uz va www.edcore.uz (workers.dev ham ishlayveradi)
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "edcore.uz", "custom_domain": true },
+    { "pattern": "www.edcore.uz", "custom_domain": true }
+  ],
   "ai": { "binding": "AI" },
   "d1_databases": [
     { "binding": "DB", "database_name": "prezentatsiya-db", "database_id": "ce7fbba9-c74f-4bd7-8d6c-04637bee43de" }
