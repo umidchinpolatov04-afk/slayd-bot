@@ -53,6 +53,11 @@ body{font-family:Manrope,Inter,'Segoe UI',Roboto,Arial,sans-serif;background:rad
 .rw .n{width:1.6em;height:1.6em;border-radius:50%;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:.8em}
 .rw .s{margin-left:auto;color:#ffd65a}
 .rw:nth-child(2){background:linear-gradient(90deg,rgba(245,183,0,.45),rgba(255,255,255,.12))}
+/* savol rasmi */
+.qimg{display:flex;justify-content:center;margin:-1vh 0 1vh}.qimg img{height:clamp(110px,22vh,230px);max-width:40vw;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+/* eng qiyin savollar */
+.hard{margin:0 auto 2vh;max-width:900px;width:92%;background:rgba(255,255,255,.08);border-radius:16px;padding:12px 16px;font-size:clamp(14px,1.6vw,20px)}
+.hard .hq{display:flex;gap:12px;align-items:flex-start;margin-top:8px}.hard .pc{flex:0 0 auto;background:#e53935;color:#fff;border-radius:10px;padding:2px 10px;font-weight:800}.hard small{display:block;opacity:.75;font-size:.8em}
 /* final */
 .podium{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2vw;padding-bottom:4vh}
 .pd{width:min(22vw,260px);text-align:center;animation:rise .8s cubic-bezier(.2,1.2,.4,1) both}
@@ -94,7 +99,7 @@ function render(){clearInterval(tick);const s=st,A=$('app');
     $('chips').onclick=e=>{const c=e.target.closest('.chip');if(c&&confirm(c.textContent+' — chiqarilsinmi?'))send({t:'kick',id:c.dataset.id})};return}
   if(s.phase==='question'||s.phase==='reveal'){const q=s.q,rev=s.phase==='reveal',tot=Math.max(1,s.counts.reduce((a,b)=>a+b,0));
     A.innerHTML=head(`<div class="pill">Savol ${s.qi+1} / ${s.total}</div>`)+`<div class="qhead"><div class="pill">✋ Javob berdi: <b id="ans">${s.answered}</b> / ${s.players}</div>${rev?'':'<div class="timer" id="tm"><span id="tv"></span></div>'}</div>
-    <div class="qtext">${esc(q.q)}</div><div class="opts">${q.options.map((o,i)=>`<div class="opt o${i}${rev?(i===q.answer?' win':' dim'):''}"><span class="sh">${rev&&i===q.answer?'✔':SH[i]}</span><span>${esc(o)}</span>${rev?`<span class="cnt">${s.counts[i]}</span><span class="barf" style="width:${s.counts[i]/tot*100}%"></span>`:''}</div>`).join('')}</div>
+    ${q.img?`<div class="qimg"><img src="${esc(q.img)}" alt="" onerror="this.parentNode.remove()"></div>`:''}<div class="qtext">${esc(q.q)}</div><div class="opts">${q.options.map((o,i)=>`<div class="opt o${i}${rev?(i===q.answer?' win':' dim'):''}"><span class="sh">${rev&&i===q.answer?'✔':SH[i]}</span><span>${esc(o)}</span>${rev?`<span class="cnt">${s.counts[i]}</span><span class="barf" style="width:${s.counts[i]/tot*100}%"></span>`:''}</div>`).join('')}</div>
     <div class="foot"><span class="small">Bo‘sh joy — keyingi qadam · F — to‘liq ekran</span><button class="btn ${rev?'gold':''}" id="nx">${rev?'🏆 Reyting →':'Javobni ko‘rsatish'}</button></div>`;
     $('nx').onclick=()=>send({t:rev?'board':'reveal'});
     if(!rev){const upd=()=>{const left=Math.max(0,s.limit-(Date.now()+skew-s.startedAt)/1000);if(!$('tv'))return;$('tv').textContent=Math.ceil(left);$('tm').style.setProperty('--p',left/s.limit*100+'%');if(left<=5&&left>0&&Math.ceil(left)!==upd.l){upd.l=Math.ceil(left);beep()}};upd();tick=setInterval(upd,200)}
@@ -104,7 +109,7 @@ function render(){clearInterval(tick);const s=st,A=$('app');
     <div class="foot"><span class="small">${s.players} o‘quvchi</span><button class="btn gold" id="nx">${last?'🎉 Natijalar':'Keyingi savol →'}</button></div>`;
     $('nx').onclick=()=>send({t:last?'end':'next'});return}
   if(s.phase==='final'){const r=s.rank,pd=(p,c,n)=>p?`<div class="pd ${c}"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score} ball</div><div class="blk">${n}</div></div>`:'';
-    A.innerHTML=head(`<div class="pill">${esc(s.title)}</div>`)+`<div class="podium">${pd(r[1],'p2',2)}${pd(r[0],'p1',1)}${pd(r[2],'p3',3)}</div><div class="foot"><span class="small">G‘olib: <b>${esc(r[0]?r[0].name:'—')}</b></span><button class="btn" id="re">↻ Qayta o‘ynash</button></div>`;
+    A.innerHTML=head(`<div class="pill">${esc(s.title)}</div>`)+`<div class="podium">${pd(r[1],'p2',2)}${pd(r[0],'p1',1)}${pd(r[2],'p3',3)}</div>${(s.hard||[]).length?`<div class="hard"><b>⚠️ Sinf eng ko‘p xato qilgan savollar</b>${s.hard.map(h=>`<div class="hq"><span class="pc">${h.pct}%</span><span>${esc(h.q)}<small>To‘g‘ri javob: ${esc(h.a)}</small></span></div>`).join('')}</div>`:''}<div class="foot"><span class="small">G‘olib: <b>${esc(r[0]?r[0].name:'—')}</b></span><button class="btn" id="re">↻ Qayta o‘ynash</button></div>`;
     $('re').onclick=()=>{if(confirm('Ballar nolga tushiriladi. Qayta boshlaymizmi?'))send({t:'restart'})};
     if(changed)confetti();return}
 }

@@ -3,6 +3,7 @@
 // (muallif sahifasi manzili — ID dan olingan imzoli kalit, ID ni ochib bermaydi).
 import { tg } from "./tg.js";
 import { KINDS } from "./db.js";
+import { roomFromPublic } from "./live/live.js";
 
 const enc = new TextEncoder();
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -161,13 +162,19 @@ export async function handleLibrary(request, env, url) {
     const views = rows.reduce((s, r) => s + (r.views || 0), 0);
     return page(a.display_name, `<h1>${esc(a.display_name)}</h1><p class="mut">${rows.length} ta ommaviy material · jami 👁 ${views} marta ko'rilgan</p>${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>` : `<div class="empty">Ommaviy material yo'q.</div>`}`);
   }
-  m = p.match(/^\/w\/(\d+)(\/(fayl|oyin))?$/);
+  m = p.match(/^\/w\/(\d+)(\/(fayl|oyin|jonli))?$/);
   if (m) {
     const w = await env.DB.prepare("SELECT w.*, u.display_name, u.akey FROM works w JOIN users u ON u.id = w.user_id WHERE w.id = ?").bind(Number(m[1])).first();
     const tok = url.searchParams.get("t") || "";
     const ok = w && (w.vis === "public" || (w.vis === "link" && tok === await workToken(env, w.id)));
     if (!ok) return page("Topilmadi", `<div class="empty">Bu material topilmadi yoki muallif uni yashirgan.</div>`);
     const qs = w.vis === "public" ? "" : `?t=${tok}`;
+    if (m[3] === "jonli") { // sinf bilan jonli o'ynash: o'qituvchi ekrani ochiladi (faqat POST — havola ko'ruvchi botlar xona ochmasin)
+      if (request.method !== "POST") return Response.redirect(`${url.origin}/w/${w.id}${qs}`, 303);
+      const r = await roomFromPublic(env, w);
+      if (r.error) return page("Jonli rejim", `<div class="empty">${esc(r.error)}</div>`);
+      return Response.redirect(`${url.origin}${r.host}`, 303);
+    }
     if (m[3]) { // fayl yoki o'yin HTML — Telegram'dan
       const f = await tg(env, "getFile", { file_id: w.file_id });
       if (!f.ok) return new Response("Fayl topilmadi", { status: 404 });
@@ -182,7 +189,7 @@ export async function handleLibrary(request, env, url) {
     const author = w.display_name ? (w.vis === "public" && w.akey ? `<a href="/m/${w.akey}">${esc(w.display_name)}</a>` : esc(w.display_name)) : "Muallif";
     return page(w.title, `<div class="box"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><h1>${esc(w.title)}</h1>
 <p class="mut">Muallif: ${author} · ${esc(String(w.created || "").slice(0, 10))} · 👁 ${(w.views || 0) + 1}</p>
-<div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}<a class="btn ${isGame ? "alt" : ""}" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a></div></div>
+<div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}${env.LIVE && w.data && ["oyin", "test"].includes(w.kind) ? `<form method="post" action="/w/${w.id}/jonli${qs}" style="margin:0"><button class="btn alt">🔴 Sinf bilan jonli (telefondan)</button></form>` : ""}<a class="btn ${isGame ? "alt" : ""}" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a></div></div>
 ${isGame ? `<iframe src="/w/${w.id}/oyin${qs}" allow="fullscreen" loading="lazy"></iframe>` : ""}`);
   }
   return null;
