@@ -56,26 +56,14 @@ const LOGIN_CSS = `.lg{max-width:460px;margin:26px auto}.lg .box{padding:26px}.o
 .ph{display:flex;gap:8px}.ph span{padding:12px 12px;border:1.5px solid var(--line);border-radius:12px;background:#f8fafc;font-weight:700}`;
 
 function loginPage(env, bot, next, err) {
-  const g = googleOn(env), sms = smsOn(env);
+  const g = googleOn(env);
   return page("Kirish", `<style>${LOGIN_CSS}</style><div class="lg"><div class="box" style="text-align:center"><h1>EduCore'ga kirish</h1>
 <p class="mut">Bitta hisob — barcha qurilmalarda. Ishlaringiz va balansingiz saqlanadi.</p>${err ? `<p class="err">${esc(err)}</p>` : ""}
 ${g ? `<a class="opt" href="/auth/google?next=${encodeURIComponent(next)}"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google orqali kirish</a>`
   : `<div class="opt off">Google orqali kirish — tez orada</div>`}
-<div class="or">yoki telefon raqam bilan</div>
-${sms ? `<div id="sms"><div class="ph"><span>+998</span><input class="in" id="tel" inputmode="numeric" maxlength="12" placeholder="90 123 45 67"></div>
-<button class="btn wide" style="margin-top:10px" id="sb">SMS kod olish</button>
-<div id="cb" hidden><input class="in" id="code" inputmode="numeric" maxlength="6" placeholder="6 xonali kod" style="margin-top:10px;text-align:center;font-size:22px;letter-spacing:6px"><button class="btn wide" style="margin-top:10px" id="cv">Kirish</button></div>
-<p id="sm" class="mut" style="font-size:14px"></p></div>
-<script>const $=i=>document.getElementById(i),NX=${JSON.stringify(next)};
-const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>({error:'Internet aloqasini tekshiring'}));
-$('sb').onclick=async()=>{$('sb').disabled=true;const r=await post('/auth/sms/send',{phone:$('tel').value});$('sb').disabled=false;
- if(r.error){$('sm').innerHTML='<span class="err">'+r.error+'</span>';return}$('sm').textContent='Kod SMS orqali yuborildi.';$('cb').hidden=false;$('code').focus();$('sb').textContent='Kodni qayta yuborish'};
-$('cv').onclick=async()=>{$('cv').disabled=true;const r=await post('/auth/sms/check',{phone:$('tel').value,code:$('code').value,next:NX});$('cv').disabled=false;
- if(r.error){$('sm').innerHTML='<span class="err">'+r.error+'</span>';return}location.href=r.next||'/yaratish'};</script>`
-  : `<div class="opt off">Telefon raqam bilan kirish — tez orada</div>`}
 ${bot ? `<div class="or">yoki Telegram bilan</div><script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-login="${esc(bot)}" data-size="large" data-radius="12" data-auth-url="/auth/tg?next=${encodeURIComponent(next)}" data-request-access="write"></script>
 <p class="mut" style="font-size:13px">Telegram botimizdan foydalansangiz, shu yo'l bilan kiring — balans va ishlar bitta bo'ladi.</p>` : ""}
-<p class="mut" style="font-size:13px;margin-top:16px">Telefon raqamingiz, email va Telegram ma'lumotlaringiz saytda hech kimga ko'rsatilmaydi. <a href="/maxfiylik">Maxfiylik siyosati</a> · <a href="/shartlar">Shartlar</a></p></div></div>`, { user: true });
+<p class="mut" style="font-size:13px;margin-top:16px">Email va Telegram ma'lumotlaringiz saytda hech kimga ko'rsatilmaydi. <a href="/maxfiylik">Maxfiylik siyosati</a> · <a href="/shartlar">Shartlar</a></p></div></div>`, { user: true });
 }
 
 // ---------------- Marshrutlar ----------------
@@ -129,10 +117,10 @@ export async function handleSite(request, env, url) {
     return jres({ ok: true, next: await afterLogin(env, uid, safeNext(b.next)) }, 200, await makeCookie(env, uid));
   }
   if (p === "/maxfiylik") return page("Maxfiylik siyosati", `<div class="box" style="max-width:820px"><h1>Maxfiylik siyosati</h1><p class="mut">EduCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
-<h2>Qanday ma'lumot olamiz</h2><p>Kirish uchun: Google orqali kirsangiz — Google hisobingiz identifikatori va ismingiz; telefon orqali kirsangiz — telefon raqamingiz; Telegram orqali kirsangiz — Telegram identifikatoringiz va ismingiz. Shuningdek, siz yozgan mavzular, yaratgan materiallaringiz, balans va to'lov tarixi saqlanadi.</p>
+<h2>Qanday ma'lumot olamiz</h2><p>Kirish uchun: Google orqali kirsangiz — Google hisobingiz identifikatori va ismingiz; Telegram orqali kirsangiz — Telegram identifikatoringiz va ismingiz. Shuningdek, siz yozgan mavzular, yaratgan materiallaringiz, balans va to'lov tarixi saqlanadi.</p>
 <h2>Nima uchun ishlatamiz</h2><p>Faqat hisobingizga kirish, materiallarni yaratish va saqlash, balans va to'lovlarni hisobga olish uchun. Ma'lumotlaringiz reklama uchun ishlatilmaydi va uchinchi shaxslarga sotilmaydi.</p>
-<h2>Kimga ko'rinadi</h2><p>Telefon raqamingiz, emailingiz va Telegram ma'lumotlaringiz saytda hech kimga ko'rsatilmaydi. Siz «ommaviy» deb belgilagan materiallar katalogda siz kiritgan muallif ismi bilan ko'rinadi.</p>
-<h2>Uchinchi tomon xizmatlari</h2><p>Kirish uchun Google va Telegram, SMS yuborish uchun SMS xizmati, matn tayyorlash uchun sun'iy intellekt xizmatlari, to'lov uchun Click va Payme ishlatiladi. Ularga faqat xizmat ko'rsatish uchun zarur ma'lumot uzatiladi.</p>
+<h2>Kimga ko'rinadi</h2><p>Emailingiz va Telegram ma'lumotlaringiz saytda hech kimga ko'rsatilmaydi. Siz «ommaviy» deb belgilagan materiallar katalogda siz kiritgan muallif ismi bilan ko'rinadi.</p>
+<h2>Uchinchi tomon xizmatlari</h2><p>Kirish uchun Google va Telegram, matn tayyorlash uchun sun'iy intellekt xizmatlari, to'lov uchun Click va Payme ishlatiladi. Ularga faqat xizmat ko'rsatish uchun zarur ma'lumot uzatiladi.</p>
 <h2>Ma'lumotni o'chirish</h2><p>Hisobingiz va ma'lumotlaringizni o'chirishni so'rash uchun Telegram botimiz orqali murojaat qiling. So'rov 30 kun ichida bajariladi.</p></div>`);
   if (p === "/shartlar") return page("Foydalanish shartlari", `<div class="box" style="max-width:820px"><h1>Foydalanish shartlari</h1><p class="mut">EduCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
 <p>EduCore sun'iy intellekt yordamida o'quv materiallari (prezentatsiya, mustaqil ish, referat, kurs ishi, sinf o'yinlari) tayyorlaydi. Tayyor materiallarni tekshirib, o'z ishingizga moslab foydalanasiz — AI xato qilishi mumkin.</p>
