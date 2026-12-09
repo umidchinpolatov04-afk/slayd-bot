@@ -5,6 +5,7 @@ import { getUser, KINDS, packages, som, cardAmount } from "./db.js";
 import { page, esc, VIS, workUrl, authorKey } from "./library.js";
 import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
+import { homePage, servicePage, SERVICES } from "./home.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import { tg } from "./tg.js";
 import { WEB_BASE, isWebId, googleOn, smsOn, googleUrl, googleUser, newState, normPhone, sendSmsCode, checkSmsCode, userForIdentity, ensureAuthSchema } from "./webauth.js";
@@ -148,26 +149,8 @@ ${creatorHtml(meta(env), me, { kind: k })}`, { me, user: true });
     return kabinet(request, env, url, from, me);
   }
 
-  if (p === "/" || p === "") {
-    const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 6").all()).results;
-    const feats = [["📊", "Prezentatsiya", "Reja, ta'rif, infografika, xarita va Venn+SWOT bilan tayyor PowerPoint. 11 xil dizayn uslubi."],
-      ["📝", "Mustaqil ish va referat", "Titul varaq, reja, kirish, boblar, xulosa va adabiyotlar ro'yxati bilan Word fayl."],
-      ["📚", "Kurs ishi", "Boblarga bo'lingan to'liq ish: mundarija, rejalar va manbalar bilan."],
-      ["🎮", "Sinf o'yinlari", "Arqon tortish, Kim millioner, viktorina va boshqa 17 xil o'yin — elektron doskada animatsiya va musiqa bilan."]];
-    return page("O'qituvchi va talabalar uchun AI platforma", `<style>${CREATOR_CSS}
-.hero{display:grid;grid-template-columns:1fr 1.25fr;gap:30px;align-items:start;padding:18px 0 6px}
-.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:8px 0 14px}.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent}
-.pts{list-style:none;padding:0;margin:18px 0;display:grid;gap:9px}.pts li{display:flex;gap:10px;align-items:center;font-weight:600}.pts li b{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#eef2ff;color:var(--acc);font-size:14px;flex:0 0 auto}
-.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.how .card b{font-size:26px;color:var(--acc)}
-@media(max-width:900px){.hero{grid-template-columns:1fr}.how{grid-template-columns:1fr}}</style>
-<section class="hero"><div><span class="chip">✨ O'qituvchi va talabalar uchun</span><h1>Mavzuni yozing — <em>material tayyor</em></h1>
-<p class="mut" style="font-size:18px">Prezentatsiya, mustaqil ish, referat, kurs ishi va sinf o'yinlarini bir necha daqiqada tayyorlang. Telegram shart emas — hammasi shu saytda.</p>
-<ul class="pts"><li><b>1</b>Xizmat va mavzuni tanlang</li><li><b>2</b>AI reja, matn, rasm va diagrammalarni tayyorlaydi</li><li><b>3</b>PowerPoint yoki Word faylni yuklab oling</li></ul>
-${me ? "" : `<p class="mut" style="font-size:14px">🎁 Ro'yxatdan o'tganlarga birinchi ish uchun sovg'a balans.</p>`}</div>
-<div>${creatorHtml(meta(env), me)}</div></section>
-<h2>Nimalar yaratish mumkin</h2><div class="grid">${feats.map(([i, t, d]) => `<div class="card"><span style="font-size:30px">${i}</span><span class="t">${t}</span><span class="m">${d}</span></div>`).join("")}</div>
-${top.length ? `<h2>Ommabop materiallar</h2><div class="grid">${top.map(w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(w.display_name || "Muallif")} · 👁 ${w.views || 0}</span></a>`).join("")}</div><p><a href="/katalog">Barcha materiallar →</a></p>` : ""}`, { me, user: !!me });
-  }
+  if (p === "/" || p === "") return homePage(env, me);
+  if (SERVICES[p.slice(1)]) return servicePage(env, me, p.slice(1));
   return null;
 }
 

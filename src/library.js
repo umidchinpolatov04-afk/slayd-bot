@@ -118,18 +118,27 @@ export async function askName(env, chatId, u, say, saveDraft) {
 
 // ---------------- Sayt: /katalog, /w/<id>, /m/<kalit> ----------------
 const KIND_ORDER = ["oyin", "pres", "test", "dars", "tarqatma", "konspekt", "referat", "mustaqil", "kurs", "esse", "toplam"];
-export const page = (title, body, o = {}) => new Response(`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — EduCore</title>
-<meta name="description" content="EduCore — o'qituvchilar va talabalar uchun AI platforma: prezentatsiya, mustaqil ish, referat, kurs ishi va sinf o'yinlari.">
+export const page = (title, body, o = {}) => new Response(`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.fullTitle || title + " — EduCore")}</title>
+<meta name="description" content="${esc(o.desc || "EduCore — o'qituvchilar va talabalar uchun AI platforma: prezentatsiya, mustaqil ish, referat, kurs ishi va sinf o'yinlari bir necha daqiqada.")}">
+${o.canonical ? `<link rel="canonical" href="https://edcore.uz${o.canonical}">` : ""}<meta property="og:site_name" content="EduCore"><meta property="og:type" content="website">
+<meta property="og:title" content="${esc(o.fullTitle || title + " — EduCore")}"><meta property="og:description" content="${esc(o.desc || "O'qituvchilar va talabalar uchun AI platforma")}">
+${o.canonical ? `<meta property="og:url" content="https://edcore.uz${o.canonical}">` : ""}<meta property="og:image" content="https://edcore.uz/art/site/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3a5bff"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233a5bff'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='900' fill='white' text-anchor='middle'%3EE%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+${o.head || ""}
 <style>${SITE_CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/"><i>E</i>EduCore</a>
-<nav><a href="/yaratish">Yaratish</a><a href="/katalog">Katalog</a><a href="/katalog?k=oyin">O'yinlar</a></nav>
-${o.me ? `<a class="chip" href="/kabinet?t=balans">💰 ${Number(o.me.credits || 0).toLocaleString("ru-RU").replace(/,/g, " ")} so'm</a><a class="btn sm" href="/kabinet">Kabinet</a>` : `<a class="btn sm" href="/kabinet">Kabinet</a>`}</div></header>
-<main class="wrap">${body}</main>
-<footer><div class="wrap"><div><b>EduCore</b> · edcore.uz<br><span class="mut">O'qituvchilar va talabalar uchun AI platforma</span></div>
-<div class="fl"><a href="/yaratish">Yaratish</a><a href="/katalog">Katalog</a><a href="/kabinet">Kabinet</a><a href="/maxfiylik">Maxfiylik</a><a href="/shartlar">Shartlar</a></div></div></footer></body></html>`,
+<nav><a href="/prezentatsiya">Prezentatsiya</a><a href="/mustaqil-ish">Mustaqil ish</a><a href="/kurs-ishi">Kurs ishi</a><a href="/oyinlar">O'yinlar</a><a href="/katalog">Katalog</a></nav>
+${o.me ? `<a class="chip" href="/kabinet?t=balans">💰 ${Number(o.me.credits || 0).toLocaleString("ru-RU").replace(/,/g, " ")} so'm</a><a class="btn sm" href="/kabinet">Kabinet</a>` : `<a class="btn sm" href="/kabinet">Kabinet</a>`}
+<details class="mnav"><summary aria-label="Menyu">☰</summary><div><a href="/prezentatsiya">📊 Prezentatsiya</a><a href="/mustaqil-ish">📝 Mustaqil ish</a><a href="/referat">📄 Referat</a><a href="/kurs-ishi">📚 Kurs ishi</a><a href="/oyinlar">🎮 Sinf o'yinlari</a><a href="/katalog">🌍 Katalog</a><a href="/kabinet">👤 Kabinet</a></div></details></div></header>
+<main class="${o.full ? "" : "wrap"}">${body}</main>
+<footer><div class="wrap"><div><a class="logo" href="/"><i>E</i>EduCore</a><p class="mut" style="margin:8px 0 0">O'qituvchilar va talabalar uchun AI platforma.<br>Prezentatsiya, mustaqil ish, kurs ishi va sinf o'yinlari.</p></div>
+<div class="fl" style="flex-direction:column;gap:6px"><b>Xizmatlar</b><a href="/prezentatsiya">Prezentatsiya</a><a href="/mustaqil-ish">Mustaqil ish</a><a href="/referat">Referat</a><a href="/kurs-ishi">Kurs ishi</a><a href="/oyinlar">Sinf o'yinlari</a></div>
+<div class="fl" style="flex-direction:column;gap:6px"><b>EduCore</b><a href="/katalog">Katalog</a><a href="/kabinet">Kabinet</a><a href="/maxfiylik">Maxfiylik siyosati</a><a href="/shartlar">Foydalanish shartlari</a></div></div><div class="wrap mut" style="margin-top:18px;font-size:13px">© 2026 EduCore · edcore.uz</div></footer>${o.tail || ""}</body></html>`,
   { headers: { "content-type": "text/html; charset=utf-8", "cache-control": o.user || o.me ? "private, no-store" : "public, max-age=60" } });
-export const SITE_CSS = `:root{--ink:#14213d;--mut:#5d6b82;--line:#e4e9f2;--acc:#3a5bff;--acc2:#7c4dff;--bg:#f5f7fc;--ok:#16a34a;--bad:#dc2626}
-*{box-sizing:border-box}body{margin:0;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+export const SITE_CSS = `:root{--ink:#14213d;--mut:#5d6b82;--line:#e4e9f2;--acc:#3a5bff;--acc2:#7c4dff;--org:#ff8a00;--pink:#ff4d8d;--grn:#12b76a;--yel:#ffc53d;--bg:#f6f8ff;--ok:#16a34a;--bad:#dc2626}
+h1,h2,h3,.logo,.btn{font-family:Nunito,Inter,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;overflow-x:hidden;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 a{color:inherit}.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
 header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;gap:18px;height:64px}
@@ -157,9 +166,12 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:16px;ba
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 18px}.tabs a,.tabs button{padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;color:var(--mut)}
 .tabs .on{background:var(--ink);border-color:var(--ink);color:#fff}
 .note{padding:12px 14px;border-radius:12px;background:#fff8e1;border:1px solid #ffe08a;font-size:14px}.err{color:var(--bad);font-weight:600}
-footer{border-top:1px solid var(--line);background:#fff;padding:22px 0;font-size:14px}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer{border-top:1px solid var(--line);background:#fff;padding:34px 0 22px;font-size:14px}footer .wrap{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}footer b{color:var(--ink)}
 footer .fl{display:flex;gap:16px;flex-wrap:wrap}footer a{text-decoration:none;color:var(--mut)}
-@media(max-width:700px){nav{display:none}header.top .wrap{justify-content:space-between}.chip{display:none}}`;
+.mnav{display:none;position:relative}.mnav summary{list-style:none;cursor:pointer;font-size:24px;padding:4px 8px;border-radius:10px}.mnav summary::-webkit-details-marker{display:none}
+.mnav div{position:absolute;right:0;top:44px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;display:grid;min-width:220px;box-shadow:0 20px 40px -20px rgba(20,33,61,.4)}
+.mnav div a{padding:10px 12px;border-radius:10px;text-decoration:none;font-weight:700}.mnav div a:hover{background:#eef2ff}
+@media(max-width:900px){.mnav{display:block}nav{display:none}header.top .wrap{justify-content:space-between}.chip{display:none}}`;
 
 const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(w.display_name || "Muallif")} · 👁 ${w.views || 0}</span></a>`;
 

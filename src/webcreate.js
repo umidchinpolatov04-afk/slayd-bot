@@ -35,12 +35,12 @@ export const creatorHtml = (meta, me, opts = {}) => `<div class="cr" id="cr">
 <div id="msg" style="margin-top:10px"></div></div>
 <div class="job" id="job" hidden></div>
 <script>
-const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0 } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")};
+const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0 } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"};
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU').replace(/,/g,' ')+" so'm";
 const LANGS=[['uz',"O'zbek"],['uzc','Ўзбек'],['ru','Русский'],['en','English']];
 let st={kind:START,opts:{}};
-try{const d=JSON.parse(sessionStorage.getItem('ec_draft')||'null');if(d&&KINDS.includes(d.kind)){st=d;$('topic').value=d.topic||''}}catch(e){}
+try{const d=JSON.parse(sessionStorage.getItem('ec_draft')||'null');if(d&&KINDS.includes(d.kind)){if(!FORCE||d.kind===START)st=d;$('topic').value=d.topic||''}}catch(e){}
 const K=id=>META.kinds.find(k=>k.id===id);
 function setKind(k){st.kind=k;st.opts={...(K(k).defaults||{})};draw()}
 function chips(key,list,label){return '<div class="og"><b>'+label+'</b><div class="ch">'+list.map(([v,l])=>'<button type="button" data-k="'+key+'" data-v="'+E(v)+'" class="'+(String(st.opts[key])===String(v)?'on':'')+'">'+E(l)+'</button>').join('')+'</div></div>'}
