@@ -84,7 +84,7 @@ export async function sendSmsCode(env, phone, ip) {
   const ipk = `smsip:${ip}:${dkey}`, ipn = Number((await env.DB.prepare("SELECT v FROM kv WHERE k = ?").bind(ipk).first())?.v || 0);
   if (ipn >= 15) return { error: "Juda ko'p urinish. Keyinroq qayta urinib ko'ring." };
   const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-  const text = (env.SMS_TEXT || "EduCore: kirish kodi {code}. Kodni hech kimga bermang.").replace("{code}", code);
+  const text = (env.SMS_TEXT || "EdCore: kirish kodi {code}. Kodni hech kimga bermang.").replace("{code}", code);
   if (!(await eskizSend(env, phone, text))) return { error: "SMS yuborilmadi. Birozdan keyin qayta urinib ko'ring." };
   const salt = env.BOT_TOKEN.slice(-12);
   await env.DB.batch([

@@ -13,7 +13,7 @@ import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
   getDraft, saveDraft, clearDraft, pendingSources, addNote, clearSources, packages, addPayment, som, refBonus, refFriendBonus, EDIT_COST, cardAmount, usePromo,
-  payTest, illusSom,
+  payTest, illusSom, pkgName, paidText, planActive, planCovers, planUntilText,
 } from "./db.js";
 
 // ---------------- Klaviatura va matnlar ----------------
@@ -64,7 +64,7 @@ Qanday ishlaydi — 3 qadam:
 ✏️ Tayyor faylni «Tahrirlash» tugmasi bilan o'zgartirasiz: «3-slaydni qisqartir», «yana 5 ta savol qo'sh».
 👀 Har bir xizmatda «Namuna ko'rish» tugmasi bor.
 💬 Savol yoki taklif bo'lsa — «💬 Aloqa» tugmasi orqali adminga yozing.
-${u ? `\n💰 Balansingiz: ${som(quota(env, u).total)}` : ""}`;
+${u ? (planActive(u) ? `\n📦 Obuna: ${u.plan_left} ta material, ${planUntilText(u)} gacha` : `\n💰 Balansingiz: ${som(quota(env, u).total)}`) : ""}`;
 
 const helpKb = env => ({ inline_keyboard: [
   [{ text: "✨ Yangi ish yaratish", callback_data: "new" }],
@@ -231,7 +231,7 @@ async function accountText(env, u) {
   const q = quota(env, u);
   return `👤 Hisobim
 
-${q.daily ? `🎁 Bugungi bepul: ${som(q.free)} / ${som(q.daily)}\n` : ""}💰 Balans: ${som(q.credits)}
+${q.daily ? `🎁 Bugungi bepul: ${som(q.free)} / ${som(q.daily)}\n` : ""}${planActive(u) ? `📦 Obuna: ${u.plan_left} ta material qoldi (${planUntilText(u)} gacha)\n` : ""}💰 Balans: ${som(q.credits)}
 🗂 Jami yaratilgan: ${u.total || 0}
 
 💳 Narxlar:
@@ -244,23 +244,20 @@ function packagesView(env, u) {
   const auto = autoPayOn(env), pk = packages(env), online = (!!env.PAY_TOKEN && !test) || auto; // sinov kaliti bo'lsa onlayn tugmalar umuman ko'rinmaydi
   const prov = auto ? [clickOn(env) && "Click", paymeOn(env) && "Payme"].filter(Boolean).join(" / ") : env.PAY_NAME || "Click / Payme";
   const rows = [];
-  if (auto) pk.filter(p => p.som).forEach(p => rows.push([{ text: `⚡ ${som(p.som)}`, callback_data: `auto:${p.id}` }]));
-  else if (online) pk.forEach(p => rows.push([{ text: `${test ? "🧪 SINOV · " : "⚡ "}${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
+  if (auto) pk.filter(p => p.som).forEach(p => rows.push([{ text: `⚡ ${p.name || ""} — ${som(p.som)}`, callback_data: `auto:${p.id}` }]));
+  else if (online) pk.forEach(p => rows.push([{ text: `${test ? "🧪 SINOV · " : "⚡ "}${p.name || ""} — ${som(p.som)}`, callback_data: `uzs:${p.id}` }]));
   if (env.CARD_INFO) {
     if (online) rows.push([{ text: "💳 Karta o'tkazmasi (chek bilan)", callback_data: "card" }]);
-    else pk.forEach(p => rows.push([{ text: `💳 ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]));
+    else pk.forEach(p => rows.push([{ text: `💳 ${p.name || ""} — ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]));
   }
   rows.push([{ text: "⭐ Telegram Stars bilan", callback_data: "stars" }]);
   rows.push([{ text: "🎟 Promokod kiritish", callback_data: "promo" }]);
   return {
-    text: `💰 Hisobni to'ldirish
+    text: `💳 Obuna sotib olish
 
-Hisobingizga qancha to'lasangiz, shuncha so'm tushadi. Har bir ish narxi balansdan yechiladi.
+${pk.map(p => `📦 ${p.name} — ${som(p.som)}: ${p.items} ta material, ${p.days} kun`).join("\n")}
 
-Narxlar:
-${priceList(env)}
-
-Hisobdagi pul muddatsiz saqlanadi.
+Obuna davomida prezentatsiya, mustaqil ish, kurs ishi, o'yin va boshqa materiallarni limit tugaguncha yaratasiz (dars to'plami — 5 ta hisoblanadi, tahrirlash — bepul). Obuna bor paytda yana olsangiz, muddat va limit qo'shiladi.${u && planActive(u) ? `\n\n✅ Sizda faol obuna: ${u.plan_left} ta qoldi, ${planUntilText(u)} gacha.` : ""}
 
 To'lash usullari:
 ${online ? `⚡ ${prov} — darhol, pul hisobga avtomatik tushadi (chek shart emas)\n` : ""}${env.CARD_INFO ? "💳 Karta o'tkazmasi — chek yuborasiz, admin tasdiqlagach qo'shiladi\n" : ""}⭐ Telegram Stars — darhol`,
@@ -270,7 +267,7 @@ ${online ? `⚡ ${prov} — darhol, pul hisobga avtomatik tushadi (chek shart em
 
 const starsView = env => ({
   text: "⭐ Telegram Stars bilan to'lash\n\nStars'ni Telegram ichida (Google Play, App Store yoki @PremiumBot orqali) sotib olish mumkin.",
-  reply_markup: { inline_keyboard: [...packages(env).map(p => [{ text: `⭐ ${p.stars} — ${som(p.credits)}`, callback_data: `buy:${p.id}` }]), [{ text: "⬅️ Orqaga", callback_data: "pkgs" }]] },
+  reply_markup: { inline_keyboard: [...packages(env).map(p => [{ text: `⭐ ${p.stars} — ${pkgName(p)}`, callback_data: `buy:${p.id}` }]), [{ text: "⬅️ Orqaga", callback_data: "pkgs" }]] },
 });
 
 // ---------------- Karta orqali to'lov (chek bilan) ----------------
@@ -280,7 +277,7 @@ function cardPackagesView(env) {
   return {
     text: "💳 Karta orqali to'lov\n\nHisobingizga qancha to'ldirasiz?",
     reply_markup: { inline_keyboard: [
-      ...packages(env).filter(p => p.som).map(p => [{ text: som(p.som), callback_data: `cardpkg:${p.id}` }]),
+      ...packages(env).filter(p => p.som).map(p => [{ text: `${p.name || ""} — ${som(p.som)}`, callback_data: `cardpkg:${p.id}` }]),
       [{ text: "⬅️ Orqaga", callback_data: "pkgs" }],
     ] },
   };
@@ -305,12 +302,12 @@ async function onCheck(env, msg, u, src) {
   if (env.ADMIN_ID) {
     const prev = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(status = 'ok') AS ok FROM checks WHERE user_id = ? AND id < ?").bind(u.id, id).first();
     const hist = prev?.n ? `\n📋 Bu foydalanuvchining oldingi cheklari: ${prev.n} ta (tasdiqlangan: ${prev.ok || 0})` : "";
-    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 Hisobga: ${som(pkg.credits)}\n💰 Kutilgan summa: ${som(cardAmount(pkg, u.id))}${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha hisobga pul tushmaydi.`;
+    const caption = `🧾 TO'LOV CHEKI #${id} — tasdiqlashingiz kutilmoqda\n\n👤 ${u.name || ""}${msg.from.username ? ` (@${msg.from.username})` : ""}\n🆔 ${u.id}\n📦 Hisobga: ${pkgName(pkg)}\n💰 Kutilgan summa: ${som(cardAmount(pkg, u.id))}${hist}\n\n❗ Avval bank ilovangizda shu summa kartangizga haqiqatan tushganini (vaqti va summasi) tekshiring. Tushgan bo'lsa — ✅, tushmagan bo'lsa — ❌.\nSiz ✅ bosmaguningizcha hisobga pul tushmaydi.`;
     const kb = { inline_keyboard: [[{ text: "✅ Pul tushdi — tasdiqlash", callback_data: `chk:ok:${id}` }], [{ text: "❌ Pul tushmagan — rad etish", callback_data: `chk:no:${id}` }]] };
     const isPhoto = !!msg.photo;
     await tg(env, isPhoto ? "sendPhoto" : "sendDocument", { chat_id: Number(env.ADMIN_ID), [isPhoto ? "photo" : "document"]: src.file_id, caption, reply_markup: kb });
   }
-  return say(env, msg.chat.id, `🧾 Chekingiz adminga yuborildi (#${id}).\n\n⏳ Admin to'lov kartaga tushganini tekshiradi. Tasdiqlangach, hisobingizga ${som(pkg.credits)} tushadi va sizga xabar keladi.${env.SUPPORT ? `\n\nSavol bo'lsa: ${env.SUPPORT}` : ""}`, { reply_markup: MAIN_KB });
+  return say(env, msg.chat.id, `🧾 Chekingiz adminga yuborildi (#${id}).\n\n⏳ Admin to'lov kartaga tushganini tekshiradi. Tasdiqlangach, hisobingizga ${pkgName(pkg)} tushadi va sizga xabar keladi.${env.SUPPORT ? `\n\nSavol bo'lsa: ${env.SUPPORT}` : ""}`, { reply_markup: MAIN_KB });
 }
 
 // Chekni tasdiqlash/rad etish (chat tugmasi va Mini App admin paneli uchun umumiy)
@@ -323,7 +320,7 @@ export async function decideCheck(env, id, ok) {
   if (ok) {
     await addPayment(env, c.user_id, { id: c.pkg, credits: c.credits, stars: 0, som: c.som }, `card:${id}`, "card");
     const u = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(c.user_id).first();
-    await say(env, c.user_id, `🎉 To'lovingiz tasdiqlandi! Hisobingizga ${som(c.credits)} tushdi.\n💰 Balans: ${som(u?.credits ?? c.credits)}`);
+    await say(env, c.user_id, await paidText(env, c.user_id, packages(env).find(p => p.id === c.pkg) || { credits: c.credits }));
   } else {
     await say(env, c.user_id, `❌ Chek #${id} tasdiqlanmadi: to'lov topilmadi yoki summa mos kelmadi.${env.SUPPORT ? `\nSavol bo'lsa: ${env.SUPPORT}` : ""}`);
   }
@@ -600,7 +597,7 @@ const EDIT_HINTS = {
 
 async function startEdit(env, chatId, u, d, instruction) {
   const cost = EDIT_COST(env);
-  if (quota(env, u).total < cost)
+  if (!planActive(u) && quota(env, u).total < cost)
     return say(env, chatId, `⏳ Tahrirlash uchun ${som(cost)} kerak, hisobingizda ${som(quota(env, u).total)}.`, { reply_markup: { inline_keyboard: [[{ text: "💰 Hisobni to'ldirish", callback_data: "pkgs" }]] } });
   if (!(await lockUser(env, u.id)))
     return say(env, chatId, "⏳ Oldingi so'rovingiz hali tayyorlanmoqda. U tugagach, qayta yozing.");
@@ -628,7 +625,7 @@ async function startJob(env, chatId, u, d, api = false) {
       { reply_markup: { inline_keyboard: [[{ text: "➕ Obuna bo'lish", url: `https://t.me/${String(env.CHANNEL).replace("@", "")}` }]] } });
   }
   const q = quota(env, u);
-  if (q.total < cost) {
+  if (!planCovers(u, d.kind) && q.total < cost) {
     return stop(`⏳ Hisobingizda mablag' yetarli emas: ${k.label} — ${som(cost)}, hisobingizda ${som(q.total)}.\n\nYana ${som(cost - q.total)} kerak. Hisobni to'ldiring 👇`,
       { reply_markup: { inline_keyboard: [[{ text: "💰 Hisobni to'ldirish", callback_data: "pkgs" }]] } });
   }
@@ -998,10 +995,10 @@ Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'la
     if (!pkg || !env.PAY_TOKEN || payTest(env)) return ack("Bu usul hozircha mavjud emas");
     await ack();
     const r = await tg(env, "sendInvoice", {
-      chat_id: chatId, title: `Hisobni to'ldirish — ${som(pkg.credits)}`,
-      description: `Slayd Core hisobiga ${som(pkg.credits)}: prezentatsiya, dars ishlanmasi, test, o'yin va boshqa materiallar uchun. Muddatsiz.`,
+      chat_id: chatId, title: `Hisobni to'ldirish — ${pkgName(pkg)}`,
+      description: `Slayd Core hisobiga ${pkgName(pkg)}: prezentatsiya, dars ishlanmasi, test, o'yin va boshqa materiallar uchun. Muddatsiz.`,
       payload: `uzs:${pkg.id}:${u.id}`, provider_token: env.PAY_TOKEN, currency: "UZS",
-      prices: [{ label: `Hisobga ${som(pkg.credits)}`, amount: Math.round(pkg.som * 100) }],
+      prices: [{ label: `Hisobga ${pkgName(pkg)}`, amount: Math.round(pkg.som * 100) }],
     });
     if (!r.ok) return say(env, chatId, `❌ To'lov oynasini ochib bo'lmadi: ${r.description || ""}\nKarta orqali to'lashingiz mumkin.`, { reply_markup: { inline_keyboard: [[{ text: "💳 Karta orqali", callback_data: "card" }]] } });
     return;
@@ -1023,7 +1020,7 @@ Quyidagi tugmani bosing va ${links.map(l => l.name).join(" yoki ")} orqali to'la
     kb.push([{ text: "❌ Bekor qilish", callback_data: "cardcancel" }]);
     const H = x => String(x ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const cardLine = H(env.CARD_INFO).replace(/\d[\d ]{14,22}\d/, m => `<b>${m}</b>`);
-    return say(env, chatId, `💳 Hisobni to'ldirish — <b>${H(som(amt))}</b>${amt !== pkg.credits ? ` (hisobga ${H(som(pkg.credits))})` : ""}
+    return say(env, chatId, `💳 Hisobni to'ldirish — <b>${H(som(amt))}</b>${amt !== pkg.credits ? ` (hisobga ${H(pkgName(pkg))})` : ""}
 
 ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Karta raqami va summani tugmalar bilan nusxalang, Click yoki Payme ilovasida «Kartaga o'tkazma» qiling"}:
 💳 ${cardLine}
@@ -1042,10 +1039,10 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
     if (!pkg) return ack("Paket topilmadi");
     await ack();
     const r = await tg(env, "sendInvoice", {
-      chat_id: chatId, title: `Hisobga ${som(pkg.credits)}`,
-      description: `Slayd Core hisobiga ${som(pkg.credits)}: prezentatsiya, dars ishlanmasi, o'yin, mustaqil va kurs ishlari uchun. Muddatsiz.`,
+      chat_id: chatId, title: `Hisobga ${pkgName(pkg)}`,
+      description: `Slayd Core hisobiga ${pkgName(pkg)}: prezentatsiya, dars ishlanmasi, o'yin, mustaqil va kurs ishlari uchun. Muddatsiz.`,
       payload: `${pkg.id}:${u.id}`, provider_token: "", currency: "XTR",
-      prices: [{ label: `Hisobga ${som(pkg.credits)}`, amount: pkg.stars }],
+      prices: [{ label: `Hisobga ${pkgName(pkg)}`, amount: pkg.stars }],
     });
     if (!r.ok) return say(env, chatId, `❌ To'lov oynasini ochib bo'lmadi: ${r.description || ""}`);
     return;
@@ -1109,7 +1106,6 @@ async function onPaid(env, msg) {
     return;
   }
   const added = await addPayment(env, msg.from.id, uzs ? { ...pkg, som: sp.total_amount / 100 } : pkg, sp.telegram_payment_charge_id, uzs ? "online" : "stars");
-  const u = await env.DB.prepare("SELECT credits FROM users WHERE id = ?").bind(msg.from.id).first();
-  if (added) await say(env, chatId, `🎉 To'lov qabul qilindi! Hisobingizga ${som(pkg.credits)} tushdi.\n💰 Balans: ${som(u?.credits ?? pkg.credits)}`, { reply_markup: MAIN_KB });
-  if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `💰 Yangi to'lov: ${msg.from.first_name || ""} (${msg.from.id}) — ${uzs ? som(sp.total_amount / 100) + " (onlayn)" : sp.total_amount + " ⭐"}, hisobga ${som(pkg.credits)}`);
+  if (added) await say(env, chatId, await paidText(env, msg.from.id, pkg), { reply_markup: MAIN_KB });
+  if (env.ADMIN_ID) await say(env, Number(env.ADMIN_ID), `💰 Yangi to'lov: ${msg.from.first_name || ""} (${msg.from.id}) — ${uzs ? som(sp.total_amount / 100) + " (onlayn)" : sp.total_amount + " ⭐"}, hisobga ${pkgName(pkg)}`);
 }

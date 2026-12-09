@@ -50,7 +50,7 @@ export default {
     if (url.pathname === "/live" || url.pathname.startsWith("/live/")) return env.LIVE ? handleLive(request, env, url) : new Response("Jonli rejim ulanmagan", { status: 503 });
 
     if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml") { await ensureSchema(env); const r = await seoFile(env, url.pathname); if (r) return r; }
-    // EduCore sayti: bosh sahifa, kirish, yaratish markazi, mening ishlarim, profil
+    // EdCore sayti: bosh sahifa, kirish, yaratish markazi, mening ishlarim, profil
     if (["/", "/kirish", "/chiqish", "/maxfiylik", "/shartlar", "/prezentatsiya", "/mustaqil-ish", "/referat", "/kurs-ishi", "/oyinlar", "/yaratish", "/profil", "/mening", "/mening/vis"].includes(url.pathname) || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/kabinet")) { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
 
     // Kutubxona: ommaviy katalog, ish sahifalari, muallif sahifalari
@@ -84,6 +84,6 @@ export default {
       return text("ok");
     }
 
-    return text("EduCore ishlayapti ✅");
+    return text("EdCore ishlayapti ✅");
   },
 };

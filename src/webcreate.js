@@ -35,7 +35,7 @@ export const creatorHtml = (meta, me, opts = {}) => `<div class="cr" id="cr">
 <div id="msg" style="margin-top:10px"></div></div>
 <div class="job" id="job" hidden></div>
 <script>
-const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0 } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"};
+const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0 } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"};
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU').replace(/,/g,' ')+" so'm";
 const LANGS=[['uz',"O'zbek"],['uzc','Ўзбек'],['ru','Русский'],['en','English']];
@@ -60,8 +60,9 @@ function draw(){
   h+=chips('lang',LANGS,'🌐 Til');
   $('opts').innerHTML=h;
   const c=K(k).cost;
-  $('pr').innerHTML='Narxi: <b>'+fmt(c)+'</b>'+(ME?' · <span class="mut">Balans: '+fmt(ME.credits)+'</span>':'');
-  $('go').textContent=ME?(ME.credits>=c?'✨ Yaratish':'💰 Hisobni to‘ldirish'):'✨ Kirib, yaratish';
+  const can=ME&&(ME.plan>=1||ME.credits>=c);
+  $('pr').innerHTML=ME&&ME.plan?'📦 Obuna: <b>'+ME.plan+' ta</b> <span class="mut">material qoldi</span>':'Narxi: <b>'+fmt(c)+'</b>'+(ME?' · <span class="mut">Balans: '+fmt(ME.credits)+'</span>':' <span class="mut">yoki obuna bilan</span>');
+  $('go').textContent=ME?(can?'✨ Yaratish':'📦 Obuna olish'):'✨ Kirib, yaratish';
   save();
 }
 function save(){st.topic=$('topic').value;try{sessionStorage.setItem('ec_draft',JSON.stringify(st))}catch(e){}}
@@ -73,7 +74,7 @@ $('topic').addEventListener('input',save);
 $('go').onclick=async()=>{
   save();const c=K(st.kind).cost,topic=$('topic').value.trim();
   if(!ME){location.href='/kirish?next=/yaratish';return}
-  if(ME.credits<c){location.href='/kabinet?t=balans';return}
+  if(!(ME.plan>=1||ME.credits>=c)){location.href='/kabinet?t=balans';return}
   if(topic.length<3){$('msg').innerHTML='<span class="err">Mavzuni to‘liqroq yozing.</span>';$('topic').focus();return}
   $('go').disabled=true;$('msg').textContent='';
   const r=await fetch('/api/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:st.kind,topic,opts:st.opts})}).then(r=>r.json()).catch(()=>({error:'Internet aloqasini tekshiring'}));

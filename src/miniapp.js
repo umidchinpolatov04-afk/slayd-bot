@@ -3,7 +3,7 @@
 import APP_HTML from "./app.html";
 import { sessionFrom } from "./site.js";
 import { tg } from "./tg.js";
-import { ensureSchema, getUser, KINDS, costOf, packages, usePromo, som } from "./db.js";
+import { ensureSchema, getUser, KINDS, costOf, packages, usePromo, som, planActive, planUntilText } from "./db.js";
 import { appCreate, appCardPay, appDefaults, DESC, decideCheck, adminReply } from "./bot.js";
 import { GAMES, buildGame, TEAM_GAMES } from "./game.js";
 import { THEMES } from "./pptx.js";
@@ -78,7 +78,7 @@ export async function handleApp(request, env, url) {
   if (request.method !== "POST" || !url.pathname.startsWith("/api/")) return new Response("Not found", { status: 404 });
   await ensureSchema(env);
   const body = await request.json().catch(() => ({}));
-  // Telegram ichida — initData; saytda (EduCore) — Telegram orqali kirilgan sessiya cookie
+  // Telegram ichida — initData; saytda (EdCore) — Telegram orqali kirilgan sessiya cookie
   const from = (await verifyInitData(env, body.initData)) || (await sessionFrom(env, request));
   if (!from) return json({ error: "Avval Telegram orqali kiring: /kirish" }, 401);
   const u = await getUser(env, from);
@@ -91,9 +91,9 @@ export async function handleApp(request, env, url) {
   switch (url.pathname) {
     case "/api/me": {
       const games = (await env.DB.prepare("SELECT id, title, created FROM works WHERE user_id = ? AND kind = 'oyin' ORDER BY id DESC LIMIT 30").bind(u.id).all()).results || [];
-      const pk = packages(env).map(p => ({ id: p.id, credits: p.credits, som: p.som, stars: p.stars, somText: p.som ? som(p.som) : "" }));
+      const pk = packages(env).map(p => ({ id: p.id, credits: p.credits, som: p.som, stars: p.stars, name: p.name, items: p.items, days: p.days, somText: p.som ? som(p.som) : "" }));
       return json({
-        user: { id: u.id, name: u.name, credits: u.credits || 0, lang: u.lang || "uz" }, admin: isAdmin(env, u.id),
+        user: { id: u.id, name: u.name, credits: u.credits || 0, lang: u.lang || "uz", planLeft: planActive(u) ? u.plan_left : 0, planUntil: planActive(u) ? planUntilText(u) : "" }, admin: isAdmin(env, u.id),
         meta: meta(env), packages: pk,
         pay: { auto: autoPayOn(env), click: clickOn(env), payme: paymeOn(env), card: !!env.CARD_INFO, stars: true },
         games: await Promise.all(games.map(async g => ({ id: g.id, title: g.title, created: g.created, url: `/play/${g.id}?t=${await gameToken(env, g.id, u.id)}` }))),

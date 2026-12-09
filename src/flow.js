@@ -317,7 +317,8 @@ export class JobFlow extends WorkflowEntrypoint {
         if (p.waitMsgId) await tg(env, "deleteMessage", { chat_id: p.chatId, message_id: p.waitMsgId });
         const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(p.userId).first();
         const q = quota(env, u);
-        await say(env, p.chatId, `💳 Hisobingizdan ${som(cost)} yechildi. Qoldi: ${q.daily ? `bugungi bepul ${som(q.free)} + ` : ""}${som(q.credits)}.` +
+        if (sp?.viaPlan) await say(env, p.chatId, `📦 Obunadan foydalanildi. Qoldi: ${sp.left} ta material (${new Date(Number(sp.until) + 5 * 3600e3).toISOString().slice(0, 10).split("-").reverse().join(".")} gacha).\n\n✏️ Biror joyini o'zgartirmoqchi bo'lsangiz — fayl ostidagi «Tahrirlash» tugmasini bosing.`);
+        else await say(env, p.chatId, `💳 Hisobingizdan ${som(cost)} yechildi. Qoldi: ${q.daily ? `bugungi bepul ${som(q.free)} + ` : ""}${som(q.credits)}.` +
           `\n\n✏️ Biror joyini o'zgartirmoqchi bo'lsangiz — fayl ostidagi «Tahrirlash» tugmasini bosing.` +
           (q.total < 2000 ? "\n\n💰 Davom etish uchun «💰 Hisobni to'ldirish» bo'limidan hisobingizni to'ldiring." : ""));
         return true;

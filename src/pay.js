@@ -4,7 +4,7 @@
 //   Payme:  PAYME_MERCHANT_ID (o'zgaruvchi), PAYME_KEY (secret); fiskal chek uchun PAYME_IKPU, PAYME_PACKAGE_CODE
 // Kabinetga yoziladigan manzillar: <worker>/click/prepare, <worker>/click/complete, <worker>/payme
 import { tg } from "./tg.js";
-import { packages, addPayment, som } from "./db.js";
+import { packages, addPayment, som, paidText, pkgName } from "./db.js";
 
 export const clickOn = env => !!(env.CLICK_SERVICE_ID && env.CLICK_MERCHANT_ID && env.CLICK_SECRET_KEY);
 export const paymeOn = env => !!(env.PAYME_MERCHANT_ID && env.PAYME_KEY);
@@ -64,7 +64,7 @@ async function markPaid(env, order, method, extId) {
   if (!up.meta.changes) return false;
   await addPayment(env, order.user_id, { id: order.pkg, credits: order.credits, som: order.som }, `${method}:${extId}`, method);
   const u = await env.DB.prepare("SELECT credits, name FROM users WHERE id = ?").bind(order.user_id).first();
-  await tg(env, "sendMessage", { chat_id: order.user_id, text: `🎉 To'lov qabul qilindi (${method === "click" ? "Click" : "Payme"})!\nHisobingizga ${som(order.credits)} tushdi.\n💰 Balans: ${som(u?.credits ?? order.credits)}` }).catch(() => {});
+  await tg(env, "sendMessage", { chat_id: order.user_id, text: await paidText(env, order.user_id, packages(env).find(p => p.id === order.pkg) || { credits: order.credits }) }).catch(() => {});
   if (env.ADMIN_ID) await tg(env, "sendMessage", { chat_id: Number(env.ADMIN_ID), text: `💰 Avtomatik to'lov (${method}): ${u?.name || ""} (${order.user_id}) — ${order.som.toLocaleString("ru-RU").replace(/,/g, " ")} so'm, hisobga ${som(order.credits)}` }).catch(() => {});
   return true;
 }

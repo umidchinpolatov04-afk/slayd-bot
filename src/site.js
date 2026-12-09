@@ -1,7 +1,7 @@
-// EduCore sayti — botdan mustaqil: kirish (Google, telefon + SMS, Telegram), bosh sahifa, yaratish sahifasi,
+// EdCore sayti — botdan mustaqil: kirish (Google, telefon + SMS, Telegram), bosh sahifa, yaratish sahifasi,
 // kabinet (hujjatlarim, balans va to'lov, profil).
 // Maxfiylik: cookie'da faqat imzolangan foydalanuvchi raqami; sahifalarda Telegram ID/username ko'rsatilmaydi.
-import { getUser, KINDS, packages, som, cardAmount } from "./db.js";
+import { getUser, KINDS, packages, som, cardAmount, pkgName, planActive, planUntilText } from "./db.js";
 import { page, esc, VIS, workUrl, authorKey } from "./library.js";
 import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
@@ -42,7 +42,7 @@ const safeNext = n => (/^\/(?!\/)[a-z0-9/_\-?=&]*$/i.test(n || "") ? n : "/yarat
 const redirect = (to, cookie) => new Response(null, { status: 303, headers: { location: to, ...(cookie ? { "set-cookie": cookie } : {}) } });
 
 // ---------------- Yordamchilar ----------------
-const meOf = async (env, from) => from ? await env.DB.prepare("SELECT id, name, display_name, credits FROM users WHERE id = ?").bind(from.id).first() : null;
+const meOf = async (env, from) => from ? await env.DB.prepare("SELECT id, name, display_name, credits, plan, plan_until, plan_left FROM users WHERE id = ?").bind(from.id).first() : null;
 const fmt = n => som(Number(n || 0));
 const jres = (o, status = 200, cookie) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", ...(cookie ? { "set-cookie": cookie } : {}) } });
 const ipOf = r => r.headers.get("cf-connecting-ip") || "0";
@@ -58,7 +58,7 @@ const LOGIN_CSS = `.lg{max-width:460px;margin:26px auto}.lg .box{padding:26px}.o
 
 function loginPage(env, bot, next, err) {
   const g = googleOn(env);
-  return page("Kirish", `<style>${LOGIN_CSS}</style><div class="lg"><div class="box" style="text-align:center"><h1>EduCore'ga kirish</h1>
+  return page("Kirish", `<style>${LOGIN_CSS}</style><div class="lg"><div class="box" style="text-align:center"><h1>EdCore'ga kirish</h1>
 <p class="mut">Bitta hisob — barcha qurilmalarda. Ishlaringiz va balansingiz saqlanadi.</p>${err ? `<p class="err">${esc(err)}</p>` : ""}
 ${g ? `<a class="opt" href="/auth/google?next=${encodeURIComponent(next)}"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google orqali kirish</a>`
   : `<div class="opt off">Google orqali kirish — tez orada</div>`}
@@ -117,14 +117,14 @@ export async function handleSite(request, env, url) {
     if (blocked) return jres({ error: "⛔ Hisob bloklangan" });
     return jres({ ok: true, next: await afterLogin(env, uid, safeNext(b.next)) }, 200, await makeCookie(env, uid));
   }
-  if (p === "/maxfiylik") return page("Maxfiylik siyosati", `<div class="box" style="max-width:820px"><h1>Maxfiylik siyosati</h1><p class="mut">EduCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
+  if (p === "/maxfiylik") return page("Maxfiylik siyosati", `<div class="box" style="max-width:820px"><h1>Maxfiylik siyosati</h1><p class="mut">EdCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
 <h2>Qanday ma'lumot olamiz</h2><p>Kirish uchun: Google orqali kirsangiz — Google hisobingiz identifikatori va ismingiz; Telegram orqali kirsangiz — Telegram identifikatoringiz va ismingiz. Shuningdek, siz yozgan mavzular, yaratgan materiallaringiz, balans va to'lov tarixi saqlanadi.</p>
 <h2>Nima uchun ishlatamiz</h2><p>Faqat hisobingizga kirish, materiallarni yaratish va saqlash, balans va to'lovlarni hisobga olish uchun. Ma'lumotlaringiz reklama uchun ishlatilmaydi va uchinchi shaxslarga sotilmaydi.</p>
 <h2>Kimga ko'rinadi</h2><p>Emailingiz va Telegram ma'lumotlaringiz saytda hech kimga ko'rsatilmaydi. Siz «ommaviy» deb belgilagan materiallar katalogda siz kiritgan muallif ismi bilan ko'rinadi.</p>
 <h2>Uchinchi tomon xizmatlari</h2><p>Kirish uchun Google va Telegram, matn tayyorlash uchun sun'iy intellekt xizmatlari, to'lov uchun Click va Payme ishlatiladi. Ularga faqat xizmat ko'rsatish uchun zarur ma'lumot uzatiladi.</p>
 <h2>Ma'lumotni o'chirish</h2><p>Hisobingiz va ma'lumotlaringizni o'chirishni so'rash uchun Telegram botimiz orqali murojaat qiling. So'rov 30 kun ichida bajariladi.</p></div>`);
-  if (p === "/shartlar") return page("Foydalanish shartlari", `<div class="box" style="max-width:820px"><h1>Foydalanish shartlari</h1><p class="mut">EduCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
-<p>EduCore sun'iy intellekt yordamida o'quv materiallari (prezentatsiya, mustaqil ish, referat, kurs ishi, sinf o'yinlari) tayyorlaydi. Tayyor materiallarni tekshirib, o'z ishingizga moslab foydalanasiz — AI xato qilishi mumkin.</p>
+  if (p === "/shartlar") return page("Foydalanish shartlari", `<div class="box" style="max-width:820px"><h1>Foydalanish shartlari</h1><p class="mut">EdCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
+<p>EdCore sun'iy intellekt yordamida o'quv materiallari (prezentatsiya, mustaqil ish, referat, kurs ishi, sinf o'yinlari) tayyorlaydi. Tayyor materiallarni tekshirib, o'z ishingizga moslab foydalanasiz — AI xato qilishi mumkin.</p>
 <p>Xizmat narxlari saytda ko'rsatilgan. Balansga tushgan mablag' materiallar yaratish uchun ishlatiladi. Material tayyorlanmasa, pul yechilmaydi.</p>
 <p>Boshqa odamlarning mualliflik huquqini buzuvchi, qonunga zid yoki haqoratli materiallarni ommaviy qilish taqiqlanadi; bunday materiallar ogohlantirishsiz o'chiriladi.</p>
 <p>Savollar bo'yicha Telegram botimiz orqali murojaat qiling.</p></div>`);
@@ -157,7 +157,7 @@ ${creatorHtml(meta(env), me, { kind: k })}`, { me, user: true });
 // ---------------- Kabinet: hujjatlarim · balans · profil ----------------
 async function kabinet(request, env, url, from, me) {
   const p = url.pathname, t = url.searchParams.get("t") || "ishlar";
-  const tabs = cur => `<div class="tabs">${[["ishlar", "📁 Hujjatlarim"], ["balans", "💳 Balans va to'lov"], ["profil", "👤 Profil"]].map(([k, l]) => `<a class="${k === cur ? "on" : ""}" href="/kabinet?t=${k}">${l}</a>`).join("")}<a href="/yaratish" style="margin-left:auto">✨ Yaratish</a></div>`;
+  const tabs = cur => `<div class="tabs">${[["ishlar", "📁 Hujjatlarim"], ["balans", "📦 Obuna va to'lov"], ["profil", "👤 Profil"]].map(([k, l]) => `<a class="${k === cur ? "on" : ""}" href="/kabinet?t=${k}">${l}</a>`).join("")}<a href="/yaratish" style="margin-left:auto">✨ Yaratish</a></div>`;
 
   // Ko'rinishni o'zgartirish
   if (p === "/kabinet/vis" && request.method === "POST") {
@@ -195,14 +195,14 @@ async function kabinet(request, env, url, from, me) {
     const photo = file.type !== "application/pdf";
     const fd = new FormData();
     fd.append("chat_id", String(env.ADMIN_ID));
-    fd.append("caption", `🧾 TO'LOV CHEKI #${id} (saytdan) — tasdiqlashingiz kutilmoqda\n\n👤 ${me?.display_name || me?.name || "Sayt foydalanuvchisi"}\n🆔 ${from.id}\n📦 Hisobga: ${som(pkg.credits)}\n💰 Kutilgan summa: ${som(cardAmount(pkg, from.id))}`);
+    fd.append("caption", `🧾 TO'LOV CHEKI #${id} (saytdan) — tasdiqlashingiz kutilmoqda\n\n👤 ${me?.display_name || me?.name || "Sayt foydalanuvchisi"}\n🆔 ${from.id}\n📦 Obuna: ${pkgName(pkg)}\n💰 Kutilgan summa: ${som(cardAmount(pkg, from.id))}`);
     fd.append("reply_markup", JSON.stringify({ inline_keyboard: [[{ text: "✅ Pul tushdi — tasdiqlash", callback_data: `chk:ok:${id}` }], [{ text: "❌ Pul tushmagan — rad etish", callback_data: `chk:no:${id}` }]] }));
     fd.append(photo ? "photo" : "document", new Blob([await file.arrayBuffer()], { type: file.type }), photo ? "chek.jpg" : "chek.pdf");
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${photo ? "sendPhoto" : "sendDocument"}`, { method: "POST", body: fd }).then(r => r.json()).catch(() => ({}));
     if (!r.ok) { await env.DB.prepare("DELETE FROM checks WHERE id = ?").bind(id).run(); return back("Chekni yuborib bo'lmadi, qayta urinib ko'ring."); }
     const fid = photo ? r.result.photo?.at(-1)?.file_id : r.result.document?.file_id;
     await env.DB.prepare("UPDATE checks SET file_id = ? WHERE id = ?").bind(fid || "", id).run();
-    return back(`✅ Chek #${id} qabul qilindi. Admin tekshirgach, balansingizga ${som(pkg.credits)} tushadi.`);
+    return back(`✅ Chek #${id} qabul qilindi. Admin tekshirgach, ${pkgName(pkg)} faollashadi.`);
   }
   // Profil (muallif ismi)
   if (t === "profil") {
@@ -230,21 +230,24 @@ ${err ? `<p class="err">${esc(err)}</p>` : ""}<form method="post" class="q" acti
     return page("Balans", `<h1>Kabinet</h1>${tabs("balans")}
 <style>.pk{display:flex;gap:8px;flex-wrap:wrap}.pk label{cursor:pointer}.pk input{display:none}.pk span{display:inline-block;padding:11px 16px;border:1.5px solid var(--line);border-radius:12px;font-weight:800;background:#fff}
 .pk input:checked+span{border-color:var(--acc);background:#eef2ff;color:var(--acc)}.bal{font-size:34px;font-weight:900}.pm{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}@media(max-width:760px){.pm{grid-template-columns:1fr}}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}.pl{position:relative;background:#fff;border:2px solid var(--line);border-radius:20px;padding:20px;text-align:center}.pl.best{border-color:var(--acc);box-shadow:0 20px 40px -24px rgba(58,91,255,.6)}.pl i{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-style:normal;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:12px;font-weight:800;padding:4px 12px;border-radius:20px}.pl b{font:900 20px Nunito,sans-serif}.pl .pr{font:900 28px Nunito,sans-serif;color:var(--acc);margin:6px 0}.pl .it{font-weight:800}@media(max-width:760px){.plans{grid-template-columns:1fr}}
 .cardno{font:700 22px ui-monospace,monospace;letter-spacing:2px;padding:12px 14px;background:#f5f7fc;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}</style>
-${msg ? `<p class="note">${esc(msg)}</p>` : ""}${paid ? `<p class="note">To'lov yakunlangach, balans bir necha soniyada yangilanadi. Sahifani yangilang.</p>` : ""}
-<div class="box"><span class="mut">Balansingiz</span><div class="bal">${fmt(me?.credits)}</div>
-${chk.length ? `<p class="mut" style="font-size:14px">⏳ Tekshirilayotgan cheklar: ${chk.map(c => `#${c.id} (${som(c.credits)})`).join(", ")}</p>` : ""}</div>
+${msg ? `<p class="note">${esc(msg)}</p>` : ""}${paid ? `<p class="note">To'lov yakunlangach, obuna bir necha soniyada faollashadi. Sahifani yangilang.</p>` : ""}
+<div class="box">${planActive(me) ? `<span class="mut">Faol obuna</span><div class="bal">📦 ${me.plan_left} ta material</div><p class="mut" style="margin:4px 0">${planUntilText(me)} gacha amal qiladi${me.credits ? ` · Balans: ${fmt(me.credits)}` : ""}</p>` : `<span class="mut">Obuna yo'q${me?.credits ? ` · Balans: ${fmt(me.credits)}` : ""}</span><div class="bal" style="font-size:24px">Obuna tanlang 👇</div>`}
+${chk.length ? `<p class="mut" style="font-size:14px">⏳ Tekshirilayotgan cheklar: ${chk.map(c => `#${c.id}`).join(", ")}</p>` : ""}</div>
+<div class="plans">${pk.map((x, i) => `<div class="pl${i === 1 ? " best" : ""}">${i === 1 ? `<i>Eng qulay</i>` : ""}<b>${esc(x.name || "")}</b><div class="pr">${som(x.som)}</div><div class="it">${x.items} ta material</div><div class="mut">${x.days} kun · 1 ta material ≈ ${som(Math.round(x.som / x.items))}</div></div>`).join("")}</div>
+<p class="mut" style="font-size:14px">Prezentatsiya, mustaqil ish, referat, kurs ishi, o'yin — har biri 1 ta material. Dars to'plami — 5 ta. Tahrirlash — bepul. Obuna bor paytda yana olsangiz, muddat va limit qo'shiladi.</p>
 <div class="pm">
-<div class="box"><h2 style="margin-top:0">⚡ Click / Payme</h2>${autoPayOn(env) ? `<p class="mut">Avtomatik: to'lovdan so'ng balans darhol to'ladi, chek kerak emas.</p>
-<form method="post" action="/kabinet/tolov"><b>1. Summani tanlang</b><div class="pk" style="margin:8px 0 14px">${pk.map((x, i) => `<label><input type="radio" name="pkg" value="${x.id}" ${i === 1 ? "checked" : ""}><span>${som(x.som)}</span></label>`).join("")}</div>
+<div class="box"><h2 style="margin-top:0">⚡ Click / Payme</h2>${autoPayOn(env) ? `<p class="mut">Avtomatik: to'lovdan so'ng obuna darhol faollashadi, chek kerak emas.</p>
+<form method="post" action="/kabinet/tolov"><b>1. Obunani tanlang</b><div class="pk" style="margin:8px 0 14px">${pk.map((x, i) => `<label><input type="radio" name="pkg" value="${x.id}" ${i === 1 ? "checked" : ""}><span>${esc(x.name || "")} · ${som(x.som)}</span></label>`).join("")}</div>
 <b>2. To'lov usuli</b><div class="row" style="margin-top:8px">${clickOn(env) ? `<button class="btn" name="m" value="click">Click orqali</button>` : ""}${paymeOn(env) ? `<button class="btn" name="m" value="payme" style="background:#00b4c5">Payme orqali</button>` : ""}</div></form>`
   : `<p class="mut">Avtomatik to'lov tez orada ulanadi. Hozircha karta orqali to'lang →</p>`}</div>
-<div class="box"><h2 style="margin-top:0">🏦 Kartaga o'tkazma</h2>${card ? `<p class="mut">Pulni kartaga o'tkazing va chek rasmini yuklang. Admin tekshirgach, balansga qo'shiladi.</p>
+<div class="box"><h2 style="margin-top:0">🏦 Kartaga o'tkazma</h2>${card ? `<p class="mut">Obuna narxini kartaga o'tkazing va chek rasmini yuklang. Admin tekshirgach, obuna faollashadi.</p>
 ${num ? `<div class="cardno"><span>${esc(num.replace(/(\d{4})(?=\d)/g, "$1 "))}</span><button type="button" class="btn sm alt" onclick="navigator.clipboard.writeText('${num}');this.textContent='✅ Nusxalandi'">Nusxalash</button></div>` : ""}${holder ? `<p class="mut" style="margin:6px 0 14px">${esc(holder)}</p>` : ""}
-<form method="post" action="/kabinet/chek" enctype="multipart/form-data"><b>1. O'tkazgan summangiz</b><div class="pk" style="margin:8px 0 14px">${pk.map((x, i) => `<label><input type="radio" name="pkg" value="${x.id}" ${i === 1 ? "checked" : ""}><span>${som(x.som)}</span></label>`).join("")}</div>
+<form method="post" action="/kabinet/chek" enctype="multipart/form-data"><b>1. Qaysi obuna uchun to'ladingiz</b><div class="pk" style="margin:8px 0 14px">${pk.map((x, i) => `<label><input type="radio" name="pkg" value="${x.id}" ${i === 1 ? "checked" : ""}><span>${esc(x.name || "")} · ${som(x.som)}</span></label>`).join("")}</div>
 <b>2. Chek rasmi (skrinshot yoki PDF)</b><input class="in" type="file" name="file" accept="image/jpeg,image/png,image/webp,application/pdf" required style="margin:8px 0 14px">
 <button class="btn wide">🧾 Chekni yuborish</button></form>` : `<p class="mut">Karta orqali to'lov hozircha yopiq.</p>`}</div></div>
-${hist.length ? `<h2>So'nggi to'lovlar</h2><div class="box">${hist.map(h => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(h.created || "")} · ${esc({ card: "Karta", click: "Click", payme: "Payme", stars: "Stars", promo: "Promokod" }[h.method] || h.method || "")}</span><b>+${som(h.credits)}</b></div>`).join("")}</div>` : ""}`, { me, user: true });
+${hist.length ? `<h2>So'nggi to'lovlar</h2><div class="box">${hist.map(h => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(h.created || "")} · ${esc({ card: "Karta", click: "Click", payme: "Payme", stars: "Stars", promo: "Promokod" }[h.method] || h.method || "")}</span><b>${h.credits ? "+" + som(h.credits) : som(h.som || 0)}</b></div>`).join("")}</div>` : ""}`, { me, user: true });
   }
   // Hujjatlarim
   const rows = (await env.DB.prepare("SELECT id, kind, title, created, vis, views FROM works WHERE user_id = ? ORDER BY id DESC LIMIT 200").bind(from.id).all()).results;

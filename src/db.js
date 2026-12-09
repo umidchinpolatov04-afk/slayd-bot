@@ -34,7 +34,7 @@ const COLUMNS = {
     credits: "INTEGER DEFAULT 0", total: "INTEGER DEFAULT 0", busy_until: "INTEGER DEFAULT 0", blocked: "INTEGER DEFAULT 0",
     title_info: "TEXT", pending_pkg: "TEXT", pending_at: "INTEGER DEFAULT 0",
     ref_by: "INTEGER", ref_paid: "INTEGER DEFAULT 0", blocked_bot: "INTEGER DEFAULT 0", lang: "TEXT",
-    display_name: "TEXT", akey: "TEXT" },
+    display_name: "TEXT", akey: "TEXT", plan: "TEXT", plan_until: "INTEGER DEFAULT 0", plan_left: "INTEGER DEFAULT 0" },
   logs: { user_id: "INTEGER", topic: "TEXT", slides: "INTEGER", ok: "INTEGER", created: "TEXT", err: "TEXT", kind: "TEXT", cost: "INTEGER" },
   payments: { som: "INTEGER DEFAULT 0", method: "TEXT" },
   sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
@@ -136,6 +136,14 @@ export const unlockUser = (env, id) => env.DB.prepare("UPDATE users SET busy_unt
 // Avval kunlik bepul limitdan, keyin sotib olingan kreditlardan yechiladi
 export async function spend(env, userId, kind, topic, slides, cost) {
   const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(userId).first();
+  if (planCovers(u, kind)) { // obuna hisobidan: materiallar sonidan ayriladi, balans tegilmaydi
+    const n = planUnits(kind);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET plan_left = MAX(plan_left - ?, 0), total = total + 1 WHERE id = ?").bind(n, userId),
+      env.DB.prepare("INSERT INTO logs (user_id, topic, slides, ok, created, kind, cost) VALUES (?, ?, ?, 1, ?, ?, 0)").bind(userId, topic, slides, nowLocal(), kind),
+    ]);
+    return { viaPlan: true, left: Math.max(0, Number(u.plan_left) - n), until: u.plan_until };
+  }
   const q = quota(env, u);
   const fromFree = Math.min(q.free, cost), fromPaid = cost - fromFree;
   await env.DB.batch([
@@ -203,27 +211,46 @@ export async function addNote(env, userId, note) {
 }
 export const clearSources = (env, userId) => env.DB.prepare("DELETE FROM sources WHERE user_id = ?").bind(userId).run();
 
-// ---------------- Hisobni to'ldirish summalari (credits = balansga qo'shiladigan so'm) ----------------
-export const DEFAULT_PACKAGES = [
-  { id: "s5", credits: 5000, stars: 40, som: 5000 },
-  { id: "s10", credits: 10000, stars: 75, som: 10000 },
-  { id: "s20", credits: 20000, stars: 150, som: 20000 },
-  { id: "s50", credits: 50000, stars: 350, som: 50000 },
-  { id: "s100", credits: 100000, stars: 700, som: 100000 },
+// ---------------- Obunalar (haftalik, oylik, yillik) ----------------
+// Har bir obuna: muddat (kun) va shu muddatda yaratish mumkin bo'lgan materiallar soni. credits = 0 (balansga pul tushmaydi).
+// O'zgartirish: Cloudflare o'zgaruvchisi PLANS = [{"id":"pw","name":"Haftalik","days":7,"items":15,"som":15000,"stars":120}, ...]
+export const DEFAULT_PLANS = [
+  { id: "pw", name: "Haftalik", days: 7, items: 15, som: 15000, stars: 120, credits: 0 },
+  { id: "pm", name: "Oylik", days: 30, items: 50, som: 50000, stars: 400, credits: 0 },
+  { id: "py", name: "Yillik", days: 365, items: 350, som: 350000, stars: 2800, credits: 0 },
 ];
 export function packages(env) {
-  try { const p = JSON.parse(env.TOPUPS || "null"); if (Array.isArray(p) && p.length) return p; } catch {}
-  return DEFAULT_PACKAGES;
+  try { const p = JSON.parse(env.PLANS || "null"); if (Array.isArray(p) && p.length) return p.map(x => ({ credits: 0, ...x })); } catch {}
+  return DEFAULT_PLANS;
 }
+export const pkgName = p => p?.items ? `${p.name} obuna — ${p.items} ta material` : som(p?.credits || 0);
+// Bitta ish nechta materialga teng: dars to'plami — 5 ta, tahrirlash — 0 (obunada bepul)
+export const planUnits = kind => kind === "toplam" ? 5 : kind === "edit" ? 0 : 1;
+export const planActive = u => !!u && Number(u.plan_until || 0) > Date.now() && Number(u.plan_left || 0) > 0;
+export const planCovers = (u, kind) => planActive(u) && Number(u.plan_left) >= planUnits(kind);
+export const planUntilText = u => new Date(Number(u.plan_until) + 5 * 3600e3).toISOString().slice(0, 10).split("-").reverse().join(".");
+
 export async function addPayment(env, userId, pkg, chargeId, method = "stars") {
   const dup = await env.DB.prepare("SELECT id FROM payments WHERE charge_id = ?").bind(chargeId).first();
   if (dup) return false;
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO payments (user_id, pkg, credits, stars, som, method, charge_id, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(userId, pkg.id, pkg.credits, method === "stars" ? pkg.stars : 0, method === "stars" ? 0 : (pkg.som || 0), method, chargeId, nowLocal()),
-    env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(pkg.credits, userId),
-  ]);
+  const plan = packages(env).find(p => p.id === pkg.id && p.items);
+  const ins = env.DB.prepare("INSERT INTO payments (user_id, pkg, credits, stars, som, method, charge_id, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(userId, pkg.id, pkg.credits || 0, method === "stars" ? pkg.stars : 0, method === "stars" ? 0 : (pkg.som || 0), method, chargeId, nowLocal());
+  if (plan) { // obunani faollashtirish yoki uzaytirish: muddat qo'shiladi, materiallar soni qo'shiladi
+    const u = await env.DB.prepare("SELECT plan_until, plan_left FROM users WHERE id = ?").bind(userId).first();
+    const now = Date.now(), active = Number(u?.plan_until || 0) > now;
+    const until = (active ? Number(u.plan_until) : now) + plan.days * 86400e3, left = (active ? Number(u.plan_left || 0) : 0) + plan.items;
+    await env.DB.batch([ins, env.DB.prepare("UPDATE users SET plan = ?, plan_until = ?, plan_left = ? WHERE id = ?").bind(plan.id, until, left, userId)]);
+    return true;
+  }
+  await env.DB.batch([ins, env.DB.prepare("UPDATE users SET credits = credits + ? WHERE id = ?").bind(pkg.credits || 0, userId)]);
   return true;
+}
+// To'lovdan keyingi xabar matni
+export async function paidText(env, userId, pkg) {
+  const u = await env.DB.prepare("SELECT credits, plan, plan_until, plan_left FROM users WHERE id = ?").bind(userId).first();
+  if (pkg?.items && planActive(u)) return `🎉 ${pkg.name} obuna faollashtirildi!\n📦 Yaratish mumkin: ${u.plan_left} ta material\n📅 Amal qiladi: ${planUntilText(u)} gacha`;
+  return `🎉 To'lov qabul qilindi! Hisobingizga ${som(pkg?.credits || 0)} tushdi.\n💰 Balans: ${som(u?.credits || 0)}`;
 }
 
 // Karta o'tkazmasida har bir foydalanuvchiga xos summa: oxirgi 2 raqam to'lovni tanib olishga yordam beradi
