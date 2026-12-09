@@ -1,5 +1,6 @@
 // Sinf o'yinlari: shablonlar (src/games/*.html), AI topshiriqlari va ma'lumotni tekshirish.
 // Har bir o'yin oflayn ishlaydigan bitta HTML fayl bo'lib chiqadi.
+import { attachGameImages } from "./gameimg.js";
 import KIM from "./games/kim.html";
 import BELLASHUV from "./games/bellashuv.html";
 import ARQON from "./games/arqon.html";
@@ -275,6 +276,7 @@ function sampleBanner(gameId, g, bot) {
 export function buildGame(gameId, d, opts = {}) {
   const g = GAMES[gameId] || GAMES.kim;
   const { data, n } = g.check(d);
+  if (opts.imgBase) attachGameImages(gameId, data, { base: opts.imgBase, topic: `${d.title || ""} ${d.subtitle || ""}` }); // bazadagi portret va obyekt rasmlari
   if (gameId === "kim") data.players = opts.players || 7;
   if (TEAM_GAMES.includes(gameId)) data.teams = opts.teams || (gameId === "bellashuv" ? 3 : 2);
   if (gameId === "xo") data.teams = 2;

@@ -63,6 +63,7 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,A
 .ends{display:flex;justify-content:space-between;color:var(--mut);font-weight:800;font-size:14px}
 @media(max-width:760px){.line{grid-template-columns:1fr}.line:before,.line:after{display:none}.slot{min-height:64px}}
 
+.ev img.ep,.slot img.ep{height:46px;width:46px;object-fit:contain;vertical-align:middle;margin-right:8px;float:left}
 </style>
 </head>
 <body>
@@ -77,6 +78,7 @@ const GAME="Tarix tasmasi",ICON="📜";
 const TITLE=document.getElementById("subsrc").innerHTML;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pic=(u,c)=>u?`<img class="${c||'pic'}" src="${u}" alt="" loading="lazy" onerror="this.remove()">`:'';
 const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
 let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine',v=.12)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.1);p(659,.08,.12);p(784,.16,.2)}else if(t==='no'){p(180,0,.25,'sawtooth',.08)}else if(t==='win'){[523,659,784,1046,1318].forEach((f,i)=>p(f,i*.12,.35))}else p(520,0,.05)}catch(e){}}
 const COLORS=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
@@ -130,8 +132,8 @@ function draw(){const T=TEAMS[turn],k=slots.length,full=slots.every(Boolean);let
   if(checked){const ord=[...R[ri]].sort((a,b)=>a.n-b.n);res=slots.map((e,i)=>e.n===ord[i].n)}
   $('app').innerHTML=header(endKey())+teamsBar()+`<div class="pill" style="align-self:flex-start">Raund ${ri+1}/${R.length}${TEAMS.length>1?` · o‘ynaydi: <b style="color:${T.c}">${esc(T.n)}</b>`:''}</div>
   <div class="ends"><span>⬅ OLDIN</span><span>KEYIN ➡</span></div>
-  <div class="line" style="--k:${k}">${slots.map((e,i)=>`<div class="slot${e?' full':''}${checked?(res[i]?' ok':' bad'):''}" data-i="${i}"><span class="no">${i+1}</span>${e?esc(e.text):'?'}${checked?`<span class="yr" style="background:${res[i]?'#43a047':'#e53935'}">${esc(e.label)}</span>`:''}</div>`).join('')}</div>
-  ${checked?resultBox(res):`<div class="pool${first?' anim':''}">${pool.map((e,i)=>`<div class="ev" data-p="${i}" style="animation-delay:${i*.05}s">${esc(e.text)}</div>`).join('')}</div>
+  <div class="line" style="--k:${k}">${slots.map((e,i)=>`<div class="slot${e?' full':''}${checked?(res[i]?' ok':' bad'):''}" data-i="${i}"><span class="no">${i+1}</span>${e?pic(e.img,'ep')+esc(e.text):'?'}${checked?`<span class="yr" style="background:${res[i]?'#43a047':'#e53935'}">${esc(e.label)}</span>`:''}</div>`).join('')}</div>
+  ${checked?resultBox(res):`<div class="pool${first?' anim':''}">${pool.map((e,i)=>`<div class="ev" data-p="${i}" style="animation-delay:${i*.05}s">${pic(e.img,'ep')}${esc(e.text)}</div>`).join('')}</div>
   <div class="row"><button class="btn" id="ck" ${full?'':'disabled style="opacity:.45"'}>✔ Tekshirish</button></div>`}`;
   if(!checked){document.querySelectorAll('.ev').forEach(b=>b.onclick=()=>{beep();const e=pool.splice(+b.dataset.p,1)[0];slots[slots.indexOf(null)]=e;draw()});
     document.querySelectorAll('.slot.full').forEach(s=>s.onclick=()=>{const i=+s.dataset.i;pool.push(slots[i]);slots[i]=null;draw()});

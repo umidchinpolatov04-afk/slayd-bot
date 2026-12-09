@@ -71,6 +71,7 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,A
 .shelf{background:#fff;border:2px solid var(--line);border-radius:18px;padding:10px 14px}
 .shelf b{display:block;margin-bottom:4px}
 .shelf .its{font-size:30px;min-height:40px;letter-spacing:4px}
+.em img.oi{height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}.mq .hd .em img.oi{height:1.6em}.its img.oi.s{height:46px;vertical-align:middle;margin:0 2px;object-fit:contain}
 @media(max-width:700px){.opts{grid-template-columns:1fr}}
 
 </style>
@@ -87,6 +88,7 @@ const GAME="Muzey yig‘amiz",ICON="🏛";
 const TITLE=document.getElementById("subsrc").innerHTML;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ico=(x,s)=>x.img?`<img class="oi${s?' s':''}" src="${x.img}" alt="" onerror="this.outerHTML='${x.emoji||'🏺'}'">`:(x.emoji||'🏺');
 const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
 let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine',v=.12)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.1);p(659,.08,.12);p(784,.16,.2)}else if(t==='no'){p(180,0,.25,'sawtooth',.08)}else if(t==='win'){[523,659,784,1046,1318].forEach((f,i)=>p(f,i*.12,.35))}else p(520,0,.05)}catch(e){}}
 const COLORS=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
@@ -134,13 +136,13 @@ function draw(){
   const left=items.filter(x=>x.own<0).length;
   $('app').innerHTML=header(`<span class="key" onclick="if(confirm('O‘yinni tugatasizmi?'))fin()"><b>Q</b>tugatish</span>`)+teamsBar()+
   `<div class="pill" style="align-self:flex-start">Navbat: <b style="color:${TEAMS[turn].c}">${esc(TEAMS[turn].n)}</b> · qolgan buyumlar: ${left}</div>
-  <div class="board">${items.map(x=>`<div class="ex${x.own>=0?' taken':''}" data-i="${x.id}"><span class="v">${x.v}</span><div class="em">${x.emoji||'🏺'}</div><div class="nm">${esc(x.name)}</div>${x.own>=0?`<div class="own" style="background:${TEAMS[x.own].c}"></div>`:''}</div>`).join('')}</div>
-  <div class="muz">${TEAMS.map((t,i)=>`<div class="shelf" style="border-color:${t.c}"><b style="color:${t.c}">🏛 ${esc(t.n)} muzeyi — ${t.s} ball</b><div class="its">${items.filter(x=>x.own===i).map(x=>x.emoji||'🏺').join('')||'<span style="font-size:14px;color:#aaa">hali bo‘sh</span>'}</div></div>`).join('')}</div>`;
+  <div class="board">${items.map(x=>`<div class="ex${x.own>=0?' taken':''}" data-i="${x.id}"><span class="v">${x.v}</span><div class="em">${ico(x)}</div><div class="nm">${esc(x.name)}</div>${x.own>=0?`<div class="own" style="background:${TEAMS[x.own].c}"></div>`:''}</div>`).join('')}</div>
+  <div class="muz">${TEAMS.map((t,i)=>`<div class="shelf" style="border-color:${t.c}"><b style="color:${t.c}">🏛 ${esc(t.n)} muzeyi — ${t.s} ball</b><div class="its">${items.filter(x=>x.own===i).map(x=>ico(x,1)).join('')||'<span style="font-size:14px;color:#aaa">hali bo‘sh</span>'}</div></div>`).join('')}</div>`;
   document.querySelectorAll('.ex:not(.taken)').forEach(e=>e.onclick=()=>ask(items[+e.dataset.i]));
   if(!left)setTimeout(fin,600);
 }
 function ask(x){if(paused)return;beep();const opts=shuffle(x.options.map((t,i)=>({t,ok:i===x.answer})));setAnswer(esc(x.options[x.answer]));
-  const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="mq"><div class="hd"><div class="em">${x.emoji||'🏺'}</div><div><span class="pill">${x.v} ball</span><h3>${esc(x.name)}</h3></div></div>
+  const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="mq"><div class="hd"><div class="em">${ico(x)}</div><div><span class="pill">${x.v} ball</span><h3>${esc(x.name)}</h3></div></div>
   <div class="qq">${esc(x.q)}</div><div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}"><i>${'ABCD'[i]}</i>${esc(o.t)}</button>`).join('')}</div><div id="fb"></div></div>`;
   document.body.appendChild(m);
   m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(m.dataset.done)return;m.dataset.done=1;const o=opts[+b.dataset.i],ti=turn;
@@ -149,7 +151,7 @@ function ask(x){if(paused)return;beep();const opts=shuffle(x.options.map((t,i)=>
     $('fb').innerHTML=`<div class="note">${o.ok?'✅ <b>To‘g‘ri!</b> Buyum <b>'+esc(TEAMS[ti].n)+'</b> muzeyiga o‘tdi.':'❌ Noto‘g‘ri. Buyum joyida qoladi.'}${x.note?'<br>💡 '+esc(x.note):''}</div><div class="row"><button class="btn" id="cl">Davom etish →</button></div>`;
     $('cl').onclick=()=>{m.remove();setAnswer('');nextTurn();draw()}});
 }
-function fin(){document.querySelectorAll('.modal').forEach(m=>m.remove());finalScreen(`<div class="muz">${TEAMS.map((t,i)=>`<div class="shelf"><b style="color:${t.c}">${esc(t.n)}</b><div class="its">${items.filter(x=>x.own===i).map(x=>x.emoji||'🏺').join('')}</div></div>`).join('')}</div>`)}
+function fin(){document.querySelectorAll('.modal').forEach(m=>m.remove());finalScreen(`<div class="muz">${TEAMS.map((t,i)=>`<div class="shelf"><b style="color:${t.c}">${esc(t.n)}</b><div class="its">${items.filter(x=>x.own===i).map(x=>ico(x,1)).join('')}</div></div>`).join('')}</div>`)}
 restart();
 
 </script>

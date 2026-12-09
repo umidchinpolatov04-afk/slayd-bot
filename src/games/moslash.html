@@ -63,6 +63,7 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,A
 .tmr{font-size:clamp(22px,3vw,36px);font-weight:900;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.it{font-size:15px;padding:10px}}
 
+.it img.mp{height:42px;width:42px;object-fit:contain;vertical-align:middle;margin-right:8px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -77,6 +78,7 @@ const GAME="Juftini top",ICON="🔗";
 const TITLE=document.getElementById("subsrc").innerHTML;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pic=(u,c)=>u?`<img class="${c||'pic'}" src="${u}" alt="" loading="lazy" onerror="this.remove()">`:'';
 const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
 let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine',v=.12)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.1);p(659,.08,.12);p(784,.16,.2)}else if(t==='no'){p(180,0,.25,'sawtooth',.08)}else if(t==='win'){[523,659,784,1046,1318].forEach((f,i)=>p(f,i*.12,.35))}else p(520,0,.05)}catch(e){}}
 const COLORS=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
@@ -134,7 +136,7 @@ function draw(){const T=TEAMS[turn];
   <div id="rb"></div>`;
   document.querySelectorAll('.it:not(.done)').forEach(e=>e.onclick=()=>tap(e.dataset.s,+e.dataset.i,e));
 }
-function cell(side,p,k){const isd=p.ok;return `<div class="it${isd?' done':''}${sel&&sel.s===side&&sel.i===p.i?' sel':''}" data-s="${side}" data-i="${p.i}" style="${isd?'background:'+PC[p.col%PC.length]:''};animation-delay:${k*.04}s"><span class="n">${side==='a'?k+1:'ABCDE'[k]}</span>${esc(side==='a'?p.a:p.b)}</div>`}
+function cell(side,p,k){const isd=p.ok;return `<div class="it${isd?' done':''}${sel&&sel.s===side&&sel.i===p.i?' sel':''}" data-s="${side}" data-i="${p.i}" style="${isd?'background:'+PC[p.col%PC.length]:''};animation-delay:${k*.04}s"><span class="n">${side==='a'?k+1:'ABCDE'[k]}</span>${side==='a'?pic(p.img,'mp'):''}${esc(side==='a'?p.a:p.b)}</div>`}
 function tap(s,i,el){if(paused)return;if(!sel||sel.s===s){sel={s,i};beep();return draw()}
   if(sel.i===i){const col=mark++;[L,Rt].forEach(a=>{const x=a.find(p=>p.i===i);x.ok=1;x.col=col});done++;beep('ok');sel=null;draw();if(done===5)endRound()}
   else{miss++;beep('no');const o=document.querySelector(`.it[data-s="${sel.s}"][data-i="${sel.i}"]`);sel=null;draw();[o&&document.querySelector(`.it[data-s="${o.dataset.s}"][data-i="${o.dataset.i}"]`),document.querySelector(`.it[data-s="${s}"][data-i="${i}"]`)].forEach(x=>x&&x.classList.add('bad'))}}

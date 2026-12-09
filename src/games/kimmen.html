@@ -52,6 +52,8 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,A
 .who{background:#fff;border:2px solid var(--line);border-radius:26px;padding:24px;text-align:center}
 .av{width:clamp(140px,16vw,220px);height:clamp(140px,16vw,220px);margin:0 auto 12px;border-radius:50%;background:#efe8da;display:flex;align-items:center;justify-content:center;font-size:clamp(70px,9vw,120px);font-weight:900;color:#8b8170;transition:background .3s}
 .av.open{background:var(--gold);color:#fff;font-size:clamp(50px,6vw,80px)}
+.av.ph{overflow:hidden;background:#efe8da;border:5px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.15)}.av.ph.open{border-color:var(--gold)}
+.av img{width:100%;height:100%;object-fit:cover;object-position:center 12%;transition:filter .6s}
 .nm{font-size:clamp(22px,2.6vw,34px);font-weight:800;min-height:1.3em}
 .cls{display:flex;flex-direction:column;gap:12px}
 .ci{background:#fff;border:2px solid var(--line);border-radius:20px;padding:16px 18px;font-size:clamp(17px,2vw,26px);font-weight:600;line-height:1.35;display:flex;gap:14px;align-items:flex-start;animation:popin .35s both}
@@ -121,7 +123,7 @@ function restart(){setupScreen("Tarixiy shaxs o‘zi haqida <b>4 ta ishora</b> a
 function load(){if(pi>=ps.length){finalScreen();return}shown=1;solved=false;setAnswer(esc(ps[pi].name));draw()}
 function draw(){const p=ps[pi];
   $('app').innerHTML=header(`<span class="key" onclick="if(confirm('O‘yinni tugatasizmi?'))finalScreen()"><b>Q</b>tugatish</span>`)+teamsBar()+
-  `<div class="stage"><div class="who"><div class="av${solved?' open':''}">${solved?'🎓':'?'}</div><div class="nm">${solved?esc(p.name):'Men kimman?'}</div><div class="pill" style="margin-top:8px">${pi+1} / ${ps.length}</div></div>
+  `<div class="stage"><div class="who"><div class="av${solved?' open':''}${p.img?' ph':''}">${p.img?`<img src="${p.img}" alt="" style="filter:blur(${solved?0:([0,16,11,6,2][shown]??2)}px)${solved?'':' grayscale(.4)'}" onerror="this.parentNode.classList.remove('ph');this.replaceWith(document.createTextNode('${solved?'🎓':'?'}'))">`:(solved?'🎓':'?')}</div><div class="nm">${solved?esc(p.name):'Men kimman?'}</div><div class="pill" style="margin-top:8px">${pi+1} / ${ps.length}</div></div>
   <div class="cls">${p.clues.map((c,i)=>`<div class="ci${i<shown||solved?'':' locked'}"><span class="n">${i+1}</span><span>${i<shown||solved?esc(c):'Ishora yopiq'}</span><span class="p">${PTS[i]} ball</span></div>`).join('')}
   <div id="fb">${solved&&p.note?`<div class="note">💡 ${esc(p.note)}</div>`:''}</div>
   <div class="row">${solved?`<button class="btn" id="nx">Keyingi shaxs →</button>`:`${TEAMS.map((t,i)=>`<button class="btn t" style="background:${t.c};box-shadow:none" data-t="${i}">✓ ${esc(t.n)} topdi (+${PTS[shown-1]})</button>`).join('')}`}</div>

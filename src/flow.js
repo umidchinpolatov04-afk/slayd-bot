@@ -177,10 +177,11 @@ const GEN = {
       return tick(env, p, `${g.icon} «${g.label}» o'yini tuzilmoqda...`, 8, 88, 45, () => makeGameData(env, { ...ctx, game: GAMES[o.game] ? o.game : "kim" })); }),
     async file(env, p, d, o) {
       const gid = GAMES[o.game] ? o.game : "kim", g = GAMES[gid];
-      const { html, n } = buildGame(gid, d, { ...o, lang: o.lang || p.opts?.lang });
+      const imgBase = String((await env.DB.prepare("SELECT v FROM kv WHERE k = 'app:url'").first())?.v || "").replace(/\/app$/, "");
+      const { html, n } = buildGame(gid, d, { ...o, lang: o.lang || p.opts?.lang, imgBase });
       return { bytes: new TextEncoder().encode(html), mime: "text/html", name: `${safeName(d.title || p.topic)} - ${safeName(g.label)}.html`,
         title: `${g.label}: ${d.title || p.topic}`, n,
-        caption: `${g.icon} «${g.label}» — ${d.title}\n${g.about}\n\n📲 Faylni oching va Chrome brauzerida ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet shart emas. Oxirida g'olibga diplom chop etish mumkin.` };
+        caption: `${g.icon} «${g.label}» — ${d.title}\n${g.about}\n\n📲 Faylni oching va Chrome brauzerida ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet bo'lsa, o'yinda shaxs va buyumlar rasmlari ham chiqadi. Oxirida g'olibga diplom chop etish mumkin.` };
     },
   },
   test: {

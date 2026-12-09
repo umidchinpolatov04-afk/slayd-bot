@@ -65,6 +65,7 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,A
 @media print{body *{visibility:hidden}.printgrid,.printgrid *{visibility:visible}.printgrid{display:grid;position:absolute;left:0;top:0;grid-template-columns:1fr 1fr;gap:0;width:100%}.printgrid div{border:1px dashed #999;padding:14px;min-height:110px;font-size:14px;page-break-inside:avoid}.printgrid b{font-size:17px}}
 @media(max-width:700px){.opts{grid-template-columns:1fr}}
 
+.sd img.kp{max-height:38%;max-width:70%;object-fit:contain;margin-bottom:12px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
 </style>
 </head>
 <body>
@@ -79,6 +80,7 @@ const GAME="Kartochkalar",ICON="🃏";
 const TITLE=document.getElementById("subsrc").innerHTML;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pic=(u,c)=>u?`<img class="${c||'pic'}" src="${u}" alt="" loading="lazy" onerror="this.remove()">`:'';
 const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
 let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine',v=.12)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.1);p(659,.08,.12);p(784,.16,.2)}else if(t==='no'){p(180,0,.25,'sawtooth',.08)}else if(t==='win'){[523,659,784,1046,1318].forEach((f,i)=>p(f,i*.12,.35))}else p(520,0,.05)}catch(e){}}
 const COLORS=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
@@ -128,7 +130,7 @@ function draw(){const c=cur(),left=deck.filter(x=>!known.has(x.id)).length;setAn
   $('app').innerHTML=header(`<span class="key" onclick="window.print()"><b>🖨</b>chop etish (kesib olish)</span>`)+`<div class="stage">
   <div class="mode"><span class="chip${mode==='learn'?' on':''}" id="m1">📖 O‘rganish</span><span class="chip${mode==='quiz'?' on':''}" id="m2">🎯 Sinov (4 variant)</span></div>
   <div style="display:flex;justify-content:space-between;font-weight:800"><span>✅ Bilaman: ${known.size} / ${deck.length}</span><span>Qoldi: ${left}</span></div><div class="bar"><i style="width:${known.size/deck.length*100}%"></i></div>
-  ${mode==='learn'?`<div class="fc${flipped?' fl':''}" id="fc"><div class="in"><div class="sd fr">${esc(c.front)}<small>👆 bosing — orqa tomoni</small></div><div class="sd bk">${esc(c.back)}</div></div></div>
+  ${mode==='learn'?`<div class="fc${flipped?' fl':''}" id="fc"><div class="in"><div class="sd fr">${pic(c.img,'kp')}${esc(c.front)}<small>👆 bosing — orqa tomoni</small></div><div class="sd bk">${esc(c.back)}</div></div></div>
   <div class="row"><button class="btn gray" id="pv">←</button><button class="btn" style="background:#e53935;box-shadow:0 4px 0 #9a1d1a" id="rp">🔁 Takrorlash kerak</button><button class="btn" style="background:#43a047;box-shadow:0 4px 0 #2e7d32" id="kn">✅ Bilaman</button><button class="btn gray" id="nx">→</button><button class="btn gray" id="sh">🔀</button></div>`:
   `<div class="st card" style="text-align:center;font-size:clamp(24px,3.2vw,48px);font-weight:900;padding:30px">${esc(c.front)}</div><div class="opts" id="qo">${qa.map((o,i)=>`<button class="opt" data-i="${i}">${'ABCD'[i]}) ${esc(o.back)}</button>`).join('')}</div><div id="fb"></div>`}
   ${left===0?`<div class="note" style="text-align:center">🏆 Barakalla! Hamma kartochkalar o‘rganildi.</div>`:''}</div>${pg}`;
