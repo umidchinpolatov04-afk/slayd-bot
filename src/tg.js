@@ -4,7 +4,10 @@ import { tidy } from "./util.js";
 export const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+// Sayt foydalanuvchilari (Telegramsiz, ID ≤ -9e14) uchun Telegram xabarlari yuborilmaydi
+const webChat = id => typeof id === "number" && id <= -900000000000000;
 export async function tg(env, method, body) {
+  if (webChat(body?.chat_id) || (method === "getChatMember" && webChat(body?.user_id))) return { ok: false, description: "web foydalanuvchi" };
   if (typeof body.text === "string") body.text = tidy(body.text).slice(0, 4096);
   if (typeof body.caption === "string") body.caption = tidy(body.caption).slice(0, 1024);
   if (typeof body.description === "string") body.description = tidy(body.description);
@@ -21,12 +24,18 @@ export async function tg(env, method, body) {
 export const say = (env, chatId, text, extra = {}) => tg(env, "sendMessage", { chat_id: chatId, text, ...extra });
 
 export async function sendFile(env, chatId, bytes, filename, caption, mime = PPTX_MIME) {
+  // Sayt foydalanuvchisi: fayl admin chatiga ovozsiz yuklanadi (file_id saqlanadi), xabar darhol o'chiriladi
+  const store = webChat(chatId);
+  if (store) { if (!env.ADMIN_ID) return { ok: false, description: "ADMIN_ID yo'q" }; chatId = Number(env.ADMIN_ID); }
   const fd = new FormData();
+  if (store) fd.append("disable_notification", "true");
   fd.append("chat_id", String(chatId));
   fd.append("caption", tidy(caption).slice(0, 1024));
   fd.append("document", new Blob([bytes], { type: mime }), filename);
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendDocument`, { method: "POST", body: fd });
-  return r.json();
+  const j = await r.json();
+  if (store && j.ok) { await tg(env, "deleteMessage", { chat_id: chatId, message_id: j.result.message_id }); j.web = true; }
+  return j;
 }
 
 export async function secretOf(token) {

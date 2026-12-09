@@ -49,7 +49,7 @@ export default {
     if (url.pathname === "/live" || url.pathname.startsWith("/live/")) return env.LIVE ? handleLive(request, env, url) : new Response("Jonli rejim ulanmagan", { status: 503 });
 
     // EduCore sayti: bosh sahifa, kirish, yaratish markazi, mening ishlarim, profil
-    if (["/", "/kirish", "/auth/tg", "/chiqish", "/yaratish", "/profil", "/mening", "/mening/vis"].includes(url.pathname)) { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
+    if (["/", "/kirish", "/chiqish", "/yaratish", "/profil", "/mening", "/mening/vis"].includes(url.pathname) || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/kabinet")) { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
 
     // Kutubxona: ommaviy katalog, ish sahifalari, muallif sahifalari
     if (url.pathname.startsWith("/katalog") || url.pathname.startsWith("/w/") || url.pathname.startsWith("/m/")) { await ensureSchema(env); const r = await handleLibrary(request, env, url); if (r) return r; }

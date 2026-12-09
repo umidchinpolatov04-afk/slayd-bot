@@ -49,9 +49,9 @@ export async function createOrder(env, userId, pkgId) {
 }
 const getOrder = (env, id) => env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(Number(id) || 0).first();
 
-export async function payLinks(env, order) {
+export async function payLinks(env, order, backUrl) {
   const bot = (await env.DB.prepare("SELECT v FROM kv WHERE k = 'bot:username'").first())?.v;
-  const back = bot ? `https://t.me/${bot}` : "https://t.me";
+  const back = backUrl || (bot ? `https://t.me/${bot}` : "https://t.me");
   const links = [];
   if (clickOn(env)) links.push({ name: "Click", url: `https://my.click.uz/services/pay?service_id=${env.CLICK_SERVICE_ID}&merchant_id=${env.CLICK_MERCHANT_ID}&amount=${order.pkg.som}&transaction_param=${order.id}&return_url=${encodeURIComponent(back)}` });
   if (paymeOn(env)) links.push({ name: "Payme", url: `https://checkout.paycom.uz/${btoa(`m=${env.PAYME_MERCHANT_ID};ac.order_id=${order.id};a=${order.pkg.som * 100};c=${back};l=uz`)}` });

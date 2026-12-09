@@ -35,7 +35,7 @@ export async function verifyInitData(env, initData) {
 }
 const gameToken = async (env, id, uid) => hex(await hmac(env.BOT_TOKEN, `game:${id}:${uid}`)).slice(0, 24);
 
-function meta(env) {
+export function meta(env) {
   const D = appDefaults(), sz = o => Object.entries(o).map(([k, v]) => ({ v: k, l: v.label }));
   const teamGames = TEAM_GAMES;
   return {

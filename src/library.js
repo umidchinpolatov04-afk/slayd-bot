@@ -119,25 +119,47 @@ export async function askName(env, chatId, u, say, saveDraft) {
 // ---------------- Sayt: /katalog, /w/<id>, /m/<kalit> ----------------
 const KIND_ORDER = ["oyin", "pres", "test", "dars", "tarqatma", "konspekt", "referat", "mustaqil", "kurs", "esse", "toplam"];
 export const page = (title, body, o = {}) => new Response(`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — EduCore</title>
-<style>
-:root{--ink:#1d2433;--mut:#5d6b82;--line:#e3e8f0;--acc:#d62828;--bg:#f6f7fb}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-a{color:inherit}header{background:#111;color:#fff;padding:14px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-header b{font-size:19px}header a{color:#fff;text-decoration:none;opacity:.85}header a:hover{opacity:1}
-main{max-width:1080px;margin:0 auto;padding:20px 16px 48px}h1{font-size:26px;margin:4px 0 6px}.mut{color:var(--mut)}
-.f{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.f a{padding:6px 12px;border:1px solid var(--line);border-radius:20px;background:#fff;text-decoration:none;font-size:14px}
+<meta name="description" content="EduCore — o'qituvchilar va talabalar uchun AI platforma: prezentatsiya, mustaqil ish, referat, kurs ishi va sinf o'yinlari.">
+<style>${SITE_CSS}</style></head><body>
+<header class="top"><div class="wrap"><a class="logo" href="/"><i>E</i>EduCore</a>
+<nav><a href="/yaratish">Yaratish</a><a href="/katalog">Katalog</a><a href="/katalog?k=oyin">O'yinlar</a></nav>
+${o.me ? `<a class="chip" href="/kabinet?t=balans">💰 ${Number(o.me.credits || 0).toLocaleString("ru-RU").replace(/,/g, " ")} so'm</a><a class="btn sm" href="/kabinet">Kabinet</a>` : `<a class="btn sm" href="/kabinet">Kabinet</a>`}</div></header>
+<main class="wrap">${body}</main>
+<footer><div class="wrap"><div><b>EduCore</b> · edcore.uz<br><span class="mut">O'qituvchilar va talabalar uchun AI platforma</span></div>
+<div class="fl"><a href="/yaratish">Yaratish</a><a href="/katalog">Katalog</a><a href="/kabinet">Kabinet</a></div></div></footer></body></html>`,
+  { headers: { "content-type": "text/html; charset=utf-8", "cache-control": o.user || o.me ? "private, no-store" : "public, max-age=60" } });
+export const SITE_CSS = `:root{--ink:#14213d;--mut:#5d6b82;--line:#e4e9f2;--acc:#3a5bff;--acc2:#7c4dff;--bg:#f5f7fc;--ok:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:inherit}.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:18px;height:64px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:20px;text-decoration:none;letter-spacing:-.3px}
+.logo i{font-style:normal;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:18px}
+nav{display:flex;gap:4px;flex:1}nav a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--mut);font-weight:600;font-size:15px}nav a:hover{background:#eef2ff;color:var(--ink)}
+.chip{text-decoration:none;font-weight:700;font-size:14px;padding:7px 12px;border-radius:20px;background:#eef2ff;color:var(--acc);white-space:nowrap}
+main.wrap{padding-top:22px;padding-bottom:56px;min-height:70vh}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.15;margin:6px 0 8px;letter-spacing:-.5px}h2{font-size:22px;margin:28px 0 12px}.mut{color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border:0;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:0 6px 18px -8px rgba(58,91,255,.7)}
+.btn:disabled{opacity:.5;cursor:default}.btn.sm{padding:8px 14px;font-size:14px;box-shadow:none}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}.btn.wide{width:100%}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.f a{padding:7px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;text-decoration:none;font-size:14px;font-weight:600}
 .f a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-form.q{display:flex;gap:8px;margin:10px 0}form.q input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
-form.q button,.btn{padding:10px 16px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none;display:inline-block;cursor:pointer}
-.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+form.q{display:flex;gap:8px;margin:10px 0}form.q input{flex:1;padding:11px 13px;border:1px solid var(--line);border-radius:12px;font:inherit}
+form.q button{padding:11px 18px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+.in{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;outline:none}.in:focus{border-color:var(--acc)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;display:flex;flex-direction:column;gap:6px}
-.card:hover{border-color:#b9c3d6}.k{font-size:13px;color:var(--acc);font-weight:600}.t{font-weight:700;font-size:16px;line-height:1.3}.m{font-size:13px;color:var(--mut)}
-.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;display:flex;flex-direction:column;gap:6px}
+.card:hover{border-color:#c5cee0;box-shadow:0 8px 24px -14px rgba(20,33,61,.35)}.k{font-size:13px;color:var(--acc);font-weight:700}.t{font-weight:800;font-size:16px;line-height:1.3}.m{font-size:13px;color:var(--mut)}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:16px;background:#fff;margin-top:14px}
 .empty{padding:40px;text-align:center;color:var(--mut)}
-</style></head><body><header><a href="/" style="opacity:1"><b>EduCore</b></a><a href="/yaratish">✨ Yaratish</a><a href="/katalog">Katalog</a><a href="/katalog?k=oyin">O'yinlar</a><a href="/mening">Mening ishlarim</a></header><main>${body}</main></body></html>`,
-  { headers: { "content-type": "text/html; charset=utf-8", "cache-control": o.user ? "private, no-store" : "public, max-age=60" } });
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 18px}.tabs a,.tabs button{padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;color:var(--mut)}
+.tabs .on{background:var(--ink);border-color:var(--ink);color:#fff}
+.note{padding:12px 14px;border-radius:12px;background:#fff8e1;border:1px solid #ffe08a;font-size:14px}.err{color:var(--bad);font-weight:600}
+footer{border-top:1px solid var(--line);background:#fff;padding:22px 0;font-size:14px}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer .fl{display:flex;gap:16px;flex-wrap:wrap}footer a{text-decoration:none;color:var(--mut)}
+@media(max-width:700px){nav{display:none}header.top .wrap{justify-content:space-between}.chip{display:none}}`;
 
 const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(w.display_name || "Muallif")} · 👁 ${w.views || 0}</span></a>`;
 
