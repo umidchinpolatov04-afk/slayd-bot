@@ -93,7 +93,22 @@ addEventListener('keydown',function(e){if(e.target&&/INPUT|TEXTAREA/.test(e.targ
 })();`;
 
 // Sahna fonlari (public/art/games)
-const THEME = { kim: "studio", mojiza: "studio", kimmen: "studio", bellashuv: "arena", togri: "arena" };
+const THEME = { kim: "studio", mojiza: "studio", kimmen: "studio", bellashuv: "arena", togri: "arena", sirli: "studio", poyga: "desert" };
+// O'yinga xos qo'shimcha bezaklar
+const EXTRA = {
+  sirli: b => `.bx .f{background:url(${b}/art/games/quti.webp) center 40%/86% auto no-repeat!important;box-shadow:none!important;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.bx .f .rb,.bx .f span{display:none}.bx .f{justify-content:flex-end;padding-bottom:2%}
+.bx .f b{font-size:clamp(18px,2.2vw,28px)!important;background:linear-gradient(145deg,var(--c1),var(--c2));min-width:2em;padding:2px 12px;border-radius:30px;border:3px solid #fff;text-shadow:none!important}
+.bx:hover{transform:translateY(-6px) rotate(-2deg)}.bx:hover .f{filter:drop-shadow(0 16px 18px rgba(0,0,0,.5)) brightness(1.08)}
+.bx.open:hover{transform:rotateY(180deg)}
+.bx .b{background:url(${b}/art/games/quti-ochiq.webp) center bottom/62% auto no-repeat,rgba(255,255,255,.94)!important;justify-content:flex-start;padding-top:10px}
+.bx .b .e{filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}.bx .b small{background:rgba(255,255,255,.88);border-radius:8px;padding:1px 6px}
+.legend span{background:rgba(255,255,255,.9)}`,
+  poyga: () => `.track{background:rgba(255,244,220,.28)!important;border-color:rgba(255,255,255,.6)!important;backdrop-filter:blur(2px)}
+.lane{background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 2px,transparent 2px calc(100%/var(--n))),rgba(230,190,120,.55)!important;border-color:rgba(255,255,255,.7)!important}
+.lane .nm{opacity:1!important;background:rgba(255,255,255,.85);border-radius:8px;padding:0 6px}
+.top h1,.top .sub,.top .sub b{color:#3b2508!important;text-shadow:0 1px 6px rgba(255,255,255,.9)!important}.top .keys,.top .keys *,.top .hint,.top .hint *{color:#3b2508!important}`,
+};
 const themeCss = (bg, base) => `body{background:#0e1433 url(${base}/art/games/${bg}.jpg) center/cover fixed!important}
 .top h1,.top .sub,.top .sub b{color:#fff!important;text-shadow:0 2px 8px rgba(0,0,0,.7)}.top .keys,.top .keys *,.top .hint,.top .hint *{color:#e8ecff!important}
 .wm,.foot{color:rgba(255,255,255,.6)!important}`;
@@ -103,7 +118,7 @@ export function withKit(html, gameId, base = "") {
   if (!html.includes("function setupScreen(") || !html.includes("function beep(t){")) return html;
   base = String(base || "https://edcore.uz").replace(/\/$/, "");
   const cfg = `<script>window.GK_CFG=${JSON.stringify({ style: GAME_STYLE[gameId] || "fun", base })}</script>`;
-  const theme = THEME[gameId] ? `<style>${themeCss(THEME[gameId], base)}</style>` : "";
+  const theme = (THEME[gameId] ? `<style>${themeCss(THEME[gameId], base)}</style>` : "") + (EXTRA[gameId] ? `<style>${EXTRA[gameId](base)}</style>` : "");
   return html
     .replace("</head>", () => `<style>${CSS}</style>${theme}${cfg}<script>${JS}</script></head>`)
     .replace("function beep(t){", "function beep(t){if(window.GK)return GK.sfx(t);")
