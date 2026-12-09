@@ -27,5 +27,6 @@ export function attachGameImages(gameId, data, { base, topic = "" } = {}) {
   if (gameId === "kartochka") (data.cards || []).forEach(x => put(x, all, x.front, 5));               // kartochka old tomoni
   if (gameId === "xronologiya") (data.events || []).forEach(x => put(x, all, x.text, 5));            // tarix tasmasi voqeasi
   if (gameId === "moslash") (data.pairs || []).forEach(x => put(x, all, x.a, 5));                     // juftliklar: chap tomon
+  if (gameId === "arqon") data.art = `${base}/art/arqon`;                                              // 3D qahramon rasmlari (bo'lsa)
   return data;
 }
