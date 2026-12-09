@@ -121,7 +121,7 @@ const GEN = {
       // Ortiqcha bo'lsa, xulosadan oldingi oddiy slaydlardan qisqartiramiz (bo'lim, metod va xulosa saqlanadi)
       const extra = d.slides.length + 2 - total; // test slaydlari hisobga kirmaydi
       if (extra > 0) {
-        const keep = new Set(["section", "question", "agenda", "method", "closing", "table", "venn_swot", "venn", "swot", "explain", "explain_intro"]);
+        const keep = new Set(["section", "question", "agenda", "method", "closing", "table", "venn_swot", "venn", "swot", "explain", "explain_intro", "definition", "cases"]);
         const cand = d.slides.map((s, i) => i).filter(i => i > 0 && i < d.slides.length - 2 && !keep.has(d.slides[i].layout) && d.slides[i + 1]?.layout !== "section");
         const drop = new Set(cand.filter((_, k) => k % 2 === 1).slice(0, extra).concat(cand.filter((_, k) => k % 2 === 0)).slice(0, extra));
         d.slides = d.slides.filter((_, i) => !drop.has(i));

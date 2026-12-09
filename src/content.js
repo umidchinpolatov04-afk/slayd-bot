@@ -7,6 +7,7 @@ import { vennPng } from "./png.js";
 import { safePng } from "./render.js";
 import { lessonMapSvg, packMethodPages, ICON_NAMES, ILLUS_NAMES } from "./visuals.js";
 import { explainPrompt } from "./explain.js";
+import { pickFan } from "./bgbase.js";
 
 export const LANGS = {
   uz:  { label: "O‘zbek", rule: "Til: faqat o'zbek tili, lotin yozuvi (o‘, g‘ harflarida ‘ belgisi; tutuq belgisi uchun ’)." },
@@ -85,13 +86,34 @@ const srcRule = hasSrc => hasSrc
   : "Faktlar aniq va ishonchli bo'lsin, sanalar va raqamlarni o'ylab topma.";
 
 // ---------------- Prezentatsiya ----------------
+// Fanga mos asosiy qism: qaysi infografikalar shu fanning tabiiy tili (mavzudan taxmin qilinadi, AI "fan" ni ham o'zi aniqlaydi)
+const FAN_TUZILMA = {
+  tarix: `voqealar ketma-ketligi "timeline"/"milestones", sabab-oqibat "cause_effect", hudud va yurishlar "map", shaxslar "person"/"gallery", davlat boshqaruvi "structure"/"pyramid", taqqoslash "table", madaniyat va obidalar "gallery"/"explain"`,
+  geografiya: `joylashuv "map", tabiiy jarayon "cycle"/"process", ko'rsatkichlar (maydon, aholi, balandlik) "kpi"/"ranking"/"hbar" — faqat aniq raqamlar bilan, tasnif "tree"/"structure", hududlar taqqoslash "table"/"comparison", O'zbekiston viloyatlari bo'yicha ma'lumot "regions"`,
+  biologiya: `tuzilish "explain" (ichki tuzilish rasmi), tasnif "tree"/"structure", hayotiy jarayon "cycle"/"process"/"steps", organlar/qismlar vazifasi "table", taqqoslash (o'simlik va hayvon hujayrasi kabi) "comparison"/"venn", sabab-oqibat "cause_effect"`,
+  kimyo: `ta'rif "definition", reaksiya va qonun "formula", modda tuzilishi "explain"/"structure", tasnif "tree", jarayon (tajriba bosqichlari) "steps", xossalar taqqoslash "table", hayotiy qo'llanilishi "gallery"/"tiles"`,
+  fizika: `ta'rif "definition", qonun va formula "formula" (belgilar va birliklar bilan), jarayon "process"/"cycle", qurilma tuzilishi "explain", kattaliklar taqqoslash "table", masala yechish namunasi "formula" (example bilan), qo'llanilishi "gallery"/"tiles"`,
+  matematika: `ta'rif "definition", formula va xossa "formula" (belgilar ma'nosi bilan), yechish algoritmi "steps"/"numbered", turlar tasnifi "tree"/"structure", misol va yechim "formula" (example bilan), taqqoslash "table", xato va to'g'ri usul "before_after"`,
+  informatika: `ta'rif "definition", algoritm "steps"/"process", tizim tuzilishi "structure"/"hub", qurilma "explain", tasnif "tree", taqqoslash "table"/"comparison", xavfsizlik qoidalari "numbered"`,
+  "ona-tili": `qoida "definition" (misol bilan), tasnif (so'z turkumlari, gap bo'laklari) "tree"/"structure", qoida bosqichlari "steps", to'g'ri va noto'g'ri qo'llash "before_after"/"comparison", misollar jadvali "table", mashq "cases"`,
+  adabiyot: `muallif "person", hayot yo'li "timeline", asarlar "gallery"/"tiles", asar tahlili (mavzu, g'oya, obrazlar) "cluster"/"hub", obrazlar taqqoslash "table"/"venn", iqtibos "quote"`,
+  "chet-tili": `qoida "definition" (misollar bilan), shakllar jadvali "table", tasnif "tree", qo'llash bosqichlari "steps", to'g'ri va noto'g'ri "before_after", lug'at "tiles"`,
+  huquq: `tushuncha "definition", huquq tizimi va organlar "structure"/"pyramid", huquq va burchlar "comparison"/"table", qonun moddasi "quote" (manbasi bilan), tartib-taomil "steps"/"process", hayotiy vaziyatlar "cases"`,
+  iqtisodiyot: `tushuncha "definition", bozor mexanizmi "cycle"/"cause_effect", ko'rsatkichlar "kpi"/"chart" (faqat aniq raqamlar), tasnif "tree", taqqoslash "table", hayotiy vaziyatlar "cases"`,
+  astronomiya: `ta'rif "definition", tuzilish "explain", jarayon "cycle", ko'rsatkichlar "kpi"/"ranking" (faqat aniq raqamlar), tasnif "tree", taqqoslash "table"`,
+  tarbiya: `tushuncha "definition", qadriyatlar "hexagons"/"petals"/"hub", hayotiy vaziyatlar "cases", odob qoidalari "numbered", to'g'ri va noto'g'ri xulq "before_after", iqtibos (hikmat) "quote"`,
+};
+FAN_TUZILMA["tarix-jahon"] = FAN_TUZILMA.tarix;
+const UNIVERSAL = `tasnif "tree"/"structure", iyerarxiya "pyramid", jarayon "steps"/"process"/"timeline", taqqoslash "table"/"comparison", real misollar "gallery"/"tiles"`;
+
 export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz, methods, illus, sections, avoid = [], tahlil = true }) {
   const task = hasSrc
     ? `Yuqoridagi MANBA(lar) (darslik, qo'llanma yoki konspekt) asosida ${count} ta asosiy slayddan iborat chiroyli, ko'rgazmali o'quv prezentatsiyasi tuz.
 ${topic ? `O'qituvchining izohi / mavzu: "${topic}"` : "Mavzuni manbaning o'zidan aniqla."}
 MUHIM: faktlar, sanalar, ismlar, raqamlar va ta'riflarni FAQAT manbadan ol. Manbada yo'q faktni qo'shma. Manba tartibiga va asosiy tushunchalariga amal qil.`
     : `"${topic}" mavzusida ${count} ta asosiy slayddan iborat chiroyli, ko'rgazmali o'quv prezentatsiyasi tuz.`;
-  return `Sen tajribali o'qituvchi va dizaynersan. ${task}
+  const gFan = pickFan({ title: topic || "" }), fanRule = FAN_TUZILMA[gFan];
+  return `Sen tajribali metodist, fan mutaxassisi va professional taqdimot dizaynerisan. ${task}
 
 ${langRule(lang)}
 Faktlar aniq va to'g'ri bo'lsin. Raqamlarni o'ylab topma: aniq bilmasang, "chart" ishlatma.
@@ -101,6 +123,9 @@ Har bir slayd uchun "layout" tanla va ularni ARALASHTIR (bir xil layout ketma-ke
 - "hero": butun slayd katta rasm, ustida sarlavha va 1-2 gaplik "text" (25-45 so'z). Eng ta'sirli voqea, shaxs yoki obida uchun. 8+ slaydli prezentatsiyada 1-2 ta bo'lsin.
 - "story": hikoya — voqea qanday kechganini tushuntiradi: "vaziyat" (boshlang'ich holat, 1 gap, 12-25 so'z), "steps": aynan 3 ta {name — 1-3 so'z, text — 12-25 so'z}, "natija" (oqibat, 1 gap, 10-20 so'z), "image_query", "image_prompt". Jang, yurish, islohot, kashfiyot, tajriba yoki jarayon uchun. 8+ slaydli prezentatsiyada 2-3 ta bo'lsin.
 - "explain": TUSHUNTIRISH — obyektning ichki tuzilishini ko'rsatadigan tayyor ilmiy 3D rasm, qismlari o'zbekcha nom va izoh bilan avtomatik belgilanadi: {"layout":"explain","explain":"id","title":"...","text":"1-2 gaplik umumiy izoh (15-30 so'z)"}. Bu prezentatsiyaning ENG MUHIM qismi: ro'yxatda mavzuga yoki uning biror qismiga (organ, hujayra, qurilma, inshoot, obida, qurol, mashina, sayyora va h.k.) mos rasm bo'lsa, ALBATTA qo'y — 5 ta (har id bir marta, mavzuning tegishli joyida). "text" — obyekt nima uchun muhimligi va qanday ishlashini aniq tushuntirsin. Faqat shu ro'yxatdagi id (mos kelmasa explain slayd qo'yma): ${explainPrompt(topic)}.
+- "definition": TA'RIF — {"layout":"definition","title":"...","term": atama (1-5 so'z),"text": aniq, sodda ilmiy ta'rif (15-30 so'z),"example": tushunishni osonlashtiradigan hayotiy misol yoki analogiya (15-30 so'z),"keys": 2-4 ta kalit belgi (1-3 so'z)}. Mavzuning asosiy tushunchasi uchun, reja slaydidan keyin birinchi bo'lib keladi.
+- "cases": AMALIY KEYSLAR — "items": 2-3 ta {situation — real hayotiy vaziyat (15-30 so'z), question — o'quvchini fikrlashga undaydigan savol (6-15 so'z), answer — qisqa javob kaliti (6-20 so'z)}. Faqat mavzudagi faktlarga asoslansin.
+- "formula": FORMULA / QONUN — "formula": formula matni Unicode belgilar bilan (masalan "F = m · a", "v = s / t", "a² + b² = c²", "2H₂ + O₂ → 2H₂O"), "vars": belgilar [{sym, name — ma'nosi (2-6 so'z), unit — o'lchov birligi yoki ""}], "example": ixtiyoriy yechilgan misol (1-3 qisqa qator). Faqat aniq fanlarda (matematika, fizika, kimyo, informatika, iqtisodiyot) va formula haqiqatan bo'lsa.
 - "gallery": 3 ta rasmli kartochka — "items": [{name — 1-4 so'z, text — 8-16 so'z, image_query, image_prompt}]. Mavzuda 3 ta aniq shaxs, obida, shahar yoki buyum bo'lsa, 1 ta qo'sh.
 - "timeline": xronologiya, 3-6 ta voqea (year — qisqa yil/sana, text — 7-16 so'z). Tarixiy mavzuda albatta 1 ta bo'lsin.
 - "process": jarayon bosqichlari, 3-5 ta qadam (name — 1-3 so'z, text — 8-16 so'z).
@@ -152,10 +177,18 @@ RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ish
 - "person": shaxs kartochkasi — "name", "years" ("1336–1405"), "role" (kim bo'lgan, 4-10 so'z), "facts": 3-4 ta {icon, text — 10-20 so'z}, "quote" (ixtiyoriy, haqiqiy iqtibos), "image_query" (shaxsning inglizcha Wikipedia nomi), "image_prompt". Mavzuda muhim shaxs bo'lsa 1-2 ta qo'sh.
 - "facts": «Bilasizmi?» kartochkalari — "items": 3-4 ta {icon, fact — qiziqarli, kam ma'lum fakt (12-25 so'z)}. Har prezentatsiyada 1 ta bo'lsin.
 Prezentatsiya ko'rgazmali va rasmlarga boy bo'lsin: rasmli slaydlar (image, hero, gallery, quote) taxminan 35-40%, qolgan 60% — sxema va infografika. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
-Oxirgi slayd "Xulosa" (layout "image").
-NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Har prezentatsiyada "tree", "map", "pictogram", "person" dan mavzuga mosini (kamida 2 tasini) va 1 ta "facts" ishlat. Raqamli ma'lumoti bor mavzularda "kpi", "ranking", "glass_bars", "trend", "percents" dan kamida 2 tasini ishlat; sanalar bo'lsa "milestones", jarayon bo'lsa "steps". Oddiy matnli ro'yxat o'rniga imkon qadar "roadmap", "snake", "hexagons", "petals", "arrows", "hub", "target", "tiles", "wordcloud" dan mosini tanla (prezentatsiyada kamida 3 xil sxema). Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
+«Xulosa» slaydi — layout "numbered", sarlavhasi "Xulosa", aynan 3 ta {name — asosiy xulosa (2-6 so'z), text — izohi (10-20 so'z)}.
+NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Fanga mos infografikalarni ishlat (quyidagi FAN TUZILMASI) — tarixga xos "map", "person", "timeline" ni boshqa fanlarda faqat mavzuga haqiqatan mos bo'lsa qo'y. Raqamli ma'lumoti bor mavzularda "kpi", "ranking", "glass_bars", "trend", "percents" dan kamida 2 tasini ishlat; sanalar bo'lsa "milestones", jarayon bo'lsa "steps". Oddiy matnli ro'yxat o'rniga imkon qadar "roadmap", "snake", "hexagons", "petals", "arrows", "hub", "target", "tiles", "wordcloud" dan mosini tanla (prezentatsiyada kamida 3 xil sxema). Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
 ${topic ? `MAVZUDAN CHETGA CHIQMA: prezentatsiya AYNAN «${topic}» haqida — mavzuning o'zi (voqealar, shaxslar, davr, hodisa, tushunchalar) yoritilsin; shu nomdagi muzey, tashkilot, kitob, film yoki bugungi kundagi muassasa haqida YOZMA. Reja, metod topshiriqlari va test savollari ham shu mavzuning asosiy mazmuni bo'yicha bo'lsin.
-` : ""}TUZILMA (qat'iy tartib, bo'lim slaydlari YO'Q): 1) "reja" — mavzuning ${sections || "3-5"} ta aniq bandi (darslikdagi kabi mantiqiy ketma-ketlikda: masalan tarixiy mavzuda — vujudga kelishi, rivojlanishi, asosiy voqealar va shaxslar, madaniyat, ahamiyati); 2) asosiy slaydlar AYNAN reja tartibida boradi — har bir band 2-4 ta slaydda yoritiladi, har slaydga "reja": shu slayd tegishli band raqami (1, 2, 3...) qo'sh; 3) mavzuga mos 5 ta "explain" (tushuntirish) slaydi — tegishli band ichida; 4) fanga qarab ko'rgazmali sxema: tarix va geografiyada "map" (xarita), biologiya/kimyo/fizikada jarayon ("cycle", "process", "steps") va "cluster" (aqliy xarita), boshqa fanlarda "cluster" (aqliy xarita) va mos infografika; 5) «Xulosa» (layout "image"); 6) eng oxirida "venn_swot" (Eyler-Venn va SWOT tahlil).
+` : ""}TUZILMA (qat'iy tartib, bo'lim slaydlari YO'Q):
+1) "reja" — mavzuning ${sections || "3-5"} ta aniq bandi, darslikdagi kabi mantiqiy ketma-ketlikda (tarixda: vujudga kelishi, rivojlanishi, voqealar va shaxslar, madaniyat, ahamiyati; aniq fanlarda: tushuncha, turlari, qonuniyat/formula, qo'llanilishi; tilda: qoida, turlari, qo'llanishi, mashq).
+2) birinchi asosiy slayd — "definition": mavzuning asosiy tushunchasi, sodda ta'rif va hayotiy misol/analogiya bilan.
+3) asosiy qism AYNAN reja tartibida, har bir band 2-4 ta slaydda; har slaydga "reja": shu slayd tegishli band raqami (1, 2, 3...). Har bir slaydda faqat BITTA asosiy g'oya.
+4) FAN TUZILMASI — asosiy qism shu fanning tabiiy infografikalari bilan quriladi: ${fanRule ? `bu mavzu (${gFan}) uchun: ${fanRule}` : `fanni o'zing aniqla; universal: ${UNIVERSAL}`}. Boshqa fanlar uchun: tarix — timeline, cause_effect, map, person; biologiya — explain, tree, cycle; fizika/matematika/kimyo — definition, formula, steps; ona tili — definition, tree, before_after; huquq — definition, structure, cases.
+5) "explain" (ichki tuzilish rasmi) — ro'yxatda mavzuga mosi bo'lsa 5 tagacha, tegishli band ichida; mos rasm yo'q fanlarda explain qo'yma.
+6) amaliy qism — 1 ta "cases" slaydi (2-3 ta keys, javob kaliti bilan).
+7) «Xulosa» — "numbered", aynan 3 ta asosiy xulosa.
+8) eng oxirida "venn_swot" (Eyler-Venn va SWOT tahlil).
 FAN: yuqori darajadagi "fan" — mavzu qaysi fanga tegishli, FAQAT shulardan biri: tarix (O'zbekiston va Markaziy Osiyo tarixi), tarix-jahon (jahon va qadimgi dunyo tarixi), ona-tili, adabiyot, chet-tili, matematika, fizika, kimyo, biologiya, geografiya, informatika, huquq, iqtisodiyot, texnologiya, musiqa, san-at, jismoniy-tarbiya, astronomiya, tarbiya, umumiy.
 IKONKALAR: "image" slaydida "icons" — har bir punkt uchun bittadan ikonka nomi (punktlar soniga teng massiv); "pictogram" va "facts" elementlarida "icon". Faqat shu ro'yxatdan: ${ICON_NAMES.join(", ")}.
 ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazmunini KO'RGAZMALI TUSHUNTIRADIGAN rasm uchun: {"tasvir": inglizcha 1-3 gap — nimani chizish kerak (jarayon, sabab→oqibat, taqqoslash, tuzilma, tarixiy sahna, obyekt qismlari...), qaysi obyektlar, strelkalar, bosqichlar; "yozuvlar": rasm ustiga yoziladigan 2-5 ta JUDA qisqa yorliq (1-3 so'z) ${LANGS_NAME(lang)} tilida}. Rasm mazmunni tushuntirsin, shunchaki bezak bo'lmasin.
@@ -163,10 +196,12 @@ ${illus ? `AI CHIZMA: har bir "image" slaydiga "chizma" qo'sh — shu slayd mazm
 "image" slaydiga "illus" — rasm topilmasa chiziladigan rangli illyustratsiya nomi, shu ro'yxatdan: ${ILLUS_NAMES.join(", ")}.
 "timeline" voqealariga "image_query" qo'sh (shu voqea/shaxs/obidaning inglizcha Wikipedia nomi yoki null) — rasmli vaqt chizig'i bo'ladi.
 
-Matn: punktlar mavzuni ANIQ va BATAFSIL TUSHUNTIRSIN — har bir punkt 1-2 gaplik to'liq izoh (15-30 so'z): nima, qachon, kim, nima uchun muhim; aniq sana, raqam, ism, joy nomlari bo'lsin. Asosiy slaydlarda 4-5 ta punkt. Bitta slaydda 5 tadan ortiq punkt bo'lmasin. Umumiy, bo'sh gaplar yozma — har bir punkt yangi fakt bersin.
+MATN ZICHLIGI: slaydni matnga to'ldirib tashlama — bitta slaydda o'rtacha 30-50 so'z. Punktlar qisqa va lo'nda tezis (har biri 8-16 so'z, bitta aniq fakt: nima, qachon, kim, nima uchun muhim), asosiy slaydda 3-4 ta punkt, 5 tadan ortiq emas. Uzun paragraf yozma; umumiy, bo'sh gaplar yozma — har bir punkt yangi fakt bersin.
+TIL: 100% sof, adabiy o'zbek tili (lotin). Ruscha, turkcha, inglizcha so'zlarni o'rinsiz aralashtirma (o'zbekcha muqobili bo'lsa — o'shani yoz), g'aliz tarjima va imlo xatolari bo'lmasin. Raqamlash (1, 2, 3...) izchil bo'lsin.
+VIZUAL MOSLIK: har bir rasm, ikonka, sxema va diagramma aynan shu slayd mazmuniga mos bo'lsin; mavzuga aloqasiz bezak ishlatma.
 USLUB: ilmiy (ensiklopedik) — aniq atamalar, ta'riflar, sabab-oqibat, raqam va dalillar; so'zlashuv va bo'sh maqtovlarsiz.
-ANIQLIK: faqat ishonchli, darslikdagi faktlarni yoz. Aniq bilmagan raqam, sana, joy va sonlarni O'YLAB TOPMA — bunday holda umumiy ifoda ishlat. Shaxs mavzusida uning asosiy asarlari/ishlari NOMI bilan albatta keltirilsin (masalan, shoir — asosiy asarlari, olim — kashfiyotlari). Test variantlari faqat o'zbek (lotin) yozuvida.
-MAJBURIY ELEMENTLAR (har prezentatsiyada albatta bo'lsin): kamida 1 ta "table" (jadval: 3-4 ustun, 4-6 qator, katakchalar 3-12 so'z, aniq faktlar bilan), ${tahlil ? `aynan 1 ta "venn_swot" (Eyler-Venn va SWOT BITTA slaydda; u ENG OXIRGI slayd — «Xulosa»dan KEYIN turadi; alohida "venn" va "swot" slaydlarini ishlatma)` : `"venn", "swot" va "venn_swot" ishlatma — tahlil slaydi keyingi qismda`}. "explain" slaydlari — ro'yxatda mosi bo'lsa 5 ta, bu eng muhim element.
+ANIQLIK: faqat ishonchli, darslikdagi faktlarni yoz. Aniq bilmagan raqam, sana, joy va sonlarni O'YLAB TOPMA — bunday holda umumiy ifoda ishlat. To'qima statistika va asossiz foizlar («85% samaradorlik» kabi) QAT'IYAN taqiqlanadi: "chart", "kpi", "percents", "donut" faqat hammaga ma'lum, tekshiriladigan raqamlar bilan. O'zbekistonga oid mavzularda (qonunchilik, ta'lim, iqtisodiyot) faqat amaldagi ma'lumotlarga tayan; qonun nomi va moddasini aniq bilmasang, raqamsiz yoz. Shaxs mavzusida uning asosiy asarlari/ishlari NOMI bilan albatta keltirilsin (masalan, shoir — asosiy asarlari, olim — kashfiyotlari). Test variantlari faqat o'zbek (lotin) yozuvida.
+MAJBURIY ELEMENTLAR (har prezentatsiyada albatta bo'lsin): 1 ta "definition" (birinchi asosiy slayd), 1 ta "cases", kamida 1 ta "table" (jadval: 3-4 ustun, 4-6 qator, katakchalar 3-12 so'z, aniq faktlar bilan), ${tahlil ? `aynan 1 ta "venn_swot" (Eyler-Venn va SWOT BITTA slaydda; u ENG OXIRGI slayd — «Xulosa»dan KEYIN turadi; alohida "venn" va "swot" slaydlarini ishlatma)` : `"venn", "swot" va "venn_swot" ishlatma — tahlil slaydi keyingi qismda`}. "explain" slaydlari — ro'yxatda mosi bo'lsa 5 tagacha.
 
 "visual_style" — butun prezentatsiya rasmlari uchun yagona uslub (inglizcha, 8-15 so'z). Tarix uchun: "classical oil painting style, warm golden light, historically accurate"; tabiiy fanlar uchun: "realistic high quality photo, natural light"; boshqa mavzularda mosini tanla.
 Rasm maydonlari ("image", "hero", "quote", "gallery" elementlari hamda bosh sahifa uchun):

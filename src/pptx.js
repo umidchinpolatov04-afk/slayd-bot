@@ -1142,10 +1142,10 @@ function structureSlide(t, d, n, total) {
 
 // ---------------- Tilga bog'liq qat'iy matnlar ----------------
 export const STRINGS = {
-  uz:  { credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", doWhat: "O'quvchilar nima qiladi?", fact: "BILASIZMI?", inside: "Ichki tuzilishi", parts: "ta asosiy qism", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
-  uzc: { credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", doWhat: "Ўқувчилар нима қилади?", fact: "БИЛАСИЗМИ?", inside: "Ички тузилиши", parts: "та асосий қисм", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
-  ru:  { credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", doWhat: "Что делают ученики?", fact: "А ЗНАЕТЕ ЛИ ВЫ?", inside: "Внутреннее строение", parts: "основных частей", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
-  en:  { credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", doWhat: "What students do", fact: "DID YOU KNOW?", inside: "Inside view", parts: "main parts", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
+  uz:  { solved: "Misol", definition: "Ta'rif", example: "Hayotiy misol", case: "Keys", credit: "Rasm: Wikimedia Commons", thanks: "E’tiboringiz uchun rahmat!", causes: "SABABLAR", effects: "OQIBATLAR", quiz: "Mavzu bo‘yicha test", answers: "Test javoblari", q: "savol", answer: "Javob", think: "O‘ylab ko‘ring", plan: "Dars rejasi", closing: "Reflektsiya va uyga vazifa", refl: "Reflektsiya", home: "Uyga vazifa", section: "Bo‘lim", photos: "Fotosuratlar", present: "Taqdimot", doWhat: "O'quvchilar nima qiladi?", fact: "BILASIZMI?", inside: "Ichki tuzilishi", parts: "ta asosiy qism", venn: "Eyler-Venn diagrammasi", swot: "SWOT tahlil", more: "Batafsil", thx: "Rahmat!" },
+  uzc: { solved: "Мисол", definition: "Таъриф", example: "Ҳаётий мисол", case: "Кейс", credit: "Расм: Wikimedia Commons", thanks: "Эътиборингиз учун раҳмат!", causes: "САБАБЛАР", effects: "ОҚИБАТЛАР", quiz: "Мавзу бўйича тест", answers: "Тест жавоблари", q: "савол", answer: "Жавоб", think: "Ўйлаб кўринг", plan: "Дарс режаси", closing: "Рефлексия ва уйга вазифа", refl: "Рефлексия", home: "Уйга вазифа", section: "Бўлим", photos: "Фотосуратлар", present: "Тақдимот", doWhat: "Ўқувчилар нима қилади?", fact: "БИЛАСИЗМИ?", inside: "Ички тузилиши", parts: "та асосий қисм", venn: "Эйлер-Венн диаграммаси", swot: "SWOT таҳлил", more: "Батафсил", thx: "Раҳмат!" },
+  ru:  { solved: "Пример", definition: "Определение", example: "Пример из жизни", case: "Кейс", credit: "Изображение: Wikimedia Commons", thanks: "Спасибо за внимание!", causes: "ПРИЧИНЫ", effects: "ПОСЛЕДСТВИЯ", quiz: "Тест по теме", answers: "Ответы к тесту", q: "вопрос", answer: "Ответ", think: "Подумайте", plan: "План урока", closing: "Рефлексия и домашнее задание", refl: "Рефлексия", home: "Домашнее задание", section: "Раздел", photos: "Фотографии", present: "Презентация", doWhat: "Что делают ученики?", fact: "А ЗНАЕТЕ ЛИ ВЫ?", inside: "Внутреннее строение", parts: "основных частей", venn: "Диаграмма Эйлера-Венна", swot: "SWOT-анализ", more: "Подробнее", thx: "Спасибо!" },
+  en:  { solved: "Example", definition: "Definition", example: "Real-life example", case: "Case", credit: "Image: Wikimedia Commons", thanks: "Thank you for your attention!", causes: "CAUSES", effects: "EFFECTS", quiz: "Topic quiz", answers: "Quiz answers", q: "question", answer: "Answer", think: "Think about it", plan: "Lesson plan", closing: "Reflection and homework", refl: "Reflection", home: "Homework", section: "Section", photos: "Photos", present: "Presentation", doWhat: "What students do", fact: "DID YOU KNOW?", inside: "Inside view", parts: "main parts", venn: "Euler-Venn diagram", swot: "SWOT analysis", more: "Learn more", thx: "Thank you!" },
 };
 let STR = STRINGS.uz;
 
@@ -1508,6 +1508,72 @@ function numberedSlide(t, d, n, total) {
   return s;
 }
 
+
+// ---------------- Fanlararo asosiy slaydlar: ta'rif, keyslar, formula ----------------
+// Ta'rif: chapda katta atama va ta'rif, o'ngda «hayotiy misol / analogiya» kartochkasi, pastda kalit belgilar
+function definitionSlide(t, d, n, total) {
+  if (!d.term || !d.text) return imageSlide(t, { title: d.title, bullets: [d.text, d.example].filter(Boolean) }, n, total);
+  const s = new Slide(t.light); header(s, t, d.title || STR.definition || "Ta'rif", n, total);
+  const x0 = 0.8 * IN, lw = W * 0.55, y0 = 1.85 * IN; let _a = s.mark();
+  s.shape(x0, y0, 0.09 * IN, 2.6 * IN, { color: t.accent });
+  s.text(x0 + 0.35 * IN, y0, lw - 0.4 * IN, 0.95 * IN, [{ t: d.term, sz: d.term.length > 28 ? 3200 : 4000, b: true, color: t.dark, font: "Georgia" }], { anchor: "b", inset: 0 });
+  s.text(x0 + 0.35 * IN, y0 + 1.05 * IN, lw - 0.4 * IN, 1.6 * IN, [{ t: d.text, sz: 2000, color: t.text }], { inset: 0 });
+  s.anim(_a);
+  const kw = (d.keys || []).filter(Boolean).slice(0, 4);
+  if (kw.length) { _a = s.mark(); let cx = x0 + 0.35 * IN; const ky = y0 + 2.95 * IN;
+    kw.forEach(k => { const w = Math.min(3.2 * IN, (0.42 + String(k).length * 0.12) * IN);
+      s.shape(cx, ky, w, 0.5 * IN, { geom: "roundRect", color: SOFT(t), adj: '<a:gd name="adj" fmla="val 50000"/>' });
+      s.text(cx, ky, w, 0.5 * IN, [{ t: String(k), sz: 1400, b: true, color: t.dark, align: "ctr" }], { anchor: "ctr", inset: 0 }); cx += w + 0.15 * IN; });
+    s.anim(_a); }
+  if (d.example) { _a = s.mark(); const rx = x0 + lw + 0.3 * IN, rw = W - rx - 0.8 * IN, ry = 1.85 * IN, rh = H - ry - 0.9 * IN;
+    s.shape(rx, ry, rw, rh, { geom: "roundRect", color: "FFFFFF", shadow: true, adj: '<a:gd name="adj" fmla="val 7000"/>' });
+    s.shape(rx, ry, rw, 0.62 * IN, { geom: "roundRect", color: t.dark, adj: '<a:gd name="adj" fmla="val 30000"/>' });
+    s.text(rx + 0.25 * IN, ry, rw - 0.4 * IN, 0.62 * IN, [{ t: `💡 ${STR.example || "Hayotiy misol"}`, sz: 1600, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0 });
+    s.text(rx + 0.3 * IN, ry + 0.85 * IN, rw - 0.6 * IN, rh - 1.05 * IN, [{ t: d.example, sz: 1700, color: t.text }], { inset: 0 });
+    s.anim(_a); }
+  return s;
+}
+// Keyslar: 2–3 ta hayotiy vaziyat — vaziyat, savol va javob kaliti (pastda, kichik)
+function casesSlide(t, d, n, total) {
+  const it = (d.items || []).filter(x => x?.situation && x?.question).slice(0, 3);
+  if (!it.length) return numberedSlide(t, { title: d.title, items: (d.items || []).map(x => ({ name: x.question || "", text: x.situation || "" })) }, n, total);
+  const s = new Slide(t.light); header(s, t, d.title || "Amaliy keyslar", n, total);
+  const k = it.length, gap = 0.35 * IN, x0 = 0.8 * IN, cw = (W - 1.6 * IN - gap * (k - 1)) / k, cy = 1.8 * IN, ch = H - cy - 0.75 * IN, pal = palette(t);
+  it.forEach((x, i) => {
+    const _a = s.mark(), cx = x0 + i * (cw + gap), col = pal[i % pal.length];
+    s.shape(cx, cy, cw, ch, { geom: "roundRect", color: "FFFFFF", shadow: true, adj: '<a:gd name="adj" fmla="val 6000"/>' });
+    s.shape(cx, cy, cw, 0.1 * IN, { color: col });
+    s.text(cx + 0.3 * IN, cy + 0.25 * IN, cw - 0.6 * IN, 0.45 * IN, [{ t: `${STR.case || "Keys"} ${i + 1}`, sz: 1400, b: true, color: col }], { inset: 0 });
+    s.text(cx + 0.3 * IN, cy + 0.7 * IN, cw - 0.6 * IN, ch * 0.42, [{ t: x.situation, sz: k > 2 ? 1400 : 1600, color: t.text }], { inset: 0 });
+    s.text(cx + 0.3 * IN, cy + 0.75 * IN + ch * 0.42, cw - 0.6 * IN, ch * 0.24, [{ t: `❓ ${x.question}`, sz: k > 2 ? 1400 : 1600, b: true, color: t.dark }], { inset: 0 });
+    if (x.answer) { const ay = cy + ch - 1.05 * IN;
+      s.shape(cx + 0.2 * IN, ay, cw - 0.4 * IN, 0.85 * IN, { geom: "roundRect", color: SOFT(t), adj: '<a:gd name="adj" fmla="val 18000"/>' });
+      s.text(cx + 0.35 * IN, ay, cw - 0.7 * IN, 0.85 * IN, [{ t: `🔑 ${x.answer}`, sz: 1150, color: t.muted }], { anchor: "ctr", inset: 0 }); }
+    s.anim(_a);
+  });
+  return s;
+}
+// Formula: markazda katta formula, ostida har bir belgining ma'nosi va birligi, ixtiyoriy misol (aniq fanlar)
+function formulaSlide(t, d, n, total) {
+  if (!d.formula) return imageSlide(t, { title: d.title, bullets: d.bullets || [] }, n, total);
+  const s = new Slide(t.light); header(s, t, d.title, n, total);
+  let _a = s.mark(); const fy = 1.75 * IN, fh = 1.45 * IN;
+  s.shape(1.6 * IN, fy, W - 3.2 * IN, fh, { geom: "roundRect", color: SOFT(t), adj: '<a:gd name="adj" fmla="val 18000"/>' });
+  s.text(1.6 * IN, fy, W - 3.2 * IN, fh, [{ t: d.formula, sz: d.formula.length > 30 ? 3600 : 4800, b: true, color: t.dark, align: "ctr", font: "Cambria Math" }], { anchor: "ctr" });
+  s.anim(_a);
+  const vars = (d.vars || []).filter(v => v?.sym).slice(0, 6), y0 = fy + fh + 0.35 * IN;
+  const half = d.example ? (W - 1.6 * IN) * 0.55 : W - 1.6 * IN, rh = Math.min(0.62 * IN, (H - y0 - 0.7 * IN) / Math.max(1, vars.length));
+  vars.forEach((v, i) => { _a = s.mark(); const y = y0 + i * rh;
+    s.text(0.8 * IN, y, 1.1 * IN, rh, [{ t: v.sym, sz: 2200, b: true, color: t.accent, align: "ctr", font: "Cambria Math" }], { anchor: "ctr", inset: 0 });
+    s.text(2.0 * IN, y, half - 1.3 * IN, rh, [{ t: `${v.name || ""}${v.unit ? ` — ${v.unit}` : ""}`, sz: 1800, color: t.text }], { anchor: "ctr", inset: 0 });
+    s.anim(_a); });
+  if (d.example) { _a = s.mark(); const ex = 0.8 * IN + half + 0.3 * IN, ew = W - ex - 0.8 * IN, eh = H - y0 - 0.7 * IN;
+    s.shape(ex, y0, ew, eh, { geom: "roundRect", color: "FFFFFF", shadow: true, adj: '<a:gd name="adj" fmla="val 8000"/>' });
+    s.text(ex + 0.25 * IN, y0 + 0.15 * IN, ew - 0.5 * IN, 0.45 * IN, [{ t: `✏️ ${STR.solved || "Misol"}`, sz: 1500, b: true, color: t.accent }], { inset: 0 });
+    s.text(ex + 0.25 * IN, y0 + 0.65 * IN, ew - 0.5 * IN, eh - 0.8 * IN, [{ t: d.example, sz: 1500, color: t.text }], { inset: 0 });
+    s.anim(_a); }
+  return s;
+}
 
 // ---------------- Zamonaviy infografikalar (tahrirlanadigan) ----------------
 const SOFT = t => mixHex(t.accent, "FFFFFF", 0.85);
@@ -2179,7 +2245,7 @@ function cineEnd(t, d) {
   s._full = true; return s;
 }
 
-const LAYOUTS = { explain_intro: explainIntroSlide, venn_swot: vennSwotSlide, explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
+const LAYOUTS = { definition: definitionSlide, cases: casesSlide, formula: formulaSlide, explain_intro: explainIntroSlide, venn_swot: vennSwotSlide, explain: explainSlide, story: storySlide, roadmap: roadmapSlide, snake: snakeSlide, wordcloud: wordcloudSlide, hexagons: hexagonsSlide, petals: petalsSlide, arrows: arrowsSlide, hub: hubSlide, target: targetSlide, tiles: tilesSlide, ranking: rankingSlide, kpi: kpiSlide, glass_bars: glassBarsSlide, trend: trendSlide, before_after: beforeAfterSlide, milestones: milestonesSlide, steps: stepsMetricSlide, percents: percentsSlide, regions: regionsSlide, section: sectionSlide, person: visualSlide, tree: visualSlide, pictogram: visualSlide, map: visualSlide, facts: visualSlide, question: questionSlide, agenda: agendaSlide, method: methodSlide, closing: closingSlide, process: processSlide, cause_effect: causeEffectSlide, structure: structureSlide,  image: imageSlide, timeline: timelineSlide, stats: statsSlide, chart: chartSlide, comparison: comparisonSlide, quote: quoteSlide, table: tableSlide, hero: heroSlide, gallery: gallerySlide,
   donut: donutSlide, hbar: hbarSlide, cycle: cycleSlide, pyramid: pyramidSlide, venn: vennSlide, cluster: clusterSlide,
   funnel: funnelSlide, swot: swotSlide, stairs: stairsSlide, rings: ringsSlide, proscons: prosconsSlide, numbered: numberedSlide };
 
