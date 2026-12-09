@@ -154,10 +154,54 @@ ${creatorHtml(meta(env), me, { kind: k })}`, { me, user: true });
   return null;
 }
 
+
+// ---------------- Kabinet qobig'i: yon panel (kompyuter) / yuqori karta + tugmalar (telefon) ----------------
+const KB_NAV = [["panel", "🏠", "Bosh panel"], ["ishlar", "📁", "Hujjatlarim"], ["balans", "📦", "Obuna"], ["profil", "👤", "Profil"]];
+const initialOf = n => (String(n || "E").trim()[0] || "E").toUpperCase();
+const planLine = me => planActive(me) ? (me.plan === "free" ? `🎁 Bepul · ${me.plan_left} ta material` : `📦 ${me.plan_left} ta · ${planUntilText(me)} gacha`) : "Obuna yo'q";
+function planBox(me) {
+  if (!planActive(me)) return `<div class="pb"><small>Obuna</small><b>Faol emas</b><p class="mut">Haftalik, oylik yoki yillik obuna tanlang.</p></div>`;
+  const tot = { pw: 15, pm: 35, py: 350, free: 1 }[me.plan] || Math.max(me.plan_left, 1), pct = Math.max(4, Math.min(100, Math.round(me.plan_left / Math.max(tot, me.plan_left) * 100)));
+  return `<div class="pb"><small>${me.plan === "free" ? "🎁 Bepul akkaunt" : "📦 Faol obuna"}</small><b>${me.plan_left} ta material</b><i><em style="width:${pct}%"></em></i><p class="mut">${me.plan === "free" ? "Bir martalik sovg'a" : `${planUntilText(me)} gacha amal qiladi`}</p></div>`;
+}
+const kbShell = (cur, me, name, body) => `<style>${KB_CSS}</style><div class="kb"><aside><div class="uc"><span class="av">${esc(initialOf(name))}</span><div><b>${esc(name)}</b><small>${planLine(me)}</small></div></div>
+<nav class="kn">${KB_NAV.map(([k, i, l]) => `<a class="${k === cur ? "on" : ""}" href="/kabinet?t=${k}"><span>${i}</span>${l}</a>`).join("")}<a class="new" href="/yaratish"><span>✨</span>Yangi material</a><a class="out" href="/chiqish"><span>↩</span>Chiqish</a></nav></aside>
+<section class="kc"><h1>${esc((KB_NAV.find(x => x[0] === cur) || [, , "Kabinet"])[2])}</h1>${body}</section></div>`;
+const KB_CSS = `.kb{display:grid;grid-template-columns:260px 1fr;gap:26px;align-items:start}
+.kb aside{position:sticky;top:86px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:0 20px 40px -34px rgba(20,33,61,.5)}
+.uc{display:flex;gap:12px;align-items:center;padding:6px 6px 16px;border-bottom:1px solid var(--line);margin-bottom:10px}.uc b{display:block;font:900 17px Nunito,sans-serif;line-height:1.2}.uc small{color:var(--mut);font-size:12.5px}
+.av{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;font:900 22px Nunito,sans-serif;background:linear-gradient(135deg,var(--acc),var(--acc2) 60%,var(--pink));box-shadow:0 10px 20px -10px rgba(58,91,255,.8)}.av.big{width:72px;height:72px;border-radius:22px;font-size:32px}
+.kn{display:grid;gap:4px}.kn a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;text-decoration:none;font-weight:700;color:#3b4766}.kn a span{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#f1f4fb}
+.kn a:hover{background:#f4f6ff}.kn a.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}.kn a.on span{background:rgba(255,255,255,.2)}
+.kn a.new{margin-top:8px;background:#fff7d6;color:#8a5a00}.kn a.new span{background:#ffe9a8}.kn a.out{color:#c0392b}.kn a.out span{background:#fdecea}
+.kb>*{min-width:0}.kc{min-width:0}.kc>h1{margin-top:0}.kc .box{border-radius:22px}
+.hello{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(120deg,#5b5cff,#7c4dff 60%,#a35cff);color:#fff;border-radius:24px;padding:20px 24px;margin-bottom:16px;overflow:hidden}
+.hello h2{margin:0;color:#fff;font-size:clamp(20px,3vw,28px)}.hello p{margin:4px 0 0;opacity:.9}.hello img{height:96px;margin:-10px -6px -26px 0;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
+.sts{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:12px}.sts .box{margin:0}.st{text-align:center;display:flex;flex-direction:column;justify-content:center}.st span{font-size:24px}.st b{font:900 28px Nunito,sans-serif}.st small{color:var(--mut);font-weight:600}
+.pb small{font-weight:800;color:var(--mut)}.pb b{display:block;font:900 24px Nunito,sans-serif;margin:2px 0 8px}.pb i{display:block;height:10px;border-radius:10px;background:#eef1fb;overflow:hidden}.pb em{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#ffc53d,#ff8a00)}.pb p{margin:8px 0 0;font-size:13px}
+.kh{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px;font:900 19px Nunito,sans-serif}.kh a{font-size:14px;color:var(--acc);text-decoration:none}
+.qk{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.qk a{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;text-align:center;transition:transform .2s,box-shadow .2s}
+.qk a:hover{transform:translateY(-4px);box-shadow:0 18px 30px -22px rgba(20,33,61,.6)}.qk img{width:56px;height:56px;object-fit:contain}.qk b{font-size:13px}
+.flt{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none}.flt button{flex:none;border:1px solid var(--line);background:#fff;border-radius:30px;padding:8px 14px;font:700 14px Inter,sans-serif;cursor:pointer;color:#3b4766}.flt button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.wl{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.wk{display:flex;gap:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;transition:box-shadow .2s}.wk:hover{box-shadow:0 18px 34px -26px rgba(20,33,61,.6)}
+.wi{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px}.wb{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}.wb small{font-weight:800;font-size:12px}.wb b{font-size:15.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.wb .mut{font-size:13px}
+.wf{display:flex;gap:6px;margin-top:8px}.wf select{flex:1;min-width:0;padding:7px 8px;border-radius:10px;border:1px solid var(--line);background:#f8f9fd;font:600 13px Inter,sans-serif}.wf .btn{padding:7px 12px;font-size:13px}
+.pgrid>*{min-width:0}.pgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}.pgrid .box{margin:0 0 14px}.pgrid h3{margin:18px 0 6px;font:900 18px Nunito,sans-serif}.side h3{margin-top:0}
+.pfh{display:flex;gap:14px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}.pfh b{display:block;font:900 22px Nunito,sans-serif}.tag{display:inline-block;background:#f1f4fb;border-radius:20px;padding:2px 10px;font-size:12.5px;font-weight:700;margin-top:4px}
+.nmf{display:flex;gap:8px}.nmf input{flex:1;min-width:0;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit}.nmf input:focus{outline:none;border-color:var(--acc)}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}.kv:last-child{border:0}.kv a{color:var(--acc);text-decoration:none}
+.btn.out{background:#fff;color:#c0392b;border:1.5px solid #f5c6c0;box-shadow:none}.btn.wide{width:100%}
+.empty img{display:block;margin:0 auto 6px}
+@media(max-width:900px){.kb{grid-template-columns:1fr;gap:14px}.kb aside{position:static;padding:12px;border-radius:20px}.uc{border:0;padding:2px 2px 10px;margin:0}
+.kn{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.kn a{flex:none;padding:8px 12px;border:1px solid var(--line);border-radius:30px;font-size:14px}.kn a span{width:auto;height:auto;background:none!important}.kn a.new,.kn a.out{display:none}
+.kc>h1{font-size:24px;margin:4px 0 10px}.sts{grid-template-columns:repeat(3,1fr)}.sts>.box:first-child{grid-column:1/-1}.qk{grid-template-columns:repeat(3,1fr)}.wl,.pgrid{grid-template-columns:1fr}.st b{font-size:22px}.st{padding:12px 6px}}`;
+
 // ---------------- Kabinet: hujjatlarim · balans · profil ----------------
 async function kabinet(request, env, url, from, me) {
-  const p = url.pathname, t = url.searchParams.get("t") || "ishlar";
-  const tabs = cur => `<div class="tabs">${[["ishlar", "📁 Hujjatlarim"], ["balans", "📦 Obuna va to'lov"], ["profil", "👤 Profil"]].map(([k, l]) => `<a class="${k === cur ? "on" : ""}" href="/kabinet?t=${k}">${l}</a>`).join("")}<a href="/yaratish" style="margin-left:auto">✨ Yaratish</a></div>`;
+  const p = url.pathname, t = url.searchParams.get("t") || "panel";
+  const tabs = () => "";
+  const name = me?.display_name || me?.name || "Foydalanuvchi";
+  const kpage = (title, cur, body) => page(title, kbShell(cur, me, name, body), { me, user: true });
 
   // Ko'rinishni o'zgartirish
   if (p === "/kabinet/vis" && request.method === "POST") {
@@ -215,10 +259,15 @@ async function kabinet(request, env, url, from, me) {
     }
     const ids = (await env.DB.prepare("SELECT provider FROM identities WHERE user_id = ?").bind(from.id).all()).results.map(r => r.provider);
     const ways = [...(isWebId(from.id) ? [] : ["Telegram"]), ...(ids.includes("google") ? ["Google"] : []), ...(ids.includes("phone") ? ["Telefon raqam"] : [])];
-    return page("Profil", `<h1>Kabinet</h1>${tabs("profil")}<div class="box" style="max-width:560px">
-<h2 style="margin-top:0">Muallif ismi</h2><p class="mut">Ommaviy qilgan materiallaringiz katalogda shu ism bilan chiqadi. Telefon, email va Telegram ma'lumotlaringiz ko'rsatilmaydi.</p>
-${err ? `<p class="err">${esc(err)}</p>` : ""}<form method="post" class="q" action="/kabinet?t=profil&next=${encodeURIComponent(next)}"><input name="name" required minlength="3" maxlength="40" value="${esc(me?.display_name || me?.name || "")}" placeholder="Masalan: Mohinur Karimova"><button>Saqlash</button></form>
-<p class="mut" style="font-size:14px">Kirish usuli: ${ways.join(", ") || "—"}</p><div class="row"><a class="btn alt" href="/chiqish">Chiqish</a></div></div>`, { me, user: true });
+    const nW = (await env.DB.prepare("SELECT COUNT(*) AS n FROM works WHERE user_id = ?").bind(from.id).first())?.n || 0;
+    return kpage("Profil", "profil", `<div class="pgrid">
+<div class="box pf"><div class="pfh"><span class="av big">${esc(initialOf(name))}</span><div><b>${esc(name)}</b><small>${ways.map(w => `<span class="tag">${w === "Google" ? "🔵" : w === "Telegram" ? "✈️" : "📱"} ${w}</span>`).join(" ") || ""}</small></div></div>
+<h3>✏️ Muallif ismi</h3><p class="mut" style="font-size:14px">Ommaviy materiallaringiz katalogda shu ism bilan chiqadi. Telefon, email va Telegram ma'lumotlaringiz hech kimga ko'rsatilmaydi.</p>
+${err ? `<p class="err">${esc(err)}</p>` : ""}<form method="post" class="nmf" action="/kabinet?t=profil&next=${encodeURIComponent(next)}"><input name="name" required minlength="3" maxlength="40" value="${esc(me?.display_name || me?.name || "")}" placeholder="Masalan: Mohinur Karimova"><button class="btn">Saqlash</button></form></div>
+<div class="side"><div class="box"><h3>📦 Obuna</h3>${planBox(me)}<a class="btn wide" style="margin-top:12px" href="/kabinet?t=balans">${planActive(me) && me.plan !== "free" ? "Uzaytirish" : "Obuna tanlash"}</a></div>
+<div class="box"><h3>📊 Hisob</h3><div class="kv"><span>Materiallar</span><b>${nW} ta</b></div><div class="kv"><span>Kirish usuli</span><b>${ways.join(", ") || "—"}</b></div>
+<div class="kv"><span>Hujjatlar</span><b><a href="/kabinet?t=ishlar">Ochish →</a></b></div></div>
+<a class="btn out wide" href="/chiqish">↩ Hisobdan chiqish</a></div></div>`);
   }
   // Balans va to'lov
   if (t === "balans") {
@@ -227,7 +276,7 @@ ${err ? `<p class="err">${esc(err)}</p>` : ""}<form method="post" class="q" acti
     const chk = (await env.DB.prepare("SELECT id, credits, status, created FROM checks WHERE user_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 5").bind(from.id).all()).results;
     const msg = url.searchParams.get("msg"), paid = url.searchParams.get("paid");
     const card = String(env.CARD_INFO || "").trim(), num = (card.match(/[\d ]{16,23}/) || [""])[0].replace(/\s+/g, ""), holder = card.replace(/[\d ]{16,23}/, "").trim();
-    return page("Balans", `<h1>Kabinet</h1>${tabs("balans")}
+    return kpage("Obuna", "balans", `
 <style>.pk{display:flex;gap:8px;flex-wrap:wrap}.pk label{cursor:pointer}.pk input{display:none}.pk span{display:inline-block;padding:11px 16px;border:1.5px solid var(--line);border-radius:12px;font-weight:800;background:#fff}
 .pk input:checked+span{border-color:var(--acc);background:#eef2ff;color:var(--acc)}.bal{font-size:34px;font-weight:900}.pm{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}@media(max-width:760px){.pm{grid-template-columns:1fr}}
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}.pl{position:relative;background:#fff;border:2px solid var(--line);border-radius:20px;padding:20px;text-align:center}.pl.best{border-color:var(--acc);box-shadow:0 20px 40px -24px rgba(58,91,255,.6)}.pl i{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-style:normal;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:12px;font-weight:800;padding:4px 12px;border-radius:20px}.pl b{font:900 20px Nunito,sans-serif}.pl .pr{font:900 28px Nunito,sans-serif;color:var(--acc);margin:6px 0}.pl .it{font-weight:800}@media(max-width:760px){.plans{grid-template-columns:1fr}}
@@ -251,12 +300,25 @@ ${hist.length ? `<h2>So'nggi to'lovlar</h2><div class="box">${hist.map(h => `<di
   }
   // Hujjatlarim
   const rows = (await env.DB.prepare("SELECT id, kind, title, created, vis, views FROM works WHERE user_id = ? ORDER BY id DESC LIMIT 200").bind(from.id).all()).results;
-  const item = async w => { const v = w.vis || "private";
-    return `<div class="card"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(String(w.created || "").slice(0, 16))}${v !== "private" ? ` · 👁 ${w.views || 0}` : ""}</span>
-<form method="post" action="/kabinet/vis" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" onsubmit="return this.vis.value!=='public'||confirm('Ommaviy qilsangiz, barcha foydalanuvchilar bu materialni katalogda ko\\'radi. Davom etasizmi?')"><input type="hidden" name="id" value="${w.id}">
-<select name="vis" onchange="this.form.requestSubmit()" style="padding:7px;border-radius:9px;border:1px solid var(--line)">${Object.entries(VIS).map(([k, x]) => `<option value="${k}"${k === v ? " selected" : ""}>${x.icon} ${x.label}</option>`).join("")}</select>
-<a class="btn sm alt" href="/w/${w.id}">👁 Ochish</a><a class="btn sm alt" href="/w/${w.id}/fayl">⬇️</a></form></div>`; };
-  return page("Hujjatlarim", `<h1>Kabinet</h1>${tabs("ishlar")}
-<p class="mut">🔒 maxfiy — faqat siz · 🔗 havola orqali — havolani olgan odam · 🌍 ommaviy — katalogda hammaga</p>
-${rows.length ? `<div class="grid">${(await Promise.all(rows.map(item))).join("")}</div>` : `<div class="empty">Hali hujjatlaringiz yo'q.<div class="row" style="justify-content:center"><a class="btn" href="/yaratish">✨ Birinchi materialni yaratish</a></div></div>`}`, { me, user: true });
+  const KC = { pres: ["#eaf0ff", "#3a5bff"], mustaqil: ["#e7f8ef", "#12b76a"], referat: ["#fff3e3", "#ff8a00"], kurs: ["#f1ebff", "#7c4dff"], oyin: ["#ffe9f1", "#ff4d8d"] };
+  const item = w => { const v = w.vis || "private", c = KC[w.kind] || ["#eef2f7", "#5d6b82"];
+    return `<div class="wk" data-k="${esc(w.kind)}"><span class="wi" style="background:${c[0]};color:${c[1]}">${KINDS[w.kind]?.icon || "📄"}</span><div class="wb"><small style="color:${c[1]}">${esc(KINDS[w.kind]?.label || w.kind)}</small><b>${esc(w.title)}</b>
+<span class="mut">${esc(String(w.created || "").slice(0, 16))}${v !== "private" ? ` · 👁 ${w.views || 0}` : ""}</span>
+<form method="post" action="/kabinet/vis" class="wf" onsubmit="return this.vis.value!=='public'||confirm('Ommaviy qilsangiz, barcha foydalanuvchilar bu materialni katalogda ko\\'radi. Davom etasizmi?')"><input type="hidden" name="id" value="${w.id}">
+<select name="vis" onchange="this.form.requestSubmit()">${Object.entries(VIS).map(([k, x]) => `<option value="${k}"${k === v ? " selected" : ""}>${x.icon} ${x.label}</option>`).join("")}</select>
+<a class="btn sm" href="/w/${w.id}">👁 Ochish</a><a class="btn sm alt" href="/w/${w.id}/fayl" title="Yuklab olish">⬇️</a></form></div></div>`; };
+  if (t === "ishlar") {
+    const kinds = [...new Set(rows.map(r => r.kind))];
+    return kpage("Hujjatlarim", "ishlar", rows.length ? `<div class="flt"><button class="on" data-f="">Hammasi · ${rows.length}</button>${kinds.map(k => `<button data-f="${esc(k)}">${KINDS[k]?.icon || "📄"} ${esc(KINDS[k]?.label || k)} · ${rows.filter(r => r.kind === k).length}</button>`).join("")}</div>
+<div class="wl">${rows.map(item).join("")}</div><p class="mut" style="font-size:13px;margin-top:14px">🔒 maxfiy — faqat siz · 🔗 havola orqali — havolani olgan odam · 🌍 ommaviy — katalogda hammaga</p>
+<script>document.querySelectorAll('.flt button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.flt button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.wk').forEach(w=>w.style.display=!b.dataset.f||w.dataset.k===b.dataset.f?'':'none')})</script>`
+      : `<div class="empty"><img src="/art/site/owl.webp" alt="" style="height:120px"><p>Hali hujjatlaringiz yo'q.</p><a class="btn" href="/yaratish">✨ Birinchi materialni yaratish</a></div>`);
+  }
+  // Bosh panel
+  const pubN = rows.filter(r => r.vis === "public").length, views = rows.reduce((a, r) => a + (r.views || 0), 0);
+  const quick = [["pres", "prezentatsiya"], ["mustaqil", "mustaqil-ish"], ["referat", "referat"], ["kurs", "kurs-ishi"], ["oyin", "oyinlar"]];
+  return kpage("Bosh panel", "panel", `<div class="hello"><div><h2>Salom, ${esc(name.split(" ")[0])}! 👋</h2><p>Bugun qanday material tayyorlaymiz?</p></div><img src="/art/site/owl.webp" alt=""></div>
+<div class="sts"><div class="box">${planBox(me)}</div><div class="box st"><span>📁</span><b>${rows.length}</b><small>material</small></div><div class="box st"><span>🌍</span><b>${pubN}</b><small>ommaviy</small></div><div class="box st"><span>👁</span><b>${views}</b><small>ko'rishlar</small></div></div>
+<h3 class="kh">✨ Tez yaratish</h3><div class="qk">${quick.map(([k, sl]) => `<a href="/yaratish?k=${k}"><img src="/art/site/ic-${sl}.webp" alt="" loading="lazy"><b>${esc(k === "oyin" ? "Sinf o'yini" : KINDS[k]?.label || k)}</b></a>`).join("")}</div>
+<h3 class="kh">🕘 So'nggi materiallar ${rows.length ? `<a href="/kabinet?t=ishlar">hammasi →</a>` : ""}</h3>${rows.length ? `<div class="wl">${rows.slice(0, 4).map(item).join("")}</div>` : `<div class="empty"><img src="/art/site/owl.webp" alt="" style="height:110px"><p>Hali material yo'q — birinchisini yarating!</p><a class="btn" href="/yaratish">✨ Yaratish</a></div>`}`);
 }

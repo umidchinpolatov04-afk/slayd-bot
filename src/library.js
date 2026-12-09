@@ -130,8 +130,13 @@ ${o.head || ""}
 <header class="top"><div class="wrap"><a class="logo" href="/"><i>E</i>EdCore</a>
 <nav><a href="/prezentatsiya">Prezentatsiya</a><a href="/mustaqil-ish">Mustaqil ish</a><a href="/kurs-ishi">Kurs ishi</a><a href="/oyinlar">O'yinlar</a><a href="/katalog">Katalog</a></nav>
 ${o.me ? `<a class="chip" href="/kabinet?t=balans">${Number(o.me.plan_until || 0) > Date.now() && o.me.plan_left > 0 ? `📦 ${o.me.plan_left} ta` : `💰 ${Number(o.me.credits || 0).toLocaleString("ru-RU").replace(/,/g, " ")} so'm`}</a><a class="btn sm" href="/kabinet">Kabinet</a>` : `<a class="btn sm" href="/kabinet">Kabinet</a>`}
-<details class="mnav"><summary aria-label="Menyu">☰</summary><div><a href="/prezentatsiya">📊 Prezentatsiya</a><a href="/mustaqil-ish">📝 Mustaqil ish</a><a href="/referat">📄 Referat</a><a href="/kurs-ishi">📚 Kurs ishi</a><a href="/oyinlar">🎮 Sinf o'yinlari</a><a href="/katalog">🌍 Katalog</a><a href="/kabinet">👤 Kabinet</a></div></details></div></header>
+<details class="mnav"><summary aria-label="Menyu"><span></span><span></span><span></span></summary><div class="sheet">
+${o.me ? `<a class="mu" href="/kabinet"><i>${esc(String(o.me.display_name || o.me.name || "E").trim()[0] || "E").toUpperCase()}</i><span><b>${esc(o.me.display_name || o.me.name || "Kabinet")}</b><small>${Number(o.me.plan_until || 0) > Date.now() && o.me.plan_left > 0 ? `📦 ${o.me.plan_left} ta material qoldi` : "Kabinetga o'tish"}</small></span></a>` : `<a class="btn wide" href="/kirish">Kirish / Ro'yxatdan o'tish</a>`}
+<small class="sh">Xizmatlar</small><div class="tl">${[["prezentatsiya", "Prezentatsiya"], ["mustaqil-ish", "Mustaqil ish"], ["referat", "Referat"], ["kurs-ishi", "Kurs ishi"], ["oyinlar", "Sinf o'yinlari"]].map(([sl, l]) => `<a href="/${sl}"><img src="/art/site/ic-${sl}.webp" alt="" loading="lazy">${l}</a>`).join("")}<a href="/katalog"><b>🌍</b>Katalog</a></div>
+<small class="sh">Boshqa</small><a class="ln" href="/yaratish">✨ Yangi material yaratish</a>${o.me ? `<a class="ln" href="/kabinet?t=ishlar">📁 Hujjatlarim</a><a class="ln" href="/kabinet?t=balans">📦 Obuna</a>` : `<a class="ln" href="/#narx">📦 Obuna narxlari</a>`}</div></details></div></header>
 <main class="${o.full ? "" : "wrap"}">${body}</main>
+<nav class="bbar"><a href="/"><b>🏠</b>Bosh</a><a href="/oyinlar"><b>🎮</b>O'yinlar</a><a class="mid" href="/yaratish"><b>✨</b>Yaratish</a><a href="/katalog"><b>🌍</b>Katalog</a><a href="${o.me || o.user ? "/kabinet" : "/kirish"}"><b>👤</b>${o.me || o.user ? "Kabinet" : "Kirish"}</a></nav>
+<script>(()=>{const p=location.pathname;document.querySelectorAll('.bbar a').forEach(a=>{const h=a.getAttribute('href');if(h===p||(h!=='/'&&p.startsWith(h)))a.classList.add('on')})})()</script>
 <footer><div class="wrap"><div><a class="logo" href="/"><i>E</i>EdCore</a><p class="mut" style="margin:8px 0 0">O'qituvchilar va talabalar uchun AI platforma.<br>Prezentatsiya, mustaqil ish, kurs ishi va sinf o'yinlari.</p></div>
 <div class="fl" style="flex-direction:column;gap:6px"><b>Xizmatlar</b><a href="/prezentatsiya">Prezentatsiya</a><a href="/mustaqil-ish">Mustaqil ish</a><a href="/referat">Referat</a><a href="/kurs-ishi">Kurs ishi</a><a href="/oyinlar">Sinf o'yinlari</a></div>
 <div class="fl" style="flex-direction:column;gap:6px"><b>EdCore</b><a href="/katalog">Katalog</a><a href="/kabinet">Kabinet</a><a href="/maxfiylik">Maxfiylik siyosati</a><a href="/shartlar">Foydalanish shartlari</a></div></div><div class="wrap mut" style="margin-top:18px;font-size:13px">© 2026 EdCore · edcore.uz</div></footer>${o.tail || ""}</body></html>`,
@@ -168,10 +173,22 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:16px;ba
 .note{padding:12px 14px;border-radius:12px;background:#fff8e1;border:1px solid #ffe08a;font-size:14px}.err{color:var(--bad);font-weight:600}
 footer{border-top:1px solid var(--line);background:#fff;padding:34px 0 22px;font-size:14px}footer .wrap{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}footer b{color:var(--ink)}
 footer .fl{display:flex;gap:16px;flex-wrap:wrap}footer a{text-decoration:none;color:var(--mut)}
-.mnav{display:none;position:relative}.mnav summary{list-style:none;cursor:pointer;font-size:24px;padding:4px 8px;border-radius:10px}.mnav summary::-webkit-details-marker{display:none}
-.mnav div{position:absolute;right:0;top:44px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;display:grid;min-width:220px;box-shadow:0 20px 40px -20px rgba(20,33,61,.4)}
-.mnav div a{padding:10px 12px;border-radius:10px;text-decoration:none;font-weight:700}.mnav div a:hover{background:#eef2ff}
-@media(max-width:900px){.mnav{display:block}nav{display:none}header.top .wrap{justify-content:space-between}.chip{display:none}}`;
+.mnav{display:none;position:relative}.mnav summary{list-style:none;cursor:pointer;width:42px;height:42px;border-radius:12px;background:#f1f4fb;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px}.mnav summary::-webkit-details-marker{display:none}
+.mnav summary span{width:18px;height:2.5px;border-radius:2px;background:var(--ink);transition:transform .2s,opacity .2s}.mnav[open] summary span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}.mnav[open] summary span:nth-child(2){opacity:0}.mnav[open] summary span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+.mnav .sheet{position:fixed;left:10px;right:10px;top:72px;max-height:calc(100vh - 160px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:0 30px 60px -20px rgba(20,33,61,.45);animation:shin .18s ease-out}
+@keyframes shin{from{opacity:0;transform:translateY(-8px)}}
+.sheet .sh{display:block;font-weight:800;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin:14px 4px 8px}
+.sheet .tl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sheet .tl a{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px 4px;border-radius:16px;background:#f6f8ff;text-decoration:none;font-weight:700;font-size:12.5px}
+.sheet .tl img{width:44px;height:44px;object-fit:contain}.sheet .tl b{font-size:30px;line-height:44px}
+.sheet .ln{display:block;padding:12px;border-radius:12px;text-decoration:none;font-weight:700}.sheet .ln:hover{background:#f4f6ff}
+.sheet .mu{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:linear-gradient(120deg,#eef1ff,#f4ecff);text-decoration:none}.sheet .mu i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;font:900 20px Nunito,sans-serif;font-style:normal;background:linear-gradient(135deg,var(--acc),var(--acc2) 60%,var(--pink))}
+.sheet .mu b{display:block}.sheet .mu small{color:var(--mut)}
+.bbar{display:none}
+@media(max-width:900px){.bbar{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 16px 40px -16px rgba(20,33,61,.45);justify-content:space-around}
+.bbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;font-size:11px;font-weight:700;color:var(--mut);padding:4px 0;border-radius:14px}.bbar a b{font-size:20px;line-height:1.2;filter:grayscale(.4)}
+.bbar a.on{color:var(--acc)}.bbar a.on b{filter:none}.bbar a.mid b{width:46px;height:46px;margin-top:-22px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 10px 20px -8px rgba(58,91,255,.8);filter:none;font-size:22px}
+body{padding-bottom:84px}footer{padding-bottom:20px}}
+@media(max-width:900px){.mnav{display:block}header.top nav{display:none}header.top .wrap{justify-content:space-between}.chip,header.top .btn.sm{display:none}}`;
 
 const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(w.display_name || "Muallif")} · 👁 ${w.views || 0}</span></a>`;
 
