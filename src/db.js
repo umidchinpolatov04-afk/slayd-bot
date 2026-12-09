@@ -213,10 +213,10 @@ export const clearSources = (env, userId) => env.DB.prepare("DELETE FROM sources
 
 // ---------------- Obunalar (haftalik, oylik, yillik) ----------------
 // Har bir obuna: muddat (kun) va shu muddatda yaratish mumkin bo'lgan materiallar soni. credits = 0 (balansga pul tushmaydi).
-// O'zgartirish: Cloudflare o'zgaruvchisi PLANS = [{"id":"pw","name":"Haftalik","days":7,"items":15,"som":15000,"stars":120}, ...]
+// O'zgartirish: Cloudflare o'zgaruvchisi PLANS = [{"id":"pw","name":"Haftalik","days":7,"items":15,"som":25000,"stars":200}, ...]
 export const DEFAULT_PLANS = [
-  { id: "pw", name: "Haftalik", days: 7, items: 15, som: 15000, stars: 120, credits: 0 },
-  { id: "pm", name: "Oylik", days: 30, items: 50, som: 50000, stars: 400, credits: 0 },
+  { id: "pw", name: "Haftalik", days: 7, items: 15, som: 25000, stars: 200, credits: 0 },
+  { id: "pm", name: "Oylik", days: 30, items: 35, som: 50000, stars: 400, credits: 0 },
   { id: "py", name: "Yillik", days: 365, items: 350, som: 350000, stars: 2800, credits: 0 },
 ];
 export function packages(env) {
