@@ -128,7 +128,7 @@ const HERO_FALLBACK = `<div class="stage3d">
 <div class="fl3" style="width:24%;aspect-ratio:1;bottom:0;right:0;--r:-6deg;animation-delay:-.5s"><b>🎮</b></div></div>`;
 
 const svcCard = (slug, env) => { const s = SERVICES[slug], k = KINDS[s.kind];
-  return `<a href="/${slug}" class="rv"><span class="ic" style="background:${s.bg}">${art("ic-" + slug, k.label, s.icon)}</span><b>${esc(k.label)}</b><p>${esc(s.lead)}</p><span class="pr" style="color:${s.color}">${som(costOf(env, s.kind))} dan →</span></a>`; };
+  return `<a href="/${slug}" class="rv"><span class="ic" style="background:${s.bg}">${art("ic-" + slug, k.label, s.icon)}</span><b>${esc(k.label)}</b><p>${esc(s.lead)}</p><span class="pr" style="color:${s.color}">Batafsil →</span></a>`; };
 
 const faqHtml = list => `<div class="faq">${list.map(([q, a]) => `<details class="rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
 const faqLd = list => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: list.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }).replace(/</g, "\\u003c")}</script>`;
@@ -178,7 +178,7 @@ ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashga
 <p style="text-align:center;margin-top:20px"><a class="btn alt" href="/katalog">Barcha materiallar →</a></p></div></section>` : ""}
 
 <section class="sec tint"><div class="wrap"><h2>Obuna narxlari</h2><p class="sub">Bitta obuna — barcha xizmatlar: prezentatsiya, mustaqil ish, referat, kurs ishi va sinf o'yinlari.</p>
-<div class="price">${packages(env).filter(p => p.items).map((p, i) => `<div class="rv" style="${i === 1 ? "border:2px solid var(--acc);box-shadow:0 24px 48px -26px rgba(58,91,255,.6)" : ""}">${i === 1 ? `<span class="badge" style="margin-bottom:6px">⭐ Eng qulay</span><br>` : ""}<span class="mut" style="font-weight:800;font-size:18px">${esc(p.name)}</span><b style="color:var(--acc)">${som(p.som)}</b><p style="font-weight:800;margin:4px 0">${p.items} ta material</p><p class="mut" style="font-size:14px;margin:0">${p.days} kun · 1 ta ≈ ${som(Math.round(p.som / p.items))}</p><a class="btn ${i === 1 ? "" : "alt"}" style="margin-top:12px" href="/kabinet?t=balans">Tanlash</a></div>`).join("")}</div></div></section>
+<div class="price"><div class="rv"><span class="mut" style="font-weight:800;font-size:18px">Bepul akkaunt</span><b style="color:#16a34a">0 so'm</b><p style="font-weight:800;margin:4px 0">1 ta material</p><p class="mut" style="font-size:14px;margin:0">Google orqali kirgach, darhol</p><a class="btn alt" style="margin-top:12px" href="/kirish?next=/yaratish">Boshlash</a></div>${packages(env).filter(p => p.items).map((p, i) => `<div class="rv" style="${i === 1 ? "border:2px solid var(--acc);box-shadow:0 24px 48px -26px rgba(58,91,255,.6)" : ""}">${i === 1 ? `<span class="badge" style="margin-bottom:6px">⭐ Eng qulay</span><br>` : ""}<span class="mut" style="font-weight:800;font-size:18px">${esc(p.name)}</span><b style="color:var(--acc)">${som(p.som)}</b><p style="font-weight:800;margin:4px 0">${p.items} ta material</p><p class="mut" style="font-size:14px;margin:0">${p.days} kun · 1 ta ≈ ${som(Math.round(p.som / p.items))}</p><a class="btn ${i === 1 ? "" : "alt"}" style="margin-top:12px" href="/kabinet?t=balans">Tanlash</a></div>`).join("")}</div></div></section>
 
 <section class="sec"><div class="wrap"><h2>Ko'p beriladigan savollar</h2><p class="sub"> </p>${faqHtml(GENERAL_FAQ)}</div></section>
 <section class="sec" style="padding-top:0"><div class="wrap"><div class="band rv"><img class="owl" src="/art/site/owl.webp" alt="EdCore boyo'g'lisi" loading="lazy"><h2 style="flex:1">Ertangi darsingiz uchun material — hozir</h2><a class="btn" href="#yarat">✨ Boshlash</a></div></div></section>${REVEAL}`;
@@ -197,7 +197,7 @@ export async function servicePage(env, me, slug) {
 <div class="feat" style="grid-template-columns:1fr">${Object.values(GAMES).slice(0, 8).map(g => `<div style="padding:14px 16px"><b style="margin:0">${g.icon} ${esc(g.label)}</b><p>${esc(g.about || "")}</p></div>`).join("")}</div></div></div></section>` : "";
   const body = `<style>${CREATOR_CSS}${HOME_CSS}</style>
 <section class="hero"><div class="wrap hgrid"><div><span class="badge" style="color:${s.color}">${s.icon} ${esc(k.label)}</span><h1>${esc(s.h1)}</h1><p class="l">${esc(s.lead)}</p>
-<div class="cta"><a class="btn" href="#yarat">✨ Yaratish — ${som(costOf(env, s.kind))}</a></div><div class="trust"><span>⚡ Bir necha daqiqada</span><span>🇺🇿 O'zbek, rus, ingliz</span></div></div>
+<div class="cta"><a class="btn" href="#yarat">✨ Bepul sinab ko'ring</a></div><div class="trust"><span>⚡ Bir necha daqiqada</span><span>🇺🇿 O'zbek, rus, ingliz</span></div></div>
 <div class="rv on">${art("ic-" + slug, k.label, `<div class="stage3d"><div class="fl3" style="inset:14%;border-radius:40px;background:${s.bg}"><b style="font-size:clamp(90px,14vw,170px)">${s.icon}</b></div></div>`, "stage3d")}</div></div></section>
 <section class="sec" id="yarat" style="padding-top:20px"><div class="wrap"><div style="max-width:860px;margin:0 auto">${creatorHtml(meta(env), me, { kind: s.kind })}</div></div></section>
 <section class="sec tint"><div class="wrap"><h2>Imkoniyatlar</h2><p class="sub"> </p><div class="feat">${s.feats.map(([i, t, d]) => `<div class="rv"><span>${i}</span><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join("")}</div></div></section>
@@ -205,7 +205,7 @@ ${extra}
 <section class="sec"><div class="wrap"><h2>Savol-javob</h2><p class="sub"> </p>${faqHtml(s.faq)}</div></section>
 <section class="sec tint"><div class="wrap"><h2>Boshqa xizmatlar</h2><p class="sub"> </p><div class="svc">${others.map(x => svcCard(x, env)).join("")}</div></div></section>${REVEAL}`;
   return page(s.h1, body, { me, user: !!me, full: true, canonical: `/${slug}`, fullTitle: s.title, desc: s.desc,
-    head: faqLd(s.faq) + `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "Service", name: s.h1, provider: { "@type": "Organization", name: "EdCore", url: "https://edcore.uz/" }, areaServed: "UZ", description: s.desc, offers: { "@type": "Offer", price: costOf(env, s.kind), priceCurrency: "UZS" } }).replace(/</g, "\\u003c")}</script>` });
+    head: faqLd(s.faq) + `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "Service", name: s.h1, provider: { "@type": "Organization", name: "EdCore", url: "https://edcore.uz/" }, areaServed: "UZ", description: s.desc, offers: { "@type": "Offer", price: 0, priceCurrency: "UZS", description: "1 ta material bepul, keyin obuna" } }).replace(/</g, "\\u003c")}</script>` });
 }
 
 // ---------------- SEO fayllari ----------------

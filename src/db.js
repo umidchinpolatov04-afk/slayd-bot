@@ -34,7 +34,7 @@ const COLUMNS = {
     credits: "INTEGER DEFAULT 0", total: "INTEGER DEFAULT 0", busy_until: "INTEGER DEFAULT 0", blocked: "INTEGER DEFAULT 0",
     title_info: "TEXT", pending_pkg: "TEXT", pending_at: "INTEGER DEFAULT 0",
     ref_by: "INTEGER", ref_paid: "INTEGER DEFAULT 0", blocked_bot: "INTEGER DEFAULT 0", lang: "TEXT",
-    display_name: "TEXT", akey: "TEXT", plan: "TEXT", plan_until: "INTEGER DEFAULT 0", plan_left: "INTEGER DEFAULT 0" },
+    display_name: "TEXT", akey: "TEXT", plan: "TEXT", plan_until: "INTEGER DEFAULT 0", plan_left: "INTEGER DEFAULT 0", free_given: "INTEGER DEFAULT 0" },
   logs: { user_id: "INTEGER", topic: "TEXT", slides: "INTEGER", ok: "INTEGER", created: "TEXT", err: "TEXT", kind: "TEXT", cost: "INTEGER" },
   payments: { som: "INTEGER DEFAULT 0", method: "TEXT" },
   sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
@@ -228,6 +228,11 @@ export const pkgName = p => p?.items ? `${p.name} obuna — ${p.items} ta materi
 export const planUnits = kind => kind === "toplam" ? 5 : kind === "edit" ? 0 : 1;
 export const planActive = u => !!u && Number(u.plan_until || 0) > Date.now() && Number(u.plan_left || 0) > 0;
 export const planCovers = (u, kind) => planActive(u) && Number(u.plan_left) >= planUnits(kind);
+// Saytdagi bepul akkaunt: faqat sayt (Google) foydalanuvchilariga, bir martalik 1 ta material
+export const FREE_ITEMS = 1;
+export const grantWebFree = async (env, id) => { await ensureSchema(env); return env.DB.prepare("UPDATE users SET plan = 'free', plan_until = ?, plan_left = ?, free_given = 1 WHERE id = ? AND COALESCE(free_given, 0) = 0 AND COALESCE(plan_until, 0) < ?")
+  .bind(Date.now() + 3650 * 86400e3, FREE_ITEMS, id, Date.now()).run(); };
+export const isFreePlan = u => u?.plan === "free";
 export const planUntilText = u => new Date(Number(u.plan_until) + 5 * 3600e3).toISOString().slice(0, 10).split("-").reverse().join(".");
 
 export async function addPayment(env, userId, pkg, chargeId, method = "stars") {
@@ -237,9 +242,10 @@ export async function addPayment(env, userId, pkg, chargeId, method = "stars") {
   const ins = env.DB.prepare("INSERT INTO payments (user_id, pkg, credits, stars, som, method, charge_id, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(userId, pkg.id, pkg.credits || 0, method === "stars" ? pkg.stars : 0, method === "stars" ? 0 : (pkg.som || 0), method, chargeId, nowLocal());
   if (plan) { // obunani faollashtirish yoki uzaytirish: muddat qo'shiladi, materiallar soni qo'shiladi
-    const u = await env.DB.prepare("SELECT plan_until, plan_left FROM users WHERE id = ?").bind(userId).first();
-    const now = Date.now(), active = Number(u?.plan_until || 0) > now;
-    const until = (active ? Number(u.plan_until) : now) + plan.days * 86400e3, left = (active ? Number(u.plan_left || 0) : 0) + plan.items;
+    const u = await env.DB.prepare("SELECT plan, plan_until, plan_left FROM users WHERE id = ?").bind(userId).first();
+    const now = Date.now(), live = Number(u?.plan_until || 0) > now, free = live && u.plan === "free", active = live && !free;
+    // Bepul akkauntning ishlatilmagan materiali yo'qolmaydi, muddat esa bugundan hisoblanadi
+    const until = (active ? Number(u.plan_until) : now) + plan.days * 86400e3, left = (live ? Number(u.plan_left || 0) : 0) + plan.items;
     await env.DB.batch([ins, env.DB.prepare("UPDATE users SET plan = ?, plan_until = ?, plan_left = ? WHERE id = ?").bind(plan.id, until, left, userId)]);
     return true;
   }

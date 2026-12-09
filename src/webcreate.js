@@ -35,7 +35,7 @@ export const creatorHtml = (meta, me, opts = {}) => `<div class="cr" id="cr">
 <div id="msg" style="margin-top:10px"></div></div>
 <div class="job" id="job" hidden></div>
 <script>
-const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0 } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"};
+const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0, free: me.plan === "free" } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"};
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU').replace(/,/g,' ')+" so'm";
 const LANGS=[['uz',"O'zbek"],['uzc','Ўзбек'],['ru','Русский'],['en','English']];
@@ -61,7 +61,7 @@ function draw(){
   $('opts').innerHTML=h;
   const c=K(k).cost;
   const can=ME&&(ME.plan>=1||ME.credits>=c);
-  $('pr').innerHTML=ME&&ME.plan?'📦 Obuna: <b>'+ME.plan+' ta</b> <span class="mut">material qoldi</span>':'Narxi: <b>'+fmt(c)+'</b>'+(ME?' · <span class="mut">Balans: '+fmt(ME.credits)+'</span>':' <span class="mut">yoki obuna bilan</span>');
+  $('pr').innerHTML=!ME?'🎁 Ro‘yxatdan o‘ting — <b>1 ta material bepul</b>':ME.plan?(ME.free?'🎁 Bepul akkaunt: <b>'+ME.plan+' ta</b> <span class="mut">material</span>':'📦 Obuna: <b>'+ME.plan+' ta</b> <span class="mut">material qoldi</span>'):(can?'<span class="mut">Balansingizdan foydalaniladi</span>':'📦 <b>Obuna kerak</b> <span class="mut">— haftalik, oylik yoki yillik</span>');
   $('go').textContent=ME?(can?'✨ Yaratish':'📦 Obuna olish'):'✨ Kirib, yaratish';
   save();
 }

@@ -4,7 +4,7 @@
 //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET — Google Cloud Console → OAuth client (Web), redirect: https://edcore.uz/auth/google
 //   ESKIZ_EMAIL, ESKIZ_PASSWORD (+ ixtiyoriy ESKIZ_FROM, standart 4546) — notify.eskiz.uz SMS xizmati
 import { nowLocal, today } from "./util.js";
-import { welcomeCredits } from "./db.js";
+import { welcomeCredits, grantWebFree } from "./db.js";
 
 export const WEB_BASE = -900000000000000;
 export const isWebId = id => Number(id) <= WEB_BASE;
@@ -21,13 +21,14 @@ export async function ensureAuthSchema(env) {
 export async function userForIdentity(env, provider, sub, name) {
   await ensureAuthSchema(env);
   const row = await env.DB.prepare("SELECT user_id FROM identities WHERE provider = ? AND sub = ?").bind(provider, sub).first();
-  if (row) return row.user_id;
+  if (row) { if (isWebId(row.user_id)) await grantWebFree(env, row.user_id).catch(() => {}); return row.user_id; }
   const min = (await env.DB.prepare("SELECT MIN(id) AS m FROM users WHERE id <= ?").bind(WEB_BASE).first())?.m;
   const id = min ? min - 1 : WEB_BASE - 1;
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO users (id, name, joined, day, credits) VALUES (?, ?, ?, ?, ?)").bind(id, String(name || "").slice(0, 80), nowLocal(), today(), welcomeCredits(env)),
+    env.DB.prepare("INSERT INTO users (id, name, joined, day, credits) VALUES (?, ?, ?, ?, ?)").bind(id, String(name || "").slice(0, 80), nowLocal(), today(), 0),
     env.DB.prepare("INSERT INTO identities (provider, sub, user_id, label, created) VALUES (?, ?, ?, ?, ?)").bind(provider, sub, id, null, nowLocal()),
   ]);
+  await grantWebFree(env, id).catch(() => {});
   return id;
 }
 
