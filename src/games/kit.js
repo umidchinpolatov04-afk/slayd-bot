@@ -13,6 +13,7 @@ const CSS = `#gkM{position:fixed;left:12px;bottom:12px;z-index:2147482000;width:
 @keyframes gkNo{0%{opacity:0}20%{opacity:1;box-shadow:inset 0 0 0 14px #e53935,inset 0 0 120px rgba(229,57,53,.5)}100%{opacity:0}}
 body.gkShake{animation:gkSh .4s}@keyframes gkSh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #gkCf{position:fixed;inset:0;z-index:2147482600;pointer-events:none}
+#gkOwl{position:fixed;right:14px;bottom:-30vh;height:clamp(110px,22vh,230px);z-index:2147481500;pointer-events:none;transition:bottom .45s cubic-bezier(.2,1.4,.4,1);filter:drop-shadow(0 12px 18px rgba(0,0,0,.35))}#gkOwl.on{bottom:10px}
 #gkPod{position:fixed;inset:0;z-index:2147482400;background:radial-gradient(circle at 50% 30%,#2b3a8f,#0e1433 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;animation:gkIn .5s;padding:2vh 3vw;color:#fff;font-family:system-ui,sans-serif}
 @keyframes gkIn{from{opacity:0}}#gkPod h2{font:900 clamp(26px,4.4vw,56px)/1.1 system-ui,sans-serif;margin:0;text-align:center;text-shadow:0 6px 0 rgba(0,0,0,.3)}
 #gkPod .pd{display:flex;align-items:flex-end;gap:clamp(8px,2vw,26px);width:min(96vw,900px);justify-content:center}
@@ -64,7 +65,8 @@ function sfx(k){if(!S.on||!ax())return;var t=S.ctx.currentTime;
  else if(k==='reveal'){nz(t,.35,.25,1200,.7,null,'bandpass');tone(hz(79),t+.15,.25,'triangle',.25)}
  else if(k==='roll'){for(var i=0;i<14;i++)nz(t+i*.05,.04,.12+i*.01,1600,.9,null,'bandpass')}
  else tone(880,t,.05,'square',.1)}
-function flash(c){var f=document.getElementById('gkFl');if(!f)return;f.className='';void f.offsetWidth;f.className=c;
+var owlT=null;function owl(p,ms){var o=document.getElementById('gkOwl');if(!o||!C.base)return;o.src=C.base+'/art/games/boy-'+p+'.webp';o.classList.add('on');clearTimeout(owlT);owlT=setTimeout(function(){o.classList.remove('on')},ms||1600)}
+function flash(c){owl(c==='ok'?'xursand':'korsat');var f=document.getElementById('gkFl');if(!f)return;f.className='';void f.offsetWidth;f.className=c;
  if(c==='no'){document.body.classList.remove('gkShake');void document.body.offsetWidth;document.body.classList.add('gkShake')}}
 function setBtn(){var b=document.getElementById('gkM');if(b)b.textContent=S.on?'🔊':'🔇'}
 function toggle(){S.on=!S.on;try{localStorage.setItem('gkSnd',S.on?'1':'0')}catch(e){}if(S.on){if(S.playing&&!S.paused)musicOn()}else musicOff();setBtn()}
@@ -82,20 +84,28 @@ function final(teams){S.playing=false;musicOff();var old=document.getElementById
   d.innerHTML='<h2>'+(tie?'🤝 Durang!':'🏆 G‘olib: '+esc(rank[0].n))+'</h2><div class="pd">'+ord.map(function(i){var t=rank[i];return '<div class="col">'+(i===0?'<div class="cup">'+cup+'</div>':'')+'<div class="nm" style="color:'+(t.c||'#fff')+';filter:brightness(1.6)">'+esc(t.n)+'</div><div class="sc">'+t.s+' ball</div><div class="bl" style="height:'+H[i]+';background:linear-gradient('+col[i]+',rgba(0,0,0,.25) 140%);animation-delay:'+(i===0?.5:i===1?.2:0)+'s">'+(i+1)+'</div></div>'}).join('')+'</div><button>Natijalar jadvali</button>'}
  document.body.appendChild(d);d.querySelector('button').onclick=function(){d.remove()};setTimeout(confetti,600)}
 window.GK={sfx:sfx,toggle:toggle,confetti:confetti,final:final,
- start:function(cb){S.playing=true;S.paused=false;S.hot=0;S.bpm=sty.bpm;countdown(function(){musicOn();cb()})},
+ start:function(cb){S.playing=true;S.paused=false;S.hot=0;S.bpm=sty.bpm;owl('salom',2600);countdown(function(){musicOn();cb()})},
  pause:function(p){S.paused=p;if(p)musicOff();else musicOn()},stopMusic:function(){S.playing=false;musicOff()},
  hot:function(on){S.hot=on?1:0;S.bpm=sty.bpm*(on?1.15:1)}};
 addEventListener('DOMContentLoaded',function(){var b=document.createElement('button');b.id='gkM';b.title='Ovoz (M)';b.onclick=toggle;document.body.appendChild(b);setBtn();
- ['gkCnt','gkFl'].forEach(function(id){var e=document.createElement('div');e.id=id;document.body.appendChild(e)});var cv=document.createElement('canvas');cv.id='gkCf';document.body.appendChild(cv)});
+ ['gkCnt','gkFl'].forEach(function(id){var e=document.createElement('div');e.id=id;document.body.appendChild(e)});var cv=document.createElement('canvas');cv.id='gkCf';document.body.appendChild(cv);if(C.base){var o=document.createElement('img');o.id='gkOwl';o.alt='';o.onerror=function(){o.remove()};document.body.appendChild(o)}});
 addEventListener('keydown',function(e){if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='m'||e.key==='M'||e.key==='ь')toggle()});
 })();`;
+
+// Sahna fonlari (public/art/games)
+const THEME = { kim: "studio", mojiza: "studio", kimmen: "studio", bellashuv: "arena", togri: "arena" };
+const themeCss = (bg, base) => `body{background:#0e1433 url(${base}/art/games/${bg}.jpg) center/cover fixed!important}
+.top h1,.top .sub,.top .sub b{color:#fff!important;text-shadow:0 2px 8px rgba(0,0,0,.7)}.top .keys,.top .keys *,.top .hint,.top .hint *{color:#e8ecff!important}
+.wm,.foot{color:rgba(255,255,255,.6)!important}`;
 
 // O'yin HTML'iga to'plamni ulash: standart sinf o'yinlari karkasi (beep/setupScreen/finalScreen/pauseT) bo'lsa
 export function withKit(html, gameId, base = "") {
   if (!html.includes("function setupScreen(") || !html.includes("function beep(t){")) return html;
-  const cfg = `<script>window.GK_CFG=${JSON.stringify({ style: GAME_STYLE[gameId] || "fun", base: String(base || "").replace(/\/$/, "") })}</script>`;
+  base = String(base || "https://edcore.uz").replace(/\/$/, "");
+  const cfg = `<script>window.GK_CFG=${JSON.stringify({ style: GAME_STYLE[gameId] || "fun", base })}</script>`;
+  const theme = THEME[gameId] ? `<style>${themeCss(THEME[gameId], base)}</style>` : "";
   return html
-    .replace("</head>", () => `<style>${CSS}</style>${cfg}<script>${JS}</script></head>`)
+    .replace("</head>", () => `<style>${CSS}</style>${theme}${cfg}<script>${JS}</script></head>`)
     .replace("function beep(t){", "function beep(t){if(window.GK)return GK.sfx(t);")
     .replace("playing=true;onStart()}", "playing=true;GK.start(onStart)}")
     .replace("pi=0;playing=true;intro()}", "pi=0;playing=true;GK.start(intro)}")

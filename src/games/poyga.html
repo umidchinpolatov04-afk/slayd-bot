@@ -49,13 +49,15 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,A
 @keyframes popin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 
 .track{display:flex;flex-direction:column;gap:10px;background:linear-gradient(#f9e7c4,#f2d49b);border-radius:24px;padding:14px;border:2px solid #e2c48a}
-.lane{position:relative;height:clamp(54px,8vh,80px);background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 2px,transparent 2px calc(100%/var(--n)));border-radius:14px;border:2px dashed rgba(160,110,40,.35)}
+.lane{position:relative;height:clamp(62px,10vh,100px);background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 2px,transparent 2px calc(100%/var(--n)));border-radius:14px;border:2px dashed rgba(160,110,40,.35)}
 .lane .nm{position:absolute;left:10px;top:4px;font-weight:900;font-size:13px;opacity:.75}
 .lane .fin{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:clamp(26px,3.4vw,42px)}
 .cam{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:clamp(34px,5vh,56px);transition:left .9s cubic-bezier(.3,1.5,.5,1);filter:drop-shadow(0 4px 0 rgba(0,0,0,.18))}
 .cam.hop{animation:hop .9s}
 @keyframes hop{30%{transform:translate(-50%,-90%)}60%{transform:translate(-50%,-40%)}}
 .cam .cm{display:inline-block;transform:scaleX(-1)}
+.cam .cmi{display:block;height:clamp(52px,8.5vh,92px);animation:gallop .5s ease-in-out infinite}.cam.hop .cmi{animation:gallop .18s ease-in-out infinite}@keyframes gallop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6%) rotate(-3deg)}}
+.cam:has(.cmi) .flag{display:none}
 .cam .flag{position:absolute;top:-6px;right:-10px;width:16px;height:16px;border-radius:50%;border:2px solid #fff}
 .cities{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#8a6420;padding:0 34px 0 6px}
 .qc{text-align:center}
@@ -78,6 +80,7 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,A
 <script>
 const DATA=__DATA__;
 const GAME="Karvon poygasi",ICON="🐪";
+const camImg=i=>{const b=window.GK_CFG&&GK_CFG.base;return b?`<img class="cmi" src="${b}/art/games/tuya-${i%5}.webp" alt="" onerror="this.outerHTML='<span class=cm>🐪</span>'">`:'<span class="cm">🐪</span>'};
 const TITLE=document.getElementById("subsrc").innerHTML;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -132,7 +135,7 @@ function restart(){setupScreen("Har bir jamoaning <b>karvoni 🐪</b> Buyuk ipak
 function load(){if(qi>=Q.length)return fin();cur=Q[qi++];opts=shuffle(cur.options.map((t,i)=>({t,ok:i===cur.answer})));phase='q';setAnswer(esc(cur.options[cur.answer]));draw()}
 const turbo=()=>qi%4===0;
 function draw(hop){
-  const lanes=TEAMS.map((t,i)=>`<div class="lane" style="--n:${STEPS}"><span class="nm" style="color:${t.c}">${esc(t.n)} · ${pos[i]}/${STEPS}</span><span class="fin">🏁</span><div class="cam${hop===i?' hop':''}" style="left:${5+pos[i]/STEPS*84}%"><span class="cm">🐪</span><span class="flag" style="background:${t.c}"></span></div></div>`).join('');
+  const lanes=TEAMS.map((t,i)=>`<div class="lane" style="--n:${STEPS}"><span class="nm" style="color:${t.c}">${esc(t.n)} · ${pos[i]}/${STEPS}</span><span class="fin">🏁</span><div class="cam${hop===i?' hop':''}" style="left:${5+pos[i]/STEPS*84}%">${camImg(i)}<span class="flag" style="background:${t.c}"></span></div></div>`).join('');
   $('app').innerHTML=header(endKey())+`<div class="track"><div class="cities">${CITY.map(c=>`<span>${c}</span>`).join('')}</div>${lanes}</div>
   <div class="card qc">${turbo()?'<span class="turbo">⚡ TURBO SAVOL: +2 qadam</span>':`<span class="pill">${qi}-savol</span>`}<div class="qq">${esc(cur.q)}</div>
   <div class="qo">${opts.map((o,i)=>`<div class="${phase==='a'&&o.ok?'ok':''}"><i>${'ABCD'[i]}</i>${esc(o.t)}</div>`).join('')}</div>
