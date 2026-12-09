@@ -117,6 +117,41 @@ img.stage3d{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;a
 .rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.on{opacity:1;transform:none}
 @media(max-width:900px){.hgrid,.game{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.steps3{grid-template-columns:1fr}.sec{padding:46px 0}}
 `;
+const CANVA_CSS = `
+.h2o{position:relative;margin:22px 0 0;border-radius:34px;padding:clamp(24px,4vw,46px);background:linear-gradient(115deg,#f3f0ff 0,#e8edff 45%,#dfe7ff 100%);display:grid;grid-template-columns:1fr 1.05fr;gap:24px;align-items:center;overflow:hidden;box-shadow:0 30px 60px -40px rgba(58,91,255,.55)}
+.h2o:before{content:"";position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(#c9b8ff,transparent 70%);right:-120px;top:-160px;opacity:.7}
+.h2o h1{font-size:clamp(30px,4.1vw,50px);line-height:1.05;margin:14px 0;letter-spacing:-1px}.h2o h1 span{display:block;color:#2f54ff;white-space:nowrap}
+.h2o h1 em{font-style:normal;display:block;background:linear-gradient(100deg,#3a2bd8,#7c4dff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.h2o p.l{font-size:18px;color:#3b4766;max-width:500px}.h2o .free{font-size:14px;color:#5b6684;margin:4px 0 0}
+.btn.yel{background:linear-gradient(180deg,#ffd34d,#ffb800);color:#1b2240;box-shadow:0 10px 22px -10px rgba(255,170,0,.8)}.btn.wht{background:#fff;color:#2f54ff;border:2px solid #dfe5ff;box-shadow:none}
+.hr{position:relative;min-height:340px}.hr img.hi{display:block;width:78%;margin:0 auto;filter:drop-shadow(0 30px 30px rgba(40,30,120,.25));animation:float 6s ease-in-out infinite}
+.fc{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-radius:16px;padding:8px 12px;text-decoration:none;color:var(--ink);box-shadow:0 18px 34px -18px rgba(30,40,110,.55);animation:float 6s ease-in-out infinite;transition:transform .2s}
+.fc img{width:40px;height:40px;object-fit:contain}.fc b{font:800 14px Nunito,sans-serif}.fc:hover{transform:scale(1.06)}
+.cv .two{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;margin-bottom:18px}
+.cv .two>*{min-width:0}.dth{min-width:0}.pnl{background:#fff;border:1px solid var(--line);border-radius:26px;padding:20px;box-shadow:0 18px 40px -34px rgba(20,33,61,.5)}
+.pnl h3{margin:0 0 14px;font:900 22px Nunito,sans-serif;color:#2f54ff;display:flex;justify-content:space-between;align-items:center;gap:10px}.pnl h3 a{font-size:14px;color:var(--mut);text-decoration:none}
+.adv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.adv div{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:16px;padding:12px}
+.adv span{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:26px}.adv b{font-size:14px;line-height:1.25}
+.svc5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.svc5 a{border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:transform .2s,box-shadow .2s}
+.svc5 a:hover{transform:translateY(-4px);box-shadow:0 18px 30px -22px rgba(20,33,61,.6)}.svc5 .ic{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:30px}.svc5 .ic img{width:90%;height:90%;object-fit:contain}
+.svc5 b{font-size:13px;line-height:1.2}.svc5 small{font-weight:800;font-size:12px}
+.how{background:linear-gradient(120deg,#5b5cff,#7c4dff 60%,#9b5cff);border:0}.how h3{color:#fff}
+.hw{display:flex;align-items:center;gap:8px}.hw>span{color:#fff;font-size:22px;opacity:.8}.hw div{flex:1;position:relative;background:#fff;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.hw img{height:56px}.how{display:flex;flex-direction:column}.hwx{flex:1;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:12px}.hwx p{color:#eef0ff;margin:0;font-size:15px;max-width:60%}.hwx img{height:110px;margin-bottom:-20px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}.hw i{position:absolute;top:8px;left:10px;width:24px;height:24px;border-radius:50%;background:#eef1ff;color:#3a5bff;font:900 13px/24px Nunito,sans-serif;font-style:normal}.hw b{font-size:13px}
+.gtl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.gt{border:1px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .2s}
+.gt:hover{transform:translateY(-4px) rotate(-2deg)}.gt span{font-size:34px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.18))}.gt small{font-weight:700;font-size:12px;line-height:1.2}
+.ths{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dth i{display:grid;width:100%;height:clamp(64px,7vw,96px);place-items:center;aspect-ratio:16/10;border-radius:14px;box-shadow:0 12px 22px -16px rgba(0,0,0,.6)}.dth em{font:900 26px Nunito,sans-serif;font-style:normal}
+.dth small{display:block;text-align:center;font-weight:700;margin-top:6px}
+.pl4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.pc{position:relative;border:1px solid var(--line);border-radius:18px;padding:16px 12px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:2px;transition:transform .2s}
+.pc:hover{transform:translateY(-4px)}.pc small{font-weight:800}.pc b{font:900 clamp(16px,1.45vw,21px) Nunito,sans-serif;color:#2f54ff;margin:6px 0;white-space:nowrap}.pc span{font-size:13px;color:var(--mut)}
+.pc.best{border:2px solid #ffc53d;background:#fffbea}.pc em{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#ffc53d;color:#1b2240;font:800 12px Nunito,sans-serif;font-style:normal;padding:3px 12px;border-radius:20px;white-space:nowrap}
+.pinc{list-style:none;padding:0;margin:16px 0;display:grid;gap:6px;color:#3b4766;font-size:15px}.faq4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start}.faq4 details{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.faq4 summary{font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq4 summary:after{content:"⌄";color:var(--acc)}.faq4 p{color:var(--mut);margin:10px 0 0}
+.owlb{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:20px}.owlb img{height:120px;animation:float 5s ease-in-out infinite}
+.owlb span{order:-1;background:#fff;border:2px solid #bcd0ff;border-radius:22px 22px 4px 22px;padding:12px 18px;font:800 16px Nunito,sans-serif;color:#2f54ff}
+@media(max-width:980px){.h2o,.cv .two{grid-template-columns:1fr}.hr{min-height:300px}.svc5{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.adv{grid-template-columns:1fr}.gtl{grid-template-columns:repeat(3,1fr)}.pl4{grid-template-columns:repeat(2,1fr)}.faq4{grid-template-columns:1fr}.fc b{display:none}.fc{padding:6px}.hw{flex-direction:column}.hw div{width:100%}.h2o h1 span{white-space:normal}.hw>span{transform:rotate(90deg)}.svc5{grid-template-columns:repeat(2,1fr)}}
+`;
 const REVEAL = `<script>(()=>{const o=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');o.unobserve(x.target)}}),{threshold:.12});document.querySelectorAll('.rv').forEach(el=>o.observe(el))})()</script>`;
 
 // Vaqtincha bosh sahifa grafikasi (3D rasm kelguncha)
@@ -148,26 +183,44 @@ export async function homePage(env, me) {
   const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 6").all()).results;
   const games = Object.values(GAMES).map(g => `<span>${g.icon} ${esc(g.label)}</span>`).join("");
   const minPkg = Math.min(...packages(env).filter(p => p.som).map(p => p.som));
-  const body = `<style>${CREATOR_CSS}${HOME_CSS}</style>
-<section class="hero"><div class="wrap hgrid"><div><span class="badge">✨ O'qituvchi va talabalar uchun AI</span>
-<h1>Mavzuni yozing — <em>dars materiali tayyor</em></h1>
-<p class="l">Prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlarini bir necha daqiqada tayyorlang.</p>
-<div class="cta"><a class="btn" href="#yarat">✨ Bepul boshlash</a><a class="btn alt" href="/oyinlar">🎮 O'yinlarni ko'rish</a></div>
-<div class="trust"><span>⚡ 1–3 daqiqada</span><span>🇺🇿 O'zbek tilida</span><span>📄 PPTX va Word</span></div></div>
-<div>${art("hero", "EdCore — o'qituvchi va o'quvchilar", HERO_FALLBACK, "stage3d")}</div></div></section>
-<div class="wrap"><div class="stats rv">${st.works >= 1000 ? `<div class="stat"><b>${round(st.works)}</b><span>yaratilgan material</span></div><div class="stat"><b>${round(st.users)}</b><span>foydalanuvchi</span></div>` : `<div class="stat"><b>1–3</b><span>daqiqada tayyor</span></div><div class="stat"><b>4</b><span>tilda: o'zbek, кирилл, rus, ingliz</span></div>`}
-<div class="stat"><b>${Object.keys(GAMES).length}</b><span>xil sinf o'yini</span></div><div class="stat"><b>11</b><span>dizayn uslubi</span></div></div></div>
+  const M = meta(env), hx = c => (String(c).startsWith("#") ? "" : "#") + c;
+  const pick = ["kim", "bellashuv", "charx", "poyga", "sirli", "arqon", "krossvord", "moslash"].filter(id => GAMES[id]);
+  const gameTiles = pick.map(id => `<a class="gt" href="/oyinlar"><span>${GAMES[id].icon}</span><small>${esc(GAMES[id].label.replace(/\?$/, ""))}</small></a>`).join("");
+  const themes = (M.themes || []).slice(0, 6).map(t => `<div class="dth"><i style="background:linear-gradient(135deg,${hx(t.c[0])} 0 45%,${hx(t.c[1])} 45% 62%,${hx(t.c[2])} 62%)"><em style="color:${hx(t.c[2])}">Aa</em></i><small>${esc(t.l)}</small></div>`).join("");
+  const plans = packages(env).filter(p => p.items);
+  const floatCard = (slug, label, pos, d) => `<a class="fc" href="/${slug}" style="${pos};animation-delay:${d}s">${art("ic-" + slug, label, SERVICES[slug].icon)}<b>${label}</b></a>`;
+  const body = `<style>${CREATOR_CSS}${HOME_CSS}${CANVA_CSS}</style>
+<div class="wrap"><section class="h2o"><div class="hl"><span class="badge">✨ O'qituvchi va talabalar uchun AI</span>
+<h1><span>Mavzuni yozing —</span><em>dars materiali tayyor</em></h1>
+<p class="l">Prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlari bir necha daqiqada.</p>
+<div class="cta"><a class="btn yel" href="${me ? "#yarat" : "/kirish?next=/yaratish"}">🎁 Bepul boshlash</a><a class="btn wht" href="/oyinlar">O'yinlarni ko'rish</a></div>
+<p class="free">🎁 Ro'yxatdan o'tganlarga <b>1 ta material bepul</b></p></div>
+<div class="hr">${art("hero", "EdCore — o'qituvchi va o'quvchilar", HERO_FALLBACK, "hi")}
+${floatCard("prezentatsiya", "Prezentatsiya", "left:-2%;top:8%", 0)}${floatCard("mustaqil-ish", "Mustaqil ish", "left:0;bottom:10%", -2)}
+${floatCard("kurs-ishi", "Kurs ishi", "right:2%;top:2%", -1)}${floatCard("referat", "Referat", "right:-3%;top:34%", -3)}${floatCard("oyinlar", "Sinf o'yinlari", "right:0;bottom:6%", -4)}</div></section></div>
 
-<section class="sec" id="yarat"><div class="wrap"><h2><img src="/art/site/owl.webp" alt="" style="height:64px;vertical-align:middle;margin-right:8px" loading="lazy">Hoziroq sinab ko'ring</h2><p class="sub">Xizmatni tanlang, mavzuni yozing — qolganini AI bajaradi.${me ? "" : " Ro'yxatdan o'tganlarga sovg'a balans beriladi."}</p>
-<div style="max-width:860px;margin:0 auto">${creatorHtml(meta(env), me)}</div></div></section>
+<section class="sec cv"><div class="wrap"><div class="two">
+<div class="pnl rv"><h3>Afzalliklar</h3><div class="adv">
+<div><span style="background:#fff4d6">⚡</span><b>Bir necha daqiqada</b></div><div><span style="background:#e6f0ff">🌐</span><b>3 tilda: o'zbek, rus, ingliz</b></div>
+<div><span style="background:#ffe9e2">📄</span><b>Word va PowerPoint fayl</b></div><div><span style="background:#ece6ff">🖥</span><b>Elektron doska uchun o'yinlar</b></div></div></div>
+<div class="pnl rv"><h3>Xizmatlar</h3><div class="svc5">${Object.keys(SERVICES).map(sl => `<a href="/${sl}"><span class="ic" style="background:${SERVICES[sl].bg}">${art("ic-" + sl, KINDS[SERVICES[sl].kind].label, SERVICES[sl].icon)}</span><b>${esc(sl === "oyinlar" ? "Sinf o'yinlari" : KINDS[SERVICES[sl].kind].label)}</b><small style="color:${SERVICES[sl].color}">Batafsil →</small></a>`).join("")}</div></div></div>
 
-<section class="sec tint"><div class="wrap"><h2>Nimalar yaratish mumkin</h2><p class="sub">Har bir xizmat o'qituvchi va talabaning real talablari asosida qurilgan.</p>
-<div class="svc">${Object.keys(SERVICES).map(s => svcCard(s, env)).join("")}</div></div></section>
+<div class="two">
+<div class="pnl how rv"><h3>Qanday ishlaydi?</h3><div class="hw">
+<div><i>1</i>${art("step-1", "", "✍️")}<b>Mavzuni yozing</b></div><span>→</span><div><i>2</i>${art("step-2", "", "🎨")}<b>Uslubni tanlang</b></div><span>→</span><div><i>3</i>${art("step-3", "", "⬇️")}<b>Faylni yuklab oling</b></div></div><div class="hwx"><p>⏱ Odatda 1–3 daqiqa. Jarayon sahifada foizlarda ko'rinib turadi, tayyor fayl «Kabinet»da saqlanadi.</p><img src="/art/site/owl.webp" alt="" loading="lazy"></div></div>
+<div class="pnl rv"><h3>Sinf o'yinlari <a href="/oyinlar">hammasi (${Object.keys(GAMES).length}) →</a></h3><div class="gtl">${gameTiles}</div></div></div>
 
-<section class="sec"><div class="wrap"><h2>Qanday ishlaydi</h2><p class="sub">Uch qadam — va material qo'lingizda.</p><div class="steps3">
-<div class="st rv"><div class="ic">${art("step-1", "Mavzuni yozing", "✍️")}</div><b>Mavzuni yozing</b><p>Xizmatni tanlang, mavzu va tilni kiriting. Kerak bo'lsa slayd soni yoki hajmni belgilang.</p></div>
-<div class="st rv"><div class="ic">${art("step-2", "AI tayyorlaydi", "🤖")}</div><b>AI tayyorlaydi</b><p>Reja, matn, rasm, diagramma va savollar avtomatik tuziladi. Jarayon sahifada ko'rinadi.</p></div>
-<div class="st rv"><div class="ic">${art("step-3", "Yuklab oling", "⬇️")}</div><b>Yuklab oling</b><p>PPTX yoki Word faylni yuklab oling, tahrirlang va darsda ishlating.</p></div></div></div></section>
+<div class="two">
+<div class="pnl rv"><h3>Prezentatsiya dizayn uslublari</h3><div class="ths">${themes}</div></div>
+<div class="pnl rv" id="narx"><h3>Obuna narxlari</h3><div class="pl4">
+<a class="pc" href="${me ? "/yaratish" : "/kirish?next=/yaratish"}"><small>Bepul</small><b style="color:#16a34a">0 so'm</b><span>1 ta material</span></a>
+${plans.map((p, i) => `<a class="pc${i === 1 ? " best" : ""}" href="/kabinet?t=balans">${i === 1 ? "<em>Eng qulay</em>" : ""}<small>${esc(p.name)}</small><b>${som(p.som)}</b><span>${p.items} ta material</span><span>${p.days} kun</span></a>`).join("")}</div>
+<ul class="pinc"><li>✅ Bitta obuna — barcha xizmatlar va ${Object.keys(GAMES).length} xil o'yin</li><li>✅ Tahrirlash bepul, material tayyorlanmasa limit kamaymaydi</li><li>✅ Click, Payme yoki kartaga o'tkazma</li></ul>
+<a class="btn" style="width:100%;justify-content:center" href="/kabinet?t=balans">📦 Obuna tanlash</a></div></div>
+</div></section>
+
+<section class="sec" id="yarat" style="padding-top:10px"><div class="wrap"><h2><img src="/art/site/owl.webp" alt="" style="height:64px;vertical-align:middle;margin-right:8px" loading="lazy">Hoziroq sinab ko'ring</h2><p class="sub">Xizmatni tanlang, mavzuni yozing — qolganini AI bajaradi.</p>
+<div style="max-width:860px;margin:0 auto">${creatorHtml(M, me)}</div></div></section>
 
 <section class="sec tint"><div class="wrap game"><div class="rv">${gameView}</div><div class="rv"><span class="badge">🎮 Elektron doska uchun</span>
 <h2 style="text-align:left;margin-top:14px">Darsni o'yinga aylantiring</h2><p class="mut" style="font-size:17px">Arqon tortishda 3D qahramonlar haqiqatdek tortishadi, musiqa va effektlar sinfni jonlantiradi. O'quvchilar telefondan ham qatnashadi.</p>
@@ -177,11 +230,8 @@ ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashga
 <div class="grid">${top.map(w => `<a class="card rv" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(w.display_name || "Muallif")} · 👁 ${w.views || 0}</span></a>`).join("")}</div>
 <p style="text-align:center;margin-top:20px"><a class="btn alt" href="/katalog">Barcha materiallar →</a></p></div></section>` : ""}
 
-<section class="sec tint"><div class="wrap"><h2>Obuna narxlari</h2><p class="sub">Bitta obuna — barcha xizmatlar: prezentatsiya, mustaqil ish, referat, kurs ishi va sinf o'yinlari.</p>
-<div class="price"><div class="rv"><span class="mut" style="font-weight:800;font-size:18px">Bepul akkaunt</span><b style="color:#16a34a">0 so'm</b><p style="font-weight:800;margin:4px 0">1 ta material</p><p class="mut" style="font-size:14px;margin:0">Google orqali kirgach, darhol</p><a class="btn alt" style="margin-top:12px" href="/kirish?next=/yaratish">Boshlash</a></div>${packages(env).filter(p => p.items).map((p, i) => `<div class="rv" style="${i === 1 ? "border:2px solid var(--acc);box-shadow:0 24px 48px -26px rgba(58,91,255,.6)" : ""}">${i === 1 ? `<span class="badge" style="margin-bottom:6px">⭐ Eng qulay</span><br>` : ""}<span class="mut" style="font-weight:800;font-size:18px">${esc(p.name)}</span><b style="color:var(--acc)">${som(p.som)}</b><p style="font-weight:800;margin:4px 0">${p.items} ta material</p><p class="mut" style="font-size:14px;margin:0">${p.days} kun · 1 ta ≈ ${som(Math.round(p.som / p.items))}</p><a class="btn ${i === 1 ? "" : "alt"}" style="margin-top:12px" href="/kabinet?t=balans">Tanlash</a></div>`).join("")}</div></div></section>
-
-<section class="sec"><div class="wrap"><h2>Ko'p beriladigan savollar</h2><p class="sub"> </p>${faqHtml(GENERAL_FAQ)}</div></section>
-<section class="sec" style="padding-top:0"><div class="wrap"><div class="band rv"><img class="owl" src="/art/site/owl.webp" alt="EdCore boyo'g'lisi" loading="lazy"><h2 style="flex:1">Ertangi darsingiz uchun material — hozir</h2><a class="btn" href="#yarat">✨ Boshlash</a></div></div></section>${REVEAL}`;
+<section class="sec tint"><div class="wrap"><h2 style="text-align:left;font-size:clamp(22px,2.6vw,30px)">Tez-tez beriladigan savollar</h2><div class="faq4">${GENERAL_FAQ.map(([q, a]) => `<details class="rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
+<div class="owlb rv"><img src="/art/site/owl.webp" alt="EdCore boyo'g'lisi" loading="lazy"><span>Yaxshiroq ta'lim uchun birga! 💙</span></div></div></section>${REVEAL}`;
   return page("EdCore", body, { me, user: !!me, full: true, canonical: "/",
     fullTitle: "EdCore — prezentatsiya, mustaqil ish, kurs ishi va sinf o'yinlari AI bilan",
     desc: "Mavzuni yozing — AI prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlarini bir necha daqiqada tayyorlaydi. O'zbek tilida, PPTX va Word formatida.",
