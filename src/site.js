@@ -75,7 +75,7 @@ $('cv').onclick=async()=>{$('cv').disabled=true;const r=await post('/auth/sms/ch
   : `<div class="opt off">Telefon raqam bilan kirish — tez orada</div>`}
 ${bot ? `<div class="or">yoki Telegram bilan</div><script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-login="${esc(bot)}" data-size="large" data-radius="12" data-auth-url="/auth/tg?next=${encodeURIComponent(next)}" data-request-access="write"></script>
 <p class="mut" style="font-size:13px">Telegram botimizdan foydalansangiz, shu yo'l bilan kiring — balans va ishlar bitta bo'ladi.</p>` : ""}
-<p class="mut" style="font-size:13px;margin-top:16px">Telefon raqamingiz, email va Telegram ma'lumotlaringiz saytda hech kimga ko'rsatilmaydi.</p></div></div>`, { user: true });
+<p class="mut" style="font-size:13px;margin-top:16px">Telefon raqamingiz, email va Telegram ma'lumotlaringiz saytda hech kimga ko'rsatilmaydi. <a href="/maxfiylik">Maxfiylik siyosati</a> · <a href="/shartlar">Shartlar</a></p></div></div>`, { user: true });
 }
 
 // ---------------- Marshrutlar ----------------
@@ -128,6 +128,17 @@ export async function handleSite(request, env, url) {
     if (blocked) return jres({ error: "⛔ Hisob bloklangan" });
     return jres({ ok: true, next: await afterLogin(env, uid, safeNext(b.next)) }, 200, await makeCookie(env, uid));
   }
+  if (p === "/maxfiylik") return page("Maxfiylik siyosati", `<div class="box" style="max-width:820px"><h1>Maxfiylik siyosati</h1><p class="mut">EduCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
+<h2>Qanday ma'lumot olamiz</h2><p>Kirish uchun: Google orqali kirsangiz — Google hisobingiz identifikatori va ismingiz; telefon orqali kirsangiz — telefon raqamingiz; Telegram orqali kirsangiz — Telegram identifikatoringiz va ismingiz. Shuningdek, siz yozgan mavzular, yaratgan materiallaringiz, balans va to'lov tarixi saqlanadi.</p>
+<h2>Nima uchun ishlatamiz</h2><p>Faqat hisobingizga kirish, materiallarni yaratish va saqlash, balans va to'lovlarni hisobga olish uchun. Ma'lumotlaringiz reklama uchun ishlatilmaydi va uchinchi shaxslarga sotilmaydi.</p>
+<h2>Kimga ko'rinadi</h2><p>Telefon raqamingiz, emailingiz va Telegram ma'lumotlaringiz saytda hech kimga ko'rsatilmaydi. Siz «ommaviy» deb belgilagan materiallar katalogda siz kiritgan muallif ismi bilan ko'rinadi.</p>
+<h2>Uchinchi tomon xizmatlari</h2><p>Kirish uchun Google va Telegram, SMS yuborish uchun SMS xizmati, matn tayyorlash uchun sun'iy intellekt xizmatlari, to'lov uchun Click va Payme ishlatiladi. Ularga faqat xizmat ko'rsatish uchun zarur ma'lumot uzatiladi.</p>
+<h2>Ma'lumotni o'chirish</h2><p>Hisobingiz va ma'lumotlaringizni o'chirishni so'rash uchun Telegram botimiz orqali murojaat qiling. So'rov 30 kun ichida bajariladi.</p></div>`);
+  if (p === "/shartlar") return page("Foydalanish shartlari", `<div class="box" style="max-width:820px"><h1>Foydalanish shartlari</h1><p class="mut">EduCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
+<p>EduCore sun'iy intellekt yordamida o'quv materiallari (prezentatsiya, mustaqil ish, referat, kurs ishi, sinf o'yinlari) tayyorlaydi. Tayyor materiallarni tekshirib, o'z ishingizga moslab foydalanasiz — AI xato qilishi mumkin.</p>
+<p>Xizmat narxlari saytda ko'rsatilgan. Balansga tushgan mablag' materiallar yaratish uchun ishlatiladi. Material tayyorlanmasa, pul yechilmaydi.</p>
+<p>Boshqa odamlarning mualliflik huquqini buzuvchi, qonunga zid yoki haqoratli materiallarni ommaviy qilish taqiqlanadi; bunday materiallar ogohlantirishsiz o'chiriladi.</p>
+<p>Savollar bo'yicha Telegram botimiz orqali murojaat qiling.</p></div>`);
   if (p === "/chiqish") return redirect("/", "ec=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
 
   const from = await sessionFrom(env, request);

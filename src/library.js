@@ -126,7 +126,7 @@ export const page = (title, body, o = {}) => new Response(`<!doctype html><html 
 ${o.me ? `<a class="chip" href="/kabinet?t=balans">💰 ${Number(o.me.credits || 0).toLocaleString("ru-RU").replace(/,/g, " ")} so'm</a><a class="btn sm" href="/kabinet">Kabinet</a>` : `<a class="btn sm" href="/kabinet">Kabinet</a>`}</div></header>
 <main class="wrap">${body}</main>
 <footer><div class="wrap"><div><b>EduCore</b> · edcore.uz<br><span class="mut">O'qituvchilar va talabalar uchun AI platforma</span></div>
-<div class="fl"><a href="/yaratish">Yaratish</a><a href="/katalog">Katalog</a><a href="/kabinet">Kabinet</a></div></div></footer></body></html>`,
+<div class="fl"><a href="/yaratish">Yaratish</a><a href="/katalog">Katalog</a><a href="/kabinet">Kabinet</a><a href="/maxfiylik">Maxfiylik</a><a href="/shartlar">Shartlar</a></div></div></footer></body></html>`,
   { headers: { "content-type": "text/html; charset=utf-8", "cache-control": o.user || o.me ? "private, no-store" : "public, max-age=60" } });
 export const SITE_CSS = `:root{--ink:#14213d;--mut:#5d6b82;--line:#e4e9f2;--acc:#3a5bff;--acc2:#7c4dff;--bg:#f5f7fc;--ok:#16a34a;--bad:#dc2626}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
