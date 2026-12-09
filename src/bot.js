@@ -8,6 +8,7 @@ import { aiTest } from "./ai.js";
 import { sendSample, sendGameSampleMenu, ensureFullSamples } from "./samples.js";
 import { GAMES, TEAM_GAMES } from "./game.js";
 import { roomFromWork } from "./live/live.js";
+import { libraryCallback, libraryText, askName, visRow, VIS, workUrl } from "./library.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
@@ -390,13 +391,13 @@ const WORKS_PAGE = 8;
 async function showWorks(env, chatId, u, offset = 0, editId) {
   const total = (await env.DB.prepare("SELECT COUNT(*) AS c FROM works WHERE user_id = ?").bind(u.id).first()).c;
   if (!total) return say(env, chatId, "📂 Hali ishlaringiz yo'q.\n\nMenyudan xizmatni tanlang — yasalgan har bir fayl shu yerda saqlanadi va istalgan vaqt bepul qayta yuklab olasiz.");
-  const rows = (await env.DB.prepare("SELECT id, kind, title, created FROM works WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?").bind(u.id, WORKS_PAGE, offset).all()).results;
-  const kb = rows.map(w => [{ text: `${KINDS[w.kind]?.icon || "📄"} ${String(w.title || "").slice(0, 38)} · ${String(w.created).slice(5, 10)}`, callback_data: `w:${w.id}` }]);
+  const rows = (await env.DB.prepare("SELECT id, kind, title, created, vis FROM works WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?").bind(u.id, WORKS_PAGE, offset).all()).results;
+  const kb = rows.map(w => [{ text: `${(VIS[w.vis] || VIS.private).icon}${KINDS[w.kind]?.icon || "📄"} ${String(w.title || "").slice(0, 36)} · ${String(w.created).slice(5, 10)}`, callback_data: `w:${w.id}` }]);
   const nav = [];
   if (offset > 0) nav.push({ text: "⬅️ Oldingi", callback_data: `wp:${Math.max(0, offset - WORKS_PAGE)}` });
   if (offset + WORKS_PAGE < total) nav.push({ text: "Keyingi ➡️", callback_data: `wp:${offset + WORKS_PAGE}` });
   if (nav.length) kb.push(nav);
-  const text = `📂 Mening ishlarim — jami ${total} ta\n\nFaylni qayta olish uchun ustiga bosing (bepul).`;
+  const text = `📂 Mening ishlarim — jami ${total} ta\n\nFaylni qayta olish uchun ustiga bosing (bepul).\n🔒 maxfiy · 🔗 havola orqali · 🌍 ommaviy — ish ostidagi tugmalar bilan o'zgartirasiz.`;
   if (editId) return tg(env, "editMessageText", { chat_id: chatId, message_id: editId, text, reply_markup: { inline_keyboard: kb } });
   return say(env, chatId, text, { reply_markup: { inline_keyboard: kb } });
 }
@@ -723,6 +724,10 @@ export async function handleMessage(env, msg) {
 
   // --- aloqa: murojaat yozish yoki admin javobi ---
   const d0 = await getDraft(env, u.id);
+  if (d0?.step === "name") { // kutubxona: muallif ismi
+    if (MENU_TEXTS.has(text) || text.startsWith("/")) await clearDraft(env, u.id);
+    else if (await libraryText(env, chatId, u, d0, text, say, clearDraft)) return;
+  }
   if (d0?.step === "promo") {
     await clearDraft(env, u.id);
     if (!MENU_TEXTS.has(text) && !text.startsWith("/") && text) {
@@ -825,6 +830,11 @@ Faylni hozir shu chatga yuboring 👇 (izohga mavzuni yoki "3-paragraf" deb yozs
   if (text === "📜 Qoidalar" || text === "/terms") return say(env, chatId, terms(env));
   if (text === "💬 Aloqa" || text === "/support") return startSupport(env, chatId, u);
   if (text === "📂 Mening ishlarim" || text === "/ishlarim") return showWorks(env, chatId, u, 0);
+  if (text === "/profil") return askName(env, chatId, u, say, saveDraft);
+  if (text === "/katalog") {
+    const o = String((await env.DB.prepare("SELECT v FROM kv WHERE k = 'app:url'").first())?.v || "").replace(/\/app$/, "");
+    return say(env, chatId, `🌍 Ommaviy materiallar katalogi — o'qituvchilar ulashgan o'yin va prezentatsiyalar (o'ynash bepul):\n${o}/katalog`, { reply_markup: { inline_keyboard: [[{ text: "🌍 Katalogni ochish", url: `${o}/katalog` }]] } });
+  }
   if (text === "🎁 Do'stlarni taklif" || text === "/taklif") return showInvite(env, chatId, u);
   if (text === "👤 Hisobim" || text === "📊 Limitim" || text === "/hisob" || text === "/balans")
     return say(env, chatId, await accountText(env, u), { reply_markup: { inline_keyboard: [[{ text: "💰 Hisobni to'ldirish", callback_data: "pkgs" }], [{ text: "📋 Xizmatlar va narxlar", callback_data: "svc" }]] } });
@@ -890,6 +900,7 @@ export async function handleCallback(env, cq) {
   const u = await getUser(env, cq.from);
   if (u.blocked) return ack("⛔ Siz bloklangansiz");
 
+  if (data.startsWith("vis")) { if (await libraryCallback(env, cq, u, data, ack, say, saveDraft)) return; }
   if (data.startsWith("sample:")) {
     const kind = data.slice(7);
     if (kind.startsWith("g:")) { await ack("Namuna tayyorlanmoqda..."); return sendSample(env, chatId, "oyin", costOf(env, "oyin"), kind.slice(2)); }
@@ -944,8 +955,9 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     const w = await env.DB.prepare("SELECT * FROM works WHERE id = ? AND user_id = ?").bind(Number(data.slice(2)), u.id).first();
     if (!w) return ack("Fayl topilmadi");
     await ack();
-    const r = await tg(env, "sendDocument", { chat_id: chatId, document: w.file_id, caption: `📂 ${w.title}\n🕓 ${w.created}`,
-      ...(w.data ? { reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${w.id}` }]] } } : {}) });
+    const v = VIS[w.vis] || VIS.private;
+    const r = await tg(env, "sendDocument", { chat_id: chatId, document: w.file_id, caption: `📂 ${w.title}\n🕓 ${w.created}\n${v.icon} ${v.label} — ${v.note}${w.vis && w.vis !== "private" ? `\n${await workUrl(env, w)}` : ""}`,
+      reply_markup: { inline_keyboard: [...(w.data ? [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${w.id}` }]] : []), visRow(w.id, w.vis || "private")] } });
     if (!r.ok) return say(env, chatId, "❌ Faylni qayta yuborib bo'lmadi. Uni qaytadan yasashingiz kerak bo'ladi.");
     return;
   }

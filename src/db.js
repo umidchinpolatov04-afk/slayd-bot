@@ -33,12 +33,14 @@ const COLUMNS = {
   users: { name: "TEXT", username: "TEXT", joined: "TEXT", day: "TEXT", used_today: "INTEGER DEFAULT 0",
     credits: "INTEGER DEFAULT 0", total: "INTEGER DEFAULT 0", busy_until: "INTEGER DEFAULT 0", blocked: "INTEGER DEFAULT 0",
     title_info: "TEXT", pending_pkg: "TEXT", pending_at: "INTEGER DEFAULT 0",
-    ref_by: "INTEGER", ref_paid: "INTEGER DEFAULT 0", blocked_bot: "INTEGER DEFAULT 0", lang: "TEXT" },
+    ref_by: "INTEGER", ref_paid: "INTEGER DEFAULT 0", blocked_bot: "INTEGER DEFAULT 0", lang: "TEXT",
+    display_name: "TEXT", akey: "TEXT" },
   logs: { user_id: "INTEGER", topic: "TEXT", slides: "INTEGER", ok: "INTEGER", created: "TEXT", err: "TEXT", kind: "TEXT", cost: "INTEGER" },
   payments: { som: "INTEGER DEFAULT 0", method: "TEXT" },
   sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
   checks: { file_uid: "TEXT" },
-  works: { data: "TEXT" },
+  // vis: private (standart, eski ishlar ham) | link | public
+  works: { data: "TEXT", vis: "TEXT DEFAULT 'private'", views: "INTEGER DEFAULT 0", pub_at: "TEXT" },
 };
 let schemaReady = false;
 export async function ensureSchema(env) {
@@ -51,6 +53,8 @@ export async function ensureSchema(env) {
   }
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS logs_created ON logs(created)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS works_user ON works(user_id)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS works_vis ON works(vis, kind)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS users_akey ON users(akey)").run();
   await migrateSom(env);
   schemaReady = true;
 }

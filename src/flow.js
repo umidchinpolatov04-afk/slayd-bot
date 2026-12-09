@@ -1,5 +1,6 @@
 // Uzoq ishlar (prezentatsiya, kurs ishi va h.k.) Cloudflare Workflows'da bosqichma-bosqich bajariladi.
 // Har bir bosqich natijasi saqlanadi: biror bosqich xato bersa, faqat o'sha bosqich qayta bajariladi.
+import { visRow } from "./library.js";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import { tg, say, sendFile, DOCX_MIME, PPTX_MIME } from "./tg.js";
 import { buildSourceParts } from "./ai.js";
@@ -22,9 +23,10 @@ async function deliver(env, p, kind, f, store) {
   const fileId = r.result?.document?.file_id;
   const id = await addWork(env, p.userId, kind, f.title, fileId, f.name, store);
   if (id) await setJob(env, p.userId, { work: id });
-  if (id && store) await tg(env, "editMessageReplyMarkup", { chat_id: p.chatId, message_id: r.result.message_id,
-    reply_markup: { inline_keyboard: [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${id}` }],
-      ...(env.LIVE && (kind === "oyin" || kind === "test") ? [[{ text: "🔴 Jonli sinf (o'quvchilar telefondan)", callback_data: `live:${id}` }]] : [])] } });
+  if (id) await tg(env, "editMessageReplyMarkup", { chat_id: p.chatId, message_id: r.result.message_id,
+    reply_markup: { inline_keyboard: [...(store ? [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${id}` }]] : []),
+      ...(env.LIVE && (kind === "oyin" || kind === "test") ? [[{ text: "🔴 Jonli sinf (o'quvchilar telefondan)", callback_data: `live:${id}` }]] : []),
+      visRow(id, "private")] } }); // kutubxona: maxfiy (standart) / havola orqali / ommaviy
   return { title: f.title, n: f.n, workId: id, drawn: f.drawn ?? null };
 }
 

@@ -40,6 +40,8 @@ export const COMMANDS = [
   { command: "start", description: "Bosh menyu" },
   { command: "yangi", description: "Yangi ish yaratish" },
   { command: "ishlarim", description: "Mening ishlarim" },
+  { command: "katalog", description: "Ommaviy materiallar katalogi" },
+  { command: "profil", description: "Muallif ismi" },
   { command: "hisob", description: "Hisobim va balans" },
   { command: "paketlar", description: "Hisobni to'ldirish" },
   { command: "taklif", description: "Do'stlarni taklif qilish" },

@@ -9,6 +9,7 @@
 //
 //  Kod GitHub'dan avtomatik joylanadi. Birinchi o'rnatishda: <worker manzili>/setup
 // ============================================================
+import { handleLibrary } from "./library.js";
 import { tg, secretOf, setWebhook, ensureWebhook, COMMANDS, BOT_DESCRIPTION, BOT_SHORT } from "./tg.js";
 import { ensureSchema } from "./db.js";
 import { handleMessage, handleCallback, handlePreCheckout } from "./bot.js";
@@ -45,6 +46,9 @@ export default {
 
     // Jonli sinf rejimi
     if (url.pathname === "/live" || url.pathname.startsWith("/live/")) return env.LIVE ? handleLive(request, env, url) : new Response("Jonli rejim ulanmagan", { status: 503 });
+
+    // Kutubxona: ommaviy katalog, ish sahifalari, muallif sahifalari
+    if (url.pathname.startsWith("/katalog") || url.pathname.startsWith("/w/") || url.pathname.startsWith("/m/")) { await ensureSchema(env); const r = await handleLibrary(request, env, url); if (r) return r; }
 
     // Mini App: ilova sahifasi, o'yinlar va API
     if (url.pathname === "/app" || url.pathname.startsWith("/play/") || url.pathname.startsWith("/api/")) return handleApp(request, env, url);
