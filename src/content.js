@@ -291,6 +291,39 @@ export async function wikiFacts(topic, lang = "uz") {
   return (await Promise.all(hosts.map(one))).filter(Boolean).join("\n\n");
 }
 
+// ---------------- Jina AI: havolani o'qish (r.jina.ai) va internetdan qidirish (s.jina.ai) ----------------
+// JINA_KEY (Cloudflare Secret) bo'lsa — qidiruv ham ishlaydi; kalitsiz faqat havola o'qiladi (daqiqasiga 20 ta)
+const jinaHead = env => ({ Accept: "application/json", "X-Retain-Images": "none", ...(env?.JINA_KEY ? { Authorization: `Bearer ${env.JINA_KEY}` } : {}) });
+export async function jinaRead(env, url) {
+  const r = await fetch(`https://r.jina.ai/${url}`, { headers: jinaHead(env), signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`Jina Reader HTTP ${r.status}`);
+  const j = await r.json(), d = j?.data || {};
+  return { title: String(d.title || "").trim(), text: String(d.content || "").replace(/\n{3,}/g, "\n\n").slice(0, 20000) };
+}
+export async function jinaSearch(env, q, lang = "uz") {
+  if (!env?.JINA_KEY) return "";
+  try {
+    const r = await fetch(`https://s.jina.ai/?q=${encodeURIComponent(q)}${lang === "ru" ? "&hl=ru" : ""}`, { headers: { ...jinaHead(env), "X-Engine": "direct" }, signal: AbortSignal.timeout(30000) });
+    if (!r.ok) return "";
+    const res = ((await r.json())?.data || []).filter(x => x?.content && wikiFits(q, `${x.title || ""}`) );
+    return res.slice(0, 3).map(x => `[${x.url}] ${x.title}\n${String(x.content).replace(/\n{3,}/g, "\n\n").slice(0, 4000)}`).join("\n\n");
+  } catch { return ""; }
+}
+// Mavzu bo'yicha ma'lumotnoma: havola bo'lsa — shu sahifa; aks holda Wikipedia + internet qidiruvi (Jina)
+export async function webFacts(env, topic, lang = "uz") {
+  const url = String(topic || "").match(/https?:\/\/\S+/)?.[0];
+  if (url) {
+    try {
+      const { title, text } = await jinaRead(env, url);
+      if (text.length > 200) return { wiki: `[MANBA — foydalanuvchi yuborgan havola: ${url}]\n${text}`, topic: String(topic).replace(url, "").trim() || title };
+    } catch (e) { console.log("jina read", e?.message); }
+    topic = String(topic).replace(url, "").trim();
+    if (!topic) return { wiki: "", topic: "" };
+  }
+  const [w, s] = await Promise.all([wikiFacts(topic, lang).catch(() => ""), jinaSearch(env, topic, lang)]);
+  return { wiki: [w, s && `--- INTERNET QIDIRUVI (Jina) ---\n${s}`].filter(Boolean).join("\n\n").slice(0, 26000), topic };
+}
+
 // Ikkinchi bosqich: AI muharrir prezentatsiyani tekshiradi va tuzatadi
 export async function reviewPresentation(env, data, { lang, parts = [], key, wiki }) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia) ---\n${wiki}` }] : [];

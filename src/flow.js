@@ -6,7 +6,7 @@ import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES, getImage, addLessonSlides, addSections } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
 import { makeGameData, makePresentationData, makePresPart, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
-  makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, makeKartochka, assembleKartochka, TEST_LEVELS, editData, wikiFacts } from "./content.js";
+  makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, makeKartochka, assembleKartochka, TEST_LEVELS, editData, wikiFacts, webFacts } from "./content.js";
 import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf, som, illusSom } from "./db.js";
 
 const AI_STEP = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "9 minutes" };
@@ -271,11 +271,13 @@ export class JobFlow extends WorkflowEntrypoint {
           ? await step.do("manbalarni o'qish", AI_STEP, async () => { await progress(env, p, "📎 Yuborgan fayllaringiz o'qilmoqda...", 2); return buildSourceParts(env, p.rows); })
           : { parts: [], key: null };
         // Wikipedia ma'lumotnomasi — barcha xizmatlarda faktlarni aniqlashtirish uchun (o'z manbasi bo'lmasa)
-        const wiki = src.parts.length || !p.topic ? "" : await step.do("wikipedia", ONCE, async () => {
+        // Ma'lumotnoma: havola yuborilgan bo'lsa — o'sha sahifa (Jina Reader), aks holda Wikipedia + internet qidiruvi (Jina)
+        const ref = src.parts.length || !p.topic ? { wiki: "", topic: p.topic } : await step.do("ma'lumotnoma", ONCE, async () => {
           await progress(env, p, "📚 Mavzu bo'yicha ma'lumotlar yig'ilmoqda...", 4);
-          return wikiFacts(p.topic, p.opts.lang || "uz");
+          return webFacts(env, p.topic, p.opts.lang || "uz").catch(() => ({ wiki: "", topic: p.topic }));
         });
-        const ctx = { topic: p.topic, lang: p.opts.lang || "uz", parts: src.parts, key: src.key, wiki };
+        const wiki = ref.wiki;
+        const ctx = { topic: ref.topic || p.topic, lang: p.opts.lang || "uz", parts: src.parts, key: src.key, wiki };
         if (p.kind === "toplam") {
           const done = [], failed = [];
           for (let i = 0; i < BUNDLE.length; i++) {
@@ -338,7 +340,7 @@ export class JobFlow extends WorkflowEntrypoint {
   // Namuna uchun to'liq hajmli ish (referat, mustaqil, kurs): bir marta yasaladi va bazada saqlanadi
   async sample(step, env, p) {
     try {
-      const wiki = await step.do("wikipedia", ONCE, () => wikiFacts(p.topic, "uz").catch(() => ""));
+      const wiki = (await step.do("ma'lumotnoma", ONCE, () => webFacts(env, p.topic, "uz").catch(() => ({ wiki: "" })))).wiki;
       const ctx = { topic: p.topic, lang: "uz", parts: [], key: null, wiki };
       const d = await GEN.doc.make(step, env, p, ctx, { size: p.opts?.size || "std" }, "", p.kind);
       await step.do("namunani saqlash", ONCE, async () => {

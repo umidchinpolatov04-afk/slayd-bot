@@ -209,6 +209,13 @@ export async function aiTest(env) {
     await t(name, () => openaiCompat(env, name, { prompt, json: true, source: "", maxTokens: 200 }));
   }
   await t("Cloudflare Workers AI", () => workersAI(env, { prompt, json: true, source: "", maxTokens: 200 }));
+  // Jina AI — internet qidiruvi va havolani o'qish (AI emas, ma'lumotnoma manbai)
+  if (!env.JINA_KEY) out.push("⚪️ Jina (qidiruv) — kalit qo'shilmagan (JINA_KEY Secret)");
+  else await t("Jina (qidiruv)", async () => {
+    const r = await fetch("https://s.jina.ai/?q=Amir%20Temur", { headers: { Accept: "application/json", Authorization: `Bearer ${env.JINA_KEY}` }, signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (!((await r.json())?.data || []).length) throw new Error("bo'sh javob");
+  });
   return out.join("\n");
 }
 
