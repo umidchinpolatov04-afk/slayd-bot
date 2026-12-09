@@ -1,6 +1,7 @@
 // Telegram Mini App: ish yaratish, o'yinlarni ilovada o'ynash, balans (so'm) va to'lov.
 // Ilova sahifasi: GET /app ; API: POST /api/* (Telegram initData imzosi bilan tekshiriladi)
 import APP_HTML from "./app.html";
+import { sessionFrom } from "./site.js";
 import { tg } from "./tg.js";
 import { ensureSchema, getUser, KINDS, costOf, packages, usePromo, som } from "./db.js";
 import { appCreate, appCardPay, appDefaults, DESC, decideCheck, adminReply } from "./bot.js";
@@ -77,8 +78,9 @@ export async function handleApp(request, env, url) {
   if (request.method !== "POST" || !url.pathname.startsWith("/api/")) return new Response("Not found", { status: 404 });
   await ensureSchema(env);
   const body = await request.json().catch(() => ({}));
-  const from = await verifyInitData(env, body.initData);
-  if (!from) return json({ error: "Ilovani Telegram ichidan oching" }, 401);
+  // Telegram ichida — initData; saytda (EduCore) — Telegram orqali kirilgan sessiya cookie
+  const from = (await verifyInitData(env, body.initData)) || (await sessionFrom(env, request));
+  if (!from) return json({ error: "Avval Telegram orqali kiring: /kirish" }, 401);
   const u = await getUser(env, from);
   if (u.blocked) return json({ error: "⛔ Siz bloklangansiz" }, 403);
 

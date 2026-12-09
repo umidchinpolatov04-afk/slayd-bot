@@ -168,7 +168,7 @@ body.dark .tabs{background:rgba(26,32,48,.88);border-color:rgba(255,255,255,.06)
 <div class="player" id="player"><iframe id="frame" allow="fullscreen; autoplay"></iframe><div class="pb"><button id="pClose">✖ Yopish</button><button id="pOpen">🖥 Doskada ochish</button></div></div>
 <div class="toast" id="toast"></div>
 <script>
-const TG=window.Telegram?Telegram.WebApp:null;
+const TG=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null;
 if(TG){TG.ready();TG.expand();if(TG.colorScheme==='dark')document.body.classList.add('dark');try{const c=TG.colorScheme==='dark'?'#10141f':'#f6f1e8';TG.setHeaderColor(c);TG.setBackgroundColor(c)}catch(e){}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -250,7 +250,7 @@ function renderJob(j){const k=KI(j.kind),run=j.status==='run',steps=j.steps||[];
   let h=`<div class="fade"><div class="bar"><div class="backb" onclick="tab='create';kind=null;go('create')">‹</div><div class="tile" style="background:${TILE[j.kind]||'#eef0f4'}">${k.icon}</div><div><b>${esc(k.label)}</b><small>«${esc(j.topic||'')}»</small></div></div>`;
   if(run)h+=`<div class="card done" style="padding-top:20px"><div class="ring"><div>${k.icon}</div></div><b>Tayyorlanmoqda…</b><div class="steps">${steps.map((t,i)=>`<div class="st ${i<steps.length-1?'ok':'cur'}"><i>${i<steps.length-1?'✓':''}</i>${esc(t)}</div>`).join('')}</div><p class="hint">Ilovani yopsangiz ham bo‘ladi — fayl bot chatiga keladi.</p></div>`;
   else if(j.status==='err')h+=`<div class="card done"><div style="font-size:52px">😔</div><b>Yasab bo‘lmadi</b><p class="hint">${esc(j.err||'')}<br>Hisobingizdan pul yechilmadi. Mavzuni boshqacharoq yozib, qayta urinib ko‘ring.</p><button class="btn" onclick="tab='create';go('create')">✨ Qayta urinish</button></div>`;
-  else{h+=`<div class="card"><div class="res"><div class="tile" style="background:#e6f7ee">✅</div><div><b>Tayyor!</b><small>Fayl bot chatiga yuborildi 📩</small></div></div></div>`;
+  else{h+=`<div class="card"><div class="res"><div class="tile" style="background:#e6f7ee">✅</div><div><b>Tayyor!</b><small>${TG?'Fayl bot chatiga yuborildi 📩':'Fayl Telegramga ham yuborildi · pastda yuklab olish mumkin'}</small></div></div></div>`;
     for(const w of j.works||[])h+=workCard(w);
     h+=`<button class="btn ghost" onclick="kind=null;topic='';tab='create';go('create')">✨ Yana bitta yaratish</button>`;
     if(TG)mainBtn('📩 Faylni chatda ochish',()=>TG.close());}
@@ -259,12 +259,12 @@ function renderJob(j){const k=KI(j.kind),run=j.status==='run',steps=j.steps||[];
   document.querySelectorAll('[data-live]').forEach(e=>e.onclick=()=>{haptic();startLive(+e.dataset.live)});
   loadImgs();
 }
-function workCard(w){const k=KI(w.kind);
-  if(w.kind==='pres'&&w.pres)return `<div class="sec"><b>Slaydlar</b><span>${w.pres.slides.length+1} ta · suring →</span></div><div class="slides">${slidesHtml(w.pres)}</div>`;
+function workCard(w){const k=KI(w.kind),dl=TG?'':`<a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="/w/${w.id}/fayl">⬇️ Yuklab olish</a>`;
+  if(w.kind==='pres'&&w.pres)return `<div class="sec"><b>Slaydlar</b><span>${w.pres.slides.length+1} ta · suring →</span></div><div class="slides">${slidesHtml(w.pres)}</div>${dl}`;
   let x=`<div class="card"><div class="res"><div class="tile" style="background:${TILE[w.kind]||'#eef0f4'}">${k.icon}</div><div><b>${esc(w.title)}</b><small>${esc(k.label)}${w.count?' · '+w.count+' ta savol':''}</small></div></div>`;
   if(w.outline&&w.outline.length)x+=`<div class="steps">${w.outline.map(t=>`<div class="st ok" style="padding:4px 0${t.startsWith('  ')?';padding-left:18px;font-weight:600':''}"><i>${t.startsWith('  ')?'·':'§'}</i>${esc(t.trim())}</div>`).join('')}</div>`;
   if(w.play)x+=`<button class="btn" data-play="${esc(w.play)}">▶ Ilovada o‘ynash</button><div class="live" data-live="${w.id}"><span class="dot"></span><div><b>Jonli sinf rejimi</b><small>O‘quvchilar telefondan qo‘shilib o‘ynaydi</small></div></div>`;
-  return x+'</div>';
+  return x+dl+'</div>';
 }
 /* mini slaydlar */
 function slidesHtml(P){const t=S.meta.themes[P.theme%S.meta.themes.length]||S.meta.themes[0],[dk,ac,lt,tx]=t.c.map(c=>'#'+c);

@@ -4,6 +4,7 @@
 import { tg } from "./tg.js";
 import { KINDS } from "./db.js";
 import { roomFromPublic } from "./live/live.js";
+import { sessionFrom } from "./site.js";
 
 const enc = new TextEncoder();
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -19,7 +20,7 @@ export const VIS = {
   link: { icon: "🔗", label: "Havola orqali", note: "havolani olgan odam ochadi, katalogda chiqmaydi" },
   public: { icon: "🌍", label: "Ommaviy", note: "katalogda hammaga ko'rinadi" },
 };
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function origin(env) {
   const v = (await env.DB.prepare("SELECT v FROM kv WHERE k = 'app:url'").first())?.v || "";
@@ -117,7 +118,7 @@ export async function askName(env, chatId, u, say, saveDraft) {
 
 // ---------------- Sayt: /katalog, /w/<id>, /m/<kalit> ----------------
 const KIND_ORDER = ["oyin", "pres", "test", "dars", "tarqatma", "konspekt", "referat", "mustaqil", "kurs", "esse", "toplam"];
-const page = (title, body) => new Response(`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — Slayd Core</title>
+export const page = (title, body, o = {}) => new Response(`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — EduCore</title>
 <style>
 :root{--ink:#1d2433;--mut:#5d6b82;--line:#e3e8f0;--acc:#d62828;--bg:#f6f7fb}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
@@ -135,8 +136,8 @@ form.q button,.btn{padding:10px 16px;border:0;border-radius:10px;background:var(
 .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:14px}
 .empty{padding:40px;text-align:center;color:var(--mut)}
-</style></head><body><header><b>Slayd Core</b><a href="/katalog">Katalog</a><a href="/katalog?k=oyin">O'yinlar</a><a href="/katalog?k=pres">Prezentatsiyalar</a></header><main>${body}</main></body></html>`,
-  { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
+</style></head><body><header><a href="/" style="opacity:1"><b>EduCore</b></a><a href="/yaratish">✨ Yaratish</a><a href="/katalog">Katalog</a><a href="/katalog?k=oyin">O'yinlar</a><a href="/mening">Mening ishlarim</a></header><main>${body}</main></body></html>`,
+  { headers: { "content-type": "text/html; charset=utf-8", "cache-control": o.user ? "private, no-store" : "public, max-age=60" } });
 
 const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(w.display_name || "Muallif")} · 👁 ${w.views || 0}</span></a>`;
 
@@ -166,9 +167,10 @@ export async function handleLibrary(request, env, url) {
   if (m) {
     const w = await env.DB.prepare("SELECT w.*, u.display_name, u.akey FROM works w JOIN users u ON u.id = w.user_id WHERE w.id = ?").bind(Number(m[1])).first();
     const tok = url.searchParams.get("t") || "";
-    const ok = w && (w.vis === "public" || (w.vis === "link" && tok === await workToken(env, w.id)));
+    const mine = w && (await sessionFrom(env, request))?.id === w.user_id; // egasi o'z maxfiy ishini ham ochadi
+    const ok = w && (mine || w.vis === "public" || (w.vis === "link" && tok === await workToken(env, w.id)));
     if (!ok) return page("Topilmadi", `<div class="empty">Bu material topilmadi yoki muallif uni yashirgan.</div>`);
-    const qs = w.vis === "public" ? "" : `?t=${tok}`;
+    const qs = w.vis === "public" || mine ? "" : `?t=${tok}`;
     if (m[3] === "jonli") { // sinf bilan jonli o'ynash: o'qituvchi ekrani ochiladi (faqat POST — havola ko'ruvchi botlar xona ochmasin)
       if (request.method !== "POST") return Response.redirect(`${url.origin}/w/${w.id}${qs}`, 303);
       const r = await roomFromPublic(env, w);
