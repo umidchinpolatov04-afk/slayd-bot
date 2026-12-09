@@ -429,7 +429,7 @@ const OYIN = {
   ],
 };
 
-const GAME_SAMPLES = {
+export const GAME_SAMPLES = {
   muzey: { title: "Amir Temur davlati", subtitle: "Amir Temur davlatining tashkil topishi (XIV–XV asrlar)", items: [
     { name: "Temur tuzuklari", emoji: "📜", v: 100, q: "«Temur tuzuklari» qanday asar?", options: ["Davlat boshqaruvi qoidalari", "She'rlar devoni", "Tibbiyot kitobi", "Astronomik jadval"], answer: 0, note: "Unda davlatni boshqarish va qo'shin tuzish qoidalari bayon etilgan." },
     { name: "Ko'k saroy", emoji: "🏰", v: 100, q: "Amir Temur poytaxti qaysi shahar edi?", options: ["Buxoro", "Samarqand", "Termiz", "Xiva"], answer: 1, note: "1370-yildan Samarqand poytaxt bo'lgan." },

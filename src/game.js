@@ -39,6 +39,7 @@ const mcq = arr => (arr || [])
   .filter(x => x && x.q && x.correct && Array.isArray(x.wrong) && x.wrong.length >= 3)
   .map(x => ({ q: S(x.q), correct: S(x.correct), wrong: x.wrong.slice(0, 3).map(S), note: S(x.note) }));
 
+import { withKit } from "./games/kit.js";
 export const GAMES = {
   kim: {
     label: "Kim a'lochi bo'ladi?", icon: "👑", tpl: KIM,
@@ -290,7 +291,7 @@ export function buildGame(gameId, d, opts = {}) {
     .replace("__TITLE__", () => escHtml((wm ? wm + ": " : "") + d.title))
     .replace("__SUB__", () => (wm ? `<b style="color:#ff8a80">${escHtml(wm)}</b> · ` : "") + escHtml(d.subtitle || d.title))
     .replace("__N__", () => String(opts.players || 7));
-  return { html, n };
+  return { html: withKit(html, gameId, opts.imgBase), n };
 }
 
 // Eski nom bilan moslik
