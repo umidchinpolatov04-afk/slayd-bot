@@ -8,7 +8,7 @@ import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
 import { GAMES } from "./game.js";
 
 // Tayyor 3D rasmlar (public/art/site/<nom>.webp). Rasm qo'shilganda nomini shu yerga yozamiz.
-const ART = new Set([]);
+const ART = new Set(["hero", "owl", "step-1", "step-2", "step-3", "ic-prezentatsiya", "ic-mustaqil-ish", "ic-referat", "ic-kurs-ishi", "ic-oyinlar"]);
 const art = (name, alt, fallback, cls = "") => ART.has(name)
   ? `<img class="${cls}" src="/art/site/${name}.webp" alt="${esc(alt)}" loading="lazy" decoding="async">`
   : fallback;
@@ -79,6 +79,7 @@ const HOME_CSS = `
 .hero p.l{font-size:19px;color:var(--mut);max-width:540px}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 16px}.cta .btn{padding:15px 26px;font-size:17px}
 .trust{display:flex;gap:18px;flex-wrap:wrap;color:var(--mut);font-size:14px;font-weight:600}.trust span{display:flex;gap:6px;align-items:center}
+img.stage3d{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;animation:float 6s ease-in-out infinite;filter:drop-shadow(0 30px 40px rgba(20,33,61,.18))}
 .stage3d{position:relative;aspect-ratio:1/0.86}.stage3d img{width:100%;height:100%;object-fit:contain;animation:float 6s ease-in-out infinite}
 .fl3{position:absolute;background:#fff;border-radius:22px;box-shadow:0 24px 50px -24px rgba(20,33,61,.45);display:flex;align-items:center;justify-content:center;animation:float 6s ease-in-out infinite}
 .fl3 b{font-size:clamp(38px,5vw,64px)}
@@ -91,7 +92,7 @@ const HOME_CSS = `
 .svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
 .svc a{position:relative;background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;text-decoration:none;display:flex;flex-direction:column;gap:8px;transition:transform .2s,box-shadow .2s;overflow:hidden}
 .svc a:hover{transform:translateY(-6px);box-shadow:0 26px 50px -28px rgba(20,33,61,.5)}
-.svc .ic{width:84px;height:84px;border-radius:22px;display:grid;place-items:center;font-size:44px}.svc .ic img{width:100%;height:100%;object-fit:contain}
+.svc .ic{width:96px;height:96px;border-radius:24px;display:grid;place-items:center;font-size:44px}.svc .ic img{width:88%;height:88%;object-fit:contain;transition:transform .3s}.svc a:hover .ic img{transform:scale(1.12) rotate(-4deg)}
 .svc b{font:900 20px Nunito,sans-serif}.svc p{margin:0;color:var(--mut);font-size:14px}.svc .pr{margin-top:auto;font-weight:800}
 .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s}
 .st{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px;position:relative}
@@ -105,12 +106,12 @@ const HOME_CSS = `
 .gview .tm{position:absolute;top:5%;left:50%;transform:translateX(-50%);background:#fff7d6;border:3px solid var(--yel);border-radius:14px;padding:4px 14px;font:900 20px Nunito,sans-serif}
 .glist{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.glist span{background:#fff;border:1px solid var(--line);border-radius:30px;padding:7px 13px;font-weight:700;font-size:14px}
 .price{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
-.price div{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;text-align:center}.price b{display:block;font:900 26px Nunito,sans-serif;margin:6px 0}
+.price div{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;text-align:center}.price b{display:block;font:900 26px Nunito,sans-serif;margin:6px 0}.price img.pi{height:64px}
 .faq{max-width:780px;margin:0 auto}.faq details{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 20px;margin-bottom:10px}
 .faq summary{font-weight:800;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary:after{content:"+";font-size:22px;color:var(--acc)}
 .faq details[open] summary:after{content:"–"}.faq p{color:var(--mut);margin:10px 0 0}
 .band{background:linear-gradient(120deg,var(--acc),var(--acc2) 55%,var(--pink));color:#fff;border-radius:30px;padding:clamp(26px,5vw,52px);display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.band h2{color:#fff;text-align:left;margin:0}.band .btn{background:#fff;color:var(--acc);box-shadow:none}
+.band h2{color:#fff;text-align:left;margin:0}.band .owl{height:150px;margin:-60px 0 -30px;filter:drop-shadow(0 16px 20px rgba(0,0,0,.25));animation:float 5s ease-in-out infinite}.band .btn{background:#fff;color:var(--acc);box-shadow:none}
 .feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.feat div{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
 .feat b{display:block;font:900 18px Nunito,sans-serif;margin:8px 0 4px}.feat span{font-size:32px}.feat p{margin:0;color:var(--mut);font-size:15px}
 .rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.on{opacity:1;transform:none}
@@ -157,7 +158,7 @@ export async function homePage(env, me) {
 <div class="wrap"><div class="stats rv">${st.works >= 1000 ? `<div class="stat"><b>${round(st.works)}</b><span>yaratilgan material</span></div><div class="stat"><b>${round(st.users)}</b><span>foydalanuvchi</span></div>` : `<div class="stat"><b>1–3</b><span>daqiqada tayyor</span></div><div class="stat"><b>4</b><span>tilda: o'zbek, кирилл, rus, ingliz</span></div>`}
 <div class="stat"><b>${Object.keys(GAMES).length}</b><span>xil sinf o'yini</span></div><div class="stat"><b>11</b><span>dizayn uslubi</span></div></div></div>
 
-<section class="sec" id="yarat"><div class="wrap"><h2>Hoziroq sinab ko'ring</h2><p class="sub">Xizmatni tanlang, mavzuni yozing — qolganini AI bajaradi.${me ? "" : " Ro'yxatdan o'tganlarga sovg'a balans beriladi."}</p>
+<section class="sec" id="yarat"><div class="wrap"><h2><img src="/art/site/owl.webp" alt="" style="height:64px;vertical-align:middle;margin-right:8px" loading="lazy">Hoziroq sinab ko'ring</h2><p class="sub">Xizmatni tanlang, mavzuni yozing — qolganini AI bajaradi.${me ? "" : " Ro'yxatdan o'tganlarga sovg'a balans beriladi."}</p>
 <div style="max-width:860px;margin:0 auto">${creatorHtml(meta(env), me)}</div></div></section>
 
 <section class="sec tint"><div class="wrap"><h2>Nimalar yaratish mumkin</h2><p class="sub">Har bir xizmat o'qituvchi va talabaning real talablari asosida qurilgan.</p>
@@ -177,10 +178,10 @@ ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashga
 <p style="text-align:center;margin-top:20px"><a class="btn alt" href="/katalog">Barcha materiallar →</a></p></div></section>` : ""}
 
 <section class="sec tint"><div class="wrap"><h2>Narxlar</h2><p class="sub">Obuna yo'q — faqat yaratgan materialingiz uchun to'laysiz. Balansni ${som(minPkg)} dan to'ldirish mumkin.</p>
-<div class="price">${Object.values(SERVICES).map(s => `<div class="rv"><span style="font-size:34px">${s.icon}</span><br><span class="mut">${esc(KINDS[s.kind].label)}</span><b style="color:${s.color}">${som(costOf(env, s.kind))}</b></div>`).join("")}</div></div></section>
+<div class="price">${Object.entries(SERVICES).map(([slug, s]) => `<div class="rv">${art("ic-" + slug, KINDS[s.kind].label, `<span style="font-size:34px">${s.icon}</span>`, "pi")}<br><span class="mut">${esc(KINDS[s.kind].label)}</span><b style="color:${s.color}">${som(costOf(env, s.kind))}</b></div>`).join("")}</div></div></section>
 
 <section class="sec"><div class="wrap"><h2>Ko'p beriladigan savollar</h2><p class="sub"> </p>${faqHtml(GENERAL_FAQ)}</div></section>
-<section class="sec" style="padding-top:0"><div class="wrap"><div class="band rv"><h2>Ertangi darsingiz uchun material — hozir</h2><a class="btn" href="#yarat">✨ Boshlash</a></div></div></section>${REVEAL}`;
+<section class="sec" style="padding-top:0"><div class="wrap"><div class="band rv"><img class="owl" src="/art/site/owl.webp" alt="EduCore boyo'g'lisi" loading="lazy"><h2 style="flex:1">Ertangi darsingiz uchun material — hozir</h2><a class="btn" href="#yarat">✨ Boshlash</a></div></div></section>${REVEAL}`;
   return page("EduCore", body, { me, user: !!me, full: true, canonical: "/",
     fullTitle: "EduCore — prezentatsiya, mustaqil ish, kurs ishi va sinf o'yinlari AI bilan",
     desc: "Mavzuni yozing — AI prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlarini bir necha daqiqada tayyorlaydi. O'zbek tilida, PPTX va Word formatida.",
