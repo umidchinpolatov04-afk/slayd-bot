@@ -10,6 +10,13 @@
 html,body{height:100%}
 body{background:#eef3f8;color:var(--ink);font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif;overflow:hidden;touch-action:manipulation}
 #app{height:100%;display:flex;flex-direction:column}
+#app.board{display:grid;grid-template-columns:1fr 1.25fr 1fr;grid-template-rows:100%;gap:14px;padding:14px}
+#app.board .duel{display:contents}
+#app.board .stage{grid-column:2;grid-row:1;height:auto;border-radius:26px;box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}
+#app.board #side-a{grid-column:1;grid-row:1}#app.board #side-b{grid-column:3;grid-row:1}
+#app.board .opts{grid-template-columns:1fr}
+#app.board .q{flex:1;font-size:clamp(18px,1.9vw,34px)}
+
 /* ===== sahna ===== */
 .stage{position:relative;height:clamp(190px,38vh,400px);flex:0 0 auto;overflow:hidden;
   background:linear-gradient(#bfe3ff 0%,#e4f4ff 55%,#f7e7c6 55%,#efd5a3 100%)}
@@ -27,11 +34,11 @@ body{background:#eef3f8;color:var(--ink);font-family:Inter,'Segoe UI',Roboto,Ari
 .gline.a{background:var(--a)}.gline.b{background:var(--b)}
 .rig{position:absolute;left:0;right:0;bottom:6%;height:80%;transition:transform .7s cubic-bezier(.25,1.4,.45,1)}
 .rope{position:absolute;left:-30%;right:-30%;height:clamp(7px,1.3vh,12px);border-radius:8px;
-  background:repeating-linear-gradient(60deg,#d9b07c 0 9px,#9b7144 9px 18px);box-shadow:0 3px 0 rgba(0,0,0,.18);animation:tense 1.1s ease-in-out infinite}
+  background:repeating-linear-gradient(115deg,#e2c08f 0 5px,#b58a57 5px 8px,#8a6238 8px 10px),linear-gradient(#f0d6aa,#7a5530);background-blend-mode:multiply;box-shadow:0 5px 6px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.35);animation:tense 1.1s ease-in-out infinite}
 @keyframes tense{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
-.flag{--fw:clamp(26px,3.4vw,44px);position:absolute;left:50%;transform:translateX(-50%);width:var(--fw);top:calc(63% - var(--fw) * .55)}
+.flag{--fw:clamp(18px,2.2vw,34px);position:absolute;left:50%;transform:translateX(-50%);width:var(--fw);top:calc(62% - var(--fw) * .1)}
 .flag svg{display:block;width:100%;animation:flap .5s ease-in-out infinite alternate;transform-origin:50% 0}
-@keyframes flap{from{transform:skewX(-6deg)}to{transform:skewX(6deg)}}
+@keyframes flap{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 .team{position:absolute;bottom:0;display:flex;align-items:flex-end;height:100%}
 .team.a{right:54%;flex-direction:row}.team.b{left:54%;flex-direction:row-reverse}
 .kid{height:100%;aspect-ratio:60/112;transform-origin:50% 100%;transition:transform .35s}
@@ -122,7 +129,7 @@ body{background:#eef3f8;color:var(--ink);font-family:Inter,'Segoe UI',Roboto,Ari
 .wm{position:fixed;bottom:4px;left:10px;color:#9aa7b8;font-size:11px;z-index:4}
 .pause{position:fixed;inset:0;background:rgba(238,243,248,.96);display:none;align-items:center;justify-content:center;font-size:clamp(26px,4vw,48px);font-weight:900;z-index:80;cursor:pointer}
 #cf{position:fixed;inset:0;pointer-events:none;z-index:75}
-@media(max-width:760px){.rig{height:46%}.tb{width:30px;height:30px;font-size:14px}.tools{bottom:4px;right:4px}.duel{gap:8px;padding:8px 6px 8px}.opts{grid-template-columns:1fr}.inp{grid-template-columns:1fr}}
+@media(max-width:760px){.tb{width:30px;height:30px;font-size:14px}.tools{bottom:4px;right:4px}.duel{gap:8px;padding:8px 6px 8px}.opts{grid-template-columns:1fr}.inp{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -140,9 +147,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
 
 /* ================= OVOZ: musiqa brauzerda yaratiladi (mualliflik huquqisiz) ================= */
-const S={ctx:null,master:null,mus:null,fx:null,noise:null,on:true,timer:null,step:0,next:0,bpm:120};
+const S={ctx:null,master:null,mus:null,fx:null,noise:null,on:true,timer:null,step:0,next:0,bpm:124,level:0};
 function ax(){try{if(!S.ctx){const C=window.AudioContext||window.webkitAudioContext;S.ctx=new C();S.master=S.ctx.createGain();S.master.connect(S.ctx.destination);
-  S.mus=S.ctx.createGain();S.mus.gain.value=.16;S.mus.connect(S.master);S.fx=S.ctx.createGain();S.fx.gain.value=.5;S.fx.connect(S.master);
+  S.mus=S.ctx.createGain();S.mus.gain.value=.2;S.mus.connect(S.master);S.fx=S.ctx.createGain();S.fx.gain.value=.5;S.fx.connect(S.master);
   const b=S.ctx.createBuffer(1,S.ctx.sampleRate,S.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;S.noise=b}
   if(S.ctx.state==='suspended')S.ctx.resume();return S.ctx}catch(e){return null}}
 function tone(f,t,d,type='sine',v=.3,dest){const c=S.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
@@ -150,18 +157,27 @@ function tone(f,t,d,type='sine',v=.3,dest){const c=S.ctx,o=c.createOscillator(),
 function nz(t,d,v=.3,f=6000,q=.8,dest,type='highpass'){const c=S.ctx,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=S.noise;fl.type=type;fl.frequency.value=f;fl.Q.value=q;
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(fl);fl.connect(g);g.connect(dest||S.fx);s.start(t);s.stop(t+d+.05)}
 const hz=n=>440*Math.pow(2,(n-69)/12);
-// C – Am – F – G, quvnoq sport ritmi
-const PROG=[[48,60,64,67],[45,57,60,64],[41,57,60,65],[43,55,59,62]];
-const MEL=[72,76,79,76,74,72,74,76, 72,69,72,76,74,72,69,67, 69,72,77,76,74,72,74,77, 79,77,76,74,74,76,74,71];
-function schedStep(st,t){const bar=Math.floor(st/8)%4,b=st%8,ch=PROG[bar],m=S.mus,e=60/S.bpm/2;
-  if(b===0||b===4)tone(55,t,.18,'sine',.9,m),tone(110,t,.06,'triangle',.5,m);          // baraban (kick)
-  if(b===2||b===6)nz(t,.14,.35,1800,.7,m,'bandpass');                                   // qarsak (snare)
-  nz(t,.04,b%2?.12:.2,8000,1,m);                                                        // hi-hat
-  tone(hz(ch[0]-12),t,e*.9,'triangle',.55,m);if(b%2)tone(hz(ch[0]),t,e*.5,'triangle',.3,m); // bas
-  if(b===1||b===5)for(const n of ch.slice(1))tone(hz(n),t,e*.7,'square',.045,m);      // akkord
-  const mn=MEL[(Math.floor(st/8)%4)*8+b];if(mn&&(st>>5)%2===1)tone(hz(mn),t,e*.85,'square',.06,m); // kuy (har ikkinchi aylanish)
+// 8 taktli sport treki (Am–F–C–G | Am–F–G–E), 16-lik setka
+const PROG=[[45,57,60,64],[41,57,60,65],[48,55,60,64],[43,55,59,62],[45,57,60,64],[41,57,60,65],[43,55,59,62],[40,56,59,64]];
+const _=0,MEL=[
+[69,_,72,_,76,_,72,_,74,_,72,_,69,_,67,_],[65,_,69,_,72,_,69,_,72,74,72,_,69,_,_,_],
+[67,_,72,_,76,_,79,_,76,_,74,_,72,_,_,_],[71,_,74,_,79,_,74,_,71,_,74,_,76,_,74,_],
+[81,_,79,_,76,_,72,_,74,_,76,_,72,_,69,_],[77,_,76,_,72,_,69,_,72,_,74,_,76,_,_,_],
+[74,_,79,_,74,_,71,_,74,_,76,_,79,_,81,_],[80,_,_,_,76,_,_,_,71,_,74,_,76,_,80,_]];
+const BASS=[1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0];
+function schedStep(st,t){const bar=Math.floor(st/16)%8,b=st%16,ch=PROG[bar],m=S.mus,e=60/S.bpm/4,hot=S.level>0,loop=Math.floor(st/128);
+  if(b===0||b===8||(b===10&&bar%2)||(hot&&b===4))tone(52,t,.22,'sine',1,m),tone(130,t,.04,'triangle',.5,m);   // kick
+  if(b===4||b===12)nz(t,.16,.42,1700,.8,m,'bandpass'),nz(t,.05,.25,5000,1,m);                                  // clap
+  if(bar===7&&b>=12)nz(t,.08,.35,1500,.9,m,'bandpass');                                                        // baraban "fill"
+  if(b%2===0)nz(t,.035,b%4?.16:.1,9000,1,m);else if(hot)nz(t,.02,.07,10000,1,m);                              // hi-hat
+  if(b===14)nz(t,.18,.1,7000,1,m);                                                                             // ochiq hat
+  if(BASS[b])tone(hz(ch[0]-12+(b===6||b===14?12:0)),t,e*1.8,'sawtooth',.22,m),tone(hz(ch[0]-12),t,e*1.8,'sine',.5,m); // bas
+  if(b===0)for(const n of ch.slice(1))tone(hz(n),t,e*14,'triangle',.06,m);                                     // akkord (pad)
+  if(b===2||b===10)for(const n of ch.slice(1))tone(hz(n+12),t,e*.8,'square',.025,m);                           // stab
+  const mn=MEL[bar][b];if(mn&&loop%2===(hot?loop%2:1)){tone(hz(mn),t,e*1.7,'square',.07,m);tone(hz(mn)*1.005,t,e*1.7,'sawtooth',.035,m)} // kuy
+  if(b===0&&bar%4===0&&loop>0)nz(t,.5,.12,900,.5,m,'bandpass');                                               // tomoshabinlar shovqini
 }
-function musicOn(){if(!S.on||S.timer||!ax())return;S.next=S.ctx.currentTime+.08;S.timer=setInterval(()=>{while(S.next<S.ctx.currentTime+.15){schedStep(S.step++,S.next);S.next+=60/S.bpm/2}},25)}
+function musicOn(){if(!S.on||S.timer||!ax())return;S.next=S.ctx.currentTime+.08;S.timer=setInterval(()=>{while(S.next<S.ctx.currentTime+.15){schedStep(S.step++,S.next);S.next+=60/S.bpm/4}},25)}
 function musicOff(){clearInterval(S.timer);S.timer=null}
 function sfx(k){if(!S.on||!ax())return;const t=S.ctx.currentTime;
   if(k==='ok'){[72,76,79,84].forEach((n,i)=>tone(hz(n),t+i*.06,.18,'triangle',.4))}
@@ -195,7 +211,7 @@ ${girl?`<path d="M17 20 Q17 4 31 5 Q45 5 45 19 Q38 11 26 12 Q20 13 17 20Z" fill=
 function teamHtml(s){const sh=s==='a'?['#1e88e5','#0d47a1']:['#e53935','#8e1b1b'];
   return `<div class="kid">${kid(sh[0],sh[1],false,SKIN[s==='a'?0:2],'#3b2418')}</div><div class="kid">${kid(sh[0],sh[1],true,SKIN[s==='a'?3:1],'#1b1b1b')}</div>
   <div class="art"><img alt="" data-s="${s}"></div>`}
-const FLAG=`<svg viewBox="0 0 40 60"><path d="M20 0v26" stroke="#7a5600" stroke-width="3"/><path d="M20 22 L4 58 L36 58Z" fill="#f5b700" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="22" r="6" fill="#fff"/></svg>`;
+const FLAG=`<svg viewBox="0 0 40 70"><circle cx="20" cy="8" r="7" fill="#c62828"/><path d="M18 10 Q10 36 6 66 L14 62 L20 30Z" fill="#e53935"/><path d="M22 10 Q30 36 34 66 L26 62 L20 30Z" fill="#c62828"/></svg>`;
 // foydalanuvchi chizgan 3D rasmlar (bo'lsa): ART/blue-1..4.png, red-1..4.png, bg.jpg
 const ART=DATA.art||'';let useArt=false;const POSE={idle:1,pull:2,slip:3,won:4,lost:3};
 function probeArt(){if(!ART)return;const im=new Image();im.onload=()=>{useArt=true;['blue','red'].forEach(c=>[1,2,3,4].forEach(n=>{const x=new Image();x.src=`${ART}/${c}-${n}.webp`}));artPose('a','idle');artPose('b','idle');const st=document.querySelector('.stage');if(st)st.classList.add('useart')};im.src=`${ART}/blue-1.webp`;
@@ -211,13 +227,13 @@ function stageHtml(prev){return `<div class="stage${bgUrl?' img':''}${useArt?' u
   ${bgUrl?'':`<div class="hall"><div class="win1" style="left:8%"></div><div class="win1" style="left:30%"></div><div class="win1" style="right:30%"></div><div class="win1" style="right:8%"></div>
   <div class="ban">${['#1e88e5','#f5b700','#e53935','#43a047','#7c4dff','#1e88e5','#f5b700','#e53935'].map(c=>`<i style="background:${c}"></i>`).join('')}</div></div><div class="floor"></div>`}
   <div class="gline a" style="left:22%"></div><div class="gline b" style="right:22%"></div><div class="cline"></div>
-  <div class="rig" id="rig"><div class="rope" style="bottom:37%"></div><div class="flag">${FLAG}</div>
+  <div class="rig" id="rig"><div class="rope" style="bottom:38%"></div><div class="flag">${FLAG}</div>
   <div class="team a" id="ta" style="height:78%">${teamHtml('a')}</div><div class="team b" id="tb" style="height:78%">${teamHtml('b')}</div>
   <div class="dust" id="da" style="right:58%"></div><div class="dust" id="db" style="left:58%"></div></div>
   ${prev?'':`<div class="hud"><div class="pill a">🔵 <span>${esc(A)}</span> <span class="n" id="sa">0</span></div><div class="pill clock" id="clock">${TIME?fmt(TIME):'∞'}</div><div class="pill b"><span class="n" id="sb">0</span> <span>${esc(B)}</span> 🔴</div></div>
   <div class="tools"><button class="tb" id="snd" onclick="toggleSnd()">${S.on?'🔊':'🔇'}</button><button class="tb" onclick="pauseT()">⏸</button><button class="tb" onclick="undo()" title="Bekor qilish">↶</button><button class="tb" onclick="fs()">⛶</button><button class="tb" onclick="if(confirm('O‘yinni tugatasizmi?'))final()">🏁</button></div>`}</div>`}
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function setup(){run=false;musicOff();stopClock();
+function setup(){run=false;$('app').classList.remove('board');musicOff();stopClock();
   $('app').innerHTML=`<div class="scr"><div class="card"><h1>🪢 Arqon tortish</h1><div class="sub">${TITLE}</div>
   ${stageHtml(true).replace('class="stage','class="stage prevst').replace('<div class="stage','<div class="stage')}
   <p>Har bir jamoaning <b>o‘z savoli</b> bor, ikkalasi <b>bir vaqtda</b> javob bosadi. To‘g‘ri javob arqonni o‘z tomoniga tortadi, xato javob jamoani 2 soniya muzlatadi. Arqonni o‘z chizig‘igacha birinchi tortgan jamoa g‘olib bo‘ladi.</p>
@@ -230,15 +246,16 @@ function setup(){run=false;musicOff();stopClock();
   pick('steps',n=>GOAL=n);pick('tm',n=>TIME=n);$('go').onclick=start;probeArt();
 }
 function start(){if($('na')){A=$('na').value.trim()||'1-jamoa';B=$('nb').value.trim()||'2-jamoa'}ax();
-  pos=0;sc={a:0,b:0};asked=0;hist=[];lock={a:true,b:true};left=TIME;deal();S.bpm=120;
+  pos=0;sc={a:0,b:0};asked=0;hist=[];lock={a:true,b:true};left=TIME;deal();S.bpm=124;S.level=0;S.step=0;
   $('app').innerHTML=stageHtml(false)+`<div class="duel"><div class="side a" id="side-a"></div><div class="side b" id="side-b"></div></div>`;
-  nextQ('a');nextQ('b');drawField();artPose('a','idle');artPose('b','idle');countdown(()=>{run=true;lock={a:false,b:false};musicOn();startClock()});
+  layout();nextQ('a');nextQ('b');drawField();artPose('a','idle');artPose('b','idle');countdown(()=>{run=true;lock={a:false,b:false};musicOn();startClock()});
 }
 function countdown(done){const el=$('count');el.style.display='flex';let n=3;const show=()=>{if(n>0){el.innerHTML=`<b>${n}</b>`;sfx('cnt');n--;setTimeout(show,800)}else{el.innerHTML='<b>Boshla!</b>';sfx('go');setTimeout(()=>{el.style.display='none';done()},700)}};show()}
 function startClock(){stopClock();if(!TIME)return;clk=setInterval(()=>{if(paused||!run)return;left--;const c=$('clock');if(c){c.textContent=fmt(Math.max(0,left));c.classList.toggle('hot',left<=10)}
-  if(left===30)S.bpm=140;if(left<=10&&left>0)sfx('tick');if(left<=0){stopClock();sfx('horn');final()}},1000)}
+  if(left===30){S.bpm=138;S.level=1}if(left<=10&&left>0)sfx('tick');if(left<=0){stopClock();sfx('horn');final()}},1000)}
 function stopClock(){clearInterval(clk);clk=null}
-function drawField(){const r=$('rig');if(!r)return;const w=r.parentElement.clientWidth;r.style.transform=`translateX(${pos*(w*.28/GOAL)}px)`;
+function fit(){const r=$('rig');if(!r)return;const st=r.parentElement,w=st.clientWidth,h=st.clientHeight;r.style.height=Math.min(h*.8,w*.37/.95/.78)+'px'}
+function drawField(){const r=$('rig');if(!r)return;fit();const w=r.parentElement.clientWidth;r.style.transform=`translateX(${pos*(w*.28/GOAL)}px)`;
   if($('sa')){$('sa').textContent=sc.a;$('sb').textContent=sc.b}}
 function pose(s,p,ms){const t=$('t'+s);if(!t)return;t.classList.remove('pull','slip');void t.offsetWidth;t.classList.add(p);artPose(s,p);
   setTimeout(()=>{t.classList.remove(p);if(run)artPose(s,'idle')},ms||700)}
@@ -263,7 +280,8 @@ function pauseT(){if(!run)return;paused=!paused;$('pause').style.display=paused?
 $('pause').onclick=pauseT;
 function fs(){const d=document;if(!d.fullscreenElement)(d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen||function(){}).call(d.documentElement);else(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target.tagName==='INPUT')return;if(k==='f')fs();else if(k==='b'||k===' ')pauseT();else if(k==='z')undo();else if(k==='m')toggleSnd()});
-addEventListener('resize',drawField);
+function layout(){const big=innerWidth>=1000&&innerWidth/innerHeight>=1.3;$('app').classList.toggle('board',big&&!!document.querySelector('#app .duel'))}
+addEventListener('resize',()=>{layout();drawField()});
 
 /* konfetti */
 function confetti(col){const cv=$('cf'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;const cs=[col,'#f5b700','#43a047','#fff','#7c4dff'];
