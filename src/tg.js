@@ -80,6 +80,9 @@ export async function ensureWebhook(env, origin) {
   const au = info?.result?.allowed_updates || [];
   if (!ALLOWED_UPDATES.every(u => au.includes(u))) await setWebhook(env, origin);
   await tg(env, "setMyCommands", { commands: COMMANDS });
+  // Sayt manzili: kv 'site:origin' (masalan https://edcore.uz) bo'lsa shu, aks holda worker manzili
+  const site = env.DB ? (await env.DB.prepare("SELECT v FROM kv WHERE k = 'site:origin'").first())?.v : null;
+  if (site) origin = site;
   // Chat pastidagi menyu tugmasi Mini App'ni ochadi
   await tg(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "Ochish", web_app: { url: `${origin}/app` } } });
   if (env.DB) await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('app:url', ?)").bind(`${origin}/app`).run();
