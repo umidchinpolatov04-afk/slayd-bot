@@ -164,6 +164,8 @@ form.q button{padding:11px 18px;border:0;border-radius:12px;background:var(--ink
 input,textarea,select{font:inherit;color:inherit}
 .in{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;outline:none}.in:focus{border-color:var(--acc)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.au{display:flex!important;align-items:center;gap:8px;margin-top:auto;padding-top:8px;border-top:1px dashed var(--line)}.au i{flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;color:#fff;font:900 13px Nunito,sans-serif;font-style:normal;background:linear-gradient(135deg,var(--acc),var(--acc2) 60%,var(--pink))}.au b{font-size:13.5px;color:var(--ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.au small{color:var(--mut);font-size:12.5px}
+.wa{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#eef1ff,#f4ecff);border-radius:18px;padding:12px 14px;margin:12px 0;text-decoration:none;color:var(--ink)}.wa i{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;font:900 20px Nunito,sans-serif;font-style:normal;background:linear-gradient(135deg,var(--acc),var(--acc2) 60%,var(--pink))}.wa small{display:block;color:var(--mut);font-size:12.5px;font-weight:700}.wa b{font:900 17px Nunito,sans-serif}.wa em{margin-left:auto;font-style:normal;color:var(--acc);font-weight:800;font-size:14px;white-space:nowrap}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;display:flex;flex-direction:column;gap:6px}
 .card:hover{border-color:#c5cee0;box-shadow:0 8px 24px -14px rgba(20,33,61,.35)}.k{font-size:13px;color:var(--acc);font-weight:700}.t{font-weight:800;font-size:16px;line-height:1.3}.m{font-size:13px;color:var(--mut)}
 .box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -189,7 +191,7 @@ footer .fl{display:flex;gap:16px;flex-wrap:wrap}footer a{text-decoration:none;co
 .sheet .df{margin-top:20px;padding:0 8px;font-size:13px;color:var(--mut)}.sheet .df a{color:var(--mut);text-decoration:none}
 @media(max-width:900px){.mnav{display:block}header.top nav{display:none}header.top .wrap{gap:12px}.chip{display:none}header.top .btn.sm{margin-left:auto;padding:8px 14px}}`;
 
-const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(w.display_name || "Muallif")} · 👁 ${w.views || 0}</span></a>`;
+const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m au"><i>${esc((String(w.display_name || "M").trim()[0] || "M").toUpperCase())}</i><b>${esc(w.display_name || "Muallif")}</b><small>👁 ${w.views || 0}</small></span></a>`;
 
 export async function handleLibrary(request, env, url) {
   const p = url.pathname;
@@ -232,6 +234,11 @@ export async function handleLibrary(request, env, url) {
       if (!f.ok) return new Response("Fayl topilmadi", { status: 404 });
       const r = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${f.result.file_path}`);
       const name = String(w.file_name || "fayl").replace(/[^\p{L}\p{N} ._-]/gu, "");
+      if (m[3] === "oyin" && w.vis === "public" && w.display_name) { // ommaviy o'yinda muallif nomi burchakda ko'rinadi
+        const badge = `<div style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;white-space:nowrap;background:rgba(255,255,255,.92);color:#1b2240;font:700 13px/1.2 system-ui,sans-serif;padding:6px 12px;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.18);pointer-events:none">👤 Muallif: ${esc(w.display_name)}</div>`;
+        const html = (await r.text()).replace(/<\/body>(?![\s\S]*<\/body>)/i, badge + "</body>");
+        return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=600" } });
+      }
       return new Response(r.body, { headers: m[3] === "oyin"
         ? { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=600" }
         : { "content-type": r.headers.get("content-type") || "application/octet-stream", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "cache-control": "private, max-age=600" } });
@@ -239,8 +246,10 @@ export async function handleLibrary(request, env, url) {
     await env.DB.prepare("UPDATE works SET views = COALESCE(views, 0) + 1 WHERE id = ?").bind(w.id).run();
     const isGame = w.kind === "oyin" && /\.html?$/i.test(w.file_name || "");
     const author = w.display_name ? (w.vis === "public" && w.akey ? `<a href="/m/${w.akey}">${esc(w.display_name)}</a>` : esc(w.display_name)) : "Muallif";
+    const nAuth = w.vis === "public" && w.akey ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM works WHERE user_id = ? AND vis = 'public'").bind(w.user_id).first())?.n || 0 : 0;
+    const aCard = w.display_name ? `<${w.vis === "public" && w.akey ? `a href="/m/${w.akey}"` : "div"} class="wa"><i>${esc((String(w.display_name).trim()[0] || "M").toUpperCase())}</i><span><small>Muallif</small><b>${esc(w.display_name)}</b></span>${nAuth ? `<em>${nAuth} ta material →</em>` : ""}</${w.vis === "public" && w.akey ? "a" : "div"}>` : "";
     return page(w.title, `<div class="box"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><h1>${esc(w.title)}</h1>
-<p class="mut">Muallif: ${author} · ${esc(String(w.created || "").slice(0, 10))} · 👁 ${(w.views || 0) + 1}</p>
+${aCard}<p class="mut">${aCard ? "" : `Muallif: ${author} · `}📅 ${esc(String(w.created || "").slice(0, 10))} · 👁 ${(w.views || 0) + 1}</p>
 <div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}${env.LIVE && w.data && ["oyin", "test"].includes(w.kind) ? `<form method="post" action="/w/${w.id}/jonli${qs}" style="margin:0"><button class="btn alt">🔴 Sinf bilan jonli (telefondan)</button></form>` : ""}<a class="btn ${isGame ? "alt" : ""}" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a></div></div>
 ${isGame ? `<iframe src="/w/${w.id}/oyin${qs}" allow="fullscreen" loading="lazy"></iframe>` : ""}`);
   }

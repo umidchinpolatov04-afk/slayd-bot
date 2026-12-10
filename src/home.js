@@ -227,7 +227,7 @@ ${plans.map((p, i) => `<a class="pc${i === 1 ? " best" : ""}" href="/kabinet?t=b
 <div class="glist">${games}</div><a class="btn" href="/oyinlar">O'yin yaratish →</a></div></div></section>
 
 ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashgan materiallar</h2><p class="sub">Katalogdagi ommabop o'yin va prezentatsiyalar — ko'rish va o'ynash bepul.</p>
-<div class="grid">${top.map(w => `<a class="card rv" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m">${esc(w.display_name || "Muallif")} · 👁 ${w.views || 0}</span></a>`).join("")}</div>
+<div class="grid">${top.map(w => `<a class="card rv" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m au"><i>${esc((String(w.display_name || "M").trim()[0] || "M").toUpperCase())}</i><b>${esc(w.display_name || "Muallif")}</b><small>👁 ${w.views || 0}</small></span></a>`).join("")}</div>
 <p style="text-align:center;margin-top:20px"><a class="btn alt" href="/katalog">Barcha materiallar →</a></p></div></section>` : ""}
 
 <section class="sec tint"><div class="wrap"><h2 style="text-align:left;font-size:clamp(22px,2.6vw,30px)">Tez-tez beriladigan savollar</h2><div class="faq4">${GENERAL_FAQ.map(([q, a]) => `<details class="rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
