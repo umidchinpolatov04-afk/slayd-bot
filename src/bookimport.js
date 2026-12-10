@@ -92,9 +92,11 @@ export async function importCallback(env, cq, data, ack) {
 }
 
 const ONE = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "5 minutes" };
+// Bo'laklarni bittadan o'qiymiz: D1 javobi JSON (BLOB ~4 baravar kattalashadi), 50 MB chegarasi bor
 async function pdfBytes(env, book) {
-  const rows = (await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? ORDER BY n").bind(book).all()).results || [];
-  const parts = rows.map(r => new Uint8Array(r.data)), out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0;
+  const cnt = (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_chunks WHERE book_id = ?").bind(book).first())?.c || 0, parts = [];
+  for (let n = 0; n < cnt; n++) { const r = await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? AND n = ?").bind(book, n).first(); if (r?.data) parts.push(new Uint8Array(r.data)); }
+  const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
@@ -156,6 +158,7 @@ export class BookFlow extends WorkflowEntrypoint {
       }
       await step.do("tayyor", async () => { await finish(env, p, `✅ ${name} saytga joylandi!\n📑 ${n} ta mavzu · ${pages} bet\n\nhttps://edcore.uz/darslik/k/${p.cat}\n\nMundarijani tekshiring; xato bo'lsa — admin panel → 📚 Darsliklar → «✏️ Mundarijani tuzatish». Muqova admin panelni ochganingizda avtomatik chiziladi.`, "done"); return true; });
     } catch (e) {
+      await step.do("tozalash", async () => { const b = await env.DB.prepare("SELECT ready FROM tb_books WHERE id = ?").bind(p.book).first(); if (b && !b.ready) await bookApi(env, "book_del", { id: p.book }); return true; }).catch(() => {});
       await step.do("xato", async () => { await finish(env, p, `⚠️ ${name}: import to'xtadi — ${String(e?.message || e).slice(0, 300)}\n\nFaylni qayta forward qilib ko'ring yoki admin panel orqali yuklang.`, "error"); return true; });
     }
   }
