@@ -14,6 +14,11 @@ const isAdminId = (env, id) => !!env.ADMIN_ID && String(id) === String(env.ADMIN
 export async function ensureNews(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, emoji TEXT, created TEXT, published INTEGER DEFAULT 1, pinned INTEGER DEFAULT 0)").run();
 }
+export const ensureReviews = env => env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER UNIQUE, rating INTEGER, text TEXT, created TEXT, approved INTEGER DEFAULT 0)").run();
+export async function approvedReviews(env, n = 6) {
+  try { await ensureReviews(env); return (await env.DB.prepare("SELECT r.rating, r.text, u.display_name, u.bio, u.akey, u.avatar_v FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.approved = 1 ORDER BY r.id DESC LIMIT ?").bind(n).all()).results || []; }
+  catch { return []; }
+}
 export async function latestNews(env, n = 3) {
   try { await ensureNews(env); return (await env.DB.prepare("SELECT id, title, body, emoji, created, pinned FROM news WHERE published = 1 ORDER BY pinned DESC, id DESC LIMIT ?").bind(n).all()).results || []; }
   catch { return []; }
@@ -74,11 +79,14 @@ async function api(env, action, b) {
     return json({ ok: true, id, sent });
   }
   if (action === "news_del") { await env.DB.prepare("DELETE FROM news WHERE id = ?").bind(Number(b.id)).run(); return json({ ok: true }); }
+  if (action === "reviews") { await ensureReviews(env); return json({ items: await all("SELECT r.*, COALESCE(u.display_name, u.name) AS name FROM reviews r LEFT JOIN users u ON u.id = r.user_id ORDER BY r.approved, r.id DESC LIMIT 60") }); }
+  if (action === "review_ok") { await env.DB.prepare("UPDATE reviews SET approved = ? WHERE id = ?").bind(b.on ? 1 : 0, Number(b.id)).run(); return json({ ok: true }); }
+  if (action === "review_del") { await env.DB.prepare("DELETE FROM reviews WHERE id = ?").bind(Number(b.id)).run(); return json({ ok: true }); }
   if (action === "plans") return json({ items: packages(env).filter(p => p.items).map(p => ({ id: p.id, name: p.name, items: p.items, days: p.days })) });
   return adminApi(env, action, b); // stats, checks, check, support, reply, close, promos, promo, broadcast
 }
 
-const TABS = [["panel", "📊", "Statistika"], ["users", "👥", "Foydalanuvchilar"], ["checks", "🧾", "To'lov cheklari"], ["support", "💬", "Murojaatlar"], ["works", "🗂", "Materiallar"], ["news", "📢", "Yangiliklar"], ["promo", "🎟", "Promokodlar"], ["bcast", "📣", "Xabar tarqatish"]];
+const TABS = [["panel", "📊", "Statistika"], ["users", "👥", "Foydalanuvchilar"], ["checks", "🧾", "To'lov cheklari"], ["support", "💬", "Murojaatlar"], ["works", "🗂", "Materiallar"], ["news", "📢", "Yangiliklar"], ["reviews", "⭐", "Sharhlar"], ["promo", "🎟", "Promokodlar"], ["bcast", "📣", "Xabar tarqatish"]];
 
 export async function handleAdmin(request, env, url) {
   await ensureSchema(env);
@@ -148,6 +156,8 @@ H('📢 Yangiliklar','<form class="fm" onsubmit="event.preventDefault();saveNews
 (d.items.length?d.items.map(x=>'<div class="it"><b>'+e(x.emoji)+' '+e(x.title)+'</b> '+(x.pinned?'<span class="pill">📌</span> ':'')+(x.published?'<span class="pill grn">e‘lon qilingan</span>':'<span class="pill red">qoralama</span>')+' <small class="mut">'+e(x.created)+'</small><p class="mut">'+e(String(x.body||'').slice(0,180))+'</p><div class="row"><button class="btn xs gry" onclick="R.news('+x.id+')">✏️ Tahrirlash</button><a class="btn xs gry" href="/yangiliklar/'+x.id+'" target="_blank">👁</a><button class="btn xs red" onclick="delNews('+x.id+')">🗑</button></div></div>').join(''):'<div class="empty">Hali yangilik yo‘q</div>'))},
 async promo(){const d=await A('promos');if(d.error)return;H('🎟 Promokodlar','<form class="fm" onsubmit="event.preventDefault();mkPromo(this)"><div style="display:flex;gap:8px;flex-wrap:wrap"><input name="code" placeholder="KOD (masalan USTOZ2026)" style="flex:1"><input name="credits" type="number" placeholder="So‘m" style="width:120px"><input name="uses" type="number" placeholder="Soni" style="width:100px"><button class="btn">Saqlash</button></div><small class="mut">Promokod foydalanuvchi balansiga so‘m qo‘shadi.</small></form>'+
 (d.items.length?'<div class="tbw"><table class="tb"><tr><th>Kod</th><th>Summa</th><th>Qolgan</th><th>Ishlatilgan</th></tr>'+d.items.map(p=>'<tr><td><b>'+e(p.code)+'</b></td><td>'+fmt(p.credits)+'</td><td>'+p.uses_left+'</td><td>'+p.used+'</td></tr>').join('')+'</table></div>':''))},
+async reviews(){H('⭐ Sharhlar','<p class="mut">Foydalanuvchilar Kabinetdan qoldirgan sharhlar. Tasdiqlanganlari bosh sahifadagi «O‘qituvchilar fikri» bo‘limida chiqadi.</p><div id="rl" class="mut">Yuklanmoqda…</div>');const d=await A('reviews');if(d.error)return;
+$('#rl').innerHTML=d.items.length?d.items.map(r=>'<div class="it"><b>'+e(r.name||'')+'</b> <span style="color:#ffb800">'+'★'.repeat(r.rating)+'</span> '+(r.approved?'<span class="pill grn">saytda</span>':'<span class="pill red">kutilmoqda</span>')+' <small class="mut">'+e(r.created)+'</small><p>'+e(r.text)+'</p><div class="row">'+(r.approved?'<button class="btn xs gry" onclick="rvOk('+r.id+',0)">Saytdan olish</button>':'<button class="btn xs" onclick="rvOk('+r.id+',1)">✅ Saytga chiqarish</button>')+'<button class="btn xs red" onclick="rvDel('+r.id+')">🗑</button></div></div>').join(''):'<div class="empty">Hali sharh yo‘q</div>'},
 bcast(){H('📣 Xabar tarqatish','<form class="fm" onsubmit="event.preventDefault();bc(this)"><textarea name="t" placeholder="Botdagi barcha foydalanuvchilarga yuboriladigan xabar…"></textarea><button class="btn">Ko‘rib chiqish</button><small class="mut">Xabar Telegram bot orqali yuboriladi. Tugagach botda hisobot keladi.</small></form>')}
 };
 async function grant(id){const v=$('#g'+id).value;if(!v)return toast('Obuna yoki sonni tanlang');const b=/^[+-]/.test(v)?{id,items:Number(v)}:{id,plan:v};const r=await A('grant',b);if(r.ok){toast('✅ '+r.msg);R.users($('input[name=q]')?.value)}}
@@ -158,10 +168,12 @@ async function cls(id){await A('close',{id});R.support()}
 async function hide(id){if(!confirm('Material yashirilsinmi (maxfiy bo‘ladi)?'))return;await A('work_hide',{id});toast('🔒 Yashirildi');R.works()}
 async function del(id){if(!confirm('Material butunlay o‘chirilsinmi? Qaytarib bo‘lmaydi.'))return;await A('work_del',{id});toast('🗑 O‘chirildi');R.works()}
 async function saveNews(f){if(f.toBot.checked&&!confirm('Yangilik botdagi BARCHA foydalanuvchilarga yuboriladi. Davom etasizmi?'))return;const r=await A('news_save',{id:Number(f.id.value)||0,emoji:f.emoji.value,title:f.title.value,body:f.body.value,published:f.published.checked,pinned:f.pinned.checked,toBot:f.toBot.checked});if(r.ok){toast(r.sent?'✅ E‘lon qilindi va botga yuborilmoqda':'✅ Saqlandi');R.news()}}
+async function rvOk(id,on){await A('review_ok',{id,on});toast(on?'✅ Saytga chiqdi':'Olib tashlandi');R.reviews()}
+async function rvDel(id){if(!confirm('Sharh o‘chirilsinmi?'))return;await A('review_del',{id});R.reviews()}
 async function delNews(id){if(!confirm('Yangilik o‘chirilsinmi?'))return;await A('news_del',{id});R.news()}
 async function mkPromo(f){const r=await A('promo',{code:f.code.value,credits:f.credits.value,uses:f.uses.value});if(r.ok){toast('✅ Saqlandi');R.promo()}}
 async function bc(f){const t=f.t.value;const p=await A('broadcast',{text:t});if(!p.ok)return;if(!confirm('Xabar '+p.n+' ta foydalanuvchiga yuboriladi. Yuborilsinmi?'))return;const r=await A('broadcast',{text:t,confirm:1});if(r.ok){toast('📣 Tarqatish boshlandi');f.t.value=''}}
-if(!R[cur])cur='panel';nav();R[cur]();A('stats').then(d=>{if(d.totals){badge={checks:d.totals.checks,support:d.totals.support};nav()}});
+if(!R[cur])cur='panel';nav();R[cur]();A('stats').then(d=>{if(d.totals){badge={checks:d.totals.checks,support:d.totals.support};nav()}});A('reviews').then(d=>{const n=(d.items||[]).filter(r=>!r.approved).length;if(n){badge.reviews=n;nav()}});
 </script>`;
 
 // ---------------- Ommaviy yangiliklar sahifalari ----------------
@@ -177,4 +189,38 @@ export async function handleNews(request, env, url) {
   const rows = (await env.DB.prepare("SELECT * FROM news WHERE published = 1 ORDER BY pinned DESC, id DESC LIMIT 50").all()).results || [];
   return page("Yangiliklar", `<h1>📢 Yangiliklar</h1><p class="mut">EdCore'dagi yangi imkoniyatlar, o'yinlar va e'lonlar.</p>
 ${rows.length ? `<div style="display:grid;gap:12px;max-width:820px">${rows.map(n => `<a class="box" href="/yangiliklar/${n.id}" style="display:flex;gap:14px;text-decoration:none;color:var(--ink);margin:0"><span style="font-size:36px">${esc(n.emoji || "📢")}</span><span style="min-width:0"><b style="font:900 19px Nunito,sans-serif">${n.pinned ? "📌 " : ""}${esc(n.title)}</b><br><span class="mut">${esc(String(n.created || "").slice(0, 10))} · ${esc(String(n.body || "").slice(0, 140))}${String(n.body || "").length > 140 ? "…" : ""}</span></span></a>`).join("")}</div>` : `<div class="empty">Hozircha yangiliklar yo'q.</div>`}`, { desc: "EdCore yangiliklari va e'lonlari" });
+}
+
+// ---------------- Aloqa (qo'llab-quvvatlash) ----------------
+export async function contactPage(request, env, url, me) {
+  let note = "";
+  if (request.method === "POST") {
+    if (!me) return Response.redirect(`${url.origin}/kirish?next=/aloqa`, 303);
+    const t = String((await request.formData()).get("text") || "").trim().slice(0, 2000);
+    if (t.length < 5) note = `<p class="err">Xabarni to'liqroq yozing.</p>`;
+    else {
+      const open = (await env.DB.prepare("SELECT COUNT(*) AS c FROM support WHERE user_id = ? AND status = 'open'").bind(me.id).first())?.c || 0;
+      if (open >= 3) note = `<p class="err">Sizda javob kutilayotgan 3 ta murojaat bor. Javobni kuting.</p>`;
+      else {
+        const id = (await env.DB.prepare("INSERT INTO support (user_id, text, created, status) VALUES (?, ?, ?, 'open') RETURNING id").bind(me.id, t, Date.now()).first())?.id;
+        try { const { tg } = await import("./tg.js"); if (env.ADMIN_ID) await tg(env, "sendMessage", { chat_id: Number(env.ADMIN_ID), text: `💬 Saytdan murojaat #${id}\n👤 ${me.display_name || me.name || "Foydalanuvchi"}\n\n${t}\n\nJavob: edcore.uz/admin#support` }); } catch {}
+        return Response.redirect(`${url.origin}/aloqa?ok=1`, 303);
+      }
+    }
+  }
+  const mine = me ? (await env.DB.prepare("SELECT id, text, status, answer, created FROM support WHERE user_id = ? ORDER BY id DESC LIMIT 10").bind(me.id).all()).results || [] : [];
+  const bot = (await env.DB.prepare("SELECT v FROM kv WHERE k = 'bot:username'").first().catch(() => null))?.v || "Slayd_yasovchi_uz_bot";
+  const sup = String(env.SUPPORT || "").trim();
+  return page("Aloqa", `<style>.al{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;align-items:start}.al .box{margin:0}.cc{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--ink);margin-top:10px}.cc span{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:#eaf0ff}.cc small{display:block;color:var(--mut)}
+.al textarea{width:100%;min-height:140px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;resize:vertical;box-sizing:border-box}.sm2{border-top:1px dashed var(--line);padding:10px 0}.sm2 .ans{background:#e7f8ef;border-radius:12px;padding:8px 12px;margin-top:6px}@media(max-width:900px){.al{grid-template-columns:1fr}}</style>
+<h1>💬 Aloqa va yordam</h1><p class="mut" style="font-size:17px">Savol, taklif yoki muammo bo'lsa — yozing. Odatda bir kun ichida javob beramiz.</p>
+<div class="al"><div class="box"><h3 style="margin-top:0">Bog'lanish yo'llari</h3>
+<a class="cc" href="https://t.me/${esc(bot)}" target="_blank" rel="noopener"><span>✈️</span><div><b>Telegram bot</b><small>@${esc(bot)} → «Aloqa» tugmasi</small></div></a>
+${sup ? `<a class="cc" href="${/^@/.test(sup) ? `https://t.me/${esc(sup.slice(1))}` : /^\+?\d[\d\s-]+$/.test(sup) ? `tel:${esc(sup.replace(/[\s-]/g, ""))}` : "#"}"><span>📞</span><div><b>Qo'llab-quvvatlash</b><small>${esc(sup)}</small></div></a>` : ""}
+<a class="cc" href="/yangiliklar"><span>📢</span><div><b>Yangiliklar</b><small>Yangi imkoniyatlar va e'lonlar</small></div></a>
+<p class="mut" style="font-size:14px;margin-top:14px">📄 <a href="/maxfiylik">Maxfiylik siyosati</a> · <a href="/shartlar">Foydalanish shartlari</a></p></div>
+<div class="box"><h3 style="margin-top:0">✉️ Xabar yozish</h3>${url.searchParams.get("ok") ? `<p class="okm" style="background:#e7f8ef;color:#12855a;border-radius:12px;padding:8px 12px;font-weight:700">✅ Xabaringiz yuborildi. Javob shu sahifada ko'rinadi.</p>` : ""}${note}
+${me ? `<form method="post"><textarea name="text" maxlength="2000" placeholder="Muammoni yoki savolingizni batafsil yozing…" required></textarea><button class="btn" style="margin-top:10px">Yuborish</button></form>` : `<p>Xabar yuborish uchun saytga kiring.</p><a class="btn" href="/kirish?next=/aloqa">Kirish</a>`}
+${mine.length ? `<h3>Mening murojaatlarim</h3>${mine.map(m => `<div class="sm2"><small class="mut">#${m.id} · ${m.status === "open" ? "⏳ javob kutilmoqda" : "✅ javob berildi"}</small><div>${esc(m.text)}</div>${m.answer ? `<div class="ans">💬 ${esc(m.answer)}</div>` : ""}</div>`).join("")}` : ""}</div></div>`,
+    { me, user: !!me, desc: "EdCore bilan bog'lanish: Telegram bot, qo'llab-quvvatlash va savollar uchun forma.", canonical: "https://edcore.uz/aloqa" });
 }

@@ -77,26 +77,31 @@ $('go').onclick=async()=>{
   if(!(ME.plan>=1||ME.credits>=c)){location.href='/kabinet?t=balans';return}
   if(topic.length<3){$('msg').innerHTML='<span class="err">Mavzuni to‘liqroq yozing.</span>';$('topic').focus();return}
   $('go').disabled=true;$('msg').textContent='';
-  const r=await fetch('/api/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:st.kind,topic,opts:st.opts})}).then(r=>r.json()).catch(()=>({error:'Internet aloqasini tekshiring'}));
+  const r=await fetch('/api/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:st.kind,topic,opts:st.opts})}).then(r=>r.json()).catch(()=>({error:'📶 Internet aloqasini tekshiring va qayta bosing.'}));
   $('go').disabled=false;
-  if(r.error){$('msg').innerHTML='<span class="err">'+E(r.error)+'</span>';return}
+  if(r.error){const m=ERRS.find(([x])=>x.test(r.error));$('msg').innerHTML='<span class="err">'+E(r.error)+'</span>'+(m&&m[2]?' <a class="btn sm" href="'+m[2]+'">'+m[3]+'</a>':'');return}
   poll();
 };
-let timer=null;
+let timer=null,fails=0,t0=0;
+const ERRS=[[/limit|obuna|balans|yetarli/i,'Limitingiz tugagan. Obuna oling yoki uzaytiring.','/kabinet?t=balans','📦 Obuna'],[/band|kuting|navbat|busy/i,'Server hozir band. 1–2 daqiqadan so‘ng qayta urinib ko‘ring.'],[/timeout|vaqt/i,'Tayyorlash odatdagidan uzoq davom etdi va to‘xtatildi.'],[/manba|fayl|pdf|rasm/i,'Yuklangan manbani o‘qib bo‘lmadi. Boshqa fayl bilan urinib ko‘ring.']];
+window.errBox=errBox;function errBox(msg){const m=ERRS.find(([r])=>r.test(msg||''));return '<b>❌ Tayyorlab bo‘lmadi</b><p>'+E(m?m[1]:(msg||'Kutilmagan xatolik yuz berdi.'))+'</p><p class="mut" style="font-size:14px">✅ Limitingizdan hech narsa kamaymadi.</p><div class="row" style="margin:8px 0 0;flex-wrap:wrap"><button class="btn sm" onclick="document.getElementById(\\'job\\').hidden=true;document.getElementById(\\'go\\').click()">🔄 Qayta urinish</button>'+(m&&m[2]?'<a class="btn sm" href="'+m[2]+'">'+m[3]+'</a>':'')+'<a class="btn sm alt" href="/aloqa">💬 Yordam</a></div>'}
 async function poll(){
   clearTimeout(timer);
-  const r=await fetch('/api/job',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).then(r=>r.json()).catch(()=>null);
-  const j=r&&r.job;if(!j){return}
-  const box=$('job');box.hidden=false;
+  const r=await fetch('/api/job',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const box=$('job');
+  if(!r){fails++;if(box&&!box.hidden){let w=box.querySelector('.net');if(!w){w=document.createElement('p');w.className='net mut';w.style.fontSize='14px';box.appendChild(w)}w.textContent='📶 Aloqa uzildi — qayta ulanmoqda… Ish serverda davom etmoqda.'}timer=setTimeout(poll,Math.min(20000,3000*fails));return}
+  fails=0;const j=r.job;if(!j){return}
+  box.hidden=false;
   const kk=K(j.kind)||{icon:'📄',label:'Material'};
   if(j.status==='run'){
-    box.innerHTML='<b>'+kk.icon+' '+E(kk.label)+' tayyorlanmoqda…</b><div class="mut" style="font-size:14px">'+E(j.topic||'')+'</div><div class="bar"><i style="width:'+Math.max(4,j.pct||0)+'%"></i></div><ol class="steps">'+(j.steps||[]).map(s=>'<li>'+E(s)+'</li>').join('')+'</ol><p class="mut" style="font-size:13px">Sahifani yopsangiz ham ish davom etadi — tayyor fayl «Kabinet → Hujjatlarim»da bo‘ladi.</p>';
+    if(!t0)t0=Date.now();const sec=Math.round((Date.now()-t0)/1000),mm=Math.floor(sec/60),ss=String(sec%60).padStart(2,'0');
+    const slow=sec>360?'<p class="mut" style="font-size:13px">⏳ Bu safar odatdagidan uzoqroq ketmoqda (katta hajm yoki server band). Sahifani yopsangiz ham bo‘ladi — tayyor bo‘lgach «Hujjatlarim»da paydo bo‘ladi.</p>':'';
+    box.innerHTML='<b>'+kk.icon+' '+E(kk.label)+' tayyorlanmoqda…</b><div class="mut" style="font-size:14px">'+E(j.topic||'')+'</div><div class="bar"><i style="width:'+Math.max(4,j.pct||0)+'%"></i></div><div class="mut" style="font-size:13px;display:flex;justify-content:space-between"><span>'+Math.max(4,j.pct||0)+'%</span><span>⏱ '+mm+':'+ss+' · odatda 1–3 daqiqa</span></div><ol class="steps">'+(j.steps||[]).map(s=>'<li>'+E(s)+'</li>').join('')+'</ol>'+slow+'<p class="mut" style="font-size:13px">Sahifani yopsangiz ham ish davom etadi — tayyor fayl «Kabinet → Hujjatlarim»da saqlanadi.</p>';
     timer=setTimeout(poll,3000);
   }else if(j.status==='done'){
+    t0=0;
     box.innerHTML='<b>✅ Tayyor!</b> <span class="mut">'+E(j.topic||'')+'</span><div class="res">'+(j.works||[]).map(w=>'<div class="card"><span><span class="k">'+((K(w.kind)||kk).icon)+' '+E((K(w.kind)||kk).label)+'</span><br><span class="t">'+E(w.title)+'</span></span><span class="row" style="margin:0">'+(w.play?'<a class="btn sm" href="'+w.play+'" target="_blank">▶️ O‘ynash</a>':'')+'<a class="btn sm alt" href="/w/'+w.id+'">👁 Ko‘rish</a><a class="btn sm alt" href="/w/'+w.id+'/fayl">⬇️ Yuklab olish</a></span></div>').join('')+'</div>';
-  }else if(j.status==='err'){
-    box.innerHTML='<b>❌ Tayyorlab bo‘lmadi</b><p class="mut">'+E(j.err||'Xatolik')+'</p><p class="mut" style="font-size:14px">Hisobingizdan pul yechilmadi. Mavzuni boshqacharoq yozib, qayta urinib ko‘ring.</p>';
-  }
+  }else if(j.status==='err'){t0=0;box.innerHTML=errBox(j.err);}
 }
 draw();if(ME)poll();
 </script>`;

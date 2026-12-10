@@ -1,8 +1,8 @@
 // EdCore: bosh sahifa va xizmat sahifalari (SEO uchun alohida manzillar), sitemap.xml va robots.txt.
 // Uslub: yorqin, o'yinqaroq. 3D rasmlar public/art/site/ ichida — tayyor bo'lganlari ART ro'yxatiga qo'shiladi,
 // qolganlari uchun vaqtincha CSS/emoji grafika ko'rsatiladi.
-import { latestNews } from "./admin.js";
-import { avHtml } from "./library.js";
+import { latestNews, approvedReviews } from "./admin.js";
+import { avHtml, previewHtml, PREVIEW_CSS } from "./library.js";
 import { page, esc } from "./library.js";
 import { KINDS, costOf, packages, som } from "./db.js";
 import { meta } from "./miniapp.js";
@@ -18,7 +18,7 @@ const art = (name, alt, fallback, cls = "") => ART.has(name)
 // ---------------- Xizmatlar (har biri o'z sahifasi bilan) ----------------
 export const SERVICES = {
   prezentatsiya: { kind: "pres", icon: "📊", color: "#3a5bff", bg: "#eaf0ff", h1: "AI bilan prezentatsiya yaratish",
-    title: "Prezentatsiya yaratish — AI bilan 2 daqiqada | EdCore",
+    title: "AI prezentatsiya yaratish — o'qituvchilar uchun, 2 daqiqada | EdCore",
     desc: "Mavzuni yozing — AI reja, ta'rif, infografika, xarita va test savollari bilan tayyor PowerPoint prezentatsiya tayyorlaydi. 11 xil dizayn, o'zbek, rus va ingliz tillarida.",
     lead: "Mavzuni yozing — reja, matn, rasm, diagramma, xarita va test savollari bilan tayyor PowerPoint fayl oling.",
     feats: [["🧭", "Mavzuga mos reja", "Har bir slayd bitta fikrni ochadi: ta'rif, asosiy qism, misollar va xulosa."], ["📈", "Infografika va diagrammalar", "Jadval, taqqoslash, vaqt chizig'i, xarita va mind-map avtomatik chiziladi."],
@@ -27,27 +27,27 @@ export const SERVICES = {
     faq: [["Prezentatsiya qancha vaqtda tayyor bo'ladi?", "Odatda 1–3 daqiqa. Jarayon sahifada foizlarda ko'rinib turadi."], ["Qaysi tillarda yaratish mumkin?", "O'zbek (lotin va kirill), rus va ingliz tillarida."],
       ["Faylni o'zgartirsa bo'ladimi?", "Ha, tayyor fayl oddiy PPTX — PowerPoint, Google Slides yoki WPS'da istalgan joyini tahrirlaysiz."], ["Slaydlar sonini tanlasa bo'ladimi?", "Ha: 18, 20, 25 yoki 30 slayd."]] },
   "mustaqil-ish": { kind: "mustaqil", icon: "📝", color: "#12b76a", bg: "#e7f8ef", h1: "Mustaqil ish tayyorlash",
-    title: "Mustaqil ish tayyorlash — AI yordamida | EdCore",
+    title: "Mustaqil ish generator — AI yordamida tayyorlash | EdCore",
     desc: "Titul varaq, reja, kirish, asosiy qism, xulosa va foydalanilgan adabiyotlar ro'yxati bilan tayyor mustaqil ish (Word). Hajmini o'zingiz tanlaysiz.",
     lead: "Titul varaq, reja, kirish, asosiy qism, xulosa va adabiyotlar ro'yxati bilan tayyor Word fayl.",
     feats: [["🧾", "Titul varaq", "Muassasa, fan, guruh va ismingiz bilan to'g'ri rasmiylashtirilgan."], ["🗂", "Reja va boblar", "Mavzu mantiqiy qismlarga bo'linadi, har biri batafsil ochiladi."],
       ["📏", "Hajmni tanlash", "Qisqa, o'rtacha yoki katta hajm — kerakli varaq soniga moslab."], ["📚", "Adabiyotlar ro'yxati", "Ish oxirida foydalanilgan manbalar ro'yxati."]],
     faq: [["Fayl qaysi formatda bo'ladi?", "Word (DOCX) — istalgancha tahrirlash mumkin."], ["Titul varaqqa ma'lumotlarim yoziladimi?", "Ha, ism, guruh, muassasa va fan nomini bir marta kiritsangiz, keyingi ishlarda ham ishlatiladi."]] },
   referat: { kind: "referat", icon: "📄", color: "#ff8a00", bg: "#fff3e3", h1: "Referat tayyorlash",
-    title: "Referat tayyorlash — AI bilan tez va sifatli | EdCore",
+    title: "Referat generator — AI bilan tez va sifatli referat | EdCore",
     desc: "Har qanday mavzuda reja, kirish, asosiy qism va xulosadan iborat referat (Word). Titul varaq va adabiyotlar ro'yxati bilan.",
     lead: "Reja, kirish, asosiy qism, xulosa, titul varaq va adabiyotlar ro'yxati bilan tayyor referat.",
     feats: [["🧭", "Aniq tuzilma", "Kirish, reja bo'yicha boblar, xulosa — talablarga mos."], ["🧾", "Titul varaq", "Avtomatik to'ldiriladi."], ["📚", "Manbalar", "Foydalanilgan adabiyotlar ro'yxati qo'shiladi."]],
     faq: [["Referat necha betlik bo'ladi?", "Hajmini o'zingiz tanlaysiz: qisqa, o'rtacha yoki katta."]] },
   "kurs-ishi": { kind: "kurs", icon: "📚", color: "#7c4dff", bg: "#f1ebff", h1: "Kurs ishi yozish",
-    title: "Kurs ishi tayyorlash — boblar, mundarija va manbalar bilan | EdCore",
+    title: "Kurs ishi yozish — AI generator: boblar, mundarija, manbalar | EdCore",
     desc: "Kirish, boblar va paragraflar, xulosa, mundarija va foydalanilgan adabiyotlar ro'yxati bilan to'liq kurs ishi (Word).",
     lead: "Mundarija, kirish, boblar va paragraflar, xulosa hamda adabiyotlar ro'yxati bilan to'liq kurs ishi.",
     feats: [["📑", "Mundarija", "Boblar va paragraflar bilan avtomatik mundarija."], ["🔬", "Ilmiy uslub", "Kirishda dolzarblik, maqsad va vazifalar; har bobda xulosa."],
       ["📏", "Hajm", "Standart yoki kengaytirilgan hajm."], ["📚", "Adabiyotlar", "Manbalar ro'yxati bilan."]],
     faq: [["Kurs ishi qancha vaqtda tayyor bo'ladi?", "Hajmga qarab 3–6 daqiqa."], ["Kurs ishini tahrirlasa bo'ladimi?", "Ha, Word faylda istalgan joyini o'zgartirasiz."]] },
   oyinlar: { kind: "oyin", icon: "🎮", color: "#ff4d8d", bg: "#ffe9f1", h1: "Sinf uchun interaktiv o'yinlar",
-    title: "Sinf o'yinlari — arqon tortish, viktorina va boshqalar | EdCore",
+    title: "Sinf o'yini yaratish — elektron doska uchun interaktiv o'yinlar | EdCore",
     desc: "Elektron doska uchun animatsiya va musiqali sinf o'yinlari: arqon tortish, Kim a'lochi bo'ladi, savol-javob bellashuvi, krossvord va yana o'nlab o'yinlar. Mavzuni yozing — o'yin tayyor.",
     lead: "Mavzuni yozing — savollar bilan tayyor o'yin. Elektron doskada animatsiya va musiqa bilan, o'quvchilar telefondan ham qatnashadi.",
     feats: [["🪢", "Arqon tortish", "Ikki jamoa bir vaqtda javob beradi, 3D qahramonlar arqonni tortadi."], ["🎵", "Musiqa va effektlar", "Quvnoq kuy, to'g'ri/xato ovozlari, konfetti."],
@@ -119,7 +119,14 @@ img.stage3d{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;a
 .rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.on{opacity:1;transform:none}
 @media(max-width:900px){.hgrid,.game{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.steps3{grid-template-columns:1fr}.sec{padding:46px 0}}
 `;
+const SAMPLE_GAMES = [["kim", "#fff3d6"], ["bellashuv", "#ffe9f1"], ["charx", "#eaf0ff"], ["poyga", "#fff0e0"], ["arqon", "#e7f8ef"], ["sirli", "#f1ebff"], ["krossvord", "#e6f6ff"], ["moslash", "#fdeaea"]];
 const CANVA_CSS = `
+.sp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.sp div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center}.sp b{display:block;font:900 clamp(22px,3vw,30px) Nunito,sans-serif;background:linear-gradient(100deg,#3a5bff,#7c4dff);-webkit-background-clip:text;background-clip:text;color:transparent}.sp small{color:var(--mut);font-weight:700}
+.smp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.sg{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:6px;transition:transform .2s,box-shadow .2s}.sg:hover{transform:translateY(-5px);box-shadow:0 22px 40px -28px rgba(20,33,61,.6)}
+.si{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-size:32px}.sg b{font:900 17px Nunito,sans-serif}.sg small{color:var(--mut);font-size:13px;line-height:1.35;flex:1}.sg em{font-style:normal;font-weight:800;color:var(--acc);font-size:14px}
+.rvw{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.rc{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px}.rc .st{color:#ffb800;letter-spacing:2px}.rc .st span{color:#e3e7ef}.rc p{margin:0;flex:1;color:#2c3754}
+.rc .ra{display:flex;gap:10px;align-items:center}.rc .avi{width:40px;height:40px;border-radius:13px;font-size:18px}.rc .ra b{display:block;font-size:14.5px}.rc .ra small{color:var(--mut);font-size:12.5px}
+@media(max-width:900px){.smp{grid-template-columns:repeat(2,1fr)}.rvw{grid-template-columns:1fr}.sp{grid-template-columns:repeat(2,1fr)}}
 .h2o{position:relative;margin:22px 0 0;border-radius:34px;padding:clamp(24px,4vw,46px);background:linear-gradient(115deg,#f3f0ff 0,#e8edff 45%,#dfe7ff 100%);display:grid;grid-template-columns:1fr 1.05fr;gap:24px;align-items:center;overflow:hidden;box-shadow:0 30px 60px -40px rgba(58,91,255,.55)}
 .h2o:before{content:"";position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(#c9b8ff,transparent 70%);right:-120px;top:-160px;opacity:.7}
 .h2o h1{font-size:clamp(30px,4.1vw,50px);line-height:1.05;margin:14px 0;letter-spacing:-1px}.h2o h1 span{display:block;color:#2f54ff;white-space:nowrap}
@@ -176,6 +183,12 @@ const GENERAL_FAQ = [
   ["Telegram kerakmi?", "Yo'q. Saytga Google hisobingiz bilan kirasiz. Telegram botimiz ham bor — Telegram orqali kirsangiz, balans va ishlaringiz bitta bo'ladi."],
   ["Qanday to'layman?", "Haftalik, oylik yoki yillik obuna olasiz: Click, Payme yoki kartaga o'tkazma orqali. Har bir tayyor material obunadagi limitdan bittaga kamayadi; tayyorlanmasa — kamaymaydi."],
   ["Tayyor fayllar qayerda saqlanadi?", "«Kabinet → Hujjatlarim» bo'limida. Ularni istalgan vaqtda qayta yuklab olasiz, xohlasangiz katalogda ulashasiz."],
+  ["Bepul sinab ko'rsa bo'ladimi?", "Ha. Saytga Google orqali kirgan har bir yangi foydalanuvchiga 1 ta material bepul beriladi."],
+  ["Qanday formatda olaman?", "Prezentatsiya — PowerPoint (PPTX), mustaqil ish, referat va kurs ishi — Word (DOCX), o'yinlar — brauzerda ochiladigan interaktiv sahifa. Hammasini tahrirlash mumkin."],
+  ["Ma'lumotlarim xavfsizmi?", "Telefon, email va Telegram ma'lumotlaringiz hech kimga ko'rsatilmaydi. Ishlaringiz standart holatda maxfiy — faqat o'zingiz «ommaviy» qilsangiz, boshqalar uning shablonini ko'radi."],
+  ["Material sifatsiz chiqsa nima qilaman?", "Kabinetdan tahrirlashni so'rashingiz yoki mavzuni aniqroq yozib qayta yaratishingiz mumkin. Material tayyorlanmasa, limit kamaymaydi. Muammo bo'lsa — «Aloqa» sahifasi orqali yozing."],
+  ["To'lov xavfsizmi?", "Click va Payme orqali to'lov ularning rasmiy sahifasida amalga oshadi — karta ma'lumotlaringiz bizga kelmaydi. Kartaga o'tkazmada chekni admin tekshiradi."],
+  ["Qo'llab-quvvatlash bilan qanday bog'lanaman?", "«Aloqa» sahifasidagi forma yoki Telegram bot orqali yozing — javob odatda bir kun ichida beriladi."],
 ];
 
 const gameView = `<div class="gview" style="background-image:url(/art/arqon/bg.jpg)"><div class="rope"></div><img class="ra" src="/art/arqon/blue-2.webp" alt="Ko'k jamoa arqon tortmoqda" loading="lazy"><img class="rb" src="/art/arqon/red-1.webp" alt="Qizil jamoa" loading="lazy"><span class="tm">2:59</span></div>`;
@@ -186,7 +199,7 @@ export async function homePage(env, me) {
   const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name, u.akey, u.avatar_v FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 6").all()).results;
   const games = Object.values(GAMES).map(g => `<span>${g.icon} ${esc(g.label)}</span>`).join("");
   const minPkg = Math.min(...packages(env).filter(p => p.som).map(p => p.som));
-  const news = await latestNews(env, 1);
+  const news = await latestNews(env, 1), revs = await approvedReviews(env, 6);
   const M = meta(env), hx = c => (String(c).startsWith("#") ? "" : "#") + c;
   const pick = ["kim", "bellashuv", "charx", "poyga", "sirli", "arqon", "krossvord", "moslash"].filter(id => GAMES[id]);
   const gameTiles = pick.map(id => `<a class="gt" href="/oyinlar"><span>${GAMES[id].icon}</span><small>${esc(GAMES[id].label.replace(/\?$/, ""))}</small></a>`).join("");
@@ -204,6 +217,7 @@ ${floatCard("prezentatsiya", "Prezentatsiya", "left:-2%;top:8%", 0)}${floatCard(
 ${floatCard("kurs-ishi", "Kurs ishi", "right:2%;top:2%", -1)}${floatCard("referat", "Referat", "right:-3%;top:34%", -3)}${floatCard("oyinlar", "Sinf o'yinlari", "right:0;bottom:6%", -4)}</div></section></div>
 
 ${news.length ? `<div class="wrap"><a class="nws" href="/yangiliklar/${news[0].id}"><span>${esc(news[0].emoji || "📢")}</span><b>${esc(news[0].title)}</b><em>Yangilik →</em></a></div>` : ""}
+<div class="wrap"><div class="sp rv"><div><b>${round(st.users)}</b><small>foydalanuvchi</small></div><div><b>${round(st.works)}</b><small>material yaratildi</small></div><div><b>${Object.keys(GAMES).length}</b><small>xil sinf o'yini</small></div><div><b>${round(st.pub)}</b><small>ommaviy material</small></div></div></div>
 <section class="sec cv"><div class="wrap"><div class="two">
 <div class="pnl rv"><h3>Afzalliklar</h3><div class="adv">
 <div><span style="background:#fff4d6">⚡</span><b>Bir necha daqiqada</b></div><div><span style="background:#e6f0ff">🌐</span><b>3 tilda: o'zbek, rus, ingliz</b></div>
@@ -224,6 +238,10 @@ ${plans.map((p, i) => `<a class="pc${i === 1 ? " best" : ""}" href="/kabinet?t=b
 <a class="btn" style="width:100%;justify-content:center" href="/kabinet?t=balans">📦 Obuna tanlash</a></div></div>
 </div></section>
 
+<section class="sec" style="padding-top:6px"><div class="wrap"><h2>👀 Namunalarni ko'ring</h2><p class="sub">Ro'yxatdan o'tmasdan o'yinlarni sinab o'ynang — elektron doskada qanday ko'rinishini oldindan biling.</p>
+<div class="smp">${SAMPLE_GAMES.filter(([id]) => GAMES[id]).map(([id, bg]) => `<a class="sg rv" href="/play/sample/${id}" target="_blank" rel="noopener"><span class="si" style="background:${bg}">${GAMES[id].icon}</span><b>${esc(GAMES[id].label.replace(/\?$/, ""))}</b><small>${esc(GAMES[id].about || "Interaktiv sinf o'yini")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}</div>
+<p style="text-align:center;margin-top:18px"><a class="btn alt" href="/namunalar">Barcha namunalar →</a></p></div></section>
+${revs.length ? `<section class="sec tint"><div class="wrap"><h2>💬 O'qituvchilar fikri</h2><p class="sub">EdCore'dan foydalanayotgan o'qituvchilarning haqiqiy sharhlari.</p><div class="rvw">${revs.map(r => `<div class="rc rv"><div class="st">${"★".repeat(r.rating)}<span>${"★".repeat(5 - r.rating)}</span></div><p>${esc(r.text)}</p><div class="ra">${avHtml(r)}<span><b>${esc(r.display_name || "Foydalanuvchi")}</b>${r.bio ? `<small>${esc(r.bio)}</small>` : ""}</span></div></div>`).join("")}</div></div></section>` : ""}
 <section class="sec" id="yarat" style="padding-top:10px"><div class="wrap"><h2><img src="/art/site/owl.webp" alt="" style="height:64px;vertical-align:middle;margin-right:8px" loading="lazy">Hoziroq sinab ko'ring</h2><p class="sub">Xizmatni tanlang, mavzuni yozing — qolganini AI bajaradi.</p>
 <div style="max-width:860px;margin:0 auto">${creatorHtml(M, me)}</div></div></section>
 
@@ -268,9 +286,24 @@ export async function seoFile(env, p) {
   if (p === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /kabinet\nDisallow: /auth/\nDisallow: /play/\n\nSitemap: https://edcore.uz/sitemap.xml\n`, { headers: { "content-type": "text/plain; charset=utf-8" } });
   if (p === "/sitemap.xml") {
     const pub = (await env.DB.prepare("SELECT id, pub_at FROM works WHERE vis = 'public' ORDER BY id DESC LIMIT 2000").all()).results;
-    const urls = ["/", ...Object.keys(SERVICES).map(s => "/" + s), "/katalog", "/maxfiylik", "/shartlar"].map(u => `<url><loc>https://edcore.uz${u}</loc></url>`)
+    const news = await env.DB.prepare("SELECT id FROM news WHERE published = 1 ORDER BY id DESC LIMIT 200").all().then(r => r.results).catch(() => []);
+    const authors = await env.DB.prepare("SELECT DISTINCT u.akey FROM users u JOIN works w ON w.user_id = u.id WHERE w.vis = 'public' AND u.akey IS NOT NULL AND u.display_name IS NOT NULL LIMIT 500").all().then(r => r.results).catch(() => []);
+    const urls = ["/", ...Object.keys(SERVICES).map(s => "/" + s), "/katalog", "/namunalar", "/yangiliklar", "/aloqa", "/maxfiylik", "/shartlar", ...news.map(n => "/yangiliklar/" + n.id), ...authors.map(a => "/m/" + a.akey)].map(u => `<url><loc>https://edcore.uz${u}</loc></url>`)
       .concat(pub.map(w => `<url><loc>https://edcore.uz/w/${w.id}</loc>${w.pub_at ? `<lastmod>${String(w.pub_at).slice(0, 10)}</lastmod>` : ""}</url>`));
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
   }
   return null;
+}
+
+// ---------------- Namunalar sahifasi ----------------
+const DEMO_PRES = { title: "Amir Temur davlati", slides: ["Amir Temur davlati", "Reja", "Temurning yoshligi", "Movarounnahrning birlashtirilishi", "Harbiy yurishlar", "Davlat boshqaruvi", "Temur tuzuklari", "Ilm-fan va madaniyat", "Me'moriy obidalar", "Xulosa", "Test savollari", "Foydalanilgan adabiyotlar"].map(t => ({ title: t })) };
+const DEMO_DOC = { title: "Ekologik xavfsizlik", chapters: [{ title: "Ekologik xavfsizlik tushunchasi", sections: [{ title: "Asosiy tushuncha va tamoyillar" }, { title: "Tarixiy rivojlanishi" }] }, { title: "O'zbekistonda ekologik muammolar", sections: [{ title: "Orol dengizi fojiasi" }, { title: "Suv va havo ifloslanishi" }] }, { title: "Muammolarni hal etish yo'llari", sections: [{ title: "Davlat siyosati" }, { title: "Xalqaro hamkorlik" }] }] };
+export async function samplesPage(env, me) {
+  const pres = previewHtml({ data: JSON.stringify({ d: DEMO_PRES }), title: DEMO_PRES.title }), doc = previewHtml({ data: JSON.stringify({ d: DEMO_DOC }), title: DEMO_DOC.title });
+  return page("Namunalar", `<style>${CANVA_CSS}${PREVIEW_CSS}.nm2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.nm2{grid-template-columns:1fr}}</style>
+<h1>👀 Namunalar</h1><p class="mut" style="font-size:17px;max-width:700px">EdCore qanday materiallar tayyorlashini ko'ring. O'yinlarni ro'yxatdan o'tmasdan o'ynab ko'rishingiz mumkin.</p>
+<h2 style="text-align:left;font-size:24px;margin-top:26px">🎮 Sinf o'yinlari — sinab o'ynang</h2><div class="smp">${Object.entries(GAMES).map(([id, g]) => `<a class="sg" href="/play/sample/${id}" target="_blank" rel="noopener"><span class="si" style="background:#f1f4ff">${g.icon}</span><b>${esc(g.label.replace(/\?$/, ""))}</b><small>${esc(g.about || "Interaktiv sinf o'yini")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}</div>
+<div class="nm2" style="margin-top:28px"><div><h2 style="text-align:left;font-size:22px">📊 Prezentatsiya namunasi</h2><p class="mut">«Amir Temur davlati» — 12 slayd: reja, asosiy qism, xarita, jadval, test savollari.</p><div class="pv">${pres}</div><a class="btn" href="/prezentatsiya">✨ Prezentatsiya yaratish</a></div>
+<div><h2 style="text-align:left;font-size:22px">📝 Mustaqil ish namunasi</h2><p class="mut">«Ekologik xavfsizlik» — titul varaq, reja, 3 bob, xulosa va adabiyotlar.</p><div class="pv">${doc}</div><a class="btn" href="/mustaqil-ish">✨ Mustaqil ish yaratish</a></div></div>`,
+    { me, desc: "EdCore namunalari: sinf o'yinlarini bepul sinab o'ynang, prezentatsiya va mustaqil ish tuzilishini ko'ring.", canonical: "https://edcore.uz/namunalar" });
 }

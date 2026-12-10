@@ -5,7 +5,8 @@ import { getUser, KINDS, packages, som, cardAmount, pkgName, planActive, planUnt
 import { page, esc, VIS, workUrl, authorKey, avHtml, ensureAvatars } from "./library.js";
 import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
-import { homePage, servicePage, SERVICES } from "./home.js";
+import { homePage, servicePage, SERVICES, samplesPage } from "./home.js";
+import { contactPage, ensureReviews } from "./admin.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import { tg } from "./tg.js";
 import { WEB_BASE, isWebId, googleOn, smsOn, googleUrl, googleUser, newState, normPhone, sendSmsCode, checkSmsCode, userForIdentity, ensureAuthSchema } from "./webauth.js";
@@ -73,6 +74,8 @@ export async function handleSite(request, env, url) {
   await ensureAuthSchema(env);
   const bot = async () => (await env.DB.prepare("SELECT v FROM kv WHERE k = 'bot:username'").first())?.v || "";
 
+  if (p === "/aloqa") { const f = await sessionFrom(env, request); return contactPage(request, env, url, await meOf(env, f)); }
+  if (p === "/namunalar") { const f = await sessionFrom(env, request); return samplesPage(env, await meOf(env, f)); }
   if (p === "/kirish") {
     if (await sessionFrom(env, request)) return redirect(safeNext(url.searchParams.get("next")));
     return loginPage(env, await bot(), safeNext(url.searchParams.get("next")), url.searchParams.get("e") ? "Kirish tasdiqlanmadi, qayta urinib ko'ring." : "");
@@ -197,9 +200,20 @@ const KB_CSS = `.kb{display:grid;grid-template-columns:260px 1fr;gap:26px;align-
 .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}.kv:last-child{border:0}.kv a{color:var(--acc);text-decoration:none}
 .btn.out{background:#fff;color:#c0392b;border:1.5px solid #f5c6c0;box-shadow:none}.btn.wide{width:100%}
 .empty img{display:block;margin:0 auto 6px}
+.rvf{margin-top:16px}.rvf summary{font-weight:800;cursor:pointer;list-style:none}.rvf form{display:grid;gap:10px;margin-top:12px}.rvf textarea{min-height:90px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;resize:vertical}
+.stars{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}.stars input{display:none}.stars label{font-size:30px;color:#dfe3ec;cursor:pointer}.stars input:checked~label,.stars label:hover,.stars label:hover~label{color:#ffb800}
 @media(max-width:900px){.kb{grid-template-columns:1fr;gap:14px}.kb aside{position:static;padding:12px;border-radius:20px}.uc{border:0;padding:2px 2px 10px;margin:0}
 .kn{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.kn a{flex:none;padding:8px 12px;border:1px solid var(--line);border-radius:30px;font-size:14px}.kn a span{width:auto;height:auto;background:none!important}.kn a.new,.kn a.out{display:none}
 .kc>h1{font-size:24px;margin:4px 0 10px}.sts{grid-template-columns:repeat(3,1fr)}.sts>.box:first-child{grid-column:1/-1}.qk{grid-template-columns:repeat(3,1fr)}.wl,.pgrid{grid-template-columns:1fr}.st b{font-size:22px}.st{padding:12px 6px}}`;
+
+async function reviewCard(env, uid, url) {
+  await ensureReviews(env);
+  const r = await env.DB.prepare("SELECT rating, text, approved FROM reviews WHERE user_id = ?").bind(uid).first();
+  const msg = url.searchParams.get("sharh") === "1" ? `<p class="okm">✅ Rahmat! Sharhingiz tekshirilgach saytda chiqadi.</p>` : url.searchParams.get("sharh") === "0" ? `<p class="err">Sharh kamida 10 harf bo'lsin, havolasiz.</p>` : "";
+  return `<details class="box rvf"${msg ? " open" : ""}><summary>⭐ ${r ? (r.approved ? "Sharhingiz saytda — tahrirlash" : "Sharhingiz tekshirilmoqda — tahrirlash") : "EdCore haqida fikringizni qoldiring"}</summary>${msg}
+<form method="post" action="/kabinet/sharh"><div class="stars">${[5, 4, 3, 2, 1].map(n => `<input type="radio" name="rating" value="${n}" id="st${n}"${(r?.rating || 5) === n ? " checked" : ""}><label for="st${n}">★</label>`).join("")}</div>
+<textarea name="text" maxlength="400" placeholder="Masalan: Darsga tayyorlanish vaqtim ancha qisqardi, o'quvchilar o'yinlarni yaxshi ko'rishdi…" required>${esc(r?.text || "")}</textarea><button class="btn">Yuborish</button><small class="mut">Sharh ismingiz va profil rasmingiz bilan bosh sahifada chiqishi mumkin.</small></form></details>`;
+}
 
 // ---------------- Kabinet: hujjatlarim · balans · profil ----------------
 async function kabinet(request, env, url, from, me) {
@@ -209,6 +223,16 @@ async function kabinet(request, env, url, from, me) {
   const kpage = (title, cur, body) => page(title, kbShell(cur, me, name, body, !!env.ADMIN_ID && String(me?.id) === String(env.ADMIN_ID)), { me, user: true });
 
   // Ko'rinishni o'zgartirish
+  if (p === "/kabinet/sharh" && request.method === "POST") { // sharh: admin tasdiqlagach bosh sahifada chiqadi
+    const fd = await request.formData(), rating = Math.max(1, Math.min(5, Number(fd.get("rating")) || 5)), text = String(fd.get("text") || "").replace(/\s+/g, " ").trim().slice(0, 400);
+    if (text.length >= 10 && !/https?:|www\.|@/.test(text)) {
+      await ensureReviews(env);
+      await env.DB.prepare("INSERT INTO reviews (user_id, rating, text, created, approved) VALUES (?, ?, ?, ?, 0) ON CONFLICT(user_id) DO UPDATE SET rating = excluded.rating, text = excluded.text, created = excluded.created, approved = 0").bind(from.id, rating, text, new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 16).replace("T", " ")).run();
+      if (!me?.display_name) return redirect("/kabinet?t=profil&next=/kabinet");
+      return redirect("/kabinet?sharh=1");
+    }
+    return redirect("/kabinet?sharh=0");
+  }
   if (p === "/kabinet/avatar" && request.method === "POST") { // profil rasmi: brauzerda 320x320 JPEG ga kichraytirilib yuboriladi
     const b = await request.json().catch(() => ({}));
     await ensureAvatars(env);
@@ -350,5 +374,6 @@ ${hist.length ? `<h2>So'nggi to'lovlar</h2><div class="box">${hist.map(h => `<di
   return kpage("Bosh panel", "panel", `<div class="hello"><div><h2>Salom, ${esc(name.split(" ")[0])}! 👋</h2><p>Bugun qanday material tayyorlaymiz?</p></div><img src="/art/site/owl.webp" alt=""></div>
 <div class="sts"><div class="box">${planBox(me)}</div><div class="box st"><span>📁</span><b>${rows.length}</b><small>material</small></div><div class="box st"><span>🌍</span><b>${pubN}</b><small>ommaviy</small></div><div class="box st"><span>👁</span><b>${views}</b><small>ko'rishlar</small></div></div>
 <h3 class="kh">✨ Tez yaratish</h3><div class="qk">${quick.map(([k, sl]) => `<a href="/yaratish?k=${k}"><img src="/art/site/ic-${sl}.webp" alt="" loading="lazy"><b>${esc(k === "oyin" ? "Sinf o'yini" : KINDS[k]?.label || k)}</b></a>`).join("")}</div>
+${rows.length ? await reviewCard(env, from.id, url) : ""}
 <h3 class="kh">🕘 So'nggi materiallar ${rows.length ? `<a href="/kabinet?t=ishlar">hammasi →</a>` : ""}</h3>${rows.length ? `<div class="wl">${rows.slice(0, 4).map(item).join("")}</div>` : `<div class="empty"><img src="/art/site/owl.webp" alt="" style="height:110px"><p>Hali material yo'q — birinchisini yarating!</p><a class="btn" href="/yaratish">✨ Yaratish</a></div>`}`);
 }

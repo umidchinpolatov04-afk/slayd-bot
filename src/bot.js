@@ -340,6 +340,10 @@ async function reviewCheck(env, cq, ok, id) {
 export async function adminReply(env, id, text) {
   const r = await env.DB.prepare("SELECT * FROM support WHERE id = ?").bind(id).first();
   if (!r) return { error: "Murojaat topilmadi" };
+  if (Number(r.user_id) < -800000000000000) { // sayt foydalanuvchisi: javob «Aloqa» sahifasida ko'rinadi
+    await env.DB.prepare("UPDATE support SET status = 'answered', answer = ? WHERE id = ?").bind(text.slice(0, 2000), id).run();
+    return { ok: true };
+  }
   const res = await tg(env, "sendMessage", { chat_id: r.user_id, text: `💬 Admin javobi (#${id}):\n\n${text}`, reply_markup: { inline_keyboard: [[{ text: "💬 Yana yozish", callback_data: "support" }]] } });
   if (!res.ok) return { error: res.description || "Yuborilmadi: foydalanuvchi botni bloklagan bo'lishi mumkin" };
   await env.DB.prepare("UPDATE support SET status = 'answered', answer = ? WHERE id = ?").bind(text.slice(0, 2000), id).run();

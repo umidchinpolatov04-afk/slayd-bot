@@ -57,6 +57,7 @@ export default {
     // Admin panel va yangiliklar
     if (url.pathname === "/admin" || url.pathname === "/admin/api") return handleAdmin(request, env, url);
     if (url.pathname === "/yangiliklar" || url.pathname.startsWith("/yangiliklar/")) return handleNews(request, env, url);
+    if (url.pathname === "/aloqa" || url.pathname === "/namunalar") { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
 
     // Kutubxona: ommaviy katalog, ish sahifalari, muallif sahifalari
     if (url.pathname.startsWith("/katalog") || url.pathname.startsWith("/w/") || url.pathname.startsWith("/m/") || url.pathname.startsWith("/av/")) { await ensureSchema(env); const r = await handleLibrary(request, env, url); if (r) return r; }
