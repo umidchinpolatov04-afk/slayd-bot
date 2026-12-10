@@ -360,23 +360,28 @@ export async function bookApi(env, action, b) {
     await env.DB.batch(["tb_chunks", "tb_pages", "tb_topics"].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE book_id = ?`).bind(id)).concat(env.DB.prepare("DELETE FROM tb_books WHERE id = ?").bind(id)));
     return { ok: true };
   }
-  if (action === "book_topics") { // mavzular boshlanadigan sahifalarni aniqlash
+  if (action === "book_topics") { // mavzular: avval darslikning o'z MUNDARIJASIdan, topilmasa — betlar bo'yicha
     const pages = (await env.DB.prepare("SELECT page, text FROM tb_pages WHERE book_id = ? ORDER BY page").bind(id).all()).results || [];
     const withText = pages.filter(p => (p.text || "").length > 40);
     if (withText.length < 5) return { error: "Darslikdan matn olinmadi — u skanerlangan (rasm) bo'lishi mumkin. Mavzularni qo'lda kiritish kerak." };
-    const lines = withText.map(p => `[${p.page}] ${String(p.text).replace(/\s+/g, " ").slice(0, 170)}`).join("\n");
-    const d = await llmJson(env, { maxTokens: 12000, prompt: `Quyida maktab darsligining har bir sahifasi boshlanishi berilgan ([sahifa raqami] matn). Darslikdagi har bir mavzu (paragraf, §, "N-mavzu", dars) qaysi sahifada BOSHLANISHINI aniqla. Mundarija, muqova, kirish so'zi va savol-topshiriq sahifalarini mavzu deb olma (lekin "Kirish" mavzusi bo'lsa — ol). Bob (bo'lim) nomini ham ko'rsat.
+    let tops = await tocTopics(env, pages), how = "mundarija";
+    if (!tops || tops.length < 3) {
+      how = "betlar";
+      const lines = withText.map(p => `[${p.page}] ${String(p.text).replace(/\s+/g, " ").slice(0, 170)}`).join("\n");
+      const d = await llmJson(env, { maxTokens: 12000, prompt: `Quyida maktab darsligining har bir sahifasi boshlanishi berilgan ([sahifa raqami] matn). Darslikdagi har bir DARS MAVZUSI (paragraf, §, "N-mavzu", "N-dars") qaysi sahifada BOSHLANISHINI aniqla. Faqat sarlavhali yangi mavzular; savollar, topshiriqlar, rubrikalar («Bilasizmi?», «Savol va topshiriqlar», «Amaliy ish» ichidagi bandlar), rasmlar izohi mavzu EMAS. Mundarija, so'zboshi, adabiyotlar, lug'at, javoblar — kiritilmasin. Bob nomini "chapter"ga yoz.
 JSON: {"topics":[{"page":12,"num":"§3","title":"Mavzu nomi","chapter":"I bob. ..."}]} — sahifa tartibida.
 SAHIFALAR:
 ${lines.slice(0, 60000)}` });
-    const tops = (d?.topics || []).map(t => ({ page: Number(t.page) || 0, num: S(t.num).slice(0, 12), title: S(t.title).slice(0, 200), chapter: S(t.chapter).slice(0, 160) })).filter(t => t.page && t.title).sort((a, b) => a.page - b.page);
-    if (tops.length < 2) return { error: "Mavzularni aniqlab bo'lmadi. Qayta urinib ko'ring." };
+      tops = (d?.topics || []).map(t => ({ page: Number(t.page) || 0, num: S(t.num).slice(0, 16), title: S(t.title).slice(0, 200), chapter: S(t.chapter).slice(0, 160) })).filter(t => t.page && t.title).sort((a, b) => a.page - b.page);
+    }
+    if (!tops || tops.length < 2) return { error: "Mavzularni aniqlab bo'lmadi. Qayta urinib ko'ring yoki mundarijani qo'lda kiriting." };
     const byPage = Object.fromEntries(pages.map(p => [p.page, p.text || ""])), last = pages.length ? pages[pages.length - 1].page : 0;
+    const old = Object.fromEntries(((await env.DB.prepare("SELECT title, summary, keys FROM tb_topics WHERE book_id = ?").bind(id).all()).results || []).map(r => [r.title, r]));
     await env.DB.prepare("DELETE FROM tb_topics WHERE book_id = ?").bind(id).run();
-    const st = tops.map((t, i) => { const to = (tops[i + 1]?.page || last + 1) - 1; let text = ""; for (let p = t.page; p <= to && text.length < 30000; p++) text += (byPage[p] || "") + "\n";
-      return env.DB.prepare("INSERT INTO tb_topics (book_id, ord, num, chapter, title, text, page_from, page_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, i + 1, t.num, t.chapter, t.title, text.slice(0, 30000), t.page, to); });
+    const st = tops.map((t, i) => { const to = Math.max(t.page, (tops[i + 1]?.page || last + 1) - 1); let text = ""; for (let p = t.page; p <= to && text.length < 30000; p++) text += (byPage[p] || "") + "\n";
+      const o = old[t.title]; return env.DB.prepare("INSERT INTO tb_topics (book_id, ord, num, chapter, title, text, page_from, page_to, summary, keys) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, i + 1, t.num, t.chapter, t.title, text.slice(0, 30000), t.page, to, o?.summary ?? null, o?.keys ?? null); });
     for (let i = 0; i < st.length; i += 40) await env.DB.batch(st.slice(i, i + 40));
-    return { ok: true, n: tops.length };
+    return { ok: true, n: tops.length, how };
   }
   if (action === "book_sum") { // 3 tadan mavzuga qisqa tavsif va tushunchalar
     const rows = (await env.DB.prepare("SELECT id, title, text FROM tb_topics WHERE book_id = ? AND summary IS NULL ORDER BY ord LIMIT 3").bind(id).all()).results || [];
@@ -391,4 +396,69 @@ ${String(r.text || "").slice(0, 9000)}` }); } catch {}
     return { ok: true, left };
   }
   return null;
+}
+
+
+// ---------------- Mundarija (TOC) asosida mavzularni aniqlash ----------------
+const nz = x => String(x || "").toLowerCase().replace(/[ʻʼ’‘`´']/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
+const DOTLINE = /(\.{4,}|…{2,}|_{4,})\s*\d{0,3}\s*$/;
+const NUMLINE = /\S\s*(\.{3,}|…+|\s{2,})\s*\d{1,3}\s*$/;
+export function findToc(pages) {
+  const n = pages.length;
+  const score = p => { const L = String(p.text || "").split("\n"); return { dots: L.filter(l => DOTLINE.test(l.trim())).length, nums: L.filter(l => NUMLINE.test(l.trim())).length, kw: /mundarija|мундарижа|содержание|оглавление|mundarija/.test(nz(p.text).slice(0, 400)) }; };
+  const sc = pages.map(p => ({ p, ...score(p) }));
+  const good = x => x.dots + x.nums >= 4;
+  const pos = i => i < 12 || i >= n - 15; // mundarija odatda boshida yoki oxirida
+  let start = sc.findIndex((x, i) => x.kw && pos(i) && good(x));
+  if (start < 0) { let best = -1, bs = 0; sc.forEach((x, i) => { if (pos(i) && x.dots + x.nums >= 6 && x.dots + x.nums > bs) { bs = x.dots + x.nums; best = i; } }); start = best; while (start > 0 && pos(start - 1) && good(sc[start - 1])) start--; }
+  if (start < 0) return null;
+  const out = [sc[start].p]; for (let i = start + 1; i < n && good(sc[i]); i++) out.push(sc[i].p);
+  return out;
+}
+// Bosma bet raqami → PDF sahifa: ko'p sahifalarda raqam matn boshida yoki oxirida turadi
+function pageOffset(pages) {
+  const votes = {};
+  for (const p of pages) {
+    const t = String(p.text || "").trim(); const m = t.match(/^(\d{1,3})(?=\s)/) || t.match(/\s(\d{1,3})$/);
+    if (m) { const off = p.page - Number(m[1]); if (Math.abs(off) < 40) votes[off] = (votes[off] || 0) + 1; }
+  }
+  const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] >= 5 ? Number(best[0]) : null;
+}
+async function tocTopics(env, pages) {
+  const toc = findToc(pages); if (!toc) return null;
+  const tocSet = new Set(toc.map(p => p.page));
+  const d = await llmJson(env, { maxTokens: 12000, prompt: `Quyida maktab darsligining MUNDARIJASI (PDF dan olingan matn, qatorlar buzilgan bo'lishi mumkin). Uni tartibli ro'yxatga aylantir.
+Qoidalar:
+- Faqat DARS MAVZULARINI kirit: paragraflar (§), "N-mavzu", "N-dars", "Kirish", amaliy/laboratoriya mashg'ulotlari, takrorlash darslari, masalalar yechish darslari.
+- Kiritma: "Mundarija", "So'zboshi", "Foydalanilgan adabiyotlar", "Lug'at", "Javoblar", "Ilovalar", bo'lim/bob sarlavhalarining o'zi.
+- Bob/bo'lim sarlavhasini (masalan "I BOB. MODDALAR") keyingi mavzularning "chapter" maydoniga yoz.
+- Bir necha qatorga bo'lingan sarlavhani bitta qilib qo'sh. Matndagi OCR xatolarini (masalan "u glevodlar" → "Uglevodlar", "o qsillar" → "Oqsillar") tuzat, lekin mazmunni o'zgartirma.
+- "num": kitobdagi raqami qanday bo'lsa ("§21", "3-mavzu", "2-3-mavzu", "1-dars", "5"), yo'q bo'lsa "".
+- "page": mundarijadagi bet raqami (son). Bet raqami ko'rsatilmagan bo'lsa — null.
+JSON: {"items":[{"num":"§1","title":"...","chapter":"I bob. ...","page":5}]}
+MUNDARIJA:
+${toc.map(p => p.text).join("\n").slice(0, 24000)}` });
+  let items = (d?.items || []).map(t => ({ num: S(t.num).slice(0, 16), title: S(t.title).replace(/\s*\.{3,}.*$/, "").slice(0, 200), chapter: S(t.chapter).slice(0, 160), pp: Number(t.page) || 0 })).filter(t => t.title && !/^(mundarija|so.?zboshi|foydalanilgan|lug.?at|javoblar|ilova)/i.test(t.title));
+  if (items.length < 3) return null;
+  const body = pages.filter(p => !tocSet.has(p.page)), nzText = Object.fromEntries(body.map(p => [p.page, nz(p.text)]));
+  const has = (pg, t) => { const k = nz(t.title).slice(0, 22); return k.length >= 6 && (nzText[pg] || "").includes(k); };
+  const lastPage = pages[pages.length - 1].page;
+  let off = pageOffset(body);
+  if (off == null) { // sarlavhalarni matndan topib, siljishni aniqlaymiz
+    const v = {}; for (const t of items.filter(t => t.pp)) for (const p of body) if (Math.abs(p.page - t.pp) < 40 && has(p.page, t)) { v[p.page - t.pp] = (v[p.page - t.pp] || 0) + 1; break; }
+    const b = Object.entries(v).sort((a, b) => b[1] - a[1])[0]; off = b ? Number(b[0]) : 0;
+  }
+  let prev = 0;
+  for (const t of items) {
+    let pg = 0;
+    if (t.pp) { const e = t.pp + off; pg = [e, e + 1, e - 1, e + 2].find(x => has(x, t)) || e; }
+    else { const f = body.find(p => p.page > prev && has(p.page, t)); pg = f ? f.page : 0; }
+    if (pg < 1 || pg > lastPage || tocSet.has(pg)) pg = 0;
+    t.page = pg; if (pg) prev = pg;
+  }
+  // bet topilmaganlarini qo'shnilari orasiga joylash
+  items.forEach((t, i) => { if (!t.page) { const a = items.slice(0, i).reverse().find(x => x.page)?.page || 1; t.page = a; } });
+  items = items.filter((t, i) => i === 0 || t.page >= items[i - 1].page);
+  return items.map(t => ({ page: t.page, num: t.num, title: t.title, chapter: t.chapter }));
 }
