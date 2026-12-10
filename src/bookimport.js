@@ -109,7 +109,8 @@ export class BookFlow extends WorkflowEntrypoint {
     const env = this.env, p = event.payload, name = lbl(p.cat);
     const status = t => tg(env, "editMessageText", { chat_id: p.chat, message_id: p.mid, text: `⏳ ${name}\n\n${t}` }).catch(() => {});
     try {
-      const size = await step.do("yuklab olish", ONE, async () => {
+      if (p.reprocess && !p.mid) p.mid = await step.do("xabar", async () => (await tg(env, "sendMessage", { chat_id: p.chat, text: `⏳ ${name}\n\n📖 Betlar matni qayta o'qilmoqda…` }))?.result?.message_id || 0);
+      const size = p.reprocess ? await step.do("hajm", async () => (await env.DB.prepare("SELECT size FROM tb_books WHERE id = ?").bind(p.book).first())?.size || 0) : await step.do("yuklab olish", ONE, async () => {
         await status("⬇️ Fayl yuklanmoqda…");
         const f = await tg(env, "getFile", { file_id: p.file_id });
         if (!f.ok) throw new Error("Telegram faylni bermadi: " + (f.description || ""));
@@ -167,7 +168,7 @@ export class BookFlow extends WorkflowEntrypoint {
   }
 }
 async function finish(env, p, text, st) {
-  await env.DB.prepare("UPDATE tb_imports SET status = ? WHERE id = ?").bind(st, p.imp).run();
+  if (p.imp) await env.DB.prepare("UPDATE tb_imports SET status = ? WHERE id = ?").bind(st, p.imp).run();
   await tg(env, "editMessageText", { chat_id: p.chat, message_id: p.mid, text: text.split("\n")[0] }).catch(() => {});
   await say(env, p.chat, text, { disable_web_page_preview: true });
 }

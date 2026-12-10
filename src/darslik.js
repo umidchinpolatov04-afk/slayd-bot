@@ -363,6 +363,11 @@ export async function bookApi(env, action, b) {
   if (action === "book_topics") { // mavzular: avval darslikning o'z MUNDARIJASIdan, topilmasa — betlar bo'yicha
     const pages = (await env.DB.prepare("SELECT page, text FROM tb_pages WHERE book_id = ? ORDER BY page").bind(id).all()).results || [];
     const withText = pages.filter(p => (p.text || "").length > 40);
+    if (!pages.length && env.BOOKS && env.ADMIN_ID) { // betlar matni umuman o'qilmagan (yuklash chala qolgan) — serverda qayta o'qiymiz
+      const bk = await env.DB.prepare("SELECT cat FROM tb_books WHERE id = ?").bind(id).first();
+      const has = await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_chunks WHERE book_id = ?").bind(id).first();
+      if (bk?.cat != null && has?.c) { await env.BOOKS.create({ params: { book: id, cat: bk.cat, chat: Number(env.ADMIN_ID), reprocess: true } }); return { error: "Bu darslik betlari hali o'qilmagan ekan — serverda o'qish boshlandi. 3–5 daqiqada bot xabar beradi va mavzular o'zi ajratiladi." }; }
+    }
     if (withText.length < 5) return { error: "Darslikdan matn olinmadi — u skanerlangan (rasm) bo'lishi mumkin. Mavzularni qo'lda kiritish kerak." };
     let tops = await tocTopics(env, pages), how = "mundarija";
     if (!tops || tops.length < 3) {
