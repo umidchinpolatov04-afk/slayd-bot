@@ -161,7 +161,7 @@ export async function handleApp(request, env, url) {
 // ---------------- Admin panel ----------------
 const isAdmin = (env, id) => !!env.ADMIN_ID && String(id) === String(env.ADMIN_ID);
 const tzDay = (ms = Date.now()) => new Date(ms + 5 * 3600e3).toISOString().slice(0, 10);
-async function adminApi(env, action, b) {
+export async function adminApi(env, action, b) {
   const one = async (q, ...a) => (await env.DB.prepare(q).bind(...a).first())?.c ?? 0;
   const all = async (q, ...a) => (await env.DB.prepare(q).bind(...a).all()).results || [];
   if (action === "stats") {

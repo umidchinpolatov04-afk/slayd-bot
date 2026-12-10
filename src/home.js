@@ -1,6 +1,7 @@
 // EdCore: bosh sahifa va xizmat sahifalari (SEO uchun alohida manzillar), sitemap.xml va robots.txt.
 // Uslub: yorqin, o'yinqaroq. 3D rasmlar public/art/site/ ichida — tayyor bo'lganlari ART ro'yxatiga qo'shiladi,
 // qolganlari uchun vaqtincha CSS/emoji grafika ko'rsatiladi.
+import { latestNews } from "./admin.js";
 import { page, esc } from "./library.js";
 import { KINDS, costOf, packages, som } from "./db.js";
 import { meta } from "./miniapp.js";
@@ -127,6 +128,7 @@ const CANVA_CSS = `
 .hr{position:relative;min-height:340px}.hr img.hi{display:block;width:78%;margin:0 auto;filter:drop-shadow(0 30px 30px rgba(40,30,120,.25));animation:float 6s ease-in-out infinite}
 .fc{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-radius:16px;padding:8px 12px;text-decoration:none;color:var(--ink);box-shadow:0 18px 34px -18px rgba(30,40,110,.55);animation:float 6s ease-in-out infinite;transition:transform .2s}
 .fc img{width:40px;height:40px;object-fit:contain}.fc b{font:800 14px Nunito,sans-serif}.fc:hover{transform:scale(1.06)}
+.nws{display:flex;align-items:center;gap:12px;margin:16px 0 0;background:#fff;border:1.5px solid #ffe08a;border-radius:18px;padding:12px 16px;text-decoration:none;color:var(--ink);box-shadow:0 14px 30px -24px rgba(255,170,0,.8)}.nws span{font-size:26px}.nws b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nws em{font-style:normal;font-weight:800;color:#b37400;white-space:nowrap;font-size:14px}
 .cv .two{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;margin-bottom:18px}
 .cv .two>*{min-width:0}.dth{min-width:0}.pnl{background:#fff;border:1px solid var(--line);border-radius:26px;padding:20px;box-shadow:0 18px 40px -34px rgba(20,33,61,.5)}
 .pnl h3{margin:0 0 14px;font:900 22px Nunito,sans-serif;color:#2f54ff;display:flex;justify-content:space-between;align-items:center;gap:10px}.pnl h3 a{font-size:14px;color:var(--mut);text-decoration:none}
@@ -183,6 +185,7 @@ export async function homePage(env, me) {
   const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 6").all()).results;
   const games = Object.values(GAMES).map(g => `<span>${g.icon} ${esc(g.label)}</span>`).join("");
   const minPkg = Math.min(...packages(env).filter(p => p.som).map(p => p.som));
+  const news = await latestNews(env, 1);
   const M = meta(env), hx = c => (String(c).startsWith("#") ? "" : "#") + c;
   const pick = ["kim", "bellashuv", "charx", "poyga", "sirli", "arqon", "krossvord", "moslash"].filter(id => GAMES[id]);
   const gameTiles = pick.map(id => `<a class="gt" href="/oyinlar"><span>${GAMES[id].icon}</span><small>${esc(GAMES[id].label.replace(/\?$/, ""))}</small></a>`).join("");
@@ -199,6 +202,7 @@ export async function homePage(env, me) {
 ${floatCard("prezentatsiya", "Prezentatsiya", "left:-2%;top:8%", 0)}${floatCard("mustaqil-ish", "Mustaqil ish", "left:0;bottom:10%", -2)}
 ${floatCard("kurs-ishi", "Kurs ishi", "right:2%;top:2%", -1)}${floatCard("referat", "Referat", "right:-3%;top:34%", -3)}${floatCard("oyinlar", "Sinf o'yinlari", "right:0;bottom:6%", -4)}</div></section></div>
 
+${news.length ? `<div class="wrap"><a class="nws" href="/yangiliklar/${news[0].id}"><span>${esc(news[0].emoji || "📢")}</span><b>${esc(news[0].title)}</b><em>Yangilik →</em></a></div>` : ""}
 <section class="sec cv"><div class="wrap"><div class="two">
 <div class="pnl rv"><h3>Afzalliklar</h3><div class="adv">
 <div><span style="background:#fff4d6">⚡</span><b>Bir necha daqiqada</b></div><div><span style="background:#e6f0ff">🌐</span><b>3 tilda: o'zbek, rus, ingliz</b></div>

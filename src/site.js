@@ -164,8 +164,8 @@ function planBox(me) {
   const tot = { pw: 15, pm: 35, py: 350, free: 1 }[me.plan] || Math.max(me.plan_left, 1), pct = Math.max(4, Math.min(100, Math.round(me.plan_left / Math.max(tot, me.plan_left) * 100)));
   return `<div class="pb"><small>${me.plan === "free" ? "🎁 Bepul akkaunt" : "📦 Faol obuna"}</small><b>${me.plan_left} ta material</b><i><em style="width:${pct}%"></em></i><p class="mut">${me.plan === "free" ? "Bir martalik sovg'a" : `${planUntilText(me)} gacha amal qiladi`}</p></div>`;
 }
-const kbShell = (cur, me, name, body) => `<style>${KB_CSS}</style><div class="kb"><aside><div class="uc"><span class="av">${esc(initialOf(name))}</span><div><b>${esc(name)}</b><small>${planLine(me)}</small></div></div>
-<nav class="kn">${KB_NAV.map(([k, i, l]) => `<a class="${k === cur ? "on" : ""}" href="/kabinet?t=${k}"><span>${i}</span>${l}</a>`).join("")}<a class="new" href="/yaratish"><span>✨</span>Yangi material</a><a class="out" href="/chiqish"><span>↩</span>Chiqish</a></nav></aside>
+const kbShell = (cur, me, name, body, admin) => `<style>${KB_CSS}</style><div class="kb"><aside><div class="uc"><span class="av">${esc(initialOf(name))}</span><div><b>${esc(name)}</b><small>${planLine(me)}</small></div></div>
+<nav class="kn">${KB_NAV.map(([k, i, l]) => `<a class="${k === cur ? "on" : ""}" href="/kabinet?t=${k}"><span>${i}</span>${l}</a>`).join("")}${admin ? `<a href="/admin"><span>🛠</span>Admin panel</a>` : ""}<a class="new" href="/yaratish"><span>✨</span>Yangi material</a><a class="out" href="/chiqish"><span>↩</span>Chiqish</a></nav></aside>
 <section class="kc"><h1>${esc((KB_NAV.find(x => x[0] === cur) || [, , "Kabinet"])[2])}</h1>${body}</section></div>`;
 const KB_CSS = `.kb{display:grid;grid-template-columns:260px 1fr;gap:26px;align-items:start}
 .kb aside{position:sticky;top:86px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:0 20px 40px -34px rgba(20,33,61,.5)}
@@ -201,7 +201,7 @@ async function kabinet(request, env, url, from, me) {
   const p = url.pathname, t = url.searchParams.get("t") || "panel";
   const tabs = () => "";
   const name = me?.display_name || me?.name || "Foydalanuvchi";
-  const kpage = (title, cur, body) => page(title, kbShell(cur, me, name, body), { me, user: true });
+  const kpage = (title, cur, body) => page(title, kbShell(cur, me, name, body, !!env.ADMIN_ID && String(me?.id) === String(env.ADMIN_ID)), { me, user: true });
 
   // Ko'rinishni o'zgartirish
   if (p === "/kabinet/vis" && request.method === "POST") {

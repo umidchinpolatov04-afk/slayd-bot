@@ -9,6 +9,7 @@
 //
 //  Kod GitHub'dan avtomatik joylanadi. Birinchi o'rnatishda: <worker manzili>/setup
 // ============================================================
+import { handleAdmin, handleNews } from "./admin.js";
 import { handleLibrary } from "./library.js";
 import { handleSite } from "./site.js";
 import { seoFile } from "./home.js";
@@ -52,6 +53,10 @@ export default {
     if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml") { await ensureSchema(env); const r = await seoFile(env, url.pathname); if (r) return r; }
     // EdCore sayti: bosh sahifa, kirish, yaratish markazi, mening ishlarim, profil
     if (["/", "/kirish", "/chiqish", "/maxfiylik", "/shartlar", "/prezentatsiya", "/mustaqil-ish", "/referat", "/kurs-ishi", "/oyinlar", "/yaratish", "/profil", "/mening", "/mening/vis"].includes(url.pathname) || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/kabinet")) { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
+
+    // Admin panel va yangiliklar
+    if (url.pathname === "/admin" || url.pathname === "/admin/api") return handleAdmin(request, env, url);
+    if (url.pathname === "/yangiliklar" || url.pathname.startsWith("/yangiliklar/")) return handleNews(request, env, url);
 
     // Kutubxona: ommaviy katalog, ish sahifalari, muallif sahifalari
     if (url.pathname.startsWith("/katalog") || url.pathname.startsWith("/w/") || url.pathname.startsWith("/m/")) { await ensureSchema(env); const r = await handleLibrary(request, env, url); if (r) return r; }
