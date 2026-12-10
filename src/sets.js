@@ -263,9 +263,10 @@ ${rows.length ? `<div class="sg2">${rows.map(setCard).join("")}</div>` : `<div c
   if (p === "/toplam/yangi") {
     if (!me) return redirect(url, "/kirish?next=" + encodeURIComponent(url.pathname + url.search));
     let err = "";
-    const mz = Number(url.searchParams.get("mavzu")) ? await topicSource(env, url.searchParams.get("mavzu")) : null;
+    const MZOK = v => /^\d+(,\d+)*$/.test(String(v || ""));
+    const mz = MZOK(url.searchParams.get("mavzu")) ? await topicSource(env, url.searchParams.get("mavzu")) : null;
     if (request.method === "POST" && okOrigin(request, url)) {
-      const f = await request.formData(), mzt = Number(f.get("mavzu")) ? await topicSource(env, f.get("mavzu")) : null;
+      const f = await request.formData(), mzt = MZOK(f.get("mavzu")) ? await topicSource(env, f.get("mavzu")) : null;
       const topic = S(f.get("topic")).slice(0, 200) || mzt?.title || "", sinf = SINFLAR.includes(f.get("sinf")) ? f.get("sinf") : (mzt && SINFLAR.includes(mzt.sinf) ? mzt.sinf : ""), fan = FANLAR.includes(f.get("fan")) ? f.get("fan") : (mzt && FANLAR.includes(mzt.fan) ? mzt.fan : "");
       const type = f.get("type") === "juftlik" ? "juftlik" : "test", mode = f.get("mode") === "self" ? "self" : "ai", n = [10, 15, 20].includes(Number(f.get("n"))) ? Number(f.get("n")) : 15;
       let title = S(f.get("title")).slice(0, 120);

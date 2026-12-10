@@ -18,7 +18,7 @@ export async function ensureBooks(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_chunks (book_id INTEGER, n INTEGER, data BLOB, PRIMARY KEY (book_id, n))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_pages (book_id INTEGER, page INTEGER, text TEXT, PRIMARY KEY (book_id, page))"),
   ]);
-  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'" };
+  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'", cat: "INTEGER" };
   const have = new Set(((await env.DB.prepare("PRAGMA table_info(tb_books)").all()).results || []).map(r => r.name));
   for (const [k, v] of Object.entries(want)) if (!have.has(k)) await env.DB.prepare(`ALTER TABLE tb_books ADD COLUMN ${k} ${v}`).run().catch(() => {});
   const ht = new Set(((await env.DB.prepare("PRAGMA table_info(tb_topics)").all()).results || []).map(r => r.name));
@@ -33,7 +33,7 @@ async function servePdf(env, request, b, download) {
   if (rg && !download) { if (rg[1]) start = +rg[1]; if (rg[2]) end = Math.min(+rg[2], size - 1); if (!rg[1] && rg[2]) { start = Math.max(0, size - +rg[2]); end = size - 1; } status = 206; }
   if (status === 206 && end - start > 4 * CHUNK) end = start + 4 * CHUNK - 1; // bitta javobda ko'pi bilan 4 MB
   const c0 = Math.floor(start / CHUNK), c1 = Math.floor(end / CHUNK);
-  const headers = { "content-type": "application/pdf", "accept-ranges": "bytes", "cache-control": "public, max-age=86400" };
+  const headers = { "content-type": "application/pdf", "accept-ranges": "bytes", "cache-control": "private, max-age=3600", "content-disposition": "inline", "x-robots-tag": "noindex" };
   if (download) headers["content-disposition"] = `attachment; filename="${encodeURIComponent((b.title || "darslik").slice(0, 80))}.pdf"`;
   if (status === 200) { // to'liq fayl — bo'laklarni ketma-ket oqim bilan
     const { readable, writable } = new TransformStream(); const w = writable.getWriter();
@@ -51,7 +51,15 @@ export async function booksExist(env) {
 // Material tayyorlash uchun mavzu matni (faqat server ichida)
 export async function topicSource(env, id) {
   await ensureBooks(env);
-  return env.DB.prepare("SELECT t.id, t.num, t.title, t.text, b.sinf, b.fan, b.title AS book FROM tb_topics t JOIN tb_books b ON b.id = t.book_id WHERE t.id = ?").bind(Number(id)).first();
+  const ids = [...new Set(String(id || "").split(",").map(Number).filter(n => n > 0))].slice(0, 8);
+  if (!ids.length) return null;
+  const rows = ((await env.DB.prepare(`SELECT t.id, t.ord, t.num, t.title, t.text, t.page_from, b.sinf, b.fan, b.title AS book, b.id AS book_id FROM tb_topics t JOIN tb_books b ON b.id = t.book_id WHERE t.id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()).results || []).sort((a, b) => a.book_id - b.book_id || a.ord - b.ord);
+  if (!rows.length) return null;
+  if (rows.length === 1) return rows[0];
+  const f = rows[0], per = Math.floor(38000 / rows.length), nums = rows.map(r => r.num).filter(Boolean);
+  return { id: rows.map(r => r.id).join(","), num: nums.length ? (nums.length > 2 ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(", ")) : "", sinf: f.sinf, fan: f.fan, book: f.book,
+    title: rows.map(r => r.title).join("; ").slice(0, 200),
+    text: rows.map(r => `=== ${r.num ? r.num + " " : ""}${r.title} ===\n${String(r.text || "").slice(0, per)}`).join("\n\n") };
 }
 export const topicLabel = t => `${t.sinf}-sinf ${t.fan}${t.num ? `, ${t.num}` : ""}`;
 
@@ -69,7 +77,11 @@ const CSS = `<style>
 .acts2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.mz{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}.mz>*{min-width:0}.mzb{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.mzb a{display:flex;gap:10px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}.mzb a:hover{border-color:var(--acc);transform:translateY(-3px)}
 .mzb span{font-size:26px;width:46px;height:46px;border-radius:14px;background:#f4f6ff;display:grid;place-items:center;flex:none}.mzb b{display:block}.mzb small{color:var(--mut);font-size:12.5px}
 .kw2{display:flex;flex-wrap:wrap;gap:6px}.kw2 span{background:#f1f4fb;border-radius:20px;padding:5px 11px;font-size:13.5px;font-weight:600}
-.ctgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.ctgs>*{min-width:0}.ctg{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}.ci{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none}.cb{min-width:0;flex:1;display:grid;gap:2px}.cb b{font:800 15.5px Nunito,sans-serif}.cb small{color:var(--mut);font-size:12.5px}.ctg{text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}.ctg:hover{border-color:var(--acc);transform:translateY(-2px)}.cb .mk{font-style:normal;font-size:13px;font-weight:800;color:var(--acc);margin-top:4px}
+.ctgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.ctgs>*{min-width:0}.ctg{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}.ci{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none}.cb{min-width:0;flex:1;display:grid;gap:2px}.cb b{font:800 15.5px Nunito,sans-serif}.cb small{color:var(--mut);font-size:12.5px}.ctg{text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}.ctg:hover{border-color:var(--acc);transform:translateY(-2px)}.ctg .cvi{width:48px;height:64px;object-fit:cover;border-radius:4px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);flex:none}.ctg.rl{border-color:#bcd0ff}.cb .rt{color:#12855a!important;font-weight:700}
+.all{display:flex;gap:6px;align-items:center;font-weight:800;color:var(--acc);cursor:pointer}.all input,.tq input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.tq{display:flex;gap:10px;align-items:center;padding:11px 4px;border-top:1px dashed var(--line);cursor:pointer}.tc .tq:first-of-type{border-top:0}.tq i{font-style:normal;flex:none;min-width:44px;height:32px;border-radius:10px;background:#eef2ff;color:var(--acc);display:grid;place-items:center;font-weight:900;font-size:13px;padding:0 6px}.tq b{flex:1;font-weight:700;min-width:0}.tq a{flex:none;font-size:12.5px;font-weight:800;color:var(--acc);background:#f1f4fb;border-radius:20px;padding:5px 10px;text-decoration:none;white-space:nowrap}.tq:has(input:checked){background:#f3f6ff;border-radius:12px}
+.sel{position:sticky;bottom:10px;z-index:3;display:none;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;margin:12px 0;box-shadow:0 14px 30px -14px rgba(0,0,0,.6)}.sel.on{display:block}.sel .mut{color:#c9d3ff}
+.cb .mk{font-style:normal;font-size:13px;font-weight:800;color:var(--acc);margin-top:4px}
 @media(max-width:900px){.mz{grid-template-columns:1fr}.mzb{grid-template-columns:1fr}}</style>`;
 
 const bookCard = b => { const [i, bg] = ic(b.fan);
@@ -82,12 +94,13 @@ export async function handleBooks(request, env, url) {
   const p = url.pathname, me = await meOf(env, request);
 
   if (p === "/darsliklar") {
-    const books = (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.authors, b.kind, b.pages, b.views, b.downloads, b.cover, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS n FROM tb_books b WHERE b.ready = 1 ORDER BY CAST(b.sinf AS INTEGER), b.fan, b.ord").all()).results || [];
+    const books = (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.authors, b.kind, b.pages, b.views, b.downloads, b.cover, b.cat, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS n FROM tb_books b WHERE b.ready = 1 ORDER BY b.id DESC").all()).results || [];
     const cur = /^(1[01]?|[2-9])$/.test(url.searchParams.get("sinf") || "") ? url.searchParams.get("sinf") : "";
-    const mine = cur ? books.filter(b => b.sinf === cur) : books;
+    const linked = {}; for (const b of books) if (b.cat != null && !(b.cat in linked)) linked[b.cat] = b;
+    const mine = (cur ? books.filter(b => b.sinf === cur) : books).filter(b => b.cat == null);
     const rows = CATALOG.map((r, i) => ({ r, i })).filter(x => !cur || String(x.r[0]) === cur);
     const groups = []; for (const x of rows) { const g = groups[groups.length - 1]; if (!g || g.s !== x.r[0]) groups.push({ s: x.r[0], items: [x] }); else g.items.push(x); }
-    const card = ({ r, i }) => { const [ico, bg] = ic(r[2]); return `<a class="ctg" href="/darslik/k/${i}"><span class="ci" style="background:${bg}">${ico}</span><span class="cb"><b>${esc(r[1])}</b><small>${r[0]}-sinf · ${esc(r[3])}</small><em class="mk">✨ Material yaratish →</em></span></a>`; };
+    const card = ({ r, i }) => { const [ico, bg] = ic(r[2]), lb = linked[i]; return `<a class="ctg${lb ? " rl" : ""}" href="/darslik/k/${i}">${lb?.cover ? `<img class="cvi" src="${lb.cover}" alt="" loading="lazy">` : `<span class="ci" style="background:${bg}">${ico}</span>`}<span class="cb"><b>${esc(r[1])}</b><small>${r[0]}-sinf · ${esc(r[3])}</small>${lb ? `<small class="rt">📑 ${lb.n} ta mavzu · ${lb.pages || "?"} bet</small>` : ""}<em class="mk">${lb ? "📖 Mavzular va betlar →" : "✨ Material yaratish →"}</em></span></a>`; };
     return page("Darsliklar", `${CSS}<div class="dh"><div><h1>📚 Darslik asosida yaratish</h1><p class="mut" style="margin:6px 0 0;max-width:680px">1–11-sinf, barcha fanlar. Darslikni tanlang, mavzu nomini yozing — EdCore shu mavzudan prezentatsiya, sinf o'yini, test, savol to'plami va boshqa materiallarni sinf va fanga moslab tayyorlaydi.</p></div></div>
 <div class="sn"><a href="/darsliklar" class="${cur ? "" : "on"}">Hammasi</a>${Array.from({ length: 11 }, (_, k) => String(k + 1)).map(s => `<a href="/darsliklar?sinf=${s}" class="${s === cur ? "on" : ""}">${s}-sinf</a>`).join("")}</div>
 ${mine.length ? `<h2 style="margin:10px 0">⭐ Mavzulari ajratilgan darsliklar</h2><div class="bks" style="margin-bottom:18px">${mine.map(bookCard).join("")}</div>` : ""}
@@ -105,6 +118,8 @@ ${groups.map(g => `<h2 style="margin:18px 0 10px">${g.s}-sinf <small class="mut"
     if (k[2]) { // mavzuni hisobga olib, yaratish sahifasiga o'tkazadi
       if (!me) return Response.redirect(new URL("/kirish?next=" + encodeURIComponent(p + url.search), url).toString(), 302);
       const kind = ["pres", "oyin", "toplam", "mustaqil", "referat", "kurs"].includes(url.searchParams.get("k")) ? url.searchParams.get("k") : "pres";
+      const ids = (url.searchParams.get("ids") || "").split(",").map(Number).filter(n => n > 0).slice(0, 8).join(",");
+      if (ids) return Response.redirect(new URL(kind === "toplam" ? `/toplam/yangi?mavzu=${ids}` : `/yaratish?k=${kind}&mavzu=${ids}`, url).toString(), 302);
       const t = (url.searchParams.get("t") || "").replace(/\s+/g, " ").trim().slice(0, 160);
       if (t.length >= 3 && !/https?:|www\.|t\.me|@/i.test(t)) {
         const key = t.toLowerCase().replace(/[^\p{L}\p{N}§ ]/gu, "").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -117,41 +132,57 @@ ${groups.map(g => `<h2 style="margin:18px 0 10px">${g.s}-sinf <small class="mut"
       const to = kind === "toplam" ? `/toplam/yangi?topic=${encodeURIComponent(topic)}` : `/yaratish?k=${kind}&topic=${encodeURIComponent(topic)}`;
       return Response.redirect(new URL(to, url).toString(), 302);
     }
+    const book = await env.DB.prepare("SELECT id, title, authors, year, pages, cover FROM tb_books WHERE cat = ? AND ready = 1 ORDER BY id DESC LIMIT 1").bind(idx).first();
+    const tops = book ? (await env.DB.prepare("SELECT id, num, chapter, title, page_from, page_to FROM tb_topics WHERE book_id = ? ORDER BY ord").bind(book.id).all()).results || [] : [];
     const pop = (await env.DB.prepare("SELECT topic, n FROM tb_ktopics WHERE item = ? AND n >= 2 ORDER BY n DESC, last DESC LIMIT 12").bind(idx).all()).results || [];
     const [ico, bg] = ic(r[2]);
     const acts = [["pres", "📊", "Prezentatsiya", "Slaydlar, reja, xarita va test"], ["oyin", "🎮", "Sinf o'yini", "Elektron doska uchun o'yin"], ["toplam", "🧩", "Savol to'plami", "14 o'yin + 16 xil varaq"], ["mustaqil", "📝", "Mustaqil ish", "Reja, boblar, xulosa"], ["referat", "📄", "Referat", "Qisqa ilmiy ish"], ["kurs", "🎓", "Kurs ishi", "Boblar, mundarija, manbalar"]];
     const same = CATALOG.map((x, i) => ({ x, i })).filter(o => o.x[0] === r[0] && o.i !== idx).slice(0, 40);
-    return page(lbl, `${CSS}${back(`/darsliklar?sinf=${r[0]}`, `${r[0]}-sinf darsliklari`)}
-<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span style="width:70px;height:70px;border-radius:22px;background:${bg};display:grid;place-items:center;font-size:38px;flex:none">${ico}</span><div><h1 style="margin:0">${esc(lbl)}</h1><p class="mut" style="margin:4px 0 0">${esc(r[3])} asosida material yaratish</p></div></div>
+    const head = `${CSS}${back(`/darsliklar?sinf=${r[0]}`, `${r[0]}-sinf darsliklari`)}
+<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px">${book?.cover ? `<a href="/kitob/${book.id}"><img src="${book.cover}" alt="" style="width:84px;border-radius:6px;box-shadow:0 12px 26px -12px rgba(0,0,0,.5);flex:none"></a>` : `<span style="width:70px;height:70px;border-radius:22px;background:${bg};display:grid;place-items:center;font-size:38px;flex:none">${ico}</span>`}<div><h1 style="margin:0">${esc(lbl)}</h1><p class="mut" style="margin:4px 0 0">${book ? esc([book.authors, book.year].filter(Boolean).join(" · ") || r[3]) + ` · ${book.pages || "?"} bet${tops.length ? ` · ${tops.length} ta mavzu` : ""}` : `${esc(r[3])} asosida material yaratish`}</p>${book ? `<a class="btn" style="margin-top:10px" href="/kitob/${book.id}">📖 Darslikni varaqlash</a>` : ""}</div></div>`;
+    const mats = `<div class="mzb">${acts.map(([id, i, l, d]) => `<a href="#" data-k="${id}"><span>${i}</span><div><b>${l}</b><small>${d}</small></div></a>`).join("")}</div>`;
+    const tail = `${same.length ? `<h3 style="margin:22px 0 10px">${r[0]}-sinfning boshqa darsliklari</h3><div class="kw2">${same.map(o => `<a href="/darslik/k/${o.i}" style="background:#f1f4fb;border-radius:20px;padding:6px 12px;font-size:13.5px;font-weight:700;text-decoration:none;color:var(--ink)">${esc(o.x[1])}</a>`).join("")}</div>` : ""}`;
+    const meta = { me, user: !!me, desc: `${lbl}: ${tops.length ? `${tops.length} ta mavzu, paragraf va betlari bilan. ` : ""}Darslik mavzusidan prezentatsiya, sinf o'yini, test va savol to'plami tayyorlang.`, canonical: `https://edcore.uz/darslik/k/${idx}` };
+    if (tops.length) {
+      const groups = []; for (const t of tops) { const g = groups[groups.length - 1]; if (!g || g.ch !== (t.chapter || "")) groups.push({ ch: t.chapter || "", items: [t] }); else g.items.push(t); }
+      return page(lbl, `${head}
+<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">1️⃣ Mavzularni belgilang</h3><label class="all"><input type="checkbox" id="all"> Hammasini belgilash</label></div><p class="mut" style="margin:6px 0 10px">Bitta yoki bir nechta paragrafni belgilang (ko'pi bilan 8 ta). Material shu paragraflarning darslikdagi matni asosida tayyorlanadi.</p>
+${groups.map(g => `<div class="tc">${g.ch ? `<h3>${esc(g.ch)}</h3>` : ""}${g.items.map(t => `<label class="tq"><input type="checkbox" value="${t.id}"><i>${esc(t.num || "•")}</i><b>${esc(t.title)}</b>${t.page_from ? `<a href="/kitob/${book.id}#p=${t.page_from}" title="Darslikda ko'rish">${t.page_from}${t.page_to && t.page_to > t.page_from ? `–${t.page_to}` : ""}-bet</a>` : ""}</label>`).join("")}</div>`).join("")}</div>
+<div class="sel" id="sel"><b id="cnt">0 ta mavzu tanlandi</b><span class="mut" id="cnm"></span></div>
+<div class="box"><h3 style="margin-top:0">2️⃣ Nima tayyorlaymiz?</h3>${mats}<p id="kerr" class="err" style="display:none;margin:10px 0 0">Avval kamida bitta mavzuni belgilang.</p></div>${tail}
+<script>(()=>{const bx=[...document.querySelectorAll('.tq input')],all=document.getElementById('all'),cnt=document.getElementById('cnt'),cnm=document.getElementById('cnm'),er=document.getElementById('kerr');
+function upd(){const on=bx.filter(b=>b.checked);cnt.textContent=on.length+' ta mavzu tanlandi';cnm.textContent=on.length>8?' — ko\'pi bilan 8 ta mavzu birga olinadi':'';all.checked=on.length===bx.length;document.getElementById('sel').classList.toggle('on',on.length>0);if(on.length)er.style.display='none'}
+bx.forEach(b=>b.onchange=upd);all.onchange=()=>{bx.forEach(b=>b.checked=all.checked);upd()};
+document.querySelectorAll('.tq a').forEach(a=>a.onclick=e=>e.stopPropagation());
+document.querySelectorAll('[data-k]').forEach(a=>a.onclick=e=>{e.preventDefault();const ids=bx.filter(b=>b.checked).slice(0,8).map(b=>b.value);if(!ids.length){er.style.display='block';window.scrollTo({top:document.querySelector('.tq').getBoundingClientRect().top+scrollY-120,behavior:'smooth'});return}location.href='/darslik/k/${idx}/go?k='+a.dataset.k+'&ids='+ids.join(',')})})()</script>`, meta);
+    }
+    return page(lbl, `${head}
 <div class="box"><h3 style="margin-top:0">1️⃣ Mavzuni yozing</h3><p class="mut" style="margin:0 0 10px">Darslikdagi paragraf raqami va nomini yozing — material shu sinf va fan darajasiga moslab tayyorlanadi.</p>
 <input id="kt" maxlength="160" placeholder="Masalan: §12. Amir Temur davlatining tashkil topishi" style="width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit">
 ${pop.length ? `<p class="mut" style="margin:12px 0 6px;font-size:13.5px">🔥 Boshqa o'qituvchilar tanlagan mavzular:</p><div class="kw2" id="pop">${pop.map(o => `<span role="button" tabindex="0" style="cursor:pointer">${esc(o.topic)}</span>`).join("")}</div>` : ""}
-<h3 style="margin:18px 0 10px">2️⃣ Nima tayyorlaymiz?</h3>
-<div class="mzb">${acts.map(([id, i, l, d]) => `<a href="#" data-k="${id}"><span>${i}</span><div><b>${l}</b><small>${d}</small></div></a>`).join("")}</div><p id="kerr" class="err" style="display:none;margin:10px 0 0">Avval mavzuni yozing (kamida 3 harf).</p></div>
-${same.length ? `<h3 style="margin:22px 0 10px">${r[0]}-sinfning boshqa darsliklari</h3><div class="kw2">${same.map(o => `<a href="/darslik/k/${o.i}" style="background:#f1f4fb;border-radius:20px;padding:6px 12px;font-size:13.5px;font-weight:700;text-decoration:none;color:var(--ink)">${esc(o.x[1])}</a>`).join("")}</div>` : ""}
-<script>(()=>{const t=document.getElementById('kt'),er=document.getElementById('kerr');document.querySelectorAll('#pop span').forEach(s=>s.onclick=()=>{t.value=s.textContent;t.focus()});document.querySelectorAll('[data-k]').forEach(a=>a.onclick=e=>{e.preventDefault();const v=t.value.trim();if(v.length<3){t.focus();t.style.borderColor='#e5484d';er.style.display='block';return}location.href='/darslik/k/${idx}/go?k='+a.dataset.k+'&t='+encodeURIComponent(v)})})()</script>`,
-      { me, user: !!me, desc: `${lbl}: darslik mavzusidan prezentatsiya, sinf o'yini, test va savol to'plami tayyorlang.`, canonical: `https://edcore.uz/darslik/k/${idx}` });
+<h3 style="margin:18px 0 10px">2️⃣ Nima tayyorlaymiz?</h3>${mats}<p id="kerr" class="err" style="display:none;margin:10px 0 0">Avval mavzuni yozing (kamida 3 harf).</p></div>${tail}
+<script>(()=>{const t=document.getElementById('kt'),er=document.getElementById('kerr');document.querySelectorAll('#pop span').forEach(s=>s.onclick=()=>{t.value=s.textContent;t.focus()});document.querySelectorAll('[data-k]').forEach(a=>a.onclick=e=>{e.preventDefault();const v=t.value.trim();if(v.length<3){t.focus();t.style.borderColor='#e5484d';er.style.display='block';return}location.href='/darslik/k/${idx}/go?k='+a.dataset.k+'&t='+encodeURIComponent(v)})})()</script>`, meta);
   }
 
   let m = p.match(/^\/darslik\/(\d+)$/);
   if (m) {
-    const b = await env.DB.prepare("SELECT id, sinf, fan, title, authors, year, kind, pages, size, views, downloads, ready, cover FROM tb_books WHERE id = ?").bind(Number(m[1])).first();
+    const b = await env.DB.prepare("SELECT id, sinf, fan, title, authors, year, kind, pages, size, views, downloads, ready, cover, cat FROM tb_books WHERE id = ?").bind(Number(m[1])).first();
     if (!b || !b.ready) return page("Topilmadi", `<div class="empty">Darslik topilmadi.</div>`, { me, status: 404 });
+    if (b.cat != null && CATALOG[b.cat]) return Response.redirect(new URL(`/darslik/k/${b.cat}`, url).toString(), 301);
     const ts = (await env.DB.prepare("SELECT id, num, chapter, title, page_from FROM tb_topics WHERE book_id = ? ORDER BY ord").bind(b.id).all()).results || [];
     const groups = []; for (const t of ts) { const g = groups[groups.length - 1]; if (!g || g.ch !== (t.chapter || "")) groups.push({ ch: t.chapter || "", items: [t] }); else g.items.push(t); }
     const [i, bg] = ic(b.fan);
     return page(`${sinfL(b.sinf)} ${b.fan}`, `${CSS}${back("/darsliklar", "Darsliklar")}<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px">${b.cover ? `<a href="/kitob/${b.id}"><img src="${b.cover}" alt="" style="width:92px;border-radius:6px;box-shadow:0 12px 26px -12px rgba(0,0,0,.5);flex:none"></a>` : `<span style="width:70px;height:70px;border-radius:22px;background:${bg};display:grid;place-items:center;font-size:38px;flex:none">${i}</span>`}<div><h1 style="margin:0">${sinfL(b.sinf)} · ${esc(b.fan)}</h1><p class="mut" style="margin:4px 0 0">${esc([b.title, b.authors, b.year].filter(Boolean).join(" · "))}${ts.length ? ` · ${ts.length} ta mavzu` : ""}</p></div></div>
-<div class="acts2"><a class="btn" href="/kitob/${b.id}">📖 O'qish</a><a class="btn alt" href="/kitob/${b.id}/yuklash" download>⬇ Saqlash (PDF${b.size ? `, ${(b.size / 1048576).toFixed(1)} MB` : ""})</a><span class="mut">👁 ${b.views || 0} · ⬇ ${b.downloads || 0} · ${b.pages || "?"} bet</span></div>
+<div class="acts2"><a class="btn" href="/kitob/${b.id}">📖 O'qish</a><span class="mut">👁 ${b.views || 0} · ${b.pages || "?"} bet</span></div>
 ${groups.map(g => `<div class="tc">${g.ch ? `<h3>${esc(g.ch)}</h3>` : ""}${g.items.map(t => `<a class="tp" href="/mavzu/${t.id}"><i>${esc(t.num || "•")}</i><b>${esc(t.title)}</b>${t.page_from ? `<small class="mut">${t.page_from}-bet</small>` : ""}<em>›</em></a>`).join("")}</div>`).join("")}`,
       { me, user: !!me, desc: `${sinfL(b.sinf)} ${b.fan} darsligi mavzulari: har bir mavzudan prezentatsiya, sinf o'yini va test tayyorlang.`, canonical: `https://edcore.uz/darslik/${b.id}` });
   }
 
-  m = p.match(/^\/kitob\/(\d+)(?:\.pdf|\/(yuklash|fayl))?$/);
+  m = p.match(/^\/kitob\/(\d+)(?:\.pdf|\/(fayl))?$/);
   if (m) {
-    const b = await env.DB.prepare("SELECT id, sinf, fan, title, kind, pages, size, ready FROM tb_books WHERE id = ?").bind(Number(m[1])).first();
+    const b = await env.DB.prepare("SELECT id, sinf, fan, title, kind, pages, size, ready, cat FROM tb_books WHERE id = ?").bind(Number(m[1])).first();
     if (!b || !b.ready) return page("Topilmadi", `<div class="empty">Darslik topilmadi.</div>`, { me, status: 404 });
     if (m[2] === "fayl" || p.endsWith(".pdf")) return servePdf(env, request, b, false);
-    if (m[2] === "yuklash") { await env.DB.prepare("UPDATE tb_books SET downloads = downloads + 1 WHERE id = ?").bind(b.id).run(); return servePdf(env, request, b, true); }
     await env.DB.prepare("UPDATE tb_books SET views = views + 1 WHERE id = ?").bind(b.id).run();
     const ts = (await env.DB.prepare("SELECT id, num, title, page_from FROM tb_topics WHERE book_id = ? AND page_from IS NOT NULL ORDER BY ord").bind(b.id).all()).results || [];
     return new Response(viewerHtml(b, ts), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" } });
@@ -159,7 +190,7 @@ ${groups.map(g => `<div class="tc">${g.ch ? `<h3>${esc(g.ch)}</h3>` : ""}${g.ite
 
   m = p.match(/^\/mavzu\/(\d+)$/);
   if (m) {
-    const t = await env.DB.prepare("SELECT t.id, t.book_id, t.ord, t.num, t.chapter, t.title, t.summary, t.keys, t.page_from, b.sinf, b.fan, b.title AS book, b.rtm_url FROM tb_topics t JOIN tb_books b ON b.id = t.book_id WHERE t.id = ?").bind(Number(m[1])).first();
+    const t = await env.DB.prepare("SELECT t.id, t.book_id, t.ord, t.num, t.chapter, t.title, t.summary, t.keys, t.page_from, b.sinf, b.fan, b.title AS book, b.rtm_url, b.cat FROM tb_topics t JOIN tb_books b ON b.id = t.book_id WHERE t.id = ?").bind(Number(m[1])).first();
     if (!t) return page("Topilmadi", `<div class="empty">Mavzu topilmadi.</div>`, { me, status: 404 });
     const nb = await env.DB.batch([env.DB.prepare("SELECT id, num, title FROM tb_topics WHERE book_id = ? AND ord < ? ORDER BY ord DESC LIMIT 1").bind(t.book_id, t.ord), env.DB.prepare("SELECT id, num, title FROM tb_topics WHERE book_id = ? AND ord > ? ORDER BY ord LIMIT 1").bind(t.book_id, t.ord)]);
     const prev = nb[0].results?.[0], next = nb[1].results?.[0];
@@ -170,7 +201,7 @@ ${groups.map(g => `<div class="tc">${g.ch ? `<h3>${esc(g.ch)}</h3>` : ""}${g.ite
       ["🧩", "Savol to'plami", "14 o'yin + 16 xil chop etiladigan varaq", go(`/toplam/yangi?${q}`)], ["📝", "Mustaqil ish", "Reja, boblar, xulosa", go(`/yaratish?k=mustaqil&${q}`)],
       ["📄", "Referat", "Qisqa ilmiy ish", go(`/yaratish?k=referat&${q}`)], ["🎓", "Kurs ishi", "Boblar, mundarija, manbalar", go(`/yaratish?k=kurs&${q}`)]];
     void need;
-    return page(`${t.num ? t.num + " " : ""}${t.title}`, `${CSS}${back(`/darslik/${t.book_id}`, `${sinfL(t.sinf)} ${t.fan}`)}
+    return page(`${t.num ? t.num + " " : ""}${t.title}`, `${CSS}${back(t.cat != null ? `/darslik/k/${t.cat}` : `/darslik/${t.book_id}`, `${sinfL(t.sinf)} ${t.fan}`)}
 <div class="mz"><div><span class="badge">📘 ${esc(sinfL(t.sinf))} · ${esc(t.fan)}${t.num ? ` · ${esc(t.num)}` : ""}</span><h1 style="margin:10px 0 6px">${esc(t.title)}</h1>${t.chapter ? `<p class="mut" style="margin:0 0 10px">${esc(t.chapter)}</p>` : ""}
 ${t.summary ? `<div class="box" style="margin:0 0 14px"><h3 style="margin-top:0">📌 Mavzu haqida qisqacha</h3><p style="margin:0;font-size:16px;line-height:1.6">${esc(t.summary)}</p></div>` : ""}
 ${keys.length ? `<div class="box" style="margin:0 0 14px"><h3 style="margin-top:0">🔑 Asosiy tushunchalar</h3><div class="kw2">${keys.map(k => `<span>${esc(k)}</span>`).join("")}</div></div>` : ""}
@@ -179,6 +210,7 @@ ${keys.length ? `<div class="box" style="margin:0 0 14px"><h3 style="margin-top:
 <div><div class="box" style="margin:0 0 14px"><h3 style="margin-top:0">📖 Darslik</h3><p style="margin:0 0 10px"><b>${esc(t.book || `${sinfL(t.sinf)} ${t.fan}`)}</b></p><a class="btn wide" href="/kitob/${t.book_id}${t.page_from ? `#p=${t.page_from}` : ""}">📖 Darslikda o'qish${t.page_from ? ` (${t.page_from}-bet)` : ""}</a></div></div></div>`,
       { me, user: !!me, desc: `${sinfL(t.sinf)} ${t.fan}: ${t.title}. ${String(t.summary || "").slice(0, 120)} — prezentatsiya, o'yin va test tayyorlang.`, canonical: `https://edcore.uz/mavzu/${t.id}` });
   }
+  if (p.startsWith("/kitob/")) return new Response("Topilmadi", { status: 404 });
   return null;
 }
 
@@ -194,12 +226,12 @@ function viewerHtml(b, ts) {
 #ld{position:fixed;inset:0;display:grid;place-items:center;font-weight:700;opacity:.8}.toc{position:fixed;top:54px;left:0;bottom:0;width:min(86vw,340px);background:#fff;color:#14213d;z-index:6;overflow:auto;transform:translateX(-105%);transition:transform .25s;padding:12px;box-shadow:20px 0 50px rgba(0,0,0,.4)}.toc.on{transform:none}
 .toc a{display:flex;gap:10px;padding:10px 8px;border-radius:10px;color:#14213d;text-decoration:none;font-weight:600;font-size:14px}.toc a:hover{background:#f1f4ff}.toc i{font-style:normal;color:#3a5bff;font-weight:800;min-width:38px}.toc small{margin-left:auto;color:#8a94a8}
 .wm{position:fixed;right:12px;bottom:76px;font:700 11px Inter;opacity:.5}</style></head><body>
-<div class="top"><a class="lg" href="/darslik/${b.id}">←</a>${ts.length ? `<button onclick="document.getElementById('toc').classList.toggle('on')" title="Mundarija">☰</button>` : ""}<div class="t">${esc(b.title || name)} · ${esc(name)}</div><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">+</button><a class="b" href="/kitob/${b.id}/yuklash" title="Saqlash">⬇</a></div>
+<div class="top"><a class="lg" href="${b.cat != null ? `/darslik/k/${b.cat}` : `/darslik/${b.id}`}">←</a>${ts.length ? `<button onclick="document.getElementById('toc').classList.toggle('on')" title="Mundarija">☰</button>` : ""}<div class="t">${esc(b.title || name)} · ${esc(name)}</div><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">+</button></div>
 ${ts.length ? `<div class="toc" id="toc">${ts.map(t => `<a href="#p=${t.page_from}" onclick="go(${t.page_from});document.getElementById('toc').classList.remove('on');return false"><i>${esc(t.num || "")}</i><span>${esc(t.title)}</span><small>${t.page_from}</small></a>`).join("")}</div>` : ""}
 <div id="st"><canvas id="cv"></canvas></div><div id="ld">⏳ Darslik yuklanmoqda…</div>
 <div class="bot"><div class="pg"><button onclick="go(cur-1)">◀</button><input id="pn" type="number" min="1" value="1" onchange="go(+this.value)"><span>/ <b id="pt">${b.pages || "…"}</b></span><button onclick="go(cur+1)">▶</button></div></div><div class="wm">EdCore · edcore.uz</div>
 <script src="/vendor/pdfjs/pdf.min.js"></script><script>
-pdfjsLib.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.js';document.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&/^[sp]$/i.test(e.key))e.preventDefault()});
 let doc=null,cur=1,scale=0,busy=false,want=0;const cv=document.getElementById('cv'),st=document.getElementById('st');
 function fit(pg){const v=pg.getViewport({scale:1});return Math.min((st.clientWidth-28)/v.width,(st.clientHeight-28)/v.height*(innerWidth<700?2:1))}
 async function draw(n){if(busy){want=n;return}busy=true;const pg=await doc.getPage(n);if(!scale)scale=fit(pg);const dpr=Math.min(devicePixelRatio||1,2),v=pg.getViewport({scale:scale*dpr});
@@ -223,11 +255,12 @@ export async function bookApi(env, action, b) {
   await ensureBooks(env);
   const S = v => String(v ?? "").replace(/\s+/g, " ").trim();
   const id = Number(b.id) || 0;
-  if (action === "books") return { items: (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.kind, b.pages, b.size, b.ready, b.views, b.downloads, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS topics, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id AND t.summary IS NULL) AS nosum, (SELECT COUNT(*) FROM tb_pages p WHERE p.book_id = b.id AND length(p.text) > 40) AS textp FROM tb_books b ORDER BY b.id DESC").all()).results || [] };
+  if (action === "books") return { items: (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.kind, b.cat, b.pages, b.size, b.ready, b.views, b.downloads, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS topics, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id AND t.summary IS NULL) AS nosum, (SELECT COUNT(*) FROM tb_pages p WHERE p.book_id = b.id AND length(p.text) > 40) AS textp FROM tb_books b ORDER BY b.id DESC").all()).results || [] };
   if (action === "book_new") {
     if (!S(b.sinf) || !S(b.fan)) return { error: "Sinf va fanni tanlang" };
-    const r = await env.DB.prepare("INSERT INTO tb_books (sinf, fan, title, authors, year, kind, ready, created) VALUES (?, ?, ?, ?, ?, ?, 0, ?) RETURNING id")
-      .bind(S(b.sinf).slice(0, 10), S(b.fan).slice(0, 60), S(b.title).slice(0, 160), S(b.authors).slice(0, 160), S(b.year).slice(0, 10), S(b.kind || "Darslik").slice(0, 30), nowLocal()).first();
+    const cat = Number.isInteger(Number(b.cat)) && CATALOG[Number(b.cat)] && b.cat !== "" ? Number(b.cat) : null, c = cat != null ? CATALOG[cat] : null;
+    const r = await env.DB.prepare("INSERT INTO tb_books (sinf, fan, title, authors, year, kind, ready, created, cat) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?) RETURNING id")
+      .bind(c ? String(c[0]) : S(b.sinf).slice(0, 10), c ? c[2] : S(b.fan).slice(0, 60), S(b.title || (c && `${c[0]}-sinf ${c[1]}`)).slice(0, 160), S(b.authors).slice(0, 160), S(b.year).slice(0, 10), c ? c[3] : S(b.kind || "Darslik").slice(0, 30), nowLocal(), cat).first();
     await env.DB.prepare("DELETE FROM tb_chunks WHERE book_id = ?").bind(r.id).run();
     return { ok: true, id: r.id, chunk: CHUNK };
   }
@@ -245,6 +278,29 @@ export async function bookApi(env, action, b) {
   if (action === "book_meta") {
     await env.DB.prepare("UPDATE tb_books SET sinf = ?, fan = ?, title = ?, authors = ?, kind = ? WHERE id = ?").bind(S(b.sinf), S(b.fan), S(b.title), S(b.authors), S(b.kind || "Darslik"), id).run();
     return { ok: true };
+  }
+  if (action === "book_cat") {
+    const cat = b.cat === "" || b.cat == null ? null : Number(b.cat), c = cat != null ? CATALOG[cat] : null;
+    if (cat != null && !c) return { error: "Katalogda topilmadi" };
+    await env.DB.prepare("UPDATE tb_books SET cat = ?, sinf = COALESCE(?, sinf), fan = COALESCE(?, fan) WHERE id = ?").bind(cat, c ? String(c[0]) : null, c ? c[2] : null, id).run();
+    return { ok: true };
+  }
+  if (action === "book_toc_get") {
+    const rows = (await env.DB.prepare("SELECT num, title, page_from, chapter FROM tb_topics WHERE book_id = ? ORDER BY ord").bind(id).all()).results || [];
+    return { ok: true, text: rows.map(t => [t.num || "", t.title, t.page_from || "", t.chapter || ""].join(" | ")).join("\n") };
+  }
+  if (action === "book_toc") { // mundarijani qo'lda tuzatish: «§ | nom | bet | bob» har qatorda
+    const tops = String(b.text || "").split("\n").map(l => l.split("|").map(S)).filter(a => a.length >= 3 && a[1] && Number(a[2]) > 0)
+      .map(a => ({ num: a[0].slice(0, 12), title: a[1].slice(0, 200), page: Number(a[2]), chapter: (a[3] || "").slice(0, 160) })).sort((x, y) => x.page - y.page);
+    if (!tops.length) return { error: "Qatorlar «§1 | Mavzu nomi | 12 | Bob nomi» ko'rinishida bo'lsin" };
+    const pages = (await env.DB.prepare("SELECT page, text FROM tb_pages WHERE book_id = ? ORDER BY page").bind(id).all()).results || [];
+    const byPage = Object.fromEntries(pages.map(p => [p.page, p.text || ""])), last = pages.length ? pages[pages.length - 1].page : tops[tops.length - 1].page;
+    const old = Object.fromEntries(((await env.DB.prepare("SELECT title, summary, keys FROM tb_topics WHERE book_id = ?").bind(id).all()).results || []).map(r => [r.title, r]));
+    await env.DB.prepare("DELETE FROM tb_topics WHERE book_id = ?").bind(id).run();
+    const st = tops.map((t, i) => { const to = Math.max(t.page, (tops[i + 1]?.page || last + 1) - 1); let text = ""; for (let p = t.page; p <= to && text.length < 30000; p++) text += (byPage[p] || "") + "\n";
+      const o = old[t.title]; return env.DB.prepare("INSERT INTO tb_topics (book_id, ord, num, chapter, title, text, page_from, page_to, summary, keys) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, i + 1, t.num, t.chapter, t.title, text.slice(0, 30000), t.page, to, o?.summary ?? null, o?.keys ?? null); });
+    for (let i = 0; i < st.length; i += 40) await env.DB.batch(st.slice(i, i + 40));
+    return { ok: true, n: tops.length };
   }
   if (action === "book_del") {
     await env.DB.batch(["tb_chunks", "tb_pages", "tb_topics"].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE book_id = ?`).bind(id)).concat(env.DB.prepare("DELETE FROM tb_books WHERE id = ?").bind(id)));

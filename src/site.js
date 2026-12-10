@@ -139,7 +139,7 @@ export async function handleSite(request, env, url) {
   const me = await meOf(env, from);
 
   if (p === "/yaratish") {
-    const k = url.searchParams.get("k"), mzId = Number(url.searchParams.get("mavzu")) || 0;
+    const k = url.searchParams.get("k"), mzId = /^\d+(,\d+)*$/.test(url.searchParams.get("mavzu") || "") ? url.searchParams.get("mavzu") : "";
     const mz = mzId ? await topicSource(env, mzId) : null;
     return page("Yaratish", `<style>${CREATOR_CSS}</style><h1>Yangi material yaratish</h1>
 <p class="mut">Xizmatni tanlang, mavzuni yozing — EdCore tayyorlab beradi. Tayyor fayl shu sahifada va «Kabinet → Hujjatlarim»da paydo bo'ladi.</p>
