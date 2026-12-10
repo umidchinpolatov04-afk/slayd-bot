@@ -2,6 +2,7 @@
 // Uslub: yorqin, o'yinqaroq. 3D rasmlar public/art/site/ ichida — tayyor bo'lganlari ART ro'yxatiga qo'shiladi,
 // qolganlari uchun vaqtincha CSS/emoji grafika ko'rsatiladi.
 import { latestNews } from "./admin.js";
+import { avHtml } from "./library.js";
 import { page, esc } from "./library.js";
 import { KINDS, costOf, packages, som } from "./db.js";
 import { meta } from "./miniapp.js";
@@ -182,7 +183,7 @@ const gameView = `<div class="gview" style="background-image:url(/art/arqon/bg.j
 // ---------------- Bosh sahifa ----------------
 export async function homePage(env, me) {
   const st = await stats(env);
-  const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 6").all()).results;
+  const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name, u.akey, u.avatar_v FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 6").all()).results;
   const games = Object.values(GAMES).map(g => `<span>${g.icon} ${esc(g.label)}</span>`).join("");
   const minPkg = Math.min(...packages(env).filter(p => p.som).map(p => p.som));
   const news = await latestNews(env, 1);
@@ -231,7 +232,7 @@ ${plans.map((p, i) => `<a class="pc${i === 1 ? " best" : ""}" href="/kabinet?t=b
 <div class="glist">${games}</div><a class="btn" href="/oyinlar">O'yin yaratish →</a></div></div></section>
 
 ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashgan materiallar</h2><p class="sub">Katalogdagi ommabop o'yin va prezentatsiyalar — ko'rish va o'ynash bepul.</p>
-<div class="grid">${top.map(w => `<a class="card rv" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m au"><i>${esc((String(w.display_name || "M").trim()[0] || "M").toUpperCase())}</i><b>${esc(w.display_name || "Muallif")}</b><small>👁 ${w.views || 0}</small></span></a>`).join("")}</div>
+<div class="grid">${top.map(w => `<a class="card rv" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m au">${avHtml(w)}<b>${esc(w.display_name || "Muallif")}</b><small>👁 ${w.views || 0}</small></span></a>`).join("")}</div>
 <p style="text-align:center;margin-top:20px"><a class="btn alt" href="/katalog">Barcha materiallar →</a></p></div></section>` : ""}
 
 <section class="sec tint"><div class="wrap"><h2 style="text-align:left;font-size:clamp(22px,2.6vw,30px)">Tez-tez beriladigan savollar</h2><div class="faq4">${GENERAL_FAQ.map(([q, a]) => `<details class="rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>

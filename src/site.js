@@ -2,7 +2,7 @@
 // kabinet (hujjatlarim, balans va to'lov, profil).
 // Maxfiylik: cookie'da faqat imzolangan foydalanuvchi raqami; sahifalarda Telegram ID/username ko'rsatilmaydi.
 import { getUser, KINDS, packages, som, cardAmount, pkgName, planActive, planUntilText } from "./db.js";
-import { page, esc, VIS, workUrl, authorKey } from "./library.js";
+import { page, esc, VIS, workUrl, authorKey, avHtml, ensureAvatars } from "./library.js";
 import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
 import { homePage, servicePage, SERVICES } from "./home.js";
@@ -42,7 +42,7 @@ const safeNext = n => (/^\/(?!\/)[a-z0-9/_\-?=&]*$/i.test(n || "") ? n : "/yarat
 const redirect = (to, cookie) => new Response(null, { status: 303, headers: { location: to, ...(cookie ? { "set-cookie": cookie } : {}) } });
 
 // ---------------- Yordamchilar ----------------
-const meOf = async (env, from) => from ? await env.DB.prepare("SELECT id, name, display_name, credits, plan, plan_until, plan_left FROM users WHERE id = ?").bind(from.id).first() : null;
+const meOf = async (env, from) => from ? await env.DB.prepare("SELECT id, name, display_name, credits, plan, plan_until, plan_left, akey, avatar_v, bio FROM users WHERE id = ?").bind(from.id).first() : null;
 const fmt = n => som(Number(n || 0));
 const jres = (o, status = 200, cookie) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", ...(cookie ? { "set-cookie": cookie } : {}) } });
 const ipOf = r => r.headers.get("cf-connecting-ip") || "0";
@@ -164,13 +164,18 @@ function planBox(me) {
   const tot = { pw: 15, pm: 35, py: 350, free: 1 }[me.plan] || Math.max(me.plan_left, 1), pct = Math.max(4, Math.min(100, Math.round(me.plan_left / Math.max(tot, me.plan_left) * 100)));
   return `<div class="pb"><small>${me.plan === "free" ? "🎁 Bepul akkaunt" : "📦 Faol obuna"}</small><b>${me.plan_left} ta material</b><i><em style="width:${pct}%"></em></i><p class="mut">${me.plan === "free" ? "Bir martalik sovg'a" : `${planUntilText(me)} gacha amal qiladi`}</p></div>`;
 }
-const kbShell = (cur, me, name, body, admin) => `<style>${KB_CSS}</style><div class="kb"><aside><div class="uc"><span class="av">${esc(initialOf(name))}</span><div><b>${esc(name)}</b><small>${planLine(me)}</small></div></div>
+const kbShell = (cur, me, name, body, admin) => `<style>${KB_CSS}</style><div class="kb"><aside><div class="uc">${avHtml(me, "av")}<div><b>${esc(name)}</b><small>${planLine(me)}</small></div></div>
 <nav class="kn">${KB_NAV.map(([k, i, l]) => `<a class="${k === cur ? "on" : ""}" href="/kabinet?t=${k}"><span>${i}</span>${l}</a>`).join("")}${admin ? `<a href="/admin"><span>🛠</span>Admin panel</a>` : ""}<a class="new" href="/yaratish"><span>✨</span>Yangi material</a><a class="out" href="/chiqish"><span>↩</span>Chiqish</a></nav></aside>
 <section class="kc"><h1>${esc((KB_NAV.find(x => x[0] === cur) || [, , "Kabinet"])[2])}</h1>${body}</section></div>`;
 const KB_CSS = `.kb{display:grid;grid-template-columns:260px 1fr;gap:26px;align-items:start}
 .kb aside{position:sticky;top:86px;background:#fff;border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:0 20px 40px -34px rgba(20,33,61,.5)}
 .uc{display:flex;gap:12px;align-items:center;padding:6px 6px 16px;border-bottom:1px solid var(--line);margin-bottom:10px}.uc b{display:block;font:900 17px Nunito,sans-serif;line-height:1.2}.uc small{color:var(--mut);font-size:12.5px}
-.av{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;font:900 22px Nunito,sans-serif;background:linear-gradient(135deg,var(--acc),var(--acc2) 60%,var(--pink));box-shadow:0 10px 20px -10px rgba(58,91,255,.8)}.av.big{width:72px;height:72px;border-radius:22px;font-size:32px}
+.av{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;font:900 22px Nunito,sans-serif;background:linear-gradient(135deg,var(--acc),var(--acc2) 60%,var(--pink));box-shadow:0 10px 20px -10px rgba(58,91,255,.8)}.av.big,.avi.big{width:84px;height:84px;border-radius:26px;font-size:36px}.avi.av{width:48px;height:48px;border-radius:16px;font-size:22px;box-shadow:0 10px 20px -10px rgba(58,91,255,.8)}
+.avup{position:relative;cursor:pointer;flex:none}.avup span{position:absolute;right:-6px;bottom:-6px;width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:15px}
+.avb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.btn.gry{background:#eef1f6;color:var(--ink);box-shadow:none}
+.pff{display:grid;gap:12px;margin-top:14px}.pff label{display:grid;gap:6px;font-weight:800}.pff input,.pff textarea{padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-weight:500;resize:vertical}.pff input:focus,.pff textarea:focus{outline:none;border-color:var(--acc)}
+.pub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#f4f6ff;border-radius:14px;padding:10px 12px;margin-top:6px}.pub span{font-weight:800}.pub a{color:var(--acc);font-weight:700;word-break:break-all;flex:1}
+.okm{background:#e7f8ef;color:#12855a;border-radius:12px;padding:8px 12px;font-weight:700;margin:0 0 12px}
 .kn{display:grid;gap:4px}.kn a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;text-decoration:none;font-weight:700;color:#3b4766}.kn a span{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#f1f4fb}
 .kn a:hover{background:#f4f6ff}.kn a.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}.kn a.on span{background:rgba(255,255,255,.2)}
 .kn a.new{margin-top:8px;background:#fff7d6;color:#8a5a00}.kn a.new span{background:#ffe9a8}.kn a.out{color:#c0392b}.kn a.out span{background:#fdecea}
@@ -204,6 +209,17 @@ async function kabinet(request, env, url, from, me) {
   const kpage = (title, cur, body) => page(title, kbShell(cur, me, name, body, !!env.ADMIN_ID && String(me?.id) === String(env.ADMIN_ID)), { me, user: true });
 
   // Ko'rinishni o'zgartirish
+  if (p === "/kabinet/avatar" && request.method === "POST") { // profil rasmi: brauzerda 320x320 JPEG ga kichraytirilib yuboriladi
+    const b = await request.json().catch(() => ({}));
+    await ensureAvatars(env);
+    if (b.remove) { await env.DB.batch([env.DB.prepare("DELETE FROM avatars WHERE user_id = ?").bind(from.id), env.DB.prepare("UPDATE users SET avatar_v = 0 WHERE id = ?").bind(from.id)]); return Response.json({ ok: true }); }
+    const img = String(b.img || "");
+    if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 160000) return Response.json({ error: "Rasm juda katta yoki noto'g'ri formatda" }, { status: 400 });
+    const akey = me?.akey || await authorKey(env, from.id);
+    await env.DB.batch([env.DB.prepare("INSERT INTO avatars (user_id, img) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET img = excluded.img").bind(from.id, img),
+      env.DB.prepare("UPDATE users SET avatar_v = ?, akey = ? WHERE id = ?").bind(Date.now() % 1e9, akey, from.id)]);
+    return Response.json({ ok: true });
+  }
   if (p === "/kabinet/vis" && request.method === "POST") {
     const f = await request.formData(), id = Number(f.get("id")), vis = String(f.get("vis"));
     if (VIS[vis]) {
@@ -253,17 +269,31 @@ async function kabinet(request, env, url, from, me) {
     const next = safeNext(url.searchParams.get("next") || "/kabinet");
     let err = "";
     if (request.method === "POST") {
-      const name = String((await request.formData()).get("name") || "").replace(/\s+/g, " ").trim();
+      const fd = await request.formData();
+      const name = String(fd.get("name") || "").replace(/\s+/g, " ").trim(), bio = String(fd.get("bio") || "").replace(/\s+/g, " ").trim().slice(0, 160);
       if (name.length < 3 || name.length > 40 || /https?:|@|\d{5,}/.test(name)) err = "Ism 3–40 harfdan iborat bo'lsin, havola, @username yoki telefon raqamisiz.";
-      else { await env.DB.prepare("UPDATE users SET display_name = ?, akey = ? WHERE id = ?").bind(name, await authorKey(env, from.id), from.id).run(); return redirect(next); }
+      else if (/https?:|www\.|@|\+?\d[\d\s-]{7,}/.test(bio)) err = "«Men haqimda» qismida havola, @username yoki telefon raqami bo'lmasin.";
+      else { await env.DB.prepare("UPDATE users SET display_name = ?, bio = ?, akey = ? WHERE id = ?").bind(name, bio || null, await authorKey(env, from.id), from.id).run(); return redirect(next === "/kabinet" ? "/kabinet?t=profil&ok=1" : next); }
     }
     const ids = (await env.DB.prepare("SELECT provider FROM identities WHERE user_id = ?").bind(from.id).all()).results.map(r => r.provider);
     const ways = [...(isWebId(from.id) ? [] : ["Telegram"]), ...(ids.includes("google") ? ["Google"] : []), ...(ids.includes("phone") ? ["Telefon raqam"] : [])];
     const nW = (await env.DB.prepare("SELECT COUNT(*) AS n FROM works WHERE user_id = ?").bind(from.id).first())?.n || 0;
     return kpage("Profil", "profil", `<div class="pgrid">
-<div class="box pf"><div class="pfh"><span class="av big">${esc(initialOf(name))}</span><div><b>${esc(name)}</b><small>${ways.map(w => `<span class="tag">${w === "Google" ? "🔵" : w === "Telegram" ? "✈️" : "📱"} ${w}</span>`).join(" ") || ""}</small></div></div>
-<h3>✏️ Muallif ismi</h3><p class="mut" style="font-size:14px">Ommaviy materiallaringiz katalogda shu ism bilan chiqadi. Telefon, email va Telegram ma'lumotlaringiz hech kimga ko'rsatilmaydi.</p>
-${err ? `<p class="err">${esc(err)}</p>` : ""}<form method="post" class="nmf" action="/kabinet?t=profil&next=${encodeURIComponent(next)}"><input name="name" required minlength="3" maxlength="40" value="${esc(me?.display_name || me?.name || "")}" placeholder="Masalan: Mohinur Karimova"><button class="btn">Saqlash</button></form></div>
+<div class="box pf">${url.searchParams.get("ok") ? `<p class="okm">✅ Saqlandi</p>` : ""}<div class="pfh"><label class="avup" title="Rasmni almashtirish">${avHtml(me, "big")}<span>📷</span><input type="file" accept="image/*" id="avf" hidden></label><div><b>${esc(name)}</b><small>${ways.map(w => `<span class="tag">${w === "Google" ? "🔵" : w === "Telegram" ? "✈️" : "📱"} ${w}</span>`).join(" ")}</small>
+<div class="avb"><button type="button" class="btn sm" onclick="document.getElementById('avf').click()">📷 Rasm yuklash</button>${Number(me?.avatar_v) ? `<button type="button" class="btn sm gry" onclick="avDel()">O'chirish</button>` : ""}</div></div></div>
+<p id="avm" class="mut" style="font-size:13px;margin:8px 0 0"></p>
+${err ? `<p class="err">${esc(err)}</p>` : ""}<form method="post" class="pff" action="/kabinet?t=profil&next=${encodeURIComponent(next)}">
+<label>✏️ Muallif ismi<input name="name" required minlength="3" maxlength="40" value="${esc(me?.display_name || me?.name || "")}" placeholder="Masalan: Mohinur Karimova"></label>
+<label>💬 Men haqimda <small class="mut">(ixtiyoriy, 160 belgi)</small><textarea name="bio" maxlength="160" rows="3" placeholder="Masalan: Tarix fani o'qituvchisi, 10 yillik tajriba">${esc(me?.bio || "")}</textarea></label>
+<button class="btn">💾 Saqlash</button></form>
+<p class="mut" style="font-size:13px">🔐 Telefon, email va Telegram ma'lumotlaringiz hech kimga ko'rsatilmaydi. Ommaviy sahifangizda faqat rasm, ism va «Men haqimda» chiqadi.</p>
+${me?.akey && me?.display_name ? `<div class="pub"><span>🌍 Ommaviy sahifangiz</span><a href="/m/${me.akey}" target="_blank">edcore.uz/m/${me.akey}</a><button type="button" class="btn sm gry" onclick="navigator.clipboard.writeText(location.origin+'/m/${me.akey}');this.textContent='✅ Nusxalandi'">📋 Nusxalash</button></div>` : ""}</div>
+<script>
+const avf=document.getElementById('avf'),avm=document.getElementById('avm');
+avf.onchange=async()=>{const f=avf.files[0];if(!f)return;avm.textContent='⏳ Yuklanmoqda…';try{const im=await createImageBitmap(f);const S=320,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);let q=.86,u=c.toDataURL('image/jpeg',q);while(u.length>150000&&q>.4){q-=.12;u=c.toDataURL('image/jpeg',q)}
+const r=await fetch('/kabinet/avatar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({img:u})});const j=await r.json();if(j.ok)location.href='/kabinet?t=profil&ok=1';else avm.textContent='⚠️ '+(j.error||'Xato')}catch(e){avm.textContent='⚠️ Bu rasmni ochib bo‘lmadi. Boshqa rasm tanlang.'}};
+async function avDel(){if(!confirm('Profil rasmi o‘chirilsinmi?'))return;await fetch('/kabinet/avatar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({remove:1})});location.href='/kabinet?t=profil'}
+</script>
 <div class="side"><div class="box"><h3>📦 Obuna</h3>${planBox(me)}<a class="btn wide" style="margin-top:12px" href="/kabinet?t=balans">${planActive(me) && me.plan !== "free" ? "Uzaytirish" : "Obuna tanlash"}</a></div>
 <div class="box"><h3>📊 Hisob</h3><div class="kv"><span>Materiallar</span><b>${nW} ta</b></div><div class="kv"><span>Kirish usuli</span><b>${ways.join(", ") || "—"}</b></div>
 <div class="kv"><span>Hujjatlar</span><b><a href="/kabinet?t=ishlar">Ochish →</a></b></div></div>

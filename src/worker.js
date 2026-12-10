@@ -59,7 +59,7 @@ export default {
     if (url.pathname === "/yangiliklar" || url.pathname.startsWith("/yangiliklar/")) return handleNews(request, env, url);
 
     // Kutubxona: ommaviy katalog, ish sahifalari, muallif sahifalari
-    if (url.pathname.startsWith("/katalog") || url.pathname.startsWith("/w/") || url.pathname.startsWith("/m/")) { await ensureSchema(env); const r = await handleLibrary(request, env, url); if (r) return r; }
+    if (url.pathname.startsWith("/katalog") || url.pathname.startsWith("/w/") || url.pathname.startsWith("/m/") || url.pathname.startsWith("/av/")) { await ensureSchema(env); const r = await handleLibrary(request, env, url); if (r) return r; }
 
     // Mini App: ilova sahifasi, o'yinlar va API
     if (url.pathname === "/app" || url.pathname.startsWith("/play/") || url.pathname.startsWith("/api/")) return handleApp(request, env, url);
