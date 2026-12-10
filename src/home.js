@@ -17,9 +17,9 @@ const art = (name, alt, fallback, cls = "") => ART.has(name)
 
 // ---------------- Xizmatlar (har biri o'z sahifasi bilan) ----------------
 export const SERVICES = {
-  prezentatsiya: { kind: "pres", icon: "📊", color: "#3a5bff", bg: "#eaf0ff", h1: "AI bilan prezentatsiya yaratish",
-    title: "AI prezentatsiya yaratish — o'qituvchilar uchun, 2 daqiqada | EdCore",
-    desc: "Mavzuni yozing — AI reja, ta'rif, infografika, xarita va test savollari bilan tayyor PowerPoint prezentatsiya tayyorlaydi. 11 xil dizayn, o'zbek, rus va ingliz tillarida.",
+  prezentatsiya: { kind: "pres", icon: "📊", color: "#3a5bff", bg: "#eaf0ff", h1: "EdCore bilan prezentatsiya yaratish",
+    title: "Prezentatsiya yaratish — o'qituvchilar uchun, 2 daqiqada | EdCore",
+    desc: "Mavzuni yozing — EdCore reja, ta'rif, infografika, xarita va test savollari bilan tayyor PowerPoint prezentatsiya tayyorlaydi. 11 xil dizayn, o'zbek, rus va ingliz tillarida.",
     lead: "Mavzuni yozing — reja, matn, rasm, diagramma, xarita va test savollari bilan tayyor PowerPoint fayl oling.",
     feats: [["🧭", "Mavzuga mos reja", "Har bir slayd bitta fikrni ochadi: ta'rif, asosiy qism, misollar va xulosa."], ["📈", "Infografika va diagrammalar", "Jadval, taqqoslash, vaqt chizig'i, xarita va mind-map avtomatik chiziladi."],
       ["🖼", "Mos rasmlar", "Tarixiy shaxslar portretlari, buyumlar va tushuntiruvchi rasmlar bazasidan."], ["🧠", "Interfaol metodlar", "Venn diagrammasi, SWOT tahlil va oxirida test savollari."],
@@ -27,20 +27,20 @@ export const SERVICES = {
     faq: [["Prezentatsiya qancha vaqtda tayyor bo'ladi?", "Odatda 1–3 daqiqa. Jarayon sahifada foizlarda ko'rinib turadi."], ["Qaysi tillarda yaratish mumkin?", "O'zbek (lotin va kirill), rus va ingliz tillarida."],
       ["Faylni o'zgartirsa bo'ladimi?", "Ha, tayyor fayl oddiy PPTX — PowerPoint, Google Slides yoki WPS'da istalgan joyini tahrirlaysiz."], ["Slaydlar sonini tanlasa bo'ladimi?", "Ha: 18, 20, 25 yoki 30 slayd."]] },
   "mustaqil-ish": { kind: "mustaqil", icon: "📝", color: "#12b76a", bg: "#e7f8ef", h1: "Mustaqil ish tayyorlash",
-    title: "Mustaqil ish generator — AI yordamida tayyorlash | EdCore",
+    title: "Mustaqil ish generator — tez va oson tayyorlash | EdCore",
     desc: "Titul varaq, reja, kirish, asosiy qism, xulosa va foydalanilgan adabiyotlar ro'yxati bilan tayyor mustaqil ish (Word). Hajmini o'zingiz tanlaysiz.",
     lead: "Titul varaq, reja, kirish, asosiy qism, xulosa va adabiyotlar ro'yxati bilan tayyor Word fayl.",
     feats: [["🧾", "Titul varaq", "Muassasa, fan, guruh va ismingiz bilan to'g'ri rasmiylashtirilgan."], ["🗂", "Reja va boblar", "Mavzu mantiqiy qismlarga bo'linadi, har biri batafsil ochiladi."],
       ["📏", "Hajmni tanlash", "Qisqa, o'rtacha yoki katta hajm — kerakli varaq soniga moslab."], ["📚", "Adabiyotlar ro'yxati", "Ish oxirida foydalanilgan manbalar ro'yxati."]],
     faq: [["Fayl qaysi formatda bo'ladi?", "Word (DOCX) — istalgancha tahrirlash mumkin."], ["Titul varaqqa ma'lumotlarim yoziladimi?", "Ha, ism, guruh, muassasa va fan nomini bir marta kiritsangiz, keyingi ishlarda ham ishlatiladi."]] },
   referat: { kind: "referat", icon: "📄", color: "#ff8a00", bg: "#fff3e3", h1: "Referat tayyorlash",
-    title: "Referat generator — AI bilan tez va sifatli referat | EdCore",
+    title: "Referat generator — EdCore bilan tez va sifatli referat",
     desc: "Har qanday mavzuda reja, kirish, asosiy qism va xulosadan iborat referat (Word). Titul varaq va adabiyotlar ro'yxati bilan.",
     lead: "Reja, kirish, asosiy qism, xulosa, titul varaq va adabiyotlar ro'yxati bilan tayyor referat.",
     feats: [["🧭", "Aniq tuzilma", "Kirish, reja bo'yicha boblar, xulosa — talablarga mos."], ["🧾", "Titul varaq", "Avtomatik to'ldiriladi."], ["📚", "Manbalar", "Foydalanilgan adabiyotlar ro'yxati qo'shiladi."]],
     faq: [["Referat necha betlik bo'ladi?", "Hajmini o'zingiz tanlaysiz: qisqa, o'rtacha yoki katta."]] },
   "kurs-ishi": { kind: "kurs", icon: "📚", color: "#7c4dff", bg: "#f1ebff", h1: "Kurs ishi yozish",
-    title: "Kurs ishi yozish — AI generator: boblar, mundarija, manbalar | EdCore",
+    title: "Kurs ishi yozish — generator: boblar, mundarija, manbalar | EdCore",
     desc: "Kirish, boblar va paragraflar, xulosa, mundarija va foydalanilgan adabiyotlar ro'yxati bilan to'liq kurs ishi (Word).",
     lead: "Mundarija, kirish, boblar va paragraflar, xulosa hamda adabiyotlar ro'yxati bilan to'liq kurs ishi.",
     feats: [["📑", "Mundarija", "Boblar va paragraflar bilan avtomatik mundarija."], ["🔬", "Ilmiy uslub", "Kirishda dolzarblik, maqsad va vazifalar; har bobda xulosa."],
@@ -179,7 +179,7 @@ const faqHtml = list => `<div class="faq">${list.map(([q, a]) => `<details class
 const faqLd = list => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: list.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }).replace(/</g, "\\u003c")}</script>`;
 
 const GENERAL_FAQ = [
-  ["EdCore nima?", "O'qituvchilar va talabalar uchun AI platforma: mavzuni yozasiz — prezentatsiya, mustaqil ish, referat, kurs ishi yoki sinf o'yini tayyor bo'ladi."],
+  ["EdCore nima?", "O'qituvchilar va talabalar uchun platforma: mavzuni yozasiz — prezentatsiya, mustaqil ish, referat, kurs ishi yoki sinf o'yini tayyor bo'ladi."],
   ["Telegram kerakmi?", "Yo'q. Saytga Google hisobingiz bilan kirasiz. Telegram botimiz ham bor — Telegram orqali kirsangiz, balans va ishlaringiz bitta bo'ladi."],
   ["Qanday to'layman?", "Haftalik, oylik yoki yillik obuna olasiz: Click, Payme yoki kartaga o'tkazma orqali. Har bir tayyor material obunadagi limitdan bittaga kamayadi; tayyorlanmasa — kamaymaydi."],
   ["Tayyor fayllar qayerda saqlanadi?", "«Kabinet → Hujjatlarim» bo'limida. Ularni istalgan vaqtda qayta yuklab olasiz, xohlasangiz katalogda ulashasiz."],
@@ -207,7 +207,7 @@ export async function homePage(env, me) {
   const plans = packages(env).filter(p => p.items);
   const floatCard = (slug, label, pos, d) => `<a class="fc" href="/${slug}" style="${pos};animation-delay:${d}s">${art("ic-" + slug, label, SERVICES[slug].icon)}<b>${label}</b></a>`;
   const body = `<style>${CREATOR_CSS}${HOME_CSS}${CANVA_CSS}</style>
-<div class="wrap"><section class="h2o"><div class="hl"><span class="badge">✨ O'qituvchi va talabalar uchun AI</span>
+<div class="wrap"><section class="h2o"><div class="hl"><span class="badge">✨ O'qituvchi va talabalar uchun EdCore</span>
 <h1><span>Mavzuni yozing —</span><em>dars materiali tayyor</em></h1>
 <p class="l">Prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlari bir necha daqiqada.</p>
 <div class="cta"><a class="btn yel" href="${me ? "#yarat" : "/kirish?next=/yaratish"}">🎁 Bepul boshlash</a><a class="btn wht" href="/oyinlar">O'yinlarni ko'rish</a></div>
@@ -242,7 +242,7 @@ ${plans.map((p, i) => `<a class="pc${i === 1 ? " best" : ""}" href="/kabinet?t=b
 <div class="smp">${SAMPLE_GAMES.filter(([id]) => GAMES[id]).map(([id, bg]) => `<a class="sg rv" href="/play/sample/${id}" target="_blank" rel="noopener"><span class="si" style="background:${bg}">${GAMES[id].icon}</span><b>${esc(GAMES[id].label.replace(/\?$/, ""))}</b><small>${esc(GAMES[id].about || "Interaktiv sinf o'yini")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}</div>
 <p style="text-align:center;margin-top:18px"><a class="btn alt" href="/namunalar">Barcha namunalar →</a></p></div></section>
 ${revs.length ? `<section class="sec tint"><div class="wrap"><h2>💬 O'qituvchilar fikri</h2><p class="sub">EdCore'dan foydalanayotgan o'qituvchilarning haqiqiy sharhlari.</p><div class="rvw">${revs.map(r => `<div class="rc rv"><div class="st">${"★".repeat(r.rating)}<span>${"★".repeat(5 - r.rating)}</span></div><p>${esc(r.text)}</p><div class="ra">${avHtml(r)}<span><b>${esc(r.display_name || "Foydalanuvchi")}</b>${r.bio ? `<small>${esc(r.bio)}</small>` : ""}</span></div></div>`).join("")}</div></div></section>` : ""}
-<section class="sec" id="yarat" style="padding-top:10px"><div class="wrap"><h2><img src="/art/site/owl.webp" alt="" style="height:64px;vertical-align:middle;margin-right:8px" loading="lazy">Hoziroq sinab ko'ring</h2><p class="sub">Xizmatni tanlang, mavzuni yozing — qolganini AI bajaradi.</p>
+<section class="sec" id="yarat" style="padding-top:10px"><div class="wrap"><h2><img src="/art/site/owl.webp" alt="" style="height:64px;vertical-align:middle;margin-right:8px" loading="lazy">Hoziroq sinab ko'ring</h2><p class="sub">Xizmatni tanlang, mavzuni yozing — qolganini EdCore bajaradi.</p>
 <div style="max-width:860px;margin:0 auto">${creatorHtml(M, me)}</div></div></section>
 
 <section class="sec tint"><div class="wrap game"><div class="rv">${gameView}</div><div class="rv"><span class="badge">🎮 Elektron doska uchun</span>
@@ -256,8 +256,8 @@ ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashga
 <section class="sec tint"><div class="wrap"><h2 style="text-align:left;font-size:clamp(22px,2.6vw,30px)">Tez-tez beriladigan savollar</h2><div class="faq4">${GENERAL_FAQ.map(([q, a]) => `<details class="rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
 <div class="owlb rv"><img src="/art/site/owl.webp" alt="EdCore boyo'g'lisi" loading="lazy"><span>Yaxshiroq ta'lim uchun birga! 💙</span></div></div></section>${REVEAL}`;
   return page("EdCore", body, { me, user: !!me, full: true, canonical: "/",
-    fullTitle: "EdCore — prezentatsiya, mustaqil ish, kurs ishi va sinf o'yinlari AI bilan",
-    desc: "Mavzuni yozing — AI prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlarini bir necha daqiqada tayyorlaydi. O'zbek tilida, PPTX va Word formatida.",
+    fullTitle: "EdCore — prezentatsiya, mustaqil ish, kurs ishi va sinf o'yinlari bir necha daqiqada",
+    desc: "Mavzuni yozing — EdCore prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlarini bir necha daqiqada tayyorlaydi. O'zbek tilida, PPTX va Word formatida.",
     head: faqLd(GENERAL_FAQ) + `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "EdCore", url: "https://edcore.uz/" })}</script>` });
 }
 

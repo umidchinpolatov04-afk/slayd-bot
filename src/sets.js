@@ -199,7 +199,7 @@ Har bir savol: "q" — savol (5-20 so'z); "options" — 4 ta qisqa variant (1-6 
 JSON: {"title":"to'plam nomi (qisqa)","items":[{"q":"...","options":["...","...","...","..."],"answer":0,"note":"...","key":"..."}]}`;
   const d = await llmJson(env, { prompt, maxTokens: 12000 });
   const items = cleanItems(type, d?.items);
-  if (items.length < Math.min(6, n)) throw new Error("AI yetarlicha savol tuzmadi. Mavzuni aniqroq yozib, qayta urinib ko'ring.");
+  if (items.length < Math.min(6, n)) throw new Error("EdCore yetarlicha savol tuza olmadi. Mavzuni aniqroq yozib, qayta urinib ko'ring.");
   return { title: S(d?.title).slice(0, 120), items };
 }
 
@@ -272,7 +272,7 @@ ${rows.length ? `<div class="sg2">${rows.map(setCard).join("")}</div>` : `<div c
           const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(me.id).first();
           if (!planCovers(u, "oyin") && Number(u?.credits || 0) < costOf(env, "oyin")) return redirect(url, "/kabinet?t=balans");
           try { const r = await aiItems(env, { topic, sinf, fan, type, n }); items = r.items; title = title || r.title || topic; await spend(env, me.id, "oyin", `To'plam: ${topic}`, items.length, costOf(env, "oyin")); }
-          catch (e) { err = String(e?.message || e).slice(0, 200) || "AI javob bermadi, qayta urinib ko'ring."; }
+          catch (e) { err = String(e?.message || e).slice(0, 200) || "EdCore hozir javob bera olmadi, qayta urinib ko'ring."; }
         }
         if (!err) {
           const id = (await env.DB.prepare("INSERT INTO qsets (user_id, title, topic, sinf, fan, type, items, vis, ai, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, 'private', ?, ?, ?) RETURNING id")
@@ -282,12 +282,12 @@ ${rows.length ? `<div class="sg2">${rows.map(setCard).join("")}</div>` : `<div c
       }
     }
     return page("Yangi savol to'plami", `${CSS}<p><a href="/toplamlar" style="color:var(--acc);text-decoration:none;font-weight:700">← To'plamlar</a></p>
-<div class="sh2"><form method="post" class="box fm2" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent=this.mode.value==='ai'?'⏳ AI savollarni tuzmoqda… (taxminan 1 daqiqa)':'⏳…'">
-<h1 style="margin:0">🧩 Yangi savol to'plami</h1><p class="mut" style="margin:0">Mavzuni tanlang — savollarni AI tuzadi yoki o'zingiz yozasiz. Bitta to'plam bilan ${SET_GAMES.length} xil o'yin o'ynaysiz va varaqlar chop etasiz.</p>${err ? `<p class="err">${esc(err)}</p>` : ""}
+<div class="sh2"><form method="post" class="box fm2" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent=this.mode.value==='ai'?'⏳ EdCore savollarni tuzmoqda… (taxminan 1 daqiqa)':'⏳…'">
+<h1 style="margin:0">🧩 Yangi savol to'plami</h1><p class="mut" style="margin:0">Mavzuni tanlang — savollarni EdCore tuzadi yoki o'zingiz yozasiz. Bitta to'plam bilan ${SET_GAMES.length} xil o'yin o'ynaysiz va varaqlar chop etasiz.</p>${err ? `<p class="err">${esc(err)}</p>` : ""}
 <label>Mavzu *<input name="topic" required maxlength="200" placeholder="Masalan: Amir Temur davlatining tashkil topishi"></label>
 <div class="chs" style="grid-template-columns:1fr 1fr"><label>Sinf<select name="sinf"><option value="">Tanlanmagan</option>${SINFLAR.map(s => `<option value="${s}">${sinfL(s)}</option>`).join("")}</select></label><label>Fan<select name="fan"><option value="">Tanlanmagan</option>${FANLAR.map(f => `<option>${esc(f)}</option>`).join("")}</select></label></div>
 <div><b>To'plam turi</b> <small class="mut">— qaysi o'yinlar ochilishini belgilaydi</small><div class="chs" style="margin-top:6px"><label class="ch"><input type="radio" name="type" value="test" checked><span><b>📝 Test</b><small>Savol va 4 ta javob varianti</small></span></label><label class="ch"><input type="radio" name="type" value="juftlik"><span><b>🔗 Juftlik</b><small>Atama va uning ta'rifi</small></span></label></div></div>
-<div><b>Savollarni kim tuzadi?</b><div class="chs" style="margin-top:6px"><label class="ch"><input type="radio" name="mode" value="ai" checked><span><b>✨ AI tuzib bersin</b><small>Tayyor savollar, keyin tahrirlaysiz · 1 ta material</small></span></label><label class="ch"><input type="radio" name="mode" value="self"><span><b>✍️ O'zim yozaman</b><small>Muharrirda o'zingiz kiritasiz · bepul</small></span></label></div></div>
+<div><b>Savollarni kim tuzadi?</b><div class="chs" style="margin-top:6px"><label class="ch"><input type="radio" name="mode" value="ai" checked><span><b>✨ EdCore tuzib bersin</b><small>Tayyor savollar, keyin tahrirlaysiz · 1 ta material</small></span></label><label class="ch"><input type="radio" name="mode" value="self"><span><b>✍️ O'zim yozaman</b><small>Muharrirda o'zingiz kiritasiz · bepul</small></span></label></div></div>
 <div><b>Savollar soni</b><div class="seg" style="margin-top:6px">${[10, 15, 20].map(n => `<label><input type="radio" name="n" value="${n}"${n === 15 ? " checked" : ""}><span>${n}</span></label>`).join("")}</div></div>
 <label>To'plam nomi <small class="mut">(ixtiyoriy)</small><input name="title" maxlength="120" placeholder="Masalan: Temuriylar davri — 7-sinf"></label>
 <button class="btn">✨ To'plam yaratish</button></form>
@@ -396,7 +396,7 @@ ${revs.length ? revs.map(r => `<div class="rv2"><div style="display:flex;gap:8px
 <div><span class="mut">Muallif</span><b>${set.akey && set.vis === "public" ? `<a href="/m/${set.akey}" style="color:var(--acc);text-decoration:none">${esc(set.display_name || "Muallif")}</a>` : esc(set.display_name || "Muallif")}</b></div><div><span class="mut">O'ynalgan</span><b>${set.plays || 0} marta</b></div><div><span class="mut">Baho</span><b>${set.rn ? (set.rsum / set.rn).toFixed(1) + ` (${set.rn})` : "—"}</b></div><div><span class="mut">Yangilangan</span><b>${esc(String(set.updated || set.created || "").slice(0, 10))}</b></div></div></div>
 ${mine ? `<div class="box" style="margin:0 0 14px"><h3 style="margin-top:0">👁 Kim ko'radi?</h3><form method="post" action="/toplam/${set.id}/vis" class="fm2"><select name="vis" onchange="this.form.submit()">${Object.entries(visL).map(([k, l]) => `<option value="${k}"${k === (set.vis || "private") ? " selected" : ""}>${l}</option>`).join("")}</select></form><p class="mut" style="font-size:13px">Ommaviy to'plamni boshqalar kutubxonada ko'radi, o'ynaydi va nusxa olib o'zlari tahrirlaydi.</p>
 <form method="post" action="/toplam/${set.id}/ochir" onsubmit="return confirm('To\\'plam butunlay o\\'chirilsinmi?')"><button class="btn gry" style="color:#c0392b">🗑 O'chirish</button></form></div>` : ""}
-<div class="box" style="margin:0"><h3 style="margin-top:0">✨ O'zingiz yarating</h3><p class="mut">Istalgan mavzuda AI bir daqiqada to'plam tuzib beradi.</p><a class="btn" href="/toplam/yangi">➕ Yangi to'plam</a></div></div></div>`,
+<div class="box" style="margin:0"><h3 style="margin-top:0">✨ O'zingiz yarating</h3><p class="mut">Istalgan mavzuda EdCore bir daqiqada to'plam tuzib beradi.</p><a class="btn" href="/toplam/yangi">➕ Yangi to'plam</a></div></div></div>`,
     { me, user: !!me, desc: `«${set.title}» — ${set.items.length} ta savol. ${ok.length} xil sinf o'yinida o'ynang, test varag'i va kartochkalarni chop eting.`, canonical: share });
 }
 

@@ -128,7 +128,7 @@ export async function handleSite(request, env, url) {
 <h2>Uchinchi tomon xizmatlari</h2><p>Kirish uchun Google va Telegram, matn tayyorlash uchun sun'iy intellekt xizmatlari, to'lov uchun Click va Payme ishlatiladi. Ularga faqat xizmat ko'rsatish uchun zarur ma'lumot uzatiladi.</p>
 <h2>Ma'lumotni o'chirish</h2><p>Hisobingiz va ma'lumotlaringizni o'chirishni so'rash uchun Telegram botimiz orqali murojaat qiling. So'rov 30 kun ichida bajariladi.</p></div>`);
   if (p === "/shartlar") return page("Foydalanish shartlari", `<div class="box" style="max-width:820px"><h1>Foydalanish shartlari</h1><p class="mut">EdCore (edcore.uz) · oxirgi yangilanish: 2026-yil 9-dekabr</p>
-<p>EdCore sun'iy intellekt yordamida o'quv materiallari (prezentatsiya, mustaqil ish, referat, kurs ishi, sinf o'yinlari) tayyorlaydi. Tayyor materiallarni tekshirib, o'z ishingizga moslab foydalanasiz — AI xato qilishi mumkin.</p>
+<p>EdCore sun'iy intellekt yordamida o'quv materiallari (prezentatsiya, mustaqil ish, referat, kurs ishi, sinf o'yinlari) tayyorlaydi. Tayyor materiallarni tekshirib, o'z ishingizga moslab foydalanasiz — avtomatik tayyorlangan matnda xato bo'lishi mumkin.</p>
 <p>Saytda haftalik, oylik va yillik obunalar mavjud; narxlari va limitlari saytda ko'rsatilgan. Har bir yangi akkauntga 1 ta material bepul beriladi. Material tayyorlanmasa, limit kamaymaydi.</p>
 <p>Boshqa odamlarning mualliflik huquqini buzuvchi, qonunga zid yoki haqoratli materiallarni ommaviy qilish taqiqlanadi; bunday materiallar ogohlantirishsiz o'chiriladi.</p>
 <p>Savollar bo'yicha Telegram botimiz orqali murojaat qiling.</p></div>`);
@@ -140,7 +140,7 @@ export async function handleSite(request, env, url) {
   if (p === "/yaratish") {
     const k = url.searchParams.get("k");
     return page("Yaratish", `<style>${CREATOR_CSS}</style><h1>Yangi material yaratish</h1>
-<p class="mut">Xizmatni tanlang, mavzuni yozing — AI tayyorlab beradi. Tayyor fayl shu sahifada va «Kabinet → Hujjatlarim»da paydo bo'ladi.</p>
+<p class="mut">Xizmatni tanlang, mavzuni yozing — EdCore tayyorlab beradi. Tayyor fayl shu sahifada va «Kabinet → Hujjatlarim»da paydo bo'ladi.</p>
 ${creatorHtml(meta(env), me, { kind: k })}`, { me, user: true });
   }
 
