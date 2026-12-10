@@ -8,7 +8,7 @@ import { sessionFrom } from "./site.js";
 import { ensureSchema } from "./db.js";
 import { llmJson } from "./ai.js";
 import { nowLocal } from "./util.js";
-import { CATALOG, readUrl } from "./catalog.js";
+import { CATALOG } from "./catalog.js";
 
 export async function ensureBooks(env) {
   await env.DB.batch([
@@ -69,7 +69,7 @@ const CSS = `<style>
 .acts2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.mz{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}.mz>*{min-width:0}.mzb{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.mzb a{display:flex;gap:10px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}.mzb a:hover{border-color:var(--acc);transform:translateY(-3px)}
 .mzb span{font-size:26px;width:46px;height:46px;border-radius:14px;background:#f4f6ff;display:grid;place-items:center;flex:none}.mzb b{display:block}.mzb small{color:var(--mut);font-size:12.5px}
 .kw2{display:flex;flex-wrap:wrap;gap:6px}.kw2 span{background:#f1f4fb;border-radius:20px;padding:5px 11px;font-size:13.5px;font-weight:600}
-.ctgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.ctgs>*{min-width:0}.ctg{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}.ci{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none}.cb{min-width:0;flex:1;display:grid;gap:2px}.cb b{font:800 15.5px Nunito,sans-serif}.cb small{color:var(--mut);font-size:12.5px}.ca{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ca a{font-size:13px;font-weight:800;text-decoration:none;padding:6px 11px;border-radius:20px;background:#eef2ff;color:var(--acc)}.ca a.mk{background:var(--ink);color:#fff}
+.ctgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.ctgs>*{min-width:0}.ctg{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}.ci{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none}.cb{min-width:0;flex:1;display:grid;gap:2px}.cb b{font:800 15.5px Nunito,sans-serif}.cb small{color:var(--mut);font-size:12.5px}.ctg{text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}.ctg:hover{border-color:var(--acc);transform:translateY(-2px)}.cb .mk{font-style:normal;font-size:13px;font-weight:800;color:var(--acc);margin-top:4px}
 @media(max-width:900px){.mz{grid-template-columns:1fr}.mzb{grid-template-columns:1fr}}</style>`;
 
 const bookCard = b => { const [i, bg] = ic(b.fan);
@@ -87,29 +87,50 @@ export async function handleBooks(request, env, url) {
     const mine = cur ? books.filter(b => b.sinf === cur) : books;
     const rows = CATALOG.map((r, i) => ({ r, i })).filter(x => !cur || String(x.r[0]) === cur);
     const groups = []; for (const x of rows) { const g = groups[groups.length - 1]; if (!g || g.s !== x.r[0]) groups.push({ s: x.r[0], items: [x] }); else g.items.push(x); }
-    const card = ({ r, i }) => { const [ico, bg] = ic(r[2]); return `<div class="ctg"><span class="ci" style="background:${bg}">${ico}</span><div class="cb"><b>${esc(r[1])}</b><small>${r[0]}-sinf · ${esc(r[3])}</small><div class="ca"><a href="${readUrl(r)}" target="_blank" rel="noopener nofollow">📖 O'qish ↗</a><a class="mk" href="/darslik/k/${i}">✨ Material yaratish</a></div></div></div>`; };
-    return page("Darsliklar", `${CSS}<div class="dh"><div><h1>📚 Darsliklar — 1–11-sinf</h1><p class="mut" style="margin:6px 0 0;max-width:680px">Barcha fanlar bo'yicha maktab darsliklari. «O'qish» darslikni onlayn o'qish sahifasida ochadi. Darslikdagi mavzuni tanlang — EdCore shu mavzudan prezentatsiya, o'yin, test va boshqa materiallarni tayyorlab beradi.</p></div></div>
+    const card = ({ r, i }) => { const [ico, bg] = ic(r[2]); return `<a class="ctg" href="/darslik/k/${i}"><span class="ci" style="background:${bg}">${ico}</span><span class="cb"><b>${esc(r[1])}</b><small>${r[0]}-sinf · ${esc(r[3])}</small><em class="mk">✨ Material yaratish →</em></span></a>`; };
+    return page("Darsliklar", `${CSS}<div class="dh"><div><h1>📚 Darslik asosida yaratish</h1><p class="mut" style="margin:6px 0 0;max-width:680px">1–11-sinf, barcha fanlar. Darslikni tanlang, mavzu nomini yozing — EdCore shu mavzudan prezentatsiya, sinf o'yini, test, savol to'plami va boshqa materiallarni sinf va fanga moslab tayyorlaydi.</p></div></div>
 <div class="sn"><a href="/darsliklar" class="${cur ? "" : "on"}">Hammasi</a>${Array.from({ length: 11 }, (_, k) => String(k + 1)).map(s => `<a href="/darsliklar?sinf=${s}" class="${s === cur ? "on" : ""}">${s}-sinf</a>`).join("")}</div>
 ${mine.length ? `<h2 style="margin:10px 0">⭐ Mavzulari ajratilgan darsliklar</h2><div class="bks" style="margin-bottom:18px">${mine.map(bookCard).join("")}</div>` : ""}
 ${groups.map(g => `<h2 style="margin:18px 0 10px">${g.s}-sinf <small class="mut" style="font-size:15px">· ${g.items.length} ta</small></h2><div class="ctgs">${g.items.map(card).join("")}</div>`).join("")}
-<p class="mut" style="font-size:13px;margin-top:22px">Darsliklar O'zbekiston Respublikasi Maktabgacha va maktab ta'limi vazirligi tomonidan tasdiqlangan nashrlar. Onlayn o'qish sahifalari tashqi saytda ochiladi; mualliflik huquqi nashriyot va mualliflarga tegishli.</p>`,
+<p class="mut" style="font-size:13px;margin-top:22px">Ro'yxat amaldagi maktab darsliklari bo'yicha tuzilgan. Darsliklarning mualliflik huquqi mualliflar va nashriyotlarga tegishli; EdCore darslik matnini joylashtirmaydi, faqat mavzu bo'yicha yangi o'quv materiallari tayyorlaydi.</p>`,
       { me, user: !!me, desc: "1–11-sinf maktab darsliklari barcha fanlardan: onlayn o'qing va har bir mavzudan prezentatsiya, sinf o'yini, test tayyorlang.", canonical: "https://edcore.uz/darsliklar" + (cur ? "?sinf=" + cur : "") });
   }
 
-  let k = p.match(/^\/darslik\/k\/(\d+)$/);
+  let k = p.match(/^\/darslik\/k\/(\d+)(\/go)?$/);
   if (k) {
-    const r = CATALOG[Number(k[1])];
+    const idx = Number(k[1]), r = CATALOG[idx];
     if (!r) return page("Topilmadi", `<div class="empty">Darslik topilmadi.</div>`, { me, status: 404 });
-    const [ico, bg] = ic(r[2]), lbl = `${r[0]}-sinf ${r[1]}`;
-    const acts = [["pres", "📊", "Prezentatsiya"], ["oyin", "🎮", "Sinf o'yini"], ["toplam", "🧩", "Savol to'plami"], ["mustaqil", "📝", "Mustaqil ish"], ["referat", "📄", "Referat"], ["kurs", "🎓", "Kurs ishi"]];
+    const lbl = `${r[0]}-sinf ${r[1]}`;
+    await env.DB.batch([env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_ktopics (item INTEGER, key TEXT, topic TEXT, n INTEGER DEFAULT 0, last TEXT, PRIMARY KEY (item, key))"), env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_ktopic_u (item INTEGER, key TEXT, uid INTEGER, PRIMARY KEY (item, key, uid))")]);
+    if (k[2]) { // mavzuni hisobga olib, yaratish sahifasiga o'tkazadi
+      if (!me) return Response.redirect(new URL("/kirish?next=" + encodeURIComponent(p + url.search), url).toString(), 302);
+      const kind = ["pres", "oyin", "toplam", "mustaqil", "referat", "kurs"].includes(url.searchParams.get("k")) ? url.searchParams.get("k") : "pres";
+      const t = (url.searchParams.get("t") || "").replace(/\s+/g, " ").trim().slice(0, 160);
+      if (t.length >= 3 && !/https?:|www\.|t\.me|@/i.test(t)) {
+        const key = t.toLowerCase().replace(/[^\p{L}\p{N}§ ]/gu, "").replace(/\s+/g, " ").trim().slice(0, 120);
+        if (key.length >= 3) {
+          const ins = await env.DB.prepare("INSERT OR IGNORE INTO tb_ktopic_u (item, key, uid) VALUES (?, ?, ?)").bind(idx, key, me.id).run();
+          if (ins.meta?.changes) await env.DB.prepare("INSERT INTO tb_ktopics (item, key, topic, n, last) VALUES (?, ?, ?, 1, ?) ON CONFLICT(item, key) DO UPDATE SET n = n + 1, last = excluded.last").bind(idx, key, t, nowLocal()).run();
+        }
+      }
+      const topic = t ? `${lbl}: ${t}` : lbl;
+      const to = kind === "toplam" ? `/toplam/yangi?topic=${encodeURIComponent(topic)}` : `/yaratish?k=${kind}&topic=${encodeURIComponent(topic)}`;
+      return Response.redirect(new URL(to, url).toString(), 302);
+    }
+    const pop = (await env.DB.prepare("SELECT topic, n FROM tb_ktopics WHERE item = ? AND n >= 2 ORDER BY n DESC, last DESC LIMIT 12").bind(idx).all()).results || [];
+    const [ico, bg] = ic(r[2]);
+    const acts = [["pres", "📊", "Prezentatsiya", "Slaydlar, reja, xarita va test"], ["oyin", "🎮", "Sinf o'yini", "Elektron doska uchun o'yin"], ["toplam", "🧩", "Savol to'plami", "14 o'yin + 16 xil varaq"], ["mustaqil", "📝", "Mustaqil ish", "Reja, boblar, xulosa"], ["referat", "📄", "Referat", "Qisqa ilmiy ish"], ["kurs", "🎓", "Kurs ishi", "Boblar, mundarija, manbalar"]];
+    const same = CATALOG.map((x, i) => ({ x, i })).filter(o => o.x[0] === r[0] && o.i !== idx).slice(0, 40);
     return page(lbl, `${CSS}${back(`/darsliklar?sinf=${r[0]}`, `${r[0]}-sinf darsliklari`)}
-<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span style="width:70px;height:70px;border-radius:22px;background:${bg};display:grid;place-items:center;font-size:38px;flex:none">${ico}</span><div><h1 style="margin:0">${esc(lbl)}</h1><p class="mut" style="margin:4px 0 0">${esc(r[3])}</p></div></div>
-<div class="acts2"><a class="btn" href="${readUrl(r)}" target="_blank" rel="noopener nofollow">📖 Darslikni o'qish ↗</a><span class="mut">Darslik onlayn o'qish sahifasida ochiladi</span></div>
-<div class="box"><h3 style="margin-top:0">✨ Shu darslikdagi mavzudan yaratish</h3><p class="mut" style="margin:0 0 12px">Darslikdagi mavzu nomini yozing va material turini tanlang.</p>
-<form id="kf" onsubmit="return false"><input id="kt" maxlength="160" required placeholder="Masalan: §12. Amir Temur davlatining tashkil topishi" style="width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit;margin-bottom:12px">
-<div class="mzb">${acts.map(([id, i, l]) => `<a href="#" data-k="${id}"><span>${i}</span><div><b>${l}</b><small>${esc(lbl)}</small></div></a>`).join("")}</div></form></div>
-<script>(()=>{const L=${JSON.stringify(lbl).replace(/</g, "\\u003c")},IN=${me ? "true" : "false"};document.querySelectorAll('#kf [data-k]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=document.getElementById('kt');const v=t.value.trim();if(v.length<3){t.focus();t.style.borderColor='#e5484d';return}const topic=L+': '+v,k=a.dataset.k;const h=k==='toplam'?'/toplam/yangi?topic='+encodeURIComponent(topic):'/yaratish?k='+k+'&topic='+encodeURIComponent(topic);location.href=IN?h:'/kirish?next='+encodeURIComponent(h)})})()</script>`,
-      { me, user: !!me, desc: `${lbl} darsligi: onlayn o'qing va mavzudan prezentatsiya, o'yin, test tayyorlang.`, canonical: `https://edcore.uz/darslik/k/${k[1]}` });
+<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span style="width:70px;height:70px;border-radius:22px;background:${bg};display:grid;place-items:center;font-size:38px;flex:none">${ico}</span><div><h1 style="margin:0">${esc(lbl)}</h1><p class="mut" style="margin:4px 0 0">${esc(r[3])} asosida material yaratish</p></div></div>
+<div class="box"><h3 style="margin-top:0">1️⃣ Mavzuni yozing</h3><p class="mut" style="margin:0 0 10px">Darslikdagi paragraf raqami va nomini yozing — material shu sinf va fan darajasiga moslab tayyorlanadi.</p>
+<input id="kt" maxlength="160" placeholder="Masalan: §12. Amir Temur davlatining tashkil topishi" style="width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit">
+${pop.length ? `<p class="mut" style="margin:12px 0 6px;font-size:13.5px">🔥 Boshqa o'qituvchilar tanlagan mavzular:</p><div class="kw2" id="pop">${pop.map(o => `<span role="button" tabindex="0" style="cursor:pointer">${esc(o.topic)}</span>`).join("")}</div>` : ""}
+<h3 style="margin:18px 0 10px">2️⃣ Nima tayyorlaymiz?</h3>
+<div class="mzb">${acts.map(([id, i, l, d]) => `<a href="#" data-k="${id}"><span>${i}</span><div><b>${l}</b><small>${d}</small></div></a>`).join("")}</div><p id="kerr" class="err" style="display:none;margin:10px 0 0">Avval mavzuni yozing (kamida 3 harf).</p></div>
+${same.length ? `<h3 style="margin:22px 0 10px">${r[0]}-sinfning boshqa darsliklari</h3><div class="kw2">${same.map(o => `<a href="/darslik/k/${o.i}" style="background:#f1f4fb;border-radius:20px;padding:6px 12px;font-size:13.5px;font-weight:700;text-decoration:none;color:var(--ink)">${esc(o.x[1])}</a>`).join("")}</div>` : ""}
+<script>(()=>{const t=document.getElementById('kt'),er=document.getElementById('kerr');document.querySelectorAll('#pop span').forEach(s=>s.onclick=()=>{t.value=s.textContent;t.focus()});document.querySelectorAll('[data-k]').forEach(a=>a.onclick=e=>{e.preventDefault();const v=t.value.trim();if(v.length<3){t.focus();t.style.borderColor='#e5484d';er.style.display='block';return}location.href='/darslik/k/${idx}/go?k='+a.dataset.k+'&t='+encodeURIComponent(v)})})()</script>`,
+      { me, user: !!me, desc: `${lbl}: darslik mavzusidan prezentatsiya, sinf o'yini, test va savol to'plami tayyorlang.`, canonical: `https://edcore.uz/darslik/k/${idx}` });
   }
 
   let m = p.match(/^\/darslik\/(\d+)$/);
