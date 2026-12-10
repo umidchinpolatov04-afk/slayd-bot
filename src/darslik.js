@@ -255,7 +255,7 @@ export async function bookApi(env, action, b) {
   await ensureBooks(env);
   const S = v => String(v ?? "").replace(/\s+/g, " ").trim();
   const id = Number(b.id) || 0;
-  if (action === "books") return { items: (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.kind, b.cat, b.pages, b.size, b.ready, b.views, b.downloads, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS topics, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id AND t.summary IS NULL) AS nosum, (SELECT COUNT(*) FROM tb_pages p WHERE p.book_id = b.id AND length(p.text) > 40) AS textp FROM tb_books b ORDER BY b.id DESC").all()).results || [] };
+  if (action === "books") return { items: (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.kind, b.cat, (b.cover IS NOT NULL AND b.cover != '') AS hascover, b.pages, b.size, b.ready, b.views, b.downloads, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS topics, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id AND t.summary IS NULL) AS nosum, (SELECT COUNT(*) FROM tb_pages p WHERE p.book_id = b.id AND length(p.text) > 40) AS textp FROM tb_books b ORDER BY b.id DESC").all()).results || [] };
   if (action === "book_new") {
     if (!S(b.sinf) || !S(b.fan)) return { error: "Sinf va fanni tanlang" };
     const cat = Number.isInteger(Number(b.cat)) && CATALOG[Number(b.cat)] && b.cat !== "" ? Number(b.cat) : null, c = cat != null ? CATALOG[cat] : null;
@@ -278,6 +278,10 @@ export async function bookApi(env, action, b) {
   if (action === "book_meta") {
     await env.DB.prepare("UPDATE tb_books SET sinf = ?, fan = ?, title = ?, authors = ?, kind = ? WHERE id = ?").bind(S(b.sinf), S(b.fan), S(b.title), S(b.authors), S(b.kind || "Darslik"), id).run();
     return { ok: true };
+  }
+  if (action === "book_cover") {
+    const c = String(b.cover || ""); if (!c.startsWith("data:image/jpeg;base64,") || c.length > 120000) return { error: "Muqova noto'g'ri" };
+    await env.DB.prepare("UPDATE tb_books SET cover = ? WHERE id = ?").bind(c, id).run(); return { ok: true };
   }
   if (action === "book_cat") {
     const cat = b.cat === "" || b.cat == null ? null : Number(b.cat), c = cat != null ? CATALOG[cat] : null;

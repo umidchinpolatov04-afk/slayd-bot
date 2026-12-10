@@ -23,6 +23,7 @@ import { handleClick, handlePayme } from "./pay.js";
 import { handleApp } from "./miniapp.js";
 
 export { JobFlow, BroadcastFlow } from "./flow.js";
+export { BookFlow } from "./bookimport.js";
 export { LiveRoom } from "./live/live.js";
 import { handleLive } from "./live/live.js";
 

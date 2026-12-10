@@ -1,5 +1,6 @@
 // Telegram xabarlari: menyu, sozlamalar tugmalari, manbalar, to'lov, admin
 import { tg, say, DOCX_MIME } from "./tg.js";
+import { importOffer, importCallback } from "./bookimport.js";
 import { num } from "./util.js";
 import { THEMES } from "./pptx.js";
 import { LANGS, DOC_SIZES, ESSE_SIZES, TEST_LEVELS, parseTitleInfo, CARD_DESIGNS } from "./content.js";
@@ -718,6 +719,8 @@ export async function handleMessage(env, msg) {
 
   const isAdmin = env.ADMIN_ID && String(from.id) === String(env.ADMIN_ID);
   if (isAdmin && text.startsWith("/")) { const r = await adminCommand(env, chatId, text, msg); if (r) return r; }
+  // admin kanaldan darslik PDF ni forward qilsa (yoki izohga #darslik yozsa) — saytga import
+  if (isAdmin && msg.document && (src?.mime === "application/pdf") && (msg.forward_origin || msg.forward_from_chat || msg.forward_from || msg.forward_date || /#darslik/i.test(msg.caption || ""))) return importOffer(env, chatId, msg);
 
   const u = await getUser(env, from);
   if (u.blocked) return say(env, chatId, "⛔ Siz bloklangansiz.");
@@ -922,6 +925,7 @@ export async function handleCallback(env, cq) {
   }
   if (data === "new") { await ack(); await clearDraft(env, u.id); return tg(env, "editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: pickerText(), reply_markup: pickerKb() }).then(r => r.ok ? r : say(env, chatId, pickerText(), { reply_markup: pickerKb() })); }
   if (data === "svc") { await ack(); return say(env, chatId, servicesText(env), { reply_markup: { inline_keyboard: [[{ text: "✨ Yangi ish yaratish", callback_data: "new" }]] } }); }
+  if (/^bk[icsx]:/.test(data)) return importCallback(env, cq, data, ack);
   if (data.startsWith("k:")) { const kind = data.slice(2); await ack(); if (!KINDS[kind]) return; return chooseKind(env, chatId, u, kind, cq.message.message_id); }
   if (data === "support") { await ack(); return startSupport(env, chatId, u); }
   if (data.startsWith("supclose:")) {
