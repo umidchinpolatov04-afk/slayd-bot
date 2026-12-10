@@ -7,6 +7,7 @@ import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
 import { homePage, servicePage, SERVICES, samplesPage } from "./home.js";
 import { contactPage, ensureReviews } from "./admin.js";
+import { mySets, setCard, SETS_CSS } from "./sets.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import { tg } from "./tg.js";
 import { WEB_BASE, isWebId, googleOn, smsOn, googleUrl, googleUser, newState, normPhone, sendSmsCode, checkSmsCode, userForIdentity, ensureAuthSchema } from "./webauth.js";
@@ -159,7 +160,7 @@ ${creatorHtml(meta(env), me, { kind: k })}`, { me, user: true });
 
 
 // ---------------- Kabinet qobig'i: yon panel (kompyuter) / yuqori karta + tugmalar (telefon) ----------------
-const KB_NAV = [["panel", "🏠", "Bosh panel"], ["ishlar", "📁", "Hujjatlarim"], ["balans", "📦", "Obuna"], ["profil", "👤", "Profil"]];
+const KB_NAV = [["panel", "🏠", "Bosh panel"], ["ishlar", "📁", "Hujjatlarim"], ["toplam", "🧩", "To'plamlarim"], ["balans", "📦", "Obuna"], ["profil", "👤", "Profil"]];
 const initialOf = n => (String(n || "E").trim()[0] || "E").toUpperCase();
 const planLine = me => planActive(me) ? (me.plan === "free" ? `🎁 Bepul · ${me.plan_left} ta material` : `📦 ${me.plan_left} ta · ${planUntilText(me)} gacha`) : "Obuna yo'q";
 function planBox(me) {
@@ -361,6 +362,11 @@ ${hist.length ? `<h2>So'nggi to'lovlar</h2><div class="box">${hist.map(h => `<di
 <form method="post" action="/kabinet/vis" class="wf" onsubmit="return this.vis.value!=='public'||confirm('Ommaviy qilsangiz, barcha foydalanuvchilar bu materialni katalogda ko\\'radi. Davom etasizmi?')"><input type="hidden" name="id" value="${w.id}">
 <select name="vis" onchange="this.form.requestSubmit()">${Object.entries(VIS).map(([k, x]) => `<option value="${k}"${k === v ? " selected" : ""}>${x.icon} ${x.label}</option>`).join("")}</select>
 <a class="btn sm" href="/w/${w.id}">👁 Ochish</a><a class="btn sm alt" href="/w/${w.id}/fayl" title="Yuklab olish">⬇️</a></form></div></div>`; };
+  if (t === "toplam") {
+    const sets = await mySets(env, from.id), VL = { private: "🔒", link: "🔗", public: "🌍" };
+    return kpage("To'plamlarim", "toplam", `${SETS_CSS}<div class="acts" style="margin-top:0"><a class="btn" href="/toplam/yangi">➕ Yangi to'plam</a><a class="btn gry" href="/toplamlar">📚 Kutubxona</a></div>
+${sets.length ? `<div class="sg2">${sets.map(r => setCard(r).replace('<em>', `<em>${VL[r.vis] || "🔒"} `)).join("")}</div>` : `<div class="empty"><img src="/art/site/owl.webp" alt="" style="height:110px">Hali savol to'plamingiz yo'q.<br>Bitta to'plam tuzing — ${14} xil o'yinda o'ynang va varaqlar chop eting.<br><a class="btn" style="margin-top:12px" href="/toplam/yangi">➕ To'plam yaratish</a></div>`}`);
+  }
   if (t === "ishlar") {
     const kinds = [...new Set(rows.map(r => r.kind))];
     return kpage("Hujjatlarim", "ishlar", rows.length ? `<div class="flt"><button class="on" data-f="">Hammasi · ${rows.length}</button>${kinds.map(k => `<button data-f="${esc(k)}">${KINDS[k]?.icon || "📄"} ${esc(KINDS[k]?.label || k)} · ${rows.filter(r => r.kind === k).length}</button>`).join("")}</div>

@@ -247,7 +247,7 @@ ${revs.length ? `<section class="sec tint"><div class="wrap"><h2>💬 O'qituvchi
 
 <section class="sec tint"><div class="wrap game"><div class="rv">${gameView}</div><div class="rv"><span class="badge">🎮 Elektron doska uchun</span>
 <h2 style="text-align:left;margin-top:14px">Darsni o'yinga aylantiring</h2><p class="mut" style="font-size:17px">Arqon tortishda 3D qahramonlar haqiqatdek tortishadi, musiqa va effektlar sinfni jonlantiradi. O'quvchilar telefondan ham qatnashadi.</p>
-<div class="glist">${games}</div><a class="btn" href="/oyinlar">O'yin yaratish →</a></div></div></section>
+<div class="glist">${games}</div><a class="btn" href="/oyinlar">O'yin yaratish →</a> <a class="btn alt" href="/toplamlar">📚 Savol to'plamlari</a></div></div></section>
 
 ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashgan materiallar</h2><p class="sub">Katalogdagi ommabop o'yin va prezentatsiyalar — ko'rish va o'ynash bepul.</p>
 <div class="grid">${top.map(w => `<a class="card rv" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m au">${avHtml(w)}<b>${esc(w.display_name || "Muallif")}</b><small>👁 ${w.views || 0}</small></span></a>`).join("")}</div>
@@ -267,7 +267,7 @@ export async function servicePage(env, me, slug) {
   const k = KINDS[s.kind];
   const others = Object.keys(SERVICES).filter(x => x !== slug);
   const extra = slug === "oyinlar" ? `<section class="sec"><div class="wrap game"><div class="rv">${gameView}</div><div class="rv"><h2 style="text-align:left">${Object.keys(GAMES).length} xil o'yin</h2>
-<div class="feat" style="grid-template-columns:1fr">${Object.values(GAMES).slice(0, 8).map(g => `<div style="padding:14px 16px"><b style="margin:0">${g.icon} ${esc(g.label)}</b><p>${esc(g.about || "")}</p></div>`).join("")}</div></div></div></section>` : "";
+<div class="feat" style="grid-template-columns:1fr">${Object.values(GAMES).slice(0, 8).map(g => `<div style="padding:14px 16px"><b style="margin:0">${g.icon} ${esc(g.label)}</b><p>${esc(g.about || "")}</p></div>`).join("")}</div><p style="margin-top:14px"><a class="btn alt" href="/toplamlar">📚 Tayyor savol to'plamlari bilan o'ynash</a> <a class="btn alt" href="/toplam/yangi">🧩 O'z to'plamimni yarataman</a></p></div></div></section>` : "";
   const body = `<style>${CREATOR_CSS}${HOME_CSS}</style>
 <section class="hero"><div class="wrap hgrid"><div><span class="badge" style="color:${s.color}">${s.icon} ${esc(k.label)}</span><h1>${esc(s.h1)}</h1><p class="l">${esc(s.lead)}</p>
 <div class="cta"><a class="btn" href="#yarat">✨ Bepul sinab ko'ring</a></div><div class="trust"><span>⚡ Bir necha daqiqada</span><span>🇺🇿 O'zbek, rus, ingliz</span></div></div>
@@ -288,7 +288,8 @@ export async function seoFile(env, p) {
     const pub = (await env.DB.prepare("SELECT id, pub_at FROM works WHERE vis = 'public' ORDER BY id DESC LIMIT 2000").all()).results;
     const news = await env.DB.prepare("SELECT id FROM news WHERE published = 1 ORDER BY id DESC LIMIT 200").all().then(r => r.results).catch(() => []);
     const authors = await env.DB.prepare("SELECT DISTINCT u.akey FROM users u JOIN works w ON w.user_id = u.id WHERE w.vis = 'public' AND u.akey IS NOT NULL AND u.display_name IS NOT NULL LIMIT 500").all().then(r => r.results).catch(() => []);
-    const urls = ["/", ...Object.keys(SERVICES).map(s => "/" + s), "/katalog", "/namunalar", "/yangiliklar", "/aloqa", "/maxfiylik", "/shartlar", ...news.map(n => "/yangiliklar/" + n.id), ...authors.map(a => "/m/" + a.akey)].map(u => `<url><loc>https://edcore.uz${u}</loc></url>`)
+    const sets = await env.DB.prepare("SELECT id FROM qsets WHERE vis = 'public' ORDER BY id DESC LIMIT 2000").all().then(r => r.results).catch(() => []);
+    const urls = ["/", ...Object.keys(SERVICES).map(s => "/" + s), "/toplamlar", ...sets.map(x => "/toplam/" + x.id), "/katalog", "/namunalar", "/yangiliklar", "/aloqa", "/maxfiylik", "/shartlar", ...news.map(n => "/yangiliklar/" + n.id), ...authors.map(a => "/m/" + a.akey)].map(u => `<url><loc>https://edcore.uz${u}</loc></url>`)
       .concat(pub.map(w => `<url><loc>https://edcore.uz/w/${w.id}</loc>${w.pub_at ? `<lastmod>${String(w.pub_at).slice(0, 10)}</lastmod>` : ""}</url>`));
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
   }
