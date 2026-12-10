@@ -18,7 +18,7 @@ export async function ensureBooks(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_chunks (book_id INTEGER, n INTEGER, data BLOB, PRIMARY KEY (book_id, n))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_pages (book_id INTEGER, page INTEGER, text TEXT, PRIMARY KEY (book_id, page))"),
   ]);
-  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'", cat: "INTEGER" };
+  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'", cat: "INTEGER", redo: "INTEGER DEFAULT 0" };
   const have = new Set(((await env.DB.prepare("PRAGMA table_info(tb_books)").all()).results || []).map(r => r.name));
   for (const [k, v] of Object.entries(want)) if (!have.has(k)) await env.DB.prepare(`ALTER TABLE tb_books ADD COLUMN ${k} ${v}`).run().catch(() => {});
   const ht = new Set(((await env.DB.prepare("PRAGMA table_info(tb_topics)").all()).results || []).map(r => r.name));
@@ -430,10 +430,52 @@ function pageOffset(pages) {
   const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
   return best && best[1] >= 5 ? Number(best[0]) : null;
 }
+function fixOcr(s) {
+  return String(s).replace(/\s*([’‘ʻ])\s*(?=\p{L})/gu, "$1").replace(/([«“„"])\s+/g, "$1").replace(/\s+([»”,;:?!])/g, "$1").replace(/(^|[\s.(«"“])([a-z])\s(?=[a-zʻ‘’']{2,}|[‘’ʻ'])/g, (m, a, b) => a + b.toUpperCase()).replace(/\s+/g, " ").trim();
+}
+const SKIP = /^(mundarija|so.?z\s?boshi|foydalanilgan|adabiyotlar|lug.?at|javoblar|ilova|izohli lug|test javob|shartli belgi)/i;
+const CHAP = /(\bbob\b|bo.?\s?li\s?m|раздел|глава)/i;
+export function parseToc(raw) {
+  // 1) qatorlarni tozalash, bet raqamisiz qatorlarni keyingisiga ulash
+  const L = String(raw).split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(l => l && !/^https?:|eduportal|^\d{1,3}$/.test(l) && !/^m ?u ?n ?d ?a ?r ?i ?j ?a$/i.test(l.replace(/\s/g, "") ? l : ""));
+  const rows = []; let buf = "";
+  const END = /^(.*?)(?:\s*[.…_·]{2,}\s*|\s{1,})(\d{1,3})$/;
+  for (const l of L) {
+    const flat = l.replace(/\s+/g, "").toLowerCase();
+    if (/^mundarija$/.test(flat)) continue;
+    if (/^[«“„"]/.test(l) && !buf && rows.length && !END.test(l)) { const pr = rows[rows.length - 1]; if (!pr.head) { pr.sub = (pr.sub ? pr.sub + " " : "") + l; continue; } }
+    if (!END.test(l) && /^([ivx]+\.?)?(bob|bo.?lim)|^[ivx]+\.?(bob|bo.?lim)/.test(flat.replace(/[^a-z‘'’]/g, ""))) { if (buf && buf.length > 14) rows.push({ text: buf, page: 0 }); buf = ""; rows.push({ text: l, page: 0, head: true }); continue; }
+    const cur = buf ? buf + " " + l : l;
+    const m = cur.match(END);
+    const isHead = !m && (CHAP.test(l) && /^[IVXLC0-9]+[\s.-]|\bbob\b/i.test(l) || (l === l.toUpperCase() && /\p{L}{3}/u.test(l) && l.length < 60 && !/\d+\s*[-–]?\s*(§|mavzu|dars)/i.test(l)));
+    if (m) { const hd = /^([ivx]+\.?)?\s*(bob|bo.?lim)/i.test(m[1].replace(/\s+/g, "")) ; rows.push({ text: m[1].replace(/[.…_·\s]+$/, ""), page: Number(m[2]), head: hd }); buf = ""; }
+    else if (isHead && !buf) rows.push({ text: l, page: 0, head: true });
+    else if (/[.…_]{4,}\s*$/.test(l)) { rows.push({ text: cur.replace(/[.…_·\s]+$/, ""), page: 0 }); buf = ""; } // bet raqamisiz (masalan kimyo)
+    else buf = cur;
+  }
+  // 2) mavzu / bob
+  const out = []; let chapter = "";
+  for (const r of rows) {
+    let t = fixOcr(r.text) + (r.sub ? ". " + fixOcr(r.sub) : "");
+    const numM = t.match(/^((?:\d+\s*[-–]\s*)?\d+\s*[-–]?\s*(?:§|mavzu(?:lar)?|dars|-?mashg.ulot)\.?|§\s*\d+(?:\s*[-–]\s*\d+)?\.?|\d+(?:\s*[-–]\s*\d+)?\s*-?\s*§\.?|\d{1,3}\.)\s*:?\s*/i);
+    const isChap = !numM && (CHAP.test(t) || r.head) && !/^(kirish|takrorlash)/i.test(t);
+    if (isChap) { if (/\bbob\b/i.test(t) || !/\bbob\b/i.test(chapter) || r.head) chapter = t.replace(/\s*[.…]+$/, ""); continue; }
+    if (SKIP.test(t)) continue;
+    let num = numM ? numM[1].replace(/\s+/g, "").replace(/[.:]$/, "") : "";
+    let title = numM ? t.slice(numM[0].length) : t;
+    title = title.replace(/^[.:\-–\s]+/, "").replace(/\s*[.…]+$/, "").trim();
+    if (!title || title.length < 2) continue;
+    if (/^\d+$/.test(num)) num = num; // "1." → "1"
+    out.push({ num: num.replace(/§(\d)/, "§$1"), title: title.slice(0, 200), chapter: chapter.slice(0, 160), pp: r.page });
+  }
+  return out;
+}
+
 async function tocTopics(env, pages) {
   const toc = findToc(pages); if (!toc) return null;
   const tocSet = new Set(toc.map(p => p.page));
-  const d = await llmJson(env, { maxTokens: 12000, prompt: `Quyida maktab darsligining MUNDARIJASI (PDF dan olingan matn, qatorlar buzilgan bo'lishi mumkin). Uni tartibli ro'yxatga aylantir.
+  const parsed = parseToc(toc.map(p => p.text).join("\n"));
+  const d = parsed.length >= 5 ? { items: parsed.map(t => ({ ...t, page: t.pp })) } : await llmJson(env, { maxTokens: 12000, prompt: `Quyida maktab darsligining MUNDARIJASI (PDF dan olingan matn, qatorlar buzilgan bo'lishi mumkin). Uni tartibli ro'yxatga aylantir.
 Qoidalar:
 - Faqat DARS MAVZULARINI kirit: paragraflar (§), "N-mavzu", "N-dars", "Kirish", amaliy/laboratoriya mashg'ulotlari, takrorlash darslari, masalalar yechish darslari.
 - Kiritma: "Mundarija", "So'zboshi", "Foydalanilgan adabiyotlar", "Lug'at", "Javoblar", "Ilovalar", bo'lim/bob sarlavhalarining o'zi.

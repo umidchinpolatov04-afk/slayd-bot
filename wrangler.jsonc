@@ -16,6 +16,7 @@
     { "binding": "DB", "database_name": "prezentatsiya-db", "database_id": "ce7fbba9-c74f-4bd7-8d6c-04637bee43de" }
   ],
   // Uzoq ishlar (kurs ishi va h.k.) uchun bosqichma-bosqich ishlov berish
+  "triggers": { "crons": ["*/5 * * * *"] },
   "workflows": [
     { "name": "slayd-jobs", "binding": "JOBS", "class_name": "JobFlow" },
     { "name": "slayd-broadcast", "binding": "BCAST", "class_name": "BroadcastFlow" },

@@ -24,12 +24,14 @@ import { handleApp } from "./miniapp.js";
 
 export { JobFlow, BroadcastFlow } from "./flow.js";
 export { BookFlow } from "./bookimport.js";
+import { bookMaintenance } from "./bookimport.js";
 export { LiveRoom } from "./live/live.js";
 import { handleLive } from "./live/live.js";
 
 const text = (s, status = 200) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(bookMaintenance(env).catch(e => console.log("bookMaintenance", e))); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 

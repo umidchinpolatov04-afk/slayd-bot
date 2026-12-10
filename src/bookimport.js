@@ -109,7 +109,9 @@ export class BookFlow extends WorkflowEntrypoint {
     const env = this.env, p = event.payload, name = lbl(p.cat);
     const status = t => tg(env, "editMessageText", { chat_id: p.chat, message_id: p.mid, text: `⏳ ${name}\n\n${t}` }).catch(() => {});
     try {
-      if (p.reprocess && !p.mid) p.mid = await step.do("xabar", async () => (await tg(env, "sendMessage", { chat_id: p.chat, text: `⏳ ${name}\n\n📖 Betlar matni qayta o'qilmoqda…` }))?.result?.message_id || 0);
+      if (p.redo) p.reprocess = true;
+      const haveText = p.redo ? await step.do("matn bormi", async () => (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_pages WHERE book_id = ?").bind(p.book).first())?.c || 0) : 0;
+      if (p.reprocess && !p.mid) p.mid = await step.do("xabar", async () => (await tg(env, "sendMessage", { chat_id: p.chat, text: `⏳ ${name}\n\n${haveText ? "📑 Mundarija qayta o'qilmoqda…" : "📖 Betlar matni qayta o'qilmoqda…"}` }))?.result?.message_id || 0);
       const size = p.reprocess ? await step.do("hajm", async () => (await env.DB.prepare("SELECT size FROM tb_books WHERE id = ?").bind(p.book).first())?.size || 0) : await step.do("yuklab olish", ONE, async () => {
         await status("⬇️ Fayl yuklanmoqda…");
         const f = await tg(env, "getFile", { file_id: p.file_id });
@@ -122,7 +124,7 @@ export class BookFlow extends WorkflowEntrypoint {
         for (let n = 0; n * CHUNK < buf.length; n++) await env.DB.prepare("INSERT INTO tb_chunks (book_id, n, data) VALUES (?, ?, ?)").bind(p.book, n, buf.subarray(n * CHUNK, (n + 1) * CHUNK)).run();
         return buf.length;
       });
-      const pages = await step.do("betlar soni", ONE, async () => {
+      const pages = haveText ? await step.do("betlar", async () => (await env.DB.prepare("SELECT pages FROM tb_books WHERE id = ?").bind(p.book).first())?.pages || 0) : await step.do("betlar soni", ONE, async () => {
         const doc = await getDocumentProxy(await pdfBytes(env, p.book));
         await env.DB.prepare("UPDATE tb_books SET size = ?, pages = ?, ready = 1 WHERE id = ?").bind(size, doc.numPages, p.book).run();
         // eski nusxa bo'lsa — o'chiriladi (yangisi bilan almashtirish)
@@ -131,7 +133,7 @@ export class BookFlow extends WorkflowEntrypoint {
         return doc.numPages;
       });
       let textPages = 0;
-      for (let from = 1; from <= pages; from += PAGES_PER_STEP) {
+      for (let from = 1; !haveText && from <= pages; from += PAGES_PER_STEP) {
         textPages += await step.do(`matn ${from}`, ONE, async () => {
           await status(`📖 Betlar o'qilmoqda: ${Math.min(from + PAGES_PER_STEP - 1, pages)} / ${pages}`);
           const doc = await getDocumentProxy(await pdfBytes(env, p.book)), st = [];
@@ -146,6 +148,7 @@ export class BookFlow extends WorkflowEntrypoint {
           return withText;
         });
       }
+      if (haveText) textPages = haveText;
       if (textPages < 5) {
         await step.do("skaner", async () => { await finish(env, p, `⚠️ ${name}: fayl saytga qo'yildi (${pages} bet), lekin undan matn olinmadi — u skanerlangan (rasm) bo'lishi mumkin. Mavzularni admin paneldagi «✏️ Mundarijani tuzatish» orqali qo'lda kiriting.`, "done"); return true; });
         return;
@@ -168,7 +171,21 @@ export class BookFlow extends WorkflowEntrypoint {
   }
 }
 async function finish(env, p, text, st) {
+  await env.DB.prepare("UPDATE tb_books SET redo = 0 WHERE id = ?").bind(p.book).run().catch(() => {});
   if (p.imp) await env.DB.prepare("UPDATE tb_imports SET status = ? WHERE id = ?").bind(st, p.imp).run();
+  if (p.redo) { await tg(env, "editMessageText", { chat_id: p.chat, message_id: p.mid, text: text.split("\n\nMundarijani")[0], disable_web_page_preview: true }).catch(() => {}); return; }
   await tg(env, "editMessageText", { chat_id: p.chat, message_id: p.mid, text: text.split("\n")[0] }).catch(() => {});
   await say(env, p.chat, text, { disable_web_page_preview: true });
+}
+
+// Har 5 daqiqada: «redo = 1» belgilangan darsliklarni qayta ishlash (mundarija/matn)
+export async function bookMaintenance(env) {
+  if (!env.BOOKS || !env.ADMIN_ID) return;
+  await ensureBooks(env);
+  const run = (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_books WHERE redo = 2").first())?.c || 0;
+  const rows = (await env.DB.prepare("SELECT id, cat FROM tb_books WHERE redo = 1 AND cat IS NOT NULL ORDER BY id LIMIT ?").bind(Math.max(0, 3 - run)).all()).results || [];
+  for (const b of rows) {
+    await env.DB.prepare("UPDATE tb_books SET redo = 2 WHERE id = ?").bind(b.id).run();
+    await env.BOOKS.create({ params: { book: b.id, cat: b.cat, chat: Number(env.ADMIN_ID), redo: true } });
+  }
 }
