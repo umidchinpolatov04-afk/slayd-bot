@@ -143,7 +143,7 @@ export async function handleSite(request, env, url) {
     const mz = mzId ? await topicSource(env, mzId) : null;
     return page("Yaratish", `<style>${CREATOR_CSS}</style><h1>Yangi material yaratish</h1>
 <p class="mut">Xizmatni tanlang, mavzuni yozing — EdCore tayyorlab beradi. Tayyor fayl shu sahifada va «Kabinet → Hujjatlarim»da paydo bo'ladi.</p>
-${creatorHtml(meta(env), me, { kind: k, mavzu: mz ? { id: mz.id, title: mz.title, label: topicLabel(mz) } : null })}`, { me, user: true });
+${creatorHtml(meta(env), me, { kind: k, topic: (url.searchParams.get("topic") || "").slice(0, 200), mavzu: mz ? { id: mz.id, title: mz.title, label: topicLabel(mz) } : null })}`, { me, user: true });
   }
 
   // Eski manzillar

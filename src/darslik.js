@@ -8,6 +8,7 @@ import { sessionFrom } from "./site.js";
 import { ensureSchema } from "./db.js";
 import { llmJson } from "./ai.js";
 import { nowLocal } from "./util.js";
+import { CATALOG, readUrl } from "./catalog.js";
 
 export async function ensureBooks(env) {
   await env.DB.batch([
@@ -68,6 +69,7 @@ const CSS = `<style>
 .acts2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.mz{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}.mz>*{min-width:0}.mzb{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.mzb a{display:flex;gap:10px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}.mzb a:hover{border-color:var(--acc);transform:translateY(-3px)}
 .mzb span{font-size:26px;width:46px;height:46px;border-radius:14px;background:#f4f6ff;display:grid;place-items:center;flex:none}.mzb b{display:block}.mzb small{color:var(--mut);font-size:12.5px}
 .kw2{display:flex;flex-wrap:wrap;gap:6px}.kw2 span{background:#f1f4fb;border-radius:20px;padding:5px 11px;font-size:13.5px;font-weight:600}
+.ctgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.ctgs>*{min-width:0}.ctg{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}.ci{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none}.cb{min-width:0;flex:1;display:grid;gap:2px}.cb b{font:800 15.5px Nunito,sans-serif}.cb small{color:var(--mut);font-size:12.5px}.ca{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ca a{font-size:13px;font-weight:800;text-decoration:none;padding:6px 11px;border-radius:20px;background:#eef2ff;color:var(--acc)}.ca a.mk{background:var(--ink);color:#fff}
 @media(max-width:900px){.mz{grid-template-columns:1fr}.mzb{grid-template-columns:1fr}}</style>`;
 
 const bookCard = b => { const [i, bg] = ic(b.fan);
@@ -81,12 +83,33 @@ export async function handleBooks(request, env, url) {
 
   if (p === "/darsliklar") {
     const books = (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.authors, b.kind, b.pages, b.views, b.downloads, b.cover, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS n FROM tb_books b WHERE b.ready = 1 ORDER BY CAST(b.sinf AS INTEGER), b.fan, b.ord").all()).results || [];
-    const sinfs = [...new Set(books.map(b => b.sinf))], cur = url.searchParams.get("sinf") || "", list = cur ? books.filter(b => b.sinf === cur) : books;
-    return page("Darsliklar", `${CSS}<div class="dh"><div><h1>📚 Darsliklar</h1><p class="mut" style="margin:6px 0 0;max-width:640px">Darsliklarni bepul o'qing va yuklab oling. Mavzuni tanlasangiz — EdCore aynan shu mavzu matni asosida prezentatsiya, o'yin va test tayyorlaydi.</p></div></div>
-${sinfs.length > 1 ? `<div class="sn"><a href="/darsliklar" class="${cur ? "" : "on"}">Hammasi</a>${sinfs.map(s => `<a href="/darsliklar?sinf=${encodeURIComponent(s)}" class="${s === cur ? "on" : ""}">${sinfL(s)}</a>`).join("")}</div>` : ""}
-${list.length ? `<div class="bks">${list.map(bookCard).join("")}</div>`
-        : `<div class="empty"><img src="/art/site/owl.webp" alt="" style="height:110px;display:block;margin:0 auto 8px">Darsliklar tez orada qo'shiladi.</div>`}`,
-      { me, user: !!me, desc: "Maktab darsliklari bo'yicha mavzular: har bir mavzudan prezentatsiya, sinf o'yini, test va varaqlar tayyorlang.", canonical: "https://edcore.uz/darsliklar" });
+    const cur = /^(1[01]?|[2-9])$/.test(url.searchParams.get("sinf") || "") ? url.searchParams.get("sinf") : "";
+    const mine = cur ? books.filter(b => b.sinf === cur) : books;
+    const rows = CATALOG.map((r, i) => ({ r, i })).filter(x => !cur || String(x.r[0]) === cur);
+    const groups = []; for (const x of rows) { const g = groups[groups.length - 1]; if (!g || g.s !== x.r[0]) groups.push({ s: x.r[0], items: [x] }); else g.items.push(x); }
+    const card = ({ r, i }) => { const [ico, bg] = ic(r[2]); return `<div class="ctg"><span class="ci" style="background:${bg}">${ico}</span><div class="cb"><b>${esc(r[1])}</b><small>${r[0]}-sinf · ${esc(r[3])}</small><div class="ca"><a href="${readUrl(r)}" target="_blank" rel="noopener nofollow">📖 O'qish ↗</a><a class="mk" href="/darslik/k/${i}">✨ Material yaratish</a></div></div></div>`; };
+    return page("Darsliklar", `${CSS}<div class="dh"><div><h1>📚 Darsliklar — 1–11-sinf</h1><p class="mut" style="margin:6px 0 0;max-width:680px">Barcha fanlar bo'yicha maktab darsliklari. «O'qish» darslikni onlayn o'qish sahifasida ochadi. Darslikdagi mavzuni tanlang — EdCore shu mavzudan prezentatsiya, o'yin, test va boshqa materiallarni tayyorlab beradi.</p></div></div>
+<div class="sn"><a href="/darsliklar" class="${cur ? "" : "on"}">Hammasi</a>${Array.from({ length: 11 }, (_, k) => String(k + 1)).map(s => `<a href="/darsliklar?sinf=${s}" class="${s === cur ? "on" : ""}">${s}-sinf</a>`).join("")}</div>
+${mine.length ? `<h2 style="margin:10px 0">⭐ Mavzulari ajratilgan darsliklar</h2><div class="bks" style="margin-bottom:18px">${mine.map(bookCard).join("")}</div>` : ""}
+${groups.map(g => `<h2 style="margin:18px 0 10px">${g.s}-sinf <small class="mut" style="font-size:15px">· ${g.items.length} ta</small></h2><div class="ctgs">${g.items.map(card).join("")}</div>`).join("")}
+<p class="mut" style="font-size:13px;margin-top:22px">Darsliklar O'zbekiston Respublikasi Maktabgacha va maktab ta'limi vazirligi tomonidan tasdiqlangan nashrlar. Onlayn o'qish sahifalari tashqi saytda ochiladi; mualliflik huquqi nashriyot va mualliflarga tegishli.</p>`,
+      { me, user: !!me, desc: "1–11-sinf maktab darsliklari barcha fanlardan: onlayn o'qing va har bir mavzudan prezentatsiya, sinf o'yini, test tayyorlang.", canonical: "https://edcore.uz/darsliklar" + (cur ? "?sinf=" + cur : "") });
+  }
+
+  let k = p.match(/^\/darslik\/k\/(\d+)$/);
+  if (k) {
+    const r = CATALOG[Number(k[1])];
+    if (!r) return page("Topilmadi", `<div class="empty">Darslik topilmadi.</div>`, { me, status: 404 });
+    const [ico, bg] = ic(r[2]), lbl = `${r[0]}-sinf ${r[1]}`;
+    const acts = [["pres", "📊", "Prezentatsiya"], ["oyin", "🎮", "Sinf o'yini"], ["toplam", "🧩", "Savol to'plami"], ["mustaqil", "📝", "Mustaqil ish"], ["referat", "📄", "Referat"], ["kurs", "🎓", "Kurs ishi"]];
+    return page(lbl, `${CSS}${back(`/darsliklar?sinf=${r[0]}`, `${r[0]}-sinf darsliklari`)}
+<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span style="width:70px;height:70px;border-radius:22px;background:${bg};display:grid;place-items:center;font-size:38px;flex:none">${ico}</span><div><h1 style="margin:0">${esc(lbl)}</h1><p class="mut" style="margin:4px 0 0">${esc(r[3])}</p></div></div>
+<div class="acts2"><a class="btn" href="${readUrl(r)}" target="_blank" rel="noopener nofollow">📖 Darslikni o'qish ↗</a><span class="mut">Darslik onlayn o'qish sahifasida ochiladi</span></div>
+<div class="box"><h3 style="margin-top:0">✨ Shu darslikdagi mavzudan yaratish</h3><p class="mut" style="margin:0 0 12px">Darslikdagi mavzu nomini yozing va material turini tanlang.</p>
+<form id="kf" onsubmit="return false"><input id="kt" maxlength="160" required placeholder="Masalan: §12. Amir Temur davlatining tashkil topishi" style="width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit;margin-bottom:12px">
+<div class="mzb">${acts.map(([id, i, l]) => `<a href="#" data-k="${id}"><span>${i}</span><div><b>${l}</b><small>${esc(lbl)}</small></div></a>`).join("")}</div></form></div>
+<script>(()=>{const L=${JSON.stringify(lbl).replace(/</g, "\\u003c")},IN=${me ? "true" : "false"};document.querySelectorAll('#kf [data-k]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=document.getElementById('kt');const v=t.value.trim();if(v.length<3){t.focus();t.style.borderColor='#e5484d';return}const topic=L+': '+v,k=a.dataset.k;const h=k==='toplam'?'/toplam/yangi?topic='+encodeURIComponent(topic):'/yaratish?k='+k+'&topic='+encodeURIComponent(topic);location.href=IN?h:'/kirish?next='+encodeURIComponent(h)})})()</script>`,
+      { me, user: !!me, desc: `${lbl} darsligi: onlayn o'qing va mavzudan prezentatsiya, o'yin, test tayyorlang.`, canonical: `https://edcore.uz/darslik/k/${k[1]}` });
   }
 
   let m = p.match(/^\/darslik\/(\d+)$/);

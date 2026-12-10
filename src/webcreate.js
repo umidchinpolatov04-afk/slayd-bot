@@ -36,7 +36,7 @@ export const creatorHtml = (meta, me, opts = {}) => `<div class="cr" id="cr">
 <div id="msg" style="margin-top:10px"></div></div>
 <div class="job" id="job" hidden></div>
 <script>
-const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0, free: me.plan === "free" } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"},MZ=${JSON.stringify(opts.mavzu || null).replace(/</g, "\\u003c")};
+const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0, free: me.plan === "free" } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"},MZ=${JSON.stringify(opts.mavzu || null).replace(/</g, "\\u003c")},TP0=${JSON.stringify(opts.topic || "").replace(/</g, "\\u003c")};
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU').replace(/,/g,' ')+" so'm";
 const LANGS=[['uz',"O'zbek"],['uzc','Ўзбек'],['ru','Русский'],['en','English']];
@@ -66,6 +66,7 @@ function draw(){
   $('go').textContent=ME?(can?'✨ Yaratish':'📦 Obuna olish'):'✨ Kirib, yaratish';
   save();
 }
+if(!MZ&&TP0)$('topic').value=TP0;
 if(MZ){$('topic').value=MZ.title;const b=document.createElement('div');b.className='mzb2';b.innerHTML='📘 <b>Darslik asosida:</b> '+E(MZ.label)+' — «'+E(MZ.title)+'» <a href="/yaratish" title="Bekor qilish">✕</a>';$('topic').before(b)}
 function save(){st.topic=$('topic').value;try{sessionStorage.setItem('ec_draft',JSON.stringify(st))}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
