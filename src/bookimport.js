@@ -166,6 +166,7 @@ export class BookFlow extends WorkflowEntrypoint {
       await step.do("tayyor", async () => { await finish(env, p, `✅ ${name} saytga joylandi!\n📑 ${n} ta mavzu · ${pages} bet\n\nhttps://edcore.uz/darslik/k/${p.cat}\n\nMundarijani tekshiring; xato bo'lsa — admin panel → 📚 Darsliklar → «✏️ Mundarijani tuzatish». Muqova admin panelni ochganingizda avtomatik chiziladi.`, "done"); return true; });
     } catch (e) {
       await step.do("tozalash", async () => { const b = await env.DB.prepare("SELECT ready FROM tb_books WHERE id = ?").bind(p.book).first(); if (b && !b.ready) await bookApi(env, "book_del", { id: p.book }); return true; }).catch(() => {});
+      await step.do("xato yozish", async () => { await env.DB.prepare("UPDATE tb_books SET err = ? WHERE id = ?").bind(String(e?.stack || e?.message || e).slice(0, 1500), p.book).run().catch(() => {}); return true; });
       await step.do("xato", async () => { await finish(env, p, `⚠️ ${name}: import to'xtadi — ${String(e?.message || e).slice(0, 300)}\n\nFaylni qayta forward qilib ko'ring yoki admin panel orqali yuklang.`, "error"); return true; });
     }
   }

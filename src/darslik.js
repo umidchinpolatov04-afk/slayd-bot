@@ -18,7 +18,7 @@ export async function ensureBooks(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_chunks (book_id INTEGER, n INTEGER, data BLOB, PRIMARY KEY (book_id, n))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_pages (book_id INTEGER, page INTEGER, text TEXT, PRIMARY KEY (book_id, page))"),
   ]);
-  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'", cat: "INTEGER", redo: "INTEGER DEFAULT 0" };
+  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'", cat: "INTEGER", redo: "INTEGER DEFAULT 0", err: "TEXT" };
   const have = new Set(((await env.DB.prepare("PRAGMA table_info(tb_books)").all()).results || []).map(r => r.name));
   for (const [k, v] of Object.entries(want)) if (!have.has(k)) await env.DB.prepare(`ALTER TABLE tb_books ADD COLUMN ${k} ${v}`).run().catch(() => {});
   const ht = new Set(((await env.DB.prepare("PRAGMA table_info(tb_topics)").all()).results || []).map(r => r.name));
@@ -454,11 +454,13 @@ export function parseToc(raw) {
     else buf = cur;
   }
   // 2) mavzu / bob
-  const out = []; let chapter = "";
+  const out = []; let chapter = "", prevHead = false;
   for (const r of rows) {
     let t = fixOcr(r.text) + (r.sub ? ". " + fixOcr(r.sub) : "");
     const numM = t.match(/^((?:\d+\s*[-–]\s*)?\d+\s*[-–]?\s*(?:§|mavzu(?:lar)?|dars|-?mashg.ulot)\.?|§\s*\d+(?:\s*[-–]\s*\d+)?\.?|\d+(?:\s*[-–]\s*\d+)?\s*-?\s*§\.?|\d{1,3}\.)\s*:?\s*/i);
+    if (!numM && prevHead && t === t.toUpperCase() && /\p{L}{3}/u.test(t) && !/^(KIRISH|TAKRORLASH)/.test(t)) { chapter = (chapter + " " + t).slice(0, 160); prevHead = true; continue; }
     const isChap = !numM && (CHAP.test(t) || r.head) && !/^(kirish|takrorlash)/i.test(t);
+    prevHead = isChap;
     if (isChap) { if (/\bbob\b/i.test(t) || !/\bbob\b/i.test(chapter) || r.head) chapter = t.replace(/\s*[.…]+$/, ""); continue; }
     if (SKIP.test(t)) continue;
     let num = numM ? numM[1].replace(/\s+/g, "").replace(/[.:]$/, "") : "";
