@@ -13,6 +13,7 @@ import { GAMES, buildGame } from "./game.js";
 import { llmJson } from "./ai.js";
 import { planCovers, costOf, spend, ensureSchema } from "./db.js";
 import { nowLocal } from "./util.js";
+import { topicSource, topicLabel } from "./darslik.js";
 
 export const FANLAR = ["O'zbekiston tarixi", "Jahon tarixi", "Ona tili", "Adabiyot", "Matematika", "Fizika", "Kimyo", "Biologiya", "Geografiya", "Ingliz tili", "Rus tili", "Informatika", "Huquq", "Tarbiya", "Boshlang'ich ta'lim", "Boshqa"];
 export const SINFLAR = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "Oliy"];
@@ -189,14 +190,15 @@ function wordSearch(words) {
 }
 
 // ---------------- AI bilan to'plam tuzish ----------------
-async function aiItems(env, { topic, sinf, fan, type, n }) {
+async function aiItems(env, { topic, sinf, fan, type, n, src }) {
   const where = [sinf && sinfL(sinf), fan].filter(Boolean).join(", ");
+  const base = src ? `\n\nMANBA — darslikdagi mavzu matni. Savollarni FAQAT shu matndagi faktlar asosida tuz, matnda yo'q narsani qo'shma:\n"""\n${String(src).slice(0, 30000)}\n"""` : "";
   const prompt = type === "juftlik"
     ? `Sen tajribali o'qituvchisan. "${topic}" mavzusi${where ? ` (${where})` : ""} bo'yicha ${n} ta "atama — ta'rif" juftligi tuz. "a" — atama, shaxs, sana yoki joy nomi (1-4 so'z), "b" — uning aniq, qisqa ta'rifi yoki izohi (6-20 so'z, atamaning o'zini takrorlamasdan). Faqat aniq va ishonchli faktlar, o'zbek tilida (lotin yozuvida).
-JSON: {"title":"to'plam nomi (qisqa)","items":[{"a":"...","b":"..."}]}`
+JSON: {"title":"to'plam nomi (qisqa)","items":[{"a":"...","b":"..."}]}` + base
     : `Sen tajribali o'qituvchi va metodistsan. "${topic}" mavzusi${where ? ` (${where})` : ""} bo'yicha ${n} ta test savoli tuz. Savollar osonidan qiyiniga, mavzuning turli jihatlarini qamrasin, faqat aniq va ishonchli faktlar, o'zbek tilida (lotin yozuvida).
 Har bir savol: "q" — savol (5-20 so'z); "options" — 4 ta qisqa variant (1-6 so'z), uzunligi va uslubi o'xshash; "answer" — to'g'ri variant indeksi 0-3 (har xil o'rinlarda); "note" — 1 gaplik izoh; "key" — javobni ifodalovchi BITTA so'z (3-12 harf, bo'sh joysiz; mos so'z bo'lmasa bo'sh qoldir).
-JSON: {"title":"to'plam nomi (qisqa)","items":[{"q":"...","options":["...","...","...","..."],"answer":0,"note":"...","key":"..."}]}`;
+JSON: {"title":"to'plam nomi (qisqa)","items":[{"q":"...","options":["...","...","...","..."],"answer":0,"note":"...","key":"..."}]}` + base;
   const d = await llmJson(env, { prompt, maxTokens: 12000 });
   const items = cleanItems(type, d?.items);
   if (items.length < Math.min(6, n)) throw new Error("EdCore yetarlicha savol tuza olmadi. Mavzuni aniqroq yozib, qayta urinib ko'ring.");
@@ -259,10 +261,12 @@ ${rows.length ? `<div class="sg2">${rows.map(setCard).join("")}</div>` : `<div c
 
   // ---- Yangi to'plam ----
   if (p === "/toplam/yangi") {
-    if (!me) return redirect(url, "/kirish?next=/toplam/yangi");
+    if (!me) return redirect(url, "/kirish?next=" + encodeURIComponent(url.pathname + url.search));
     let err = "";
+    const mz = Number(url.searchParams.get("mavzu")) ? await topicSource(env, url.searchParams.get("mavzu")) : null;
     if (request.method === "POST" && okOrigin(request, url)) {
-      const f = await request.formData(), topic = S(f.get("topic")).slice(0, 200), sinf = SINFLAR.includes(f.get("sinf")) ? f.get("sinf") : "", fan = FANLAR.includes(f.get("fan")) ? f.get("fan") : "";
+      const f = await request.formData(), mzt = Number(f.get("mavzu")) ? await topicSource(env, f.get("mavzu")) : null;
+      const topic = S(f.get("topic")).slice(0, 200) || mzt?.title || "", sinf = SINFLAR.includes(f.get("sinf")) ? f.get("sinf") : (mzt && SINFLAR.includes(mzt.sinf) ? mzt.sinf : ""), fan = FANLAR.includes(f.get("fan")) ? f.get("fan") : (mzt && FANLAR.includes(mzt.fan) ? mzt.fan : "");
       const type = f.get("type") === "juftlik" ? "juftlik" : "test", mode = f.get("mode") === "self" ? "self" : "ai", n = [10, 15, 20].includes(Number(f.get("n"))) ? Number(f.get("n")) : 15;
       let title = S(f.get("title")).slice(0, 120);
       if (topic.length < 3) err = "Mavzuni yozing.";
@@ -271,7 +275,7 @@ ${rows.length ? `<div class="sg2">${rows.map(setCard).join("")}</div>` : `<div c
         if (mode === "ai") {
           const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(me.id).first();
           if (!planCovers(u, "oyin") && Number(u?.credits || 0) < costOf(env, "oyin")) return redirect(url, "/kabinet?t=balans");
-          try { const r = await aiItems(env, { topic, sinf, fan, type, n }); items = r.items; title = title || r.title || topic; await spend(env, me.id, "oyin", `To'plam: ${topic}`, items.length, costOf(env, "oyin")); }
+          try { const r = await aiItems(env, { topic, sinf, fan, type, n, src: mzt?.text }); items = r.items; title = title || r.title || topic; await spend(env, me.id, "oyin", `To'plam: ${topic}`, items.length, costOf(env, "oyin")); }
           catch (e) { err = String(e?.message || e).slice(0, 200) || "EdCore hozir javob bera olmadi, qayta urinib ko'ring."; }
         }
         if (!err) {
@@ -284,8 +288,9 @@ ${rows.length ? `<div class="sg2">${rows.map(setCard).join("")}</div>` : `<div c
     return page("Yangi savol to'plami", `${CSS}<p><a href="/toplamlar" style="color:var(--acc);text-decoration:none;font-weight:700">← To'plamlar</a></p>
 <div class="sh2"><form method="post" class="box fm2" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent=this.mode.value==='ai'?'⏳ EdCore savollarni tuzmoqda… (taxminan 1 daqiqa)':'⏳…'">
 <h1 style="margin:0">🧩 Yangi savol to'plami</h1><p class="mut" style="margin:0">Mavzuni tanlang — savollarni EdCore tuzadi yoki o'zingiz yozasiz. Bitta to'plam bilan ${SET_GAMES.length} xil o'yin o'ynaysiz va varaqlar chop etasiz.</p>${err ? `<p class="err">${esc(err)}</p>` : ""}
-<label>Mavzu *<input name="topic" required maxlength="200" placeholder="Masalan: Amir Temur davlatining tashkil topishi"></label>
-<div class="chs" style="grid-template-columns:1fr 1fr"><label>Sinf<select name="sinf"><option value="">Tanlanmagan</option>${SINFLAR.map(s => `<option value="${s}">${sinfL(s)}</option>`).join("")}</select></label><label>Fan<select name="fan"><option value="">Tanlanmagan</option>${FANLAR.map(f => `<option>${esc(f)}</option>`).join("")}</select></label></div>
+${mz ? `<input type="hidden" name="mavzu" value="${mz.id}"><div style="background:#eef6ff;border:1.5px solid #bcd6ff;border-radius:12px;padding:10px 12px">📘 <b>Darslik asosida:</b> ${esc(topicLabel(mz))} — savollar shu mavzu matnidan tuziladi <a href="/toplam/yangi" style="float:right;color:var(--mut);text-decoration:none;font-weight:800">✕</a></div>` : ""}
+<label>Mavzu *<input name="topic" required maxlength="200" value="${esc(mz?.title || "")}" placeholder="Masalan: Amir Temur davlatining tashkil topishi"></label>
+<div class="chs" style="grid-template-columns:1fr 1fr"><label>Sinf<select name="sinf"><option value="">Tanlanmagan</option>${SINFLAR.map(s => `<option value="${s}"${mz?.sinf === s ? " selected" : ""}>${sinfL(s)}</option>`).join("")}</select></label><label>Fan<select name="fan"><option value="">Tanlanmagan</option>${FANLAR.map(f => `<option${mz?.fan === f ? " selected" : ""}>${esc(f)}</option>`).join("")}</select></label></div>
 <div><b>To'plam turi</b> <small class="mut">— qaysi o'yinlar ochilishini belgilaydi</small><div class="chs" style="margin-top:6px"><label class="ch"><input type="radio" name="type" value="test" checked><span><b>📝 Test</b><small>Savol va 4 ta javob varianti</small></span></label><label class="ch"><input type="radio" name="type" value="juftlik"><span><b>🔗 Juftlik</b><small>Atama va uning ta'rifi</small></span></label></div></div>
 <div><b>Savollarni kim tuzadi?</b><div class="chs" style="margin-top:6px"><label class="ch"><input type="radio" name="mode" value="ai" checked><span><b>✨ EdCore tuzib bersin</b><small>Tayyor savollar, keyin tahrirlaysiz · 1 ta material</small></span></label><label class="ch"><input type="radio" name="mode" value="self"><span><b>✍️ O'zim yozaman</b><small>Muharrirda o'zingiz kiritasiz · bepul</small></span></label></div></div>
 <div><b>Savollar soni</b><div class="seg" style="margin-top:6px">${[10, 15, 20].map(n => `<label><input type="radio" name="n" value="${n}"${n === 15 ? " checked" : ""}><span>${n}</span></label>`).join("")}</div></div>

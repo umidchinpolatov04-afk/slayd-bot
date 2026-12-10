@@ -1,9 +1,10 @@
 // Telegram Mini App: ish yaratish, o'yinlarni ilovada o'ynash, balans (so'm) va to'lov.
 // Ilova sahifasi: GET /app ; API: POST /api/* (Telegram initData imzosi bilan tekshiriladi)
+import { topicSource, topicLabel } from "./darslik.js";
 import APP_HTML from "./app.html";
 import { sessionFrom } from "./site.js";
 import { tg } from "./tg.js";
-import { ensureSchema, getUser, KINDS, costOf, packages, usePromo, som, planActive, planUntilText } from "./db.js";
+import { ensureSchema, getUser, KINDS, costOf, packages, usePromo, som, planActive, planUntilText, clearSources } from "./db.js";
 import { appCreate, appCardPay, appDefaults, DESC, decideCheck, adminReply } from "./bot.js";
 import { GAMES, buildGame, TEAM_GAMES } from "./game.js";
 import { THEMES } from "./pptx.js";
@@ -100,6 +101,15 @@ export async function handleApp(request, env, url) {
       });
     }
     case "/api/create": {
+      if (body.mavzu) { // darslik mavzusi: uning matni manba sifatida biriktiriladi (faqat server ichida)
+        const t = await topicSource(env, body.mavzu);
+        if (t?.text) {
+          await clearSources(env, u.id);
+          await env.DB.prepare("INSERT INTO sources (user_id, file_id, mime, name, size, group_id, created) VALUES (?, ?, 'text/inline', ?, ?, NULL, ?)")
+            .bind(u.id, `${t.sinf}-sinf ${t.fan} darsligi, ${t.num || ""} «${t.title}»\n\n${t.text}`.slice(0, 40000), `Darslik: ${topicLabel(t)}`, t.text.length, Date.now()).run();
+          if (!String(body.topic || "").trim()) body.topic = t.title;
+        }
+      }
       const r = await appCreate(env, from, { kind: body.kind, topic: body.topic, opts: body.opts });
       if (r?.error) return json({ error: r.error });
       await setJob(env, u.id, { status: "run", kind: body.kind, topic: body.topic, steps: ["⏳ Navbatga qo'yildi"], works: [], err: null, started: Date.now() });

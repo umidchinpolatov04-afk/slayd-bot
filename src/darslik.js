@@ -1,0 +1,240 @@
+// ======================================================================
+//  EdCore — Darsliklar bazasi: Sinf → Fan → Darslik → §-mavzu → material
+//  To'liq matn faqat ichkarida (material tayyorlash uchun) saqlanadi;
+//  saytda mavzular ro'yxati, qisqa tavsif va asosiy tushunchalar ko'rinadi.
+// ======================================================================
+import { page, esc } from "./library.js";
+import { sessionFrom } from "./site.js";
+import { ensureSchema } from "./db.js";
+import { llmJson } from "./ai.js";
+import { nowLocal } from "./util.js";
+
+export async function ensureBooks(env) {
+  await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_books (id INTEGER PRIMARY KEY AUTOINCREMENT, sinf TEXT, fan TEXT, title TEXT, authors TEXT, year TEXT, rtm_url TEXT, ord INTEGER DEFAULT 0, created TEXT)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, book_id INTEGER, ord INTEGER, num TEXT, chapter TEXT, title TEXT, summary TEXT, keys TEXT, text TEXT)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS tb_topics_book ON tb_topics(book_id, ord)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_chunks (book_id INTEGER, n INTEGER, data BLOB, PRIMARY KEY (book_id, n))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_pages (book_id INTEGER, page INTEGER, text TEXT, PRIMARY KEY (book_id, page))"),
+  ]);
+  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'" };
+  const have = new Set(((await env.DB.prepare("PRAGMA table_info(tb_books)").all()).results || []).map(r => r.name));
+  for (const [k, v] of Object.entries(want)) if (!have.has(k)) await env.DB.prepare(`ALTER TABLE tb_books ADD COLUMN ${k} ${v}`).run().catch(() => {});
+  const ht = new Set(((await env.DB.prepare("PRAGMA table_info(tb_topics)").all()).results || []).map(r => r.name));
+  for (const k of ["page_from", "page_to"]) if (!ht.has(k)) await env.DB.prepare(`ALTER TABLE tb_topics ADD COLUMN ${k} INTEGER`).run().catch(() => {});
+}
+export const CHUNK = 1048576; // PDF D1 da 1 MB lik bo'laklarda saqlanadi
+// PDF faylini Range so'rovlari bilan beradi (pdf.js kerakli qismini o'zi so'raydi)
+async function servePdf(env, request, b, download) {
+  const size = Number(b.size) || 0; if (!size || !b.ready) return new Response("", { status: 404 });
+  let start = 0, end = size - 1, status = 200;
+  const rg = (request.headers.get("range") || "").match(/bytes=(\d*)-(\d*)/);
+  if (rg && !download) { if (rg[1]) start = +rg[1]; if (rg[2]) end = Math.min(+rg[2], size - 1); if (!rg[1] && rg[2]) { start = Math.max(0, size - +rg[2]); end = size - 1; } status = 206; }
+  if (status === 206 && end - start > 4 * CHUNK) end = start + 4 * CHUNK - 1; // bitta javobda ko'pi bilan 4 MB
+  const c0 = Math.floor(start / CHUNK), c1 = Math.floor(end / CHUNK);
+  const headers = { "content-type": "application/pdf", "accept-ranges": "bytes", "cache-control": "public, max-age=86400" };
+  if (download) headers["content-disposition"] = `attachment; filename="${encodeURIComponent((b.title || "darslik").slice(0, 80))}.pdf"`;
+  if (status === 200) { // to'liq fayl — bo'laklarni ketma-ket oqim bilan
+    const { readable, writable } = new TransformStream(); const w = writable.getWriter();
+    (async () => { for (let n = 0; n * CHUNK < size; n++) { const r = await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? AND n = ?").bind(b.id, n).first(); if (!r) break; await w.write(new Uint8Array(r.data)); } await w.close(); })().catch(() => w.abort());
+    return new Response(readable, { headers: { ...headers, "content-length": String(size) } });
+  }
+  const rows = (await env.DB.prepare("SELECT n, data FROM tb_chunks WHERE book_id = ? AND n BETWEEN ? AND ? ORDER BY n").bind(b.id, c0, c1).all()).results || [];
+  const out = new Uint8Array(end - start + 1); let o = 0;
+  for (const r of rows) { const d = new Uint8Array(r.data), base = r.n * CHUNK, a = Math.max(start - base, 0), z = Math.min(end - base + 1, d.length); out.set(d.subarray(a, z), o); o += z - a; }
+  return new Response(out, { status: 206, headers: { ...headers, "content-range": `bytes ${start}-${end}/${size}`, "content-length": String(out.length) } });
+}
+export async function booksExist(env) {
+  try { return !!(await env.DB.prepare("SELECT 1 FROM tb_books LIMIT 1").first()); } catch { return false; }
+}
+// Material tayyorlash uchun mavzu matni (faqat server ichida)
+export async function topicSource(env, id) {
+  await ensureBooks(env);
+  return env.DB.prepare("SELECT t.id, t.num, t.title, t.text, b.sinf, b.fan, b.title AS book FROM tb_topics t JOIN tb_books b ON b.id = t.book_id WHERE t.id = ?").bind(Number(id)).first();
+}
+export const topicLabel = t => `${t.sinf}-sinf ${t.fan}${t.num ? `, ${t.num}` : ""}`;
+
+const sinfL = s => s === "Oliy" ? "Oliy ta'lim" : `${s}-sinf`;
+const FAN_IC = { "O'zbekiston tarixi": ["🏰", "#fff3d6"], "Jahon tarixi": ["🌍", "#e6f0ff"], "Ona tili": ["📖", "#e7f8ef"], "Adabiyot": ["✒️", "#f4ecff"], "Matematika": ["➗", "#eaf0ff"], "Algebra": ["➗", "#eaf0ff"], "Geometriya": ["📐", "#eaf0ff"], "Fizika": ["⚛️", "#e6f6ff"], "Kimyo": ["🧪", "#ffeef5"], "Biologiya": ["🧬", "#e7f8ef"], "Geografiya": ["🗺", "#fff0e0"], "Ingliz tili": ["🇬🇧", "#eef1ff"], "Rus tili": ["🔤", "#fdeaea"], "Informatika": ["💻", "#e9f0ff"], "Huquq": ["⚖️", "#f1ebff"], "Davlat va huquq asoslari": ["⚖️", "#f1ebff"], "Tarbiya": ["🌱", "#e7f8ef"] };
+const ic = f => FAN_IC[f] || ["📘", "#eef3ff"];
+const CSS = `<style>
+.dh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end}.dh h1{margin:0}
+.sn{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin:14px 0 6px;scrollbar-width:none}.sn a{flex:none;padding:9px 16px;border-radius:30px;border:1.5px solid var(--line);background:#fff;text-decoration:none;color:var(--ink);font-weight:800}.sn a.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.bkc{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.bkc:hover{transform:translateY(-4px);box-shadow:0 22px 40px -28px rgba(20,33,61,.6)}.bkc .cv{height:170px;padding:12px 0;display:grid;place-items:center;font-size:52px;position:relative}.bkc .cv em{position:absolute;left:10px;top:10px;font-style:normal;font-size:12px;font-weight:800;background:#fff;border-radius:20px;padding:3px 10px}
+.bkc .cv{overflow:hidden}.bkc .cv img{height:146px;width:auto;max-width:86%;object-fit:contain;box-shadow:0 10px 24px -10px rgba(0,0,0,.45);border-radius:4px}.bkc .bd3{padding:14px;display:grid;gap:4px}.bt{display:flex;gap:6px}.bt i{font-style:normal;font-size:11.5px;font-weight:800;background:#eaf0ff;color:#3a5bff;border-radius:20px;padding:2px 9px}.bt i.fr{background:#e7f8ef;color:#12855a}.rd{font-style:normal;color:var(--acc);font-weight:800;font-size:14px}.bkc b{font:900 17px Nunito,sans-serif}.bkc small{color:var(--mut)}
+.tc{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 16px;margin-bottom:14px}.tc h3{margin:12px 0 4px;font:900 16px Nunito,sans-serif;color:var(--mut)}
+.tp{display:flex;gap:12px;align-items:center;padding:11px 4px;border-top:1px dashed var(--line);text-decoration:none;color:var(--ink)}.tp:first-of-type{border-top:0}.tp i{font-style:normal;flex:none;min-width:44px;height:34px;border-radius:10px;background:#eef2ff;color:var(--acc);display:grid;place-items:center;font-weight:900;font-size:13px;padding:0 6px}.tp b{flex:1;font-weight:700}.tp em{font-style:normal;color:var(--acc);font-weight:800}.tp:hover b{color:var(--acc)}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.mz{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}.mz>*{min-width:0}.mzb{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.mzb a{display:flex;gap:10px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}.mzb a:hover{border-color:var(--acc);transform:translateY(-3px)}
+.mzb span{font-size:26px;width:46px;height:46px;border-radius:14px;background:#f4f6ff;display:grid;place-items:center;flex:none}.mzb b{display:block}.mzb small{color:var(--mut);font-size:12.5px}
+.kw2{display:flex;flex-wrap:wrap;gap:6px}.kw2 span{background:#f1f4fb;border-radius:20px;padding:5px 11px;font-size:13.5px;font-weight:600}
+@media(max-width:900px){.mz{grid-template-columns:1fr}.mzb{grid-template-columns:1fr}}</style>`;
+
+const bookCard = b => { const [i, bg] = ic(b.fan);
+  return `<a class="bkc" href="/darslik/${b.id}"><span class="cv" style="background:${bg}">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : i}<em>${sinfL(b.sinf)}</em></span><span class="bd3"><span class="bt"><i>${esc(b.kind || "Darslik")}</i><i class="fr">Bepul</i></span><b>${esc(b.title || b.fan)}</b><small>${esc(b.authors || b.fan)}</small><small>👁 ${b.views || 0} · ⬇ ${b.downloads || 0}${b.n ? ` · 📑 ${b.n} mavzu` : ""}</small><em class="rd">O'qish →</em></span></a>`; };
+const meOf = async (env, request) => { const s = await sessionFrom(env, request); return s ? env.DB.prepare("SELECT id, name, display_name, credits, plan, plan_until, plan_left, akey, avatar_v FROM users WHERE id = ?").bind(s.id).first() : null; };
+const back = (href, l) => `<p><a href="${href}" style="color:var(--acc);text-decoration:none;font-weight:700">← ${l}</a></p>`;
+
+export async function handleBooks(request, env, url) {
+  await ensureSchema(env); await ensureBooks(env);
+  const p = url.pathname, me = await meOf(env, request);
+
+  if (p === "/darsliklar") {
+    const books = (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.authors, b.kind, b.pages, b.views, b.downloads, b.cover, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS n FROM tb_books b WHERE b.ready = 1 ORDER BY CAST(b.sinf AS INTEGER), b.fan, b.ord").all()).results || [];
+    const sinfs = [...new Set(books.map(b => b.sinf))], cur = url.searchParams.get("sinf") || "", list = cur ? books.filter(b => b.sinf === cur) : books;
+    return page("Darsliklar", `${CSS}<div class="dh"><div><h1>📚 Darsliklar</h1><p class="mut" style="margin:6px 0 0;max-width:640px">Darsliklarni bepul o'qing va yuklab oling. Mavzuni tanlasangiz — EdCore aynan shu mavzu matni asosida prezentatsiya, o'yin va test tayyorlaydi.</p></div></div>
+${sinfs.length > 1 ? `<div class="sn"><a href="/darsliklar" class="${cur ? "" : "on"}">Hammasi</a>${sinfs.map(s => `<a href="/darsliklar?sinf=${encodeURIComponent(s)}" class="${s === cur ? "on" : ""}">${sinfL(s)}</a>`).join("")}</div>` : ""}
+${list.length ? `<div class="bks">${list.map(bookCard).join("")}</div>`
+        : `<div class="empty"><img src="/art/site/owl.webp" alt="" style="height:110px;display:block;margin:0 auto 8px">Darsliklar tez orada qo'shiladi.</div>`}`,
+      { me, user: !!me, desc: "Maktab darsliklari bo'yicha mavzular: har bir mavzudan prezentatsiya, sinf o'yini, test va varaqlar tayyorlang.", canonical: "https://edcore.uz/darsliklar" });
+  }
+
+  let m = p.match(/^\/darslik\/(\d+)$/);
+  if (m) {
+    const b = await env.DB.prepare("SELECT id, sinf, fan, title, authors, year, kind, pages, size, views, downloads, ready, cover FROM tb_books WHERE id = ?").bind(Number(m[1])).first();
+    if (!b || !b.ready) return page("Topilmadi", `<div class="empty">Darslik topilmadi.</div>`, { me, status: 404 });
+    const ts = (await env.DB.prepare("SELECT id, num, chapter, title, page_from FROM tb_topics WHERE book_id = ? ORDER BY ord").bind(b.id).all()).results || [];
+    const groups = []; for (const t of ts) { const g = groups[groups.length - 1]; if (!g || g.ch !== (t.chapter || "")) groups.push({ ch: t.chapter || "", items: [t] }); else g.items.push(t); }
+    const [i, bg] = ic(b.fan);
+    return page(`${sinfL(b.sinf)} ${b.fan}`, `${CSS}${back("/darsliklar", "Darsliklar")}<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px">${b.cover ? `<a href="/kitob/${b.id}"><img src="${b.cover}" alt="" style="width:92px;border-radius:6px;box-shadow:0 12px 26px -12px rgba(0,0,0,.5);flex:none"></a>` : `<span style="width:70px;height:70px;border-radius:22px;background:${bg};display:grid;place-items:center;font-size:38px;flex:none">${i}</span>`}<div><h1 style="margin:0">${sinfL(b.sinf)} · ${esc(b.fan)}</h1><p class="mut" style="margin:4px 0 0">${esc([b.title, b.authors, b.year].filter(Boolean).join(" · "))}${ts.length ? ` · ${ts.length} ta mavzu` : ""}</p></div></div>
+<div class="acts2"><a class="btn" href="/kitob/${b.id}">📖 O'qish</a><a class="btn alt" href="/kitob/${b.id}/yuklash" download>⬇ Saqlash (PDF${b.size ? `, ${(b.size / 1048576).toFixed(1)} MB` : ""})</a><span class="mut">👁 ${b.views || 0} · ⬇ ${b.downloads || 0} · ${b.pages || "?"} bet</span></div>
+${groups.map(g => `<div class="tc">${g.ch ? `<h3>${esc(g.ch)}</h3>` : ""}${g.items.map(t => `<a class="tp" href="/mavzu/${t.id}"><i>${esc(t.num || "•")}</i><b>${esc(t.title)}</b>${t.page_from ? `<small class="mut">${t.page_from}-bet</small>` : ""}<em>›</em></a>`).join("")}</div>`).join("")}`,
+      { me, user: !!me, desc: `${sinfL(b.sinf)} ${b.fan} darsligi mavzulari: har bir mavzudan prezentatsiya, sinf o'yini va test tayyorlang.`, canonical: `https://edcore.uz/darslik/${b.id}` });
+  }
+
+  m = p.match(/^\/kitob\/(\d+)(?:\.pdf|\/(yuklash|fayl))?$/);
+  if (m) {
+    const b = await env.DB.prepare("SELECT id, sinf, fan, title, kind, pages, size, ready FROM tb_books WHERE id = ?").bind(Number(m[1])).first();
+    if (!b || !b.ready) return page("Topilmadi", `<div class="empty">Darslik topilmadi.</div>`, { me, status: 404 });
+    if (m[2] === "fayl" || p.endsWith(".pdf")) return servePdf(env, request, b, false);
+    if (m[2] === "yuklash") { await env.DB.prepare("UPDATE tb_books SET downloads = downloads + 1 WHERE id = ?").bind(b.id).run(); return servePdf(env, request, b, true); }
+    await env.DB.prepare("UPDATE tb_books SET views = views + 1 WHERE id = ?").bind(b.id).run();
+    const ts = (await env.DB.prepare("SELECT id, num, title, page_from FROM tb_topics WHERE book_id = ? AND page_from IS NOT NULL ORDER BY ord").bind(b.id).all()).results || [];
+    return new Response(viewerHtml(b, ts), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" } });
+  }
+
+  m = p.match(/^\/mavzu\/(\d+)$/);
+  if (m) {
+    const t = await env.DB.prepare("SELECT t.id, t.book_id, t.ord, t.num, t.chapter, t.title, t.summary, t.keys, t.page_from, b.sinf, b.fan, b.title AS book, b.rtm_url FROM tb_topics t JOIN tb_books b ON b.id = t.book_id WHERE t.id = ?").bind(Number(m[1])).first();
+    if (!t) return page("Topilmadi", `<div class="empty">Mavzu topilmadi.</div>`, { me, status: 404 });
+    const nb = await env.DB.batch([env.DB.prepare("SELECT id, num, title FROM tb_topics WHERE book_id = ? AND ord < ? ORDER BY ord DESC LIMIT 1").bind(t.book_id, t.ord), env.DB.prepare("SELECT id, num, title FROM tb_topics WHERE book_id = ? AND ord > ? ORDER BY ord LIMIT 1").bind(t.book_id, t.ord)]);
+    const prev = nb[0].results?.[0], next = nb[1].results?.[0];
+    let keys = []; try { keys = JSON.parse(t.keys || "[]"); } catch {}
+    const q = `mavzu=${t.id}`, need = me ? "" : `/kirish?next=`;
+    const go = h => me ? h : `/kirish?next=${encodeURIComponent(h)}`;
+    const acts = [["📊", "Prezentatsiya", "Slaydlar, reja, xarita va test", go(`/yaratish?k=pres&${q}`)], ["🎮", "Sinf o'yini", "Elektron doska uchun o'yin", go(`/yaratish?k=oyin&${q}`)],
+      ["🧩", "Savol to'plami", "14 o'yin + 16 xil chop etiladigan varaq", go(`/toplam/yangi?${q}`)], ["📝", "Mustaqil ish", "Reja, boblar, xulosa", go(`/yaratish?k=mustaqil&${q}`)],
+      ["📄", "Referat", "Qisqa ilmiy ish", go(`/yaratish?k=referat&${q}`)], ["🎓", "Kurs ishi", "Boblar, mundarija, manbalar", go(`/yaratish?k=kurs&${q}`)]];
+    void need;
+    return page(`${t.num ? t.num + " " : ""}${t.title}`, `${CSS}${back(`/darslik/${t.book_id}`, `${sinfL(t.sinf)} ${t.fan}`)}
+<div class="mz"><div><span class="badge">📘 ${esc(sinfL(t.sinf))} · ${esc(t.fan)}${t.num ? ` · ${esc(t.num)}` : ""}</span><h1 style="margin:10px 0 6px">${esc(t.title)}</h1>${t.chapter ? `<p class="mut" style="margin:0 0 10px">${esc(t.chapter)}</p>` : ""}
+${t.summary ? `<div class="box" style="margin:0 0 14px"><h3 style="margin-top:0">📌 Mavzu haqida qisqacha</h3><p style="margin:0;font-size:16px;line-height:1.6">${esc(t.summary)}</p></div>` : ""}
+${keys.length ? `<div class="box" style="margin:0 0 14px"><h3 style="margin-top:0">🔑 Asosiy tushunchalar</h3><div class="kw2">${keys.map(k => `<span>${esc(k)}</span>`).join("")}</div></div>` : ""}
+<div class="box" style="margin:0 0 14px"><h3 style="margin-top:0">✨ Shu mavzudan yaratish</h3><p class="mut" style="margin:0 0 12px">Material darslikdagi aynan shu mavzu matni asosida tayyorlanadi — faktlar darslikka mos bo'ladi.</p><div class="mzb">${acts.map(([i, l, d, h]) => `<a href="${h}"><span>${i}</span><div><b>${l}</b><small>${d}</small></div></a>`).join("")}</div></div>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">${prev ? `<a class="btn alt" href="/mavzu/${prev.id}">← ${esc(prev.num || "Oldingi")}</a>` : "<span></span>"}${next ? `<a class="btn alt" href="/mavzu/${next.id}">${esc(next.num || "Keyingi")} →</a>` : ""}</div></div>
+<div><div class="box" style="margin:0 0 14px"><h3 style="margin-top:0">📖 Darslik</h3><p style="margin:0 0 10px"><b>${esc(t.book || `${sinfL(t.sinf)} ${t.fan}`)}</b></p><a class="btn wide" href="/kitob/${t.book_id}${t.page_from ? `#p=${t.page_from}` : ""}">📖 Darslikda o'qish${t.page_from ? ` (${t.page_from}-bet)` : ""}</a></div></div></div>`,
+      { me, user: !!me, desc: `${sinfL(t.sinf)} ${t.fan}: ${t.title}. ${String(t.summary || "").slice(0, 120)} — prezentatsiya, o'yin va test tayyorlang.`, canonical: `https://edcore.uz/mavzu/${t.id}` });
+  }
+  return null;
+}
+
+// ---------------- Darslik ko'rgichi (pdf.js, saytning o'zidan) ----------------
+function viewerHtml(b, ts) {
+  const name = `${sinfL(b.sinf)} ${b.fan}`;
+  return `<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5"><title>${esc(b.title || name)} — EdCore</title><meta name="robots" content="noindex">
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1b2033;font-family:Inter,system-ui,sans-serif;color:#fff;overflow:hidden}
+.top{position:fixed;top:0;left:0;right:0;height:54px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#141826;z-index:5}.top a.lg{color:#fff;font-weight:900;text-decoration:none;font-size:18px}.top .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85;font-size:14px}
+.top button,.top a.b{background:#2a3150;border:0;color:#fff;border-radius:10px;height:38px;min-width:38px;padding:0 10px;font-size:16px;cursor:pointer;text-decoration:none;display:grid;place-items:center}
+#st{position:fixed;inset:54px 0 70px 0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;align-items:flex-start;padding:14px}#st canvas{background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:4px;max-width:none}
+.bot{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center;z-index:5}.pg{display:flex;align-items:center;gap:6px;background:#3a5bff;border-radius:30px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.4)}.pg button{background:none;border:0;color:#fff;font-size:20px;width:42px;height:38px;cursor:pointer}.pg input{width:52px;text-align:center;border:0;border-radius:8px;padding:6px;font:800 16px Inter,sans-serif}.pg span{font-weight:800;padding-right:6px}
+#ld{position:fixed;inset:0;display:grid;place-items:center;font-weight:700;opacity:.8}.toc{position:fixed;top:54px;left:0;bottom:0;width:min(86vw,340px);background:#fff;color:#14213d;z-index:6;overflow:auto;transform:translateX(-105%);transition:transform .25s;padding:12px;box-shadow:20px 0 50px rgba(0,0,0,.4)}.toc.on{transform:none}
+.toc a{display:flex;gap:10px;padding:10px 8px;border-radius:10px;color:#14213d;text-decoration:none;font-weight:600;font-size:14px}.toc a:hover{background:#f1f4ff}.toc i{font-style:normal;color:#3a5bff;font-weight:800;min-width:38px}.toc small{margin-left:auto;color:#8a94a8}
+.wm{position:fixed;right:12px;bottom:76px;font:700 11px Inter;opacity:.5}</style></head><body>
+<div class="top"><a class="lg" href="/darslik/${b.id}">←</a>${ts.length ? `<button onclick="document.getElementById('toc').classList.toggle('on')" title="Mundarija">☰</button>` : ""}<div class="t">${esc(b.title || name)} · ${esc(name)}</div><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">+</button><a class="b" href="/kitob/${b.id}/yuklash" title="Saqlash">⬇</a></div>
+${ts.length ? `<div class="toc" id="toc">${ts.map(t => `<a href="#p=${t.page_from}" onclick="go(${t.page_from});document.getElementById('toc').classList.remove('on');return false"><i>${esc(t.num || "")}</i><span>${esc(t.title)}</span><small>${t.page_from}</small></a>`).join("")}</div>` : ""}
+<div id="st"><canvas id="cv"></canvas></div><div id="ld">⏳ Darslik yuklanmoqda…</div>
+<div class="bot"><div class="pg"><button onclick="go(cur-1)">◀</button><input id="pn" type="number" min="1" value="1" onchange="go(+this.value)"><span>/ <b id="pt">${b.pages || "…"}</b></span><button onclick="go(cur+1)">▶</button></div></div><div class="wm">EdCore · edcore.uz</div>
+<script src="/vendor/pdfjs/pdf.min.js"></script><script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.js';
+let doc=null,cur=1,scale=0,busy=false,want=0;const cv=document.getElementById('cv'),st=document.getElementById('st');
+function fit(pg){const v=pg.getViewport({scale:1});return Math.min((st.clientWidth-28)/v.width,(st.clientHeight-28)/v.height*(innerWidth<700?2:1))}
+async function draw(n){if(busy){want=n;return}busy=true;const pg=await doc.getPage(n);if(!scale)scale=fit(pg);const dpr=Math.min(devicePixelRatio||1,2),v=pg.getViewport({scale:scale*dpr});
+cv.width=v.width;cv.height=v.height;cv.style.width=(v.width/dpr)+'px';cv.style.height=(v.height/dpr)+'px';await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;st.scrollTop=0;busy=false;if(want&&want!==n){const w=want;want=0;draw(w)}else want=0}
+function go(n){if(!doc)return;n=Math.max(1,Math.min(doc.numPages,n|0));cur=n;document.getElementById('pn').value=n;history.replaceState(null,'','#p='+n);draw(n)}
+function zoom(d){scale*=d>0?1.2:1/1.2;draw(cur)}
+let sx=0;st.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});st.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>70&&st.scrollWidth<=st.clientWidth+2)go(cur+(dx<0?1:-1))});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+pdfjsLib.getDocument({url:'/kitob/${b.id}.pdf',rangeChunkSize:524288,disableAutoFetch:true,disableStream:true}).promise.then(d=>{doc=d;document.getElementById('ld').remove();document.getElementById('pt').textContent=d.numPages;const m=location.hash.match(/p=(\\d+)/);go(m?+m[1]:1)}).catch(e=>{document.getElementById('ld').textContent='⚠️ Darslikni ochib bo‘lmadi. Sahifani yangilang.'});
+</script></body></html>`;
+}
+
+// ---------------- Admin: darslik yuklash va mavzularga ajratish ----------------
+export async function bookChunk(env, id, n, buf) {
+  await ensureBooks(env);
+  if (!buf.byteLength || buf.byteLength > CHUNK) return { error: "bo'lak hajmi noto'g'ri" };
+  await env.DB.prepare("INSERT OR REPLACE INTO tb_chunks (book_id, n, data) VALUES (?, ?, ?)").bind(id, n, buf).run();
+  return { ok: true };
+}
+export async function bookApi(env, action, b) {
+  await ensureBooks(env);
+  const S = v => String(v ?? "").replace(/\s+/g, " ").trim();
+  const id = Number(b.id) || 0;
+  if (action === "books") return { items: (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.kind, b.pages, b.size, b.ready, b.views, b.downloads, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS topics, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id AND t.summary IS NULL) AS nosum, (SELECT COUNT(*) FROM tb_pages p WHERE p.book_id = b.id AND length(p.text) > 40) AS textp FROM tb_books b ORDER BY b.id DESC").all()).results || [] };
+  if (action === "book_new") {
+    if (!S(b.sinf) || !S(b.fan)) return { error: "Sinf va fanni tanlang" };
+    const r = await env.DB.prepare("INSERT INTO tb_books (sinf, fan, title, authors, year, kind, ready, created) VALUES (?, ?, ?, ?, ?, ?, 0, ?) RETURNING id")
+      .bind(S(b.sinf).slice(0, 10), S(b.fan).slice(0, 60), S(b.title).slice(0, 160), S(b.authors).slice(0, 160), S(b.year).slice(0, 10), S(b.kind || "Darslik").slice(0, 30), nowLocal()).first();
+    await env.DB.prepare("DELETE FROM tb_chunks WHERE book_id = ?").bind(r.id).run();
+    return { ok: true, id: r.id, chunk: CHUNK };
+  }
+  if (action === "book_pages") {
+    const ps = (b.pages || []).slice(0, 40).map(x => env.DB.prepare("INSERT OR REPLACE INTO tb_pages (book_id, page, text) VALUES (?, ?, ?)").bind(id, Number(x.p) || 0, String(x.t || "").slice(0, 20000)));
+    if (ps.length) await env.DB.batch(ps);
+    return { ok: true };
+  }
+  if (action === "book_done") {
+    const got = (await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(length(data)), 0) AS s FROM tb_chunks WHERE book_id = ?").bind(id).first());
+    if (Number(got.s) !== Number(b.size)) return { error: `Fayl to'liq yuklanmadi (${got.s} / ${b.size} bayt). Qayta urinib ko'ring.` };
+    await env.DB.prepare("UPDATE tb_books SET size = ?, pages = ?, cover = ?, ready = 1 WHERE id = ?").bind(Number(b.size), Number(b.pages) || 0, String(b.cover || "").slice(0, 120000) || null, id).run();
+    return { ok: true };
+  }
+  if (action === "book_meta") {
+    await env.DB.prepare("UPDATE tb_books SET sinf = ?, fan = ?, title = ?, authors = ?, kind = ? WHERE id = ?").bind(S(b.sinf), S(b.fan), S(b.title), S(b.authors), S(b.kind || "Darslik"), id).run();
+    return { ok: true };
+  }
+  if (action === "book_del") {
+    await env.DB.batch(["tb_chunks", "tb_pages", "tb_topics"].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE book_id = ?`).bind(id)).concat(env.DB.prepare("DELETE FROM tb_books WHERE id = ?").bind(id)));
+    return { ok: true };
+  }
+  if (action === "book_topics") { // mavzular boshlanadigan sahifalarni aniqlash
+    const pages = (await env.DB.prepare("SELECT page, text FROM tb_pages WHERE book_id = ? ORDER BY page").bind(id).all()).results || [];
+    const withText = pages.filter(p => (p.text || "").length > 40);
+    if (withText.length < 5) return { error: "Darslikdan matn olinmadi — u skanerlangan (rasm) bo'lishi mumkin. Mavzularni qo'lda kiritish kerak." };
+    const lines = withText.map(p => `[${p.page}] ${String(p.text).replace(/\s+/g, " ").slice(0, 170)}`).join("\n");
+    const d = await llmJson(env, { maxTokens: 12000, prompt: `Quyida maktab darsligining har bir sahifasi boshlanishi berilgan ([sahifa raqami] matn). Darslikdagi har bir mavzu (paragraf, §, "N-mavzu", dars) qaysi sahifada BOSHLANISHINI aniqla. Mundarija, muqova, kirish so'zi va savol-topshiriq sahifalarini mavzu deb olma (lekin "Kirish" mavzusi bo'lsa — ol). Bob (bo'lim) nomini ham ko'rsat.
+JSON: {"topics":[{"page":12,"num":"§3","title":"Mavzu nomi","chapter":"I bob. ..."}]} — sahifa tartibida.
+SAHIFALAR:
+${lines.slice(0, 60000)}` });
+    const tops = (d?.topics || []).map(t => ({ page: Number(t.page) || 0, num: S(t.num).slice(0, 12), title: S(t.title).slice(0, 200), chapter: S(t.chapter).slice(0, 160) })).filter(t => t.page && t.title).sort((a, b) => a.page - b.page);
+    if (tops.length < 2) return { error: "Mavzularni aniqlab bo'lmadi. Qayta urinib ko'ring." };
+    const byPage = Object.fromEntries(pages.map(p => [p.page, p.text || ""])), last = pages.length ? pages[pages.length - 1].page : 0;
+    await env.DB.prepare("DELETE FROM tb_topics WHERE book_id = ?").bind(id).run();
+    const st = tops.map((t, i) => { const to = (tops[i + 1]?.page || last + 1) - 1; let text = ""; for (let p = t.page; p <= to && text.length < 30000; p++) text += (byPage[p] || "") + "\n";
+      return env.DB.prepare("INSERT INTO tb_topics (book_id, ord, num, chapter, title, text, page_from, page_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, i + 1, t.num, t.chapter, t.title, text.slice(0, 30000), t.page, to); });
+    for (let i = 0; i < st.length; i += 40) await env.DB.batch(st.slice(i, i + 40));
+    return { ok: true, n: tops.length };
+  }
+  if (action === "book_sum") { // 3 tadan mavzuga qisqa tavsif va tushunchalar
+    const rows = (await env.DB.prepare("SELECT id, title, text FROM tb_topics WHERE book_id = ? AND summary IS NULL ORDER BY ord LIMIT 3").bind(id).all()).results || [];
+    await Promise.all(rows.map(async r => {
+      let d = null; try { d = await llmJson(env, { maxTokens: 1500, prompt: `Darslik mavzusi: «${r.title}». Matn asosida o'qituvchi uchun: "summary" — mavzu nimalar haqida ekanini 2-3 gapda O'Z SO'ZLARING bilan yoz (matnni ko'chirma); "keys" — 5-8 ta asosiy tushuncha, shaxs, sana yoki joy (qisqa). O'zbek tilida (lotin).
+JSON: {"summary":"...","keys":["..."]}
+MATN:
+${String(r.text || "").slice(0, 9000)}` }); } catch {}
+      await env.DB.prepare("UPDATE tb_topics SET summary = ?, keys = ? WHERE id = ?").bind(S(d?.summary).slice(0, 700) || "", JSON.stringify((d?.keys || []).map(S).filter(Boolean).slice(0, 10)), r.id).run();
+    }));
+    const left = (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_topics WHERE book_id = ? AND summary IS NULL").bind(id).first())?.c || 0;
+    return { ok: true, left };
+  }
+  return null;
+}

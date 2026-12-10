@@ -8,6 +8,7 @@ import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
 import { homePage, servicePage, SERVICES, samplesPage } from "./home.js";
 import { contactPage, ensureReviews } from "./admin.js";
 import { mySets, setCard, SETS_CSS } from "./sets.js";
+import { topicSource, topicLabel } from "./darslik.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import { tg } from "./tg.js";
 import { WEB_BASE, isWebId, googleOn, smsOn, googleUrl, googleUser, newState, normPhone, sendSmsCode, checkSmsCode, userForIdentity, ensureAuthSchema } from "./webauth.js";
@@ -138,10 +139,11 @@ export async function handleSite(request, env, url) {
   const me = await meOf(env, from);
 
   if (p === "/yaratish") {
-    const k = url.searchParams.get("k");
+    const k = url.searchParams.get("k"), mzId = Number(url.searchParams.get("mavzu")) || 0;
+    const mz = mzId ? await topicSource(env, mzId) : null;
     return page("Yaratish", `<style>${CREATOR_CSS}</style><h1>Yangi material yaratish</h1>
 <p class="mut">Xizmatni tanlang, mavzuni yozing — EdCore tayyorlab beradi. Tayyor fayl shu sahifada va «Kabinet → Hujjatlarim»da paydo bo'ladi.</p>
-${creatorHtml(meta(env), me, { kind: k })}`, { me, user: true });
+${creatorHtml(meta(env), me, { kind: k, mavzu: mz ? { id: mz.id, title: mz.title, label: topicLabel(mz) } : null })}`, { me, user: true });
   }
 
   // Eski manzillar

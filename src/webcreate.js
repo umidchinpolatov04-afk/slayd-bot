@@ -2,7 +2,8 @@
 // Bot interfeysisiz — to'g'ridan-to'g'ri /api/create va /api/job bilan ishlaydi (sessiya cookie orqali).
 export const WEB_KINDS = ["pres", "mustaqil", "referat", "kurs", "oyin"];
 
-export const CREATOR_CSS = `
+export const CREATOR_CSS = `.mzb2{background:#eef6ff;border:1.5px solid #bcd6ff;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}.mzb2 a{float:right;color:var(--mut);text-decoration:none;font-weight:800}
+
 .cr{background:#fff;border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2.6vw,26px);box-shadow:0 20px 50px -30px rgba(20,33,61,.45)}
 .kt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .kt button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;color:var(--mut)}
@@ -35,7 +36,7 @@ export const creatorHtml = (meta, me, opts = {}) => `<div class="cr" id="cr">
 <div id="msg" style="margin-top:10px"></div></div>
 <div class="job" id="job" hidden></div>
 <script>
-const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0, free: me.plan === "free" } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"};
+const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0, free: me.plan === "free" } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"},MZ=${JSON.stringify(opts.mavzu || null).replace(/</g, "\\u003c")};
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU').replace(/,/g,' ')+" so'm";
 const LANGS=[['uz',"O'zbek"],['uzc','Ўзбек'],['ru','Русский'],['en','English']];
@@ -65,6 +66,7 @@ function draw(){
   $('go').textContent=ME?(can?'✨ Yaratish':'📦 Obuna olish'):'✨ Kirib, yaratish';
   save();
 }
+if(MZ){$('topic').value=MZ.title;const b=document.createElement('div');b.className='mzb2';b.innerHTML='📘 <b>Darslik asosida:</b> '+E(MZ.label)+' — «'+E(MZ.title)+'» <a href="/yaratish" title="Bekor qilish">✕</a>';$('topic').before(b)}
 function save(){st.topic=$('topic').value;try{sessionStorage.setItem('ec_draft',JSON.stringify(st))}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.kind){setKind(b.dataset.kind);return}
@@ -77,7 +79,7 @@ $('go').onclick=async()=>{
   if(!(ME.plan>=1||ME.credits>=c)){location.href='/kabinet?t=balans';return}
   if(topic.length<3){$('msg').innerHTML='<span class="err">Mavzuni to‘liqroq yozing.</span>';$('topic').focus();return}
   $('go').disabled=true;$('msg').textContent='';
-  const r=await fetch('/api/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:st.kind,topic,opts:st.opts})}).then(r=>r.json()).catch(()=>({error:'📶 Internet aloqasini tekshiring va qayta bosing.'}));
+  const r=await fetch('/api/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:st.kind,topic,opts:st.opts,mavzu:MZ&&MZ.id})}).then(r=>r.json()).catch(()=>({error:'📶 Internet aloqasini tekshiring va qayta bosing.'}));
   $('go').disabled=false;
   if(r.error){const m=ERRS.find(([x])=>x.test(r.error));$('msg').innerHTML='<span class="err">'+E(r.error)+'</span>'+(m&&m[2]?' <a class="btn sm" href="'+m[2]+'">'+m[3]+'</a>':'');return}
   poll();

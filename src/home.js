@@ -289,7 +289,9 @@ export async function seoFile(env, p) {
     const news = await env.DB.prepare("SELECT id FROM news WHERE published = 1 ORDER BY id DESC LIMIT 200").all().then(r => r.results).catch(() => []);
     const authors = await env.DB.prepare("SELECT DISTINCT u.akey FROM users u JOIN works w ON w.user_id = u.id WHERE w.vis = 'public' AND u.akey IS NOT NULL AND u.display_name IS NOT NULL LIMIT 500").all().then(r => r.results).catch(() => []);
     const sets = await env.DB.prepare("SELECT id FROM qsets WHERE vis = 'public' ORDER BY id DESC LIMIT 2000").all().then(r => r.results).catch(() => []);
-    const urls = ["/", ...Object.keys(SERVICES).map(s => "/" + s), "/toplamlar", ...sets.map(x => "/toplam/" + x.id), "/katalog", "/namunalar", "/yangiliklar", "/aloqa", "/maxfiylik", "/shartlar", ...news.map(n => "/yangiliklar/" + n.id), ...authors.map(a => "/m/" + a.akey)].map(u => `<url><loc>https://edcore.uz${u}</loc></url>`)
+    const books = await env.DB.prepare("SELECT id FROM tb_books WHERE ready = 1").all().then(r => r.results).catch(() => []);
+    const tops = await env.DB.prepare("SELECT t.id FROM tb_topics t JOIN tb_books b ON b.id = t.book_id WHERE b.ready = 1 LIMIT 5000").all().then(r => r.results).catch(() => []);
+    const urls = ["/", ...Object.keys(SERVICES).map(s => "/" + s), "/darsliklar", ...books.map(b => "/darslik/" + b.id), ...tops.map(t => "/mavzu/" + t.id), "/toplamlar", ...sets.map(x => "/toplam/" + x.id), "/katalog", "/namunalar", "/yangiliklar", "/aloqa", "/maxfiylik", "/shartlar", ...news.map(n => "/yangiliklar/" + n.id), ...authors.map(a => "/m/" + a.akey)].map(u => `<url><loc>https://edcore.uz${u}</loc></url>`)
       .concat(pub.map(w => `<url><loc>https://edcore.uz/w/${w.id}</loc>${w.pub_at ? `<lastmod>${String(w.pub_at).slice(0, 10)}</lastmod>` : ""}</url>`));
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
   }

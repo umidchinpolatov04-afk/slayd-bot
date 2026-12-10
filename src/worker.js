@@ -11,6 +11,7 @@
 // ============================================================
 import { handleAdmin, handleNews } from "./admin.js";
 import { handleSets } from "./sets.js";
+import { handleBooks } from "./darslik.js";
 import { handleLibrary } from "./library.js";
 import { handleSite } from "./site.js";
 import { seoFile } from "./home.js";
@@ -56,10 +57,11 @@ export default {
     if (["/", "/kirish", "/chiqish", "/maxfiylik", "/shartlar", "/prezentatsiya", "/mustaqil-ish", "/referat", "/kurs-ishi", "/oyinlar", "/yaratish", "/profil", "/mening", "/mening/vis"].includes(url.pathname) || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/kabinet")) { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
 
     // Admin panel va yangiliklar
-    if (url.pathname === "/admin" || url.pathname === "/admin/api") return handleAdmin(request, env, url);
+    if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
     if (url.pathname === "/yangiliklar" || url.pathname.startsWith("/yangiliklar/")) return handleNews(request, env, url);
     if (url.pathname === "/aloqa" || url.pathname === "/namunalar") { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
 
+    if (url.pathname === "/darsliklar" || url.pathname.startsWith("/darslik/") || url.pathname.startsWith("/mavzu/") || url.pathname.startsWith("/kitob/")) { const r = await handleBooks(request, env, url); if (r) return r; }
     if (url.pathname === "/toplamlar" || url.pathname.startsWith("/toplam/")) { const r = await handleSets(request, env, url); if (r) return r; }
 
     // Kutubxona: ommaviy katalog, ish sahifalari, muallif sahifalari

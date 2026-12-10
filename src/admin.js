@@ -7,6 +7,8 @@ import { sessionFrom } from "./site.js";
 import { adminApi } from "./miniapp.js";
 import { packages, KINDS, som, ensureSchema } from "./db.js";
 import { nowLocal } from "./util.js";
+import { bookApi, bookChunk } from "./darslik.js";
+import { FANLAR, SINFLAR } from "./sets.js";
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 const isAdminId = (env, id) => !!env.ADMIN_ID && String(id) === String(env.ADMIN_ID);
@@ -83,16 +85,22 @@ async function api(env, action, b) {
   if (action === "review_ok") { await env.DB.prepare("UPDATE reviews SET approved = ? WHERE id = ?").bind(b.on ? 1 : 0, Number(b.id)).run(); return json({ ok: true }); }
   if (action === "review_del") { await env.DB.prepare("DELETE FROM reviews WHERE id = ?").bind(Number(b.id)).run(); return json({ ok: true }); }
   if (action === "plans") return json({ items: packages(env).filter(p => p.items).map(p => ({ id: p.id, name: p.name, items: p.items, days: p.days })) });
+  if (action.startsWith("book")) { const r = await bookApi(env, action, b); if (r) return json(r); }
   return adminApi(env, action, b); // stats, checks, check, support, reply, close, promos, promo, broadcast
 }
 
-const TABS = [["panel", "📊", "Statistika"], ["users", "👥", "Foydalanuvchilar"], ["checks", "🧾", "To'lov cheklari"], ["support", "💬", "Murojaatlar"], ["works", "🗂", "Materiallar"], ["news", "📢", "Yangiliklar"], ["reviews", "⭐", "Sharhlar"], ["promo", "🎟", "Promokodlar"], ["bcast", "📣", "Xabar tarqatish"]];
+const TABS = [["panel", "📊", "Statistika"], ["users", "👥", "Foydalanuvchilar"], ["checks", "🧾", "To'lov cheklari"], ["support", "💬", "Murojaatlar"], ["works", "🗂", "Materiallar"], ["books", "📚", "Darsliklar"], ["news", "📢", "Yangiliklar"], ["reviews", "⭐", "Sharhlar"], ["promo", "🎟", "Promokodlar"], ["bcast", "📣", "Xabar tarqatish"]];
 
 export async function handleAdmin(request, env, url) {
   await ensureSchema(env);
   const s = await sessionFrom(env, request);
   // Admin bo'lmagan (yoki kirmagan) har kimga oddiy "topilmadi" sahifasi — panel borligi ham bilinmaydi
   if (!s || !isAdminId(env, s.id)) return page("Topilmadi", `<div class="empty">Sahifa topilmadi.</div>`, { status: 404 });
+  const bm = url.pathname.match(/^\/admin\/book\/(\d+)\/(\d+)$/);
+  if (bm && request.method === "POST") { // darslik PDF bo'lagi (1 MB)
+    const o = request.headers.get("origin"); if (o && o !== url.origin) return json({ error: "forbidden" }, 403);
+    return json(await bookChunk(env, Number(bm[1]), Number(bm[2]), await request.arrayBuffer()));
+  }
   if (url.pathname === "/admin/api" && request.method === "POST") {
     const o = request.headers.get("origin");
     if (o && o !== url.origin) return json({ error: "forbidden" }, 403);
@@ -127,7 +135,7 @@ const ADMIN_HTML = `<style>
 </style>
 <div class="ad"><aside><h2>🛠 Admin panel<small>EdCore boshqaruvi</small></h2><nav class="an" id="an"></nav></aside><section class="ac" id="ac"><p class="mut">Yuklanmoqda…</p></section></div><div class="toast" id="toast"></div>
 <script>
-const TABS=${JSON.stringify(TABS)};let cur=(location.hash||'#panel').slice(1),PLANS=[],badge={};
+const TABS=${JSON.stringify(TABS)};${""}let cur=(location.hash||'#panel').slice(1),PLANS=[],badge={};
 const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU').replace(/,/g,' ');
 async function A(action,b={}){const r=await fetch('/admin/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...b})});const j=await r.json().catch(()=>({error:'Xato'}));if(j.error)toast('⚠️ '+j.error);return j}
@@ -156,6 +164,9 @@ H('📢 Yangiliklar','<form class="fm" onsubmit="event.preventDefault();saveNews
 (d.items.length?d.items.map(x=>'<div class="it"><b>'+e(x.emoji)+' '+e(x.title)+'</b> '+(x.pinned?'<span class="pill">📌</span> ':'')+(x.published?'<span class="pill grn">e‘lon qilingan</span>':'<span class="pill red">qoralama</span>')+' <small class="mut">'+e(x.created)+'</small><p class="mut">'+e(String(x.body||'').slice(0,180))+'</p><div class="row"><button class="btn xs gry" onclick="R.news('+x.id+')">✏️ Tahrirlash</button><a class="btn xs gry" href="/yangiliklar/'+x.id+'" target="_blank">👁</a><button class="btn xs red" onclick="delNews('+x.id+')">🗑</button></div></div>').join(''):'<div class="empty">Hali yangilik yo‘q</div>'))},
 async promo(){const d=await A('promos');if(d.error)return;H('🎟 Promokodlar','<form class="fm" onsubmit="event.preventDefault();mkPromo(this)"><div style="display:flex;gap:8px;flex-wrap:wrap"><input name="code" placeholder="KOD (masalan USTOZ2026)" style="flex:1"><input name="credits" type="number" placeholder="So‘m" style="width:120px"><input name="uses" type="number" placeholder="Soni" style="width:100px"><button class="btn">Saqlash</button></div><small class="mut">Promokod foydalanuvchi balansiga so‘m qo‘shadi.</small></form>'+
 (d.items.length?'<div class="tbw"><table class="tb"><tr><th>Kod</th><th>Summa</th><th>Qolgan</th><th>Ishlatilgan</th></tr>'+d.items.map(p=>'<tr><td><b>'+e(p.code)+'</b></td><td>'+fmt(p.credits)+'</td><td>'+p.uses_left+'</td><td>'+p.used+'</td></tr>').join('')+'</table></div>':''))},
+async books(){const d=await A('books');if(d.error)return;
+H('📚 Darsliklar','<form class="fm" id="bf" onsubmit="event.preventDefault();upBook(this)"><b>➕ Yangi darslik (PDF)</b><input type="file" name="f" accept="application/pdf" required><div style="display:flex;gap:8px;flex-wrap:wrap"><select name="sinf" required><option value="">Sinf</option>'+SINF.map(x=>'<option value="'+x+'">'+(x==='Oliy'?'Oliy':x+'-sinf')+'</option>').join('')+'</select><select name="fan" required><option value="">Fan</option>'+FAN.map(x=>'<option>'+e(x)+'</option>').join('')+'</select><select name="kind"><option>Darslik</option><option>Ish daftari</option><option>Qo‘llanma</option><option>Metodik qo‘llanma</option></select></div><input name="title" placeholder="Nomi (masalan: Qadimgi dunyo tarixi)"><input name="authors" placeholder="Mualliflar (ixtiyoriy)"><button class="btn">⬆ Yuklash</button><div id="bp" class="mut"></div></form>'+
+(d.items.length?d.items.map(b=>'<div class="it"><b>'+e(b.title||b.fan)+'</b> <span class="pill">'+e(b.sinf)+'-sinf · '+e(b.fan)+'</span> '+(b.ready?'<span class="pill grn">saytda</span>':'<span class="pill red">yuklanmagan</span>')+'<p class="mut">'+e(b.kind||'')+' · '+(b.pages||0)+' bet · '+((b.size||0)/1048576).toFixed(1)+' MB · matnli bet: '+b.textp+' · mavzular: '+b.topics+(b.topics?' (tavsifsiz: '+b.nosum+')':'')+' · 👁 '+b.views+' · ⬇ '+b.downloads+'</p><div class="row">'+(b.ready?'<a class="btn xs gry" href="/darslik/'+b.id+'" target="_blank">👁 Ko‘rish</a>':'')+'<button class="btn xs" onclick="bTop('+b.id+')">🧠 Mavzularga ajratish</button>'+(b.topics&&b.nosum?'<button class="btn xs" onclick="bSum('+b.id+')">📝 Tavsiflar ('+b.nosum+')</button>':'')+'<button class="btn xs red" onclick="bDel('+b.id+')">🗑</button></div><div id="bs'+b.id+'" class="mut"></div></div>').join(''):'<div class="empty">Hali darslik yo‘q</div>'))},
 async reviews(){H('⭐ Sharhlar','<p class="mut">Foydalanuvchilar Kabinetdan qoldirgan sharhlar. Tasdiqlanganlari bosh sahifadagi «O‘qituvchilar fikri» bo‘limida chiqadi.</p><div id="rl" class="mut">Yuklanmoqda…</div>');const d=await A('reviews');if(d.error)return;
 $('#rl').innerHTML=d.items.length?d.items.map(r=>'<div class="it"><b>'+e(r.name||'')+'</b> <span style="color:#ffb800">'+'★'.repeat(r.rating)+'</span> '+(r.approved?'<span class="pill grn">saytda</span>':'<span class="pill red">kutilmoqda</span>')+' <small class="mut">'+e(r.created)+'</small><p>'+e(r.text)+'</p><div class="row">'+(r.approved?'<button class="btn xs gry" onclick="rvOk('+r.id+',0)">Saytdan olish</button>':'<button class="btn xs" onclick="rvOk('+r.id+',1)">✅ Saytga chiqarish</button>')+'<button class="btn xs red" onclick="rvDel('+r.id+')">🗑</button></div></div>').join(''):'<div class="empty">Hali sharh yo‘q</div>'},
 bcast(){H('📣 Xabar tarqatish','<form class="fm" onsubmit="event.preventDefault();bc(this)"><textarea name="t" placeholder="Botdagi barcha foydalanuvchilarga yuboriladigan xabar…"></textarea><button class="btn">Ko‘rib chiqish</button><small class="mut">Xabar Telegram bot orqali yuboriladi. Tugagach botda hisobot keladi.</small></form>')}
@@ -168,6 +179,20 @@ async function cls(id){await A('close',{id});R.support()}
 async function hide(id){if(!confirm('Material yashirilsinmi (maxfiy bo‘ladi)?'))return;await A('work_hide',{id});toast('🔒 Yashirildi');R.works()}
 async function del(id){if(!confirm('Material butunlay o‘chirilsinmi? Qaytarib bo‘lmaydi.'))return;await A('work_del',{id});toast('🗑 O‘chirildi');R.works()}
 async function saveNews(f){if(f.toBot.checked&&!confirm('Yangilik botdagi BARCHA foydalanuvchilarga yuboriladi. Davom etasizmi?'))return;const r=await A('news_save',{id:Number(f.id.value)||0,emoji:f.emoji.value,title:f.title.value,body:f.body.value,published:f.published.checked,pinned:f.pinned.checked,toBot:f.toBot.checked});if(r.ok){toast(r.sent?'✅ E‘lon qilindi va botga yuborilmoqda':'✅ Saqlandi');R.news()}}
+
+const SINF=${JSON.stringify(SINFLAR)},FAN=${JSON.stringify(FANLAR)};
+function lib(){return window.pdfjsLib?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='/vendor/pdfjs/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='/vendor/pdfjs/pdf.worker.min.js';ok()};s.onerror=no;document.head.appendChild(s)})}
+async function upBook(f){const file=f.f.files[0];if(!file)return;const P=$('#bp'),btn=f.querySelector('button');btn.disabled=true;const say=t=>P.textContent=t;
+try{const r=await A('book_new',{sinf:f.sinf.value,fan:f.fan.value,kind:f.kind.value,title:f.title.value||file.name.replace(/\.pdf$/i,''),authors:f.authors.value});if(!r.ok)throw 0;const id=r.id,C=r.chunk,N=Math.ceil(file.size/C);
+for(let n=0;n<N;n++){say('⬆ Fayl yuklanmoqda: '+Math.round(n/N*100)+'%');let ok=false;for(let t=0;t<3&&!ok;t++){const x=await fetch('/admin/book/'+id+'/'+n,{method:'POST',body:file.slice(n*C,(n+1)*C)}).then(r=>r.json()).catch(()=>null);ok=x&&x.ok}if(!ok)throw new Error('Yuklashda uzilish ('+n+'-bo‘lak). Qayta urinib ko‘ring.')}
+say('📖 Matn o‘qilmoqda…');await lib();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let batch=[];
+for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();let t='',ly=null;for(const it of tc.items){const y=it.transform?it.transform[5]:0;if(ly!==null&&Math.abs(y-ly)>2)t+='\\n';else if(t&&!t.endsWith(' '))t+=' ';t+=it.str;ly=y}batch.push({p,t});if(batch.length===30||p===doc.numPages){await A('book_pages',{id,pages:batch});batch=[]}say('📖 Matn o‘qilmoqda: '+p+' / '+doc.numPages)}
+const pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:320/v0.width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;const cover=c.toDataURL('image/jpeg',.72);
+const dn=await A('book_done',{id,size:file.size,pages:doc.numPages,cover});if(!dn.ok)throw new Error(dn.error||'Xato');say('🧠 Mavzular ajratilmoqda…');await bTop(id,true);toast('✅ Darslik yuklandi');R.books()}
+catch(err){say('⚠️ '+(err&&err.message||'Xato yuz berdi'));btn.disabled=false}}
+async function bTop(id,quiet){const s=$('#bs'+id);if(s)s.textContent='🧠 Mavzular ajratilmoqda (1 daqiqagacha)…';const r=await A('book_topics',{id});if(r.ok){toast('✅ '+r.n+' ta mavzu topildi');await bSum(id)}else if(s)s.textContent='⚠️ '+(r.error||'');if(!quiet)R.books()}
+async function bSum(id){let left=1;while(left>0){const s=$('#bs'+id);const r=await A('book_sum',{id});if(!r.ok)break;left=r.left;if(s)s.textContent='📝 Mavzu tavsiflari yozilmoqda… qoldi: '+left}R.books()}
+async function bDel(id){if(!confirm('Darslik va uning mavzulari butunlay o‘chirilsinmi?'))return;await A('book_del',{id});R.books()}
 async function rvOk(id,on){await A('review_ok',{id,on});toast(on?'✅ Saytga chiqdi':'Olib tashlandi');R.reviews()}
 async function rvDel(id){if(!confirm('Sharh o‘chirilsinmi?'))return;await A('review_del',{id});R.reviews()}
 async function delNews(id){if(!confirm('Yangilik o‘chirilsinmi?'))return;await A('news_del',{id});R.news()}
