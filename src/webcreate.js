@@ -1,6 +1,6 @@
 // Saytdagi «Yaratish» bloki: xizmat tanlash, mavzu, sozlamalar, narx, jarayon va tayyor natijalar.
 // Bot interfeysisiz — to'g'ridan-to'g'ri /api/create va /api/job bilan ishlaydi (sessiya cookie orqali).
-export const WEB_KINDS = ["pres", "mustaqil", "referat", "kurs", "oyin"];
+export const WEB_KINDS = ["pres", "oyin", "dars", "test", "tarqatma", "mustaqil", "referat", "kurs"];
 
 export const CREATOR_CSS = `.mzb2{background:#eef6ff;border:1.5px solid #bcd6ff;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}.mzb2 a{float:right;color:var(--mut);text-decoration:none;font-weight:800}
 
@@ -36,7 +36,7 @@ export const creatorHtml = (meta, me, opts = {}) => `<div class="cr" id="cr">
 <div id="msg" style="margin-top:10px"></div></div>
 <div class="job" id="job" hidden></div>
 <script>
-const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0, free: me.plan === "free" } : null)},KINDS=${JSON.stringify(WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"},MZ=${JSON.stringify(opts.mavzu || null).replace(/</g, "\\u003c")},TP0=${JSON.stringify(opts.topic || "").replace(/</g, "\\u003c")};
+const META=${JSON.stringify(slim(meta))},ME=${JSON.stringify(me ? { credits: me.credits || 0, plan: Number(me.plan_until || 0) > Date.now() ? Number(me.plan_left || 0) : 0, free: me.plan === "free" } : null)},KINDS=${JSON.stringify(opts.mavzu ? ["pres", "oyin", "dars", "test", "tarqatma"] : WEB_KINDS)},START=${JSON.stringify(opts.kind || "pres")},FORCE=${opts.kind ? "true" : "false"},MZ=${JSON.stringify(opts.mavzu || null).replace(/</g, "\\u003c")},TP0=${JSON.stringify(opts.topic || "").replace(/</g, "\\u003c")};
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('ru-RU').replace(/,/g,' ')+" so'm";
 const LANGS=[['uz',"O'zbek"],['uzc','Ўзбек'],['ru','Русский'],['en','English']];

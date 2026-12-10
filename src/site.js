@@ -141,8 +141,9 @@ export async function handleSite(request, env, url) {
   if (p === "/yaratish") {
     const k = url.searchParams.get("k"), mzId = /^\d+(,\d+)*$/.test(url.searchParams.get("mavzu") || "") ? url.searchParams.get("mavzu") : "";
     const mz = mzId ? await topicSource(env, mzId) : null;
-    return page("Yaratish", `<style>${CREATOR_CSS}</style><h1>Yangi material yaratish</h1>
-<p class="mut">Xizmatni tanlang, mavzuni yozing — EdCore tayyorlab beradi. Tayyor fayl shu sahifada va «Kabinet → Hujjatlarim»da paydo bo'ladi.</p>
+    return page("Yaratish", `<style>${CREATOR_CSS}</style>${mz ? `<p style="margin:0 0 6px"><a href="/mavzu/${String(mz.id).split(",")[0]}" style="color:var(--acc);text-decoration:none;font-weight:700">← Mavzuga qaytish</a></p><h1>Darsga material tayyorlash</h1>
+<p class="mut">Material turi va sozlamalarni tanlang, so'ng «Yaratish»ni bosing. Tayyor fayl shu sahifada va «Kabinet → Hujjatlarim»da paydo bo'ladi.</p>` : `<h1>Yangi material yaratish</h1>
+<p class="mut">Xizmatni tanlang, mavzuni yozing — EdCore tayyorlab beradi. Tayyor fayl shu sahifada va «Kabinet → Hujjatlarim»da paydo bo'ladi.</p>`}
 ${creatorHtml(meta(env), me, { kind: k, topic: (url.searchParams.get("topic") || "").slice(0, 200), mavzu: mz ? { id: mz.id, title: mz.title, label: topicLabel(mz) } : null })}`, { me, user: true });
   }
 
