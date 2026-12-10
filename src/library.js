@@ -141,7 +141,7 @@ ${o.me ? `<a class="chip" href="/kabinet?t=balans">${Number(o.me.plan_until || 0
 <footer><div class="wrap"><div><a class="logo" href="/"><i>E</i>EdCore</a><p class="mut" style="margin:8px 0 0">O'qituvchilar va talabalar uchun AI platforma.<br>Prezentatsiya, mustaqil ish, kurs ishi va sinf o'yinlari.</p></div>
 <div class="fl" style="flex-direction:column;gap:6px"><b>Xizmatlar</b><a href="/prezentatsiya">Prezentatsiya</a><a href="/mustaqil-ish">Mustaqil ish</a><a href="/referat">Referat</a><a href="/kurs-ishi">Kurs ishi</a><a href="/oyinlar">Sinf o'yinlari</a></div>
 <div class="fl" style="flex-direction:column;gap:6px"><b>EdCore</b><a href="/katalog">Katalog</a><a href="/yangiliklar">Yangiliklar</a><a href="/kabinet">Kabinet</a><a href="/maxfiylik">Maxfiylik siyosati</a><a href="/shartlar">Foydalanish shartlari</a></div></div><div class="wrap mut" style="margin-top:18px;font-size:13px">© 2026 EdCore · edcore.uz</div></footer>${o.tail || ""}</body></html>`,
-  { headers: { "content-type": "text/html; charset=utf-8", "cache-control": o.user || o.me ? "private, no-store" : "public, max-age=60" } });
+  { status: o.status || 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": o.user || o.me || o.status ? "private, no-store" : "public, max-age=60" } });
 export const SITE_CSS = `:root{--ink:#14213d;--mut:#5d6b82;--line:#e4e9f2;--acc:#3a5bff;--acc2:#7c4dff;--org:#ff8a00;--pink:#ff4d8d;--grn:#12b76a;--yel:#ffc53d;--bg:#f6f8ff;--ok:#16a34a;--bad:#dc2626}
 h1,h2,h3,.logo,.btn{font-family:Nunito,Inter,system-ui,sans-serif}
 *{box-sizing:border-box}body{margin:0;overflow-x:hidden;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}

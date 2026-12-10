@@ -83,8 +83,8 @@ const TABS = [["panel", "📊", "Statistika"], ["users", "👥", "Foydalanuvchil
 export async function handleAdmin(request, env, url) {
   await ensureSchema(env);
   const s = await sessionFrom(env, request);
-  if (!s) return Response.redirect(`${url.origin}/kirish?next=/admin`, 302);
-  if (!isAdminId(env, s.id)) return page("Topilmadi", `<div class="empty">Sahifa topilmadi.</div>`, { status: 404 });
+  // Admin bo'lmagan (yoki kirmagan) har kimga oddiy "topilmadi" sahifasi — panel borligi ham bilinmaydi
+  if (!s || !isAdminId(env, s.id)) return page("Topilmadi", `<div class="empty">Sahifa topilmadi.</div>`, { status: 404 });
   if (url.pathname === "/admin/api" && request.method === "POST") {
     const o = request.headers.get("origin");
     if (o && o !== url.origin) return json({ error: "forbidden" }, 403);
@@ -92,7 +92,7 @@ export async function handleAdmin(request, env, url) {
     try { return await api(env, String(b.action || ""), b); } catch (e) { return json({ error: String(e?.message || e).slice(0, 200) }, 500); }
   }
   const me = await env.DB.prepare("SELECT id, name, display_name, credits, plan, plan_until, plan_left FROM users WHERE id = ?").bind(s.id).first();
-  return page("Admin panel", ADMIN_HTML, { me, user: true });
+  return page("Admin panel", ADMIN_HTML, { me, user: true, head: '<meta name="robots" content="noindex, nofollow">' });
 }
 
 const ADMIN_HTML = `<style>
