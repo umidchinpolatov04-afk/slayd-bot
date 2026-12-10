@@ -47,7 +47,10 @@ const sinfKb = imp => ({ inline_keyboard: [[1, 2, 3, 4, 5, 6].map(s => ({ text: 
 export async function importOffer(env, chatId, msg) {
   const d = msg.document;
   await ensureBooks(env); await ensureImports(env);
-  if ((d.file_size || 0) > TG_MAX) return say(env, chatId, `📕 «${d.file_name || "fayl"}» — ${((d.file_size || 0) / 1048576).toFixed(1)} MB.\n\nTelegram botlarga faqat 20 MB gacha faylni yuklab olishga ruxsat beradi. Bu darslikni sayt admin panelidan (📚 Darsliklar) yuklang.`);
+  if ((d.file_size || 0) > TG_MAX) {
+    const g = guessCat(d.file_name, msg.caption), u = `https://edcore.uz/admin${g.cat != null ? `?cat=${g.cat}` : ""}#books`;
+    return say(env, chatId, `📕 «${d.file_name || "fayl"}» — ${((d.file_size || 0) / 1048576).toFixed(1)} MB.\n\nTelegram botlarga faqat 20 MB gacha faylni olishga ruxsat beradi. Bu darslikni admin panel orqali yuklang${g.cat != null ? ` — «${lbl(g.cat)}» oldindan tanlangan bo'ladi, faqat faylni tanlaysiz` : ""}.`, { reply_markup: { inline_keyboard: [[{ text: "📤 Admin panelda yuklash", url: u }]] } });
+  }
   const dup = await env.DB.prepare("SELECT cat, status FROM tb_imports WHERE file_id = ? AND status IN ('run','done') LIMIT 1").bind(d.file_id).first();
   if (dup) return say(env, chatId, `ℹ️ Bu fayl avval qabul qilingan${dup.cat != null ? ` (${lbl(dup.cat)})` : ""}.`);
   const g = guessCat(d.file_name, msg.caption);
