@@ -105,7 +105,7 @@ function printable(set, t) {
 .ws{border-collapse:collapse;margin:8px 0}.ws td{width:26px;height:26px;border:1px solid #bbb;text-align:center;font:700 14px monospace}
 .kk{border-collapse:collapse;margin:8px 0}.kk td{border:1px solid #999;text-align:center;padding:3px 5px}.kk small{display:block;color:#3a5bff;font-weight:700}
 .kw li{margin-bottom:12px}.kr{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.kc{display:inline-flex;flex-direction:column;align-items:center}.kc small{font-size:10px;color:#3a5bff}.kc i{width:22px;height:24px;border-bottom:1.5px solid #111;font-style:normal;text-align:center}
-@media print{.bar{display:none}body{padding:0}}</style></head><body><div class="bar"><button onclick="print()">🖨 Chop etish / PDF saqlash</button><a href="/toplam/${set.id}">← Orqaga</a></div>${body || "<p>Bu to'plamdan bunday varaq tuzib bo'lmaydi.</p>"}</body></html>`;
+.wmk{position:fixed;bottom:4mm;left:0;right:0;text-align:center;font:700 9px Arial;color:#9aa3b8;letter-spacing:.5px}@media print{.bar{display:none}body{padding:0}}</style></head><body><div class="bar"><button onclick="print()">🖨 Chop etish / PDF saqlash</button><a href="/toplam/${set.id}">← Orqaga</a></div>${body || "<p>Bu to'plamdan bunday varaq tuzib bo'lmaydi.</p>"}<div class="wmk">EdCore · edcore.uz</div></body></html>`;
 }
 function wordSearch(words) {
   const N = Math.max(10, Math.min(14, Math.max(0, ...words.map(w => w.length)) + 2)), g = Array.from({ length: N }, () => Array(N).fill("")), placed = [];

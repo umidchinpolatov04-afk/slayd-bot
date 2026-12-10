@@ -2306,6 +2306,11 @@ export async function buildPptx(data, opts = {}) {
   const withNotes = !!opts.notes;
   const files = {};
   const media = new Map(), charts = [], xlsxJobs = []; let chartN = 0;
+  // EdCore suv belgisi: har bir slayd pastida, o'rtada — kichik va xira (fon rangiga moslab)
+  if (!opts.noBrand) slides.forEach(s => {
+    const c = String(s.bg || "FFFFFF").replace("#", ""), lum = (parseInt(c.slice(0, 2), 16) * 299 + parseInt(c.slice(2, 4), 16) * 587 + parseInt(c.slice(4, 6), 16) * 114) / 1000 || 255;
+    s.text(W / 2 - 1.3 * IN, H - 0.34 * IN, 2.6 * IN, 0.26 * IN, [{ t: "EdCore · edcore.uz", sz: 800, b: true, color: lum < 128 ? "C9D1E6" : "9AA3B8", align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+  });
   if (opts.watermark) slides.forEach(s => {
     s.shape(W - 2.2 * IN, 0.18 * IN, 1.9 * IN, 0.5 * IN, { geom: "roundRect", color: "C62828" });
     s.text(W - 2.2 * IN, 0.18 * IN, 1.9 * IN, 0.5 * IN, [{ t: opts.watermark, sz: 1500, b: true, color: "FFFFFF", align: "ctr" }], { anchor: "ctr", inset: 0 });
