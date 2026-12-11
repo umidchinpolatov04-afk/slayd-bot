@@ -405,6 +405,7 @@ ${String(r.text || "").slice(0, 9000)}` }); } catch {}
 
 
 // ---------------- Mundarija (TOC) asosida mavzularni aniqlash ----------------
+const S = v => String(v ?? "").trim();
 const nz = x => String(x || "").toLowerCase().replace(/[ʻʼ’‘`´']/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
 const DOTLINE = /(\.{4,}|…{2,}|_{4,})\s*\d{0,3}\s*$/;
 const NUMLINE = /\S\s*(\.{3,}|…+|\s{2,})\s*\d{1,3}\s*$/;
