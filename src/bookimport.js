@@ -10,9 +10,11 @@ import { CATALOG } from "./catalog.js";
 import { ensureBooks, bookApi, CHUNK } from "./darslik.js";
 import { getDocumentProxy } from "./vendor/docread.mjs";
 import { nowLocal } from "./util.js";
+import { llmJson, geminiKeys, geminiUpload } from "./ai.js";
 
 const TG_MAX = 20 * 1024 * 1024; // Bot API getFile chegarasi
-const PAGES_PER_STEP = 20;
+const PAGES_PER_STEP = 50; // kamroq qadam — D1 dan PDF ni kamroq o'qish (D1 «overloaded» bo'lmasin)
+const OCR_STEP = 10;
 
 async function ensureImports(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_imports (id INTEGER PRIMARY KEY AUTOINCREMENT, file_id TEXT, name TEXT, size INTEGER, cat INTEGER, status TEXT, book_id INTEGER, created TEXT)").run();
@@ -94,14 +96,13 @@ export async function importCallback(env, cq, data, ack) {
   return ack();
 }
 
-const ONE = { retries: { limit: 2, delay: "10 seconds", backoff: "linear" }, timeout: "5 minutes" };
+const ONE = { retries: { limit: 5, delay: "20 seconds", backoff: "exponential" }, timeout: "10 minutes" };
 // Bo'laklarni bittadan o'qiymiz: D1 javobi JSON (BLOB ~4 baravar kattalashadi), 50 MB chegarasi bor
-async function pdfBytes(env, book) {
-  const cnt = (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_chunks WHERE book_id = ?").bind(book).first())?.c || 0, parts = [];
-  for (let n = 0; n < cnt; n++) { const r = await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? AND n = ?").bind(book, n).first(); if (r?.data) parts.push(new Uint8Array(r.data)); }
-  const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0;
-  for (const p of parts) { out.set(p, o); o += p.length; }
-  return out;
+async function pdfBytes(env, book) { // xotirani tejash: umumiy hajmni bilib, bo'laklarni to'g'ridan-to'g'ri bitta massivga yozamiz
+  const g = await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(length(data)), 0) AS s FROM tb_chunks WHERE book_id = ?").bind(book).first();
+  const out = new Uint8Array(Number(g?.s) || 0); let o = 0;
+  for (let n = 0; n < (g?.c || 0); n++) { const r = await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? AND n = ?").bind(book, n).first(); if (r?.data) { const u = new Uint8Array(r.data); out.set(u, o); o += u.length; } }
+  return o === out.length ? out : out.subarray(0, o);
 }
 
 export class BookFlow extends WorkflowEntrypoint {
@@ -110,8 +111,16 @@ export class BookFlow extends WorkflowEntrypoint {
     const status = t => tg(env, "editMessageText", { chat_id: p.chat, message_id: p.mid, text: `⏳ ${name}\n\n${t}` }).catch(() => {});
     try {
       if (p.redo) p.reprocess = true;
-      const haveText = p.redo ? await step.do("matn bormi", async () => (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_pages WHERE book_id = ?").bind(p.book).first())?.c || 0) : 0;
+      const haveText = p.redo ? await step.do("matn bormi", async () => (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_pages WHERE book_id = ? AND length(text) > 40").bind(p.book).first())?.c || 0) : 0;
       if (p.reprocess && !p.mid) p.mid = await step.do("xabar", async () => (await tg(env, "sendMessage", { chat_id: p.chat, text: `⏳ ${name}\n\n${haveText ? "📑 Mundarija qayta o'qilmoqda…" : "📖 Betlar matni qayta o'qilmoqda…"}` }))?.result?.message_id || 0);
+      // navbat: bir vaqtda faqat bitta darslik ishlanadi (D1 ortiqcha yuklanmasin)
+      for (let w = 0; w < 60; w++) {
+        const busy = await step.do(`navbat ${w}`, async () => (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_books WHERE redo = 2 AND id != ?").bind(p.book).first())?.c || 0);
+        if (!busy) break;
+        if (w === 0) await step.do("navbat xabar", async () => { await status("🕓 Navbatda — oldingi darslik tugashini kutyapti…"); return true; });
+        await step.sleep(`kutish ${w}`, "30 seconds");
+      }
+      await step.do("boshlash", async () => { await env.DB.prepare("UPDATE tb_books SET redo = 2 WHERE id = ?").bind(p.book).run(); return true; });
       const size = p.reprocess ? await step.do("hajm", async () => (await env.DB.prepare("SELECT size FROM tb_books WHERE id = ?").bind(p.book).first())?.size || 0) : await step.do("yuklab olish", ONE, async () => {
         await status("⬇️ Fayl yuklanmoqda…");
         const f = await tg(env, "getFile", { file_id: p.file_id });
@@ -149,9 +158,27 @@ export class BookFlow extends WorkflowEntrypoint {
         });
       }
       if (haveText) textPages = haveText;
-      if (textPages < 5) {
-        await step.do("skaner", async () => { await finish(env, p, `⚠️ ${name}: fayl saytga qo'yildi (${pages} bet), lekin undan matn olinmadi — u skanerlangan (rasm) bo'lishi mumkin. Mavzularni admin paneldagi «✏️ Mundarijani tuzatish» orqali qo'lda kiriting.`, "done"); return true; });
-        return;
+      if (textPages < 5) { // skanerlangan (rasm) PDF — Gemini o'qiydi (OCR)
+        const up = await step.do("ocr yuklash", ONE, async () => {
+          const key = geminiKeys(env)[0]; if (!key) return null;
+          await status("🔎 Darslik skanerlangan ekan — sun'iy intellekt betlarni o'qiyapti…");
+          return { key, part: await geminiUpload(await pdfBytes(env, p.book), "application/pdf", `${name}.pdf`, key) };
+        });
+        if (!up) { await step.do("skaner", async () => { await finish(env, p, `⚠️ ${name}: darslik skanerlangan (rasm), uni o'qish uchun GEMINI_KEY kerak. Mavzularni «✏️ Mundarijani tuzatish» orqali kiriting.`, "done"); return true; }); return; }
+        textPages = 0;
+        for (let from = 1; from <= pages; from += OCR_STEP) {
+          const to = Math.min(pages, from + OCR_STEP - 1);
+          textPages += await step.do(`ocr ${from}`, ONE, async () => {
+            await status(`🔎 Skanerlangan betlar o'qilmoqda: ${to} / ${pages}`);
+            const d = await llmJson(env, { parts: [up.part], key: up.key, maxTokens: 32000, prompt: `Bu PDF — skanerlangan maktab darsligi (o'zbek tilida). PDF ning ${from}-sahifasidan ${to}-sahifasigacha (PDF dagi tartib raqami bo'yicha, 1 dan boshlab sanaladi) har bir sahifadagi matnni O'ZGARTIRMASDAN, so'zma-so'z ko'chirib ber. Sarlavhalar, paragraf raqamlari (§), mundarija qatorlari va bet raqamlarini ham yoz; rasmlarni tasvirlama. Bo'sh sahifa bo'lsa text "" bo'lsin.
+JSON: {"pages":[{"page":${from},"text":"..."}]}` });
+            const st = []; let ok = 0;
+            for (const pg of (d?.pages || [])) { const n = Number(pg.page); if (n >= from && n <= to) { const t = String(pg.text || "").slice(0, 20000); if (t.trim().length > 40) ok++; st.push(env.DB.prepare("INSERT OR REPLACE INTO tb_pages (book_id, page, text) VALUES (?, ?, ?)").bind(p.book, n, t)); } }
+            if (st.length) await env.DB.batch(st);
+            return ok;
+          });
+        }
+        if (textPages < 5) { await step.do("skaner", async () => { await finish(env, p, `⚠️ ${name}: fayl saytga qo'yildi (${pages} bet), lekin undagi matnni o'qib bo'lmadi. Mavzularni admin paneldagi «✏️ Mundarijani tuzatish» orqali qo'lda kiriting.`, "done"); return true; }); return; }
       }
       const n = await step.do("mavzular", { retries: { limit: 2, delay: "20 seconds" }, timeout: "5 minutes" }, async () => {
         await status("🧠 Paragraflar va betlar aniqlanmoqda…");
@@ -184,7 +211,7 @@ export async function bookMaintenance(env) {
   if (!env.BOOKS || !env.ADMIN_ID) return;
   await ensureBooks(env);
   const run = (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_books WHERE redo = 2").first())?.c || 0;
-  const rows = (await env.DB.prepare("SELECT id, cat FROM tb_books WHERE redo = 1 AND cat IS NOT NULL ORDER BY id LIMIT ?").bind(Math.max(0, 3 - run)).all()).results || [];
+  const rows = (await env.DB.prepare("SELECT id, cat FROM tb_books WHERE redo = 1 AND cat IS NOT NULL ORDER BY id LIMIT ?").bind(run ? 0 : 1).all()).results || [];
   for (const b of rows) {
     await env.DB.prepare("UPDATE tb_books SET redo = 2 WHERE id = ?").bind(b.id).run();
     await env.BOOKS.create({ params: { book: b.id, cat: b.cat, chat: Number(env.ADMIN_ID), redo: true } });

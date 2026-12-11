@@ -326,7 +326,6 @@ export async function bookApi(env, action, b) {
     // betlar matni, mundarija va tavsiflar — serverda (telefon brauzeri og'ir ishni qilmaydi)
     const bk = await env.DB.prepare("SELECT cat FROM tb_books WHERE id = ?").bind(id).first();
     if (env.BOOKS && env.ADMIN_ID && bk?.cat != null) {
-      await env.DB.prepare("UPDATE tb_books SET redo = 2 WHERE id = ?").bind(id).run().catch(() => {});
       await env.BOOKS.create({ params: { book: id, cat: bk.cat, chat: Number(env.ADMIN_ID), redo: true } });
       return { ok: true, server: true };
     }

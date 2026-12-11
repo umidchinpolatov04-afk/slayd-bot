@@ -256,7 +256,7 @@ export function cleanText(t) {
 }
 
 // ---------------- Manbalar (fayl, rasm) ----------------
-async function geminiUpload(bytes, mime, name, key) {
+export async function geminiUpload(bytes, mime, name, key) {
   const start = await fetch("https://generativelanguage.googleapis.com/upload/v1beta/files", {
     method: "POST",
     headers: {
