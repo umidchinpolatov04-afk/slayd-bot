@@ -327,13 +327,14 @@ export async function handleLibrary(request, env, url) {
     }
     await env.DB.prepare("UPDATE works SET views = COALESCE(views, 0) + 1 WHERE id = ?").bind(w.id).run();
     const isGame = w.kind === "oyin" && /\.html?$/i.test(w.file_name || "");
+    const isPres = /\.pptx$/i.test(w.file_name || "");
     const author = w.display_name ? (w.vis === "public" && w.akey ? `<a href="/m/${w.akey}">${esc(w.display_name)}</a>` : esc(w.display_name)) : "Muallif";
     const nAuth = w.vis === "public" && w.akey ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM works WHERE user_id = ? AND vis = 'public'").bind(w.user_id).first())?.n || 0 : 0;
     const aCard = w.display_name ? `<${w.vis === "public" && w.akey ? `a href="/m/${w.akey}"` : "div"} class="wa">${avHtml(w)}<span><small>Muallif</small><b>${esc(w.display_name)}</b>${w.cred ? `<small class="crd">🏫 ${esc(w.cred)}</small>` : ""}</span>${nAuth ? `<em>${nAuth} ta material →</em>` : ""}</${w.vis === "public" && w.akey ? "a" : "div"}>` : "";
     return page(w.title, `<div class="box"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><h1>${esc(w.title)}</h1>
 ${aCard}<p class="mut">${aCard ? "" : `Muallif: ${author} · `}📅 ${esc(String(w.created || "").slice(0, 10))} · 👁 ${(w.views || 0) + 1}</p>
 ${full ? `<div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}${env.LIVE && w.data && ["oyin", "test"].includes(w.kind) ? `<form method="post" action="/w/${w.id}/jonli${qs}" style="margin:0"><button class="btn alt">🔴 Sinf bilan jonli (telefondan)</button></form>` : ""}<a class="btn ${isGame ? "alt" : ""}" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a></div>${mine && w.vis === "public" ? `<p class="mut" style="font-size:13px;margin:10px 0 0">👁 Boshqalar bu materialning faqat shablonini (tuzilmasini) ko'radi.</p>` : ""}</div>
-${isGame ? `<iframe src="/w/${w.id}/oyin${qs}" allow="fullscreen" loading="lazy"></iframe>` : ""}`
+${isGame ? `<iframe src="/w/${w.id}/oyin${qs}" allow="fullscreen" loading="lazy"></iframe>` : ""}${isPres ? `<div data-pxv data-src="/w/${w.id}/fayl${qs}"></div><script src="/vendor/pptxview/viewer.js" defer></script>` : ""}`
   : `<style>${PREVIEW_CSS}</style><div class="pv">${previewHtml(w)}</div>
 <div class="lock"><span>🔒</span><div><b>To'liq material faqat muallifda</b><small class="mut">Siz ham shu kabi materialni bir necha daqiqada yarata olasiz.</small></div><a class="btn" href="/yaratish?k=${encodeURIComponent(w.kind)}">✨ O'zim yarataman</a></div></div>`}`);
   }
