@@ -307,7 +307,7 @@ export async function bookApi(env, action, b) {
   const id = Number(b.id) || 0;
   if (action === "books") return { items: (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.kind, b.cat, (b.cover IS NOT NULL AND b.cover != '') AS hascover, b.pages, b.size, b.ready, b.views, b.downloads, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS topics, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id AND t.summary IS NULL) AS nosum, (SELECT COUNT(*) FROM tb_pages p WHERE p.book_id = b.id AND length(p.text) > 40) AS textp FROM tb_books b ORDER BY b.id DESC").all()).results || [] };
   if (action === "book_new") {
-    if (!S(b.sinf) || !S(b.fan)) return { error: "Sinf va fanni tanlang" };
+    if (!(b.cat !== "" && b.cat != null && CATALOG[Number(b.cat)]) && (!S(b.sinf) || !S(b.fan))) return { error: "Sinf va darslikni tanlang" };
     const cat = Number.isInteger(Number(b.cat)) && CATALOG[Number(b.cat)] && b.cat !== "" ? Number(b.cat) : null, c = cat != null ? CATALOG[cat] : null;
     const r = await env.DB.prepare("INSERT INTO tb_books (sinf, fan, title, authors, year, kind, ready, created, cat) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?) RETURNING id")
       .bind(c ? String(c[0]) : S(b.sinf).slice(0, 10), c ? c[2] : S(b.fan).slice(0, 60), S(b.title || (c && `${c[0]}-sinf ${c[1]}`)).slice(0, 160), S(b.authors).slice(0, 160), S(b.year).slice(0, 10), c ? c[3] : S(b.kind || "Darslik").slice(0, 30), nowLocal(), cat).first();
@@ -323,6 +323,13 @@ export async function bookApi(env, action, b) {
     const got = (await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(length(data)), 0) AS s FROM tb_chunks WHERE book_id = ?").bind(id).first());
     if (Number(got.s) !== Number(b.size)) return { error: `Fayl to'liq yuklanmadi (${got.s} / ${b.size} bayt). Qayta urinib ko'ring.` };
     await env.DB.prepare("UPDATE tb_books SET size = ?, pages = ?, cover = ?, ready = 1 WHERE id = ?").bind(Number(b.size), Number(b.pages) || 0, String(b.cover || "").slice(0, 120000) || null, id).run();
+    // betlar matni, mundarija va tavsiflar — serverda (telefon brauzeri og'ir ishni qilmaydi)
+    const bk = await env.DB.prepare("SELECT cat FROM tb_books WHERE id = ?").bind(id).first();
+    if (env.BOOKS && env.ADMIN_ID && bk?.cat != null) {
+      await env.DB.prepare("UPDATE tb_books SET redo = 2 WHERE id = ?").bind(id).run().catch(() => {});
+      await env.BOOKS.create({ params: { book: id, cat: bk.cat, chat: Number(env.ADMIN_ID), redo: true } });
+      return { ok: true, server: true };
+    }
     return { ok: true };
   }
   if (action === "book_meta") {
