@@ -118,6 +118,26 @@ export async function askName(env, chatId, u, say, saveDraft) {
 
 // ---------------- Sayt: /katalog, /w/<id>, /m/<kalit> ----------------
 const KIND_ORDER = ["oyin", "pres", "test", "dars", "tarqatma", "konspekt", "referat", "mustaqil", "kurs", "esse", "toplam"];
+
+// ---------------- Muallif kasbi va ish joyi (profil) ----------------
+export const ROLES = ["O'qituvchi", "O'quv markazi o'qituvchisi", "Repetitor", "Tarbiyachi", "Talaba", "O'quvchi", "Boshqa"];
+export const ORG_TYPES = ["Maktab", "Ixtisoslashtirilgan maktab", "Prezident maktabi", "Litsey", "Kollej", "Texnikum", "O'quv markazi", "Bog'cha", "Oliy ta'lim (OTM)"];
+export const REGIONS = ["Toshkent sh.", "Toshkent viloyati", "Andijon", "Buxoro", "Farg'ona", "Jizzax", "Xorazm", "Namangan", "Navoiy", "Qashqadaryo", "Qoraqalpog'iston", "Samarqand", "Sirdaryo", "Surxondaryo"];
+// «Tarix o'qituvchisi · 45-maktab, Toshkent sh.» — ommaviy ishlarda muallif ostida chiqadigan qator
+export function credLine(u) {
+  const role = String(u.role || ""), sub = String(u.subject || "").trim();
+  let who = "";
+  if (/o'qituvchi/i.test(role)) who = sub ? `${sub} o'qituvchisi` : role;
+  else if (role === "Repetitor") who = sub ? `${sub} repetitori` : "Repetitor";
+  else if (role && role !== "Boshqa") who = role;
+  let org = String(u.org_name || "").trim();
+  const t = String(u.org_type || "");
+  if (org && t && !new RegExp(t.split(" ")[0].slice(0, 5), "i").test(org)) org = `${org} (${t.toLowerCase()})`;
+  if (!org) org = t;
+  const place = [org, u.region].filter(Boolean).join(", ");
+  return [who, place].filter(Boolean).join(" · ").slice(0, 120);
+}
+
 // Birlashtirilgan bo'limlar uchun yuqori tablar (bitta bo'lim — ikki sahifa)
 const HUBS = { games: [["/oyinlar", "🎮 Sinf o'yinlari"], ["/toplamlar", "🧩 To'plamlar va testlar"]], lib: [["/katalog", "🌍 Ommaviy materiallar"], ["/namunalar", "👀 Namunalar"]] };
 export const hubTabs = (g, cur) => `<div class="hub" role="tablist">${HUBS[g].map(([h, l]) => `<a href="${h}" role="tab"${h === cur ? ' class="on" aria-selected="true"' : ""}>${l}</a>`).join("")}</div>`;
@@ -155,7 +175,9 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);bor
 header.top .wrap{display:flex;align-items:center;gap:18px;height:64px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:20px;text-decoration:none;letter-spacing:-.3px}
 .logo i{font-style:normal;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:18px}
-nav{display:flex;gap:4px;flex:1}nav a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--mut);font-weight:600;font-size:15px}nav a:hover,nav a.on{background:#eef2ff;color:var(--ink)}.hub{display:flex;gap:6px;background:#eef1f8;border-radius:16px;padding:5px;margin:0 0 18px;overflow-x:auto;scrollbar-width:none}.hub a{flex:1;white-space:nowrap;text-align:center;text-decoration:none;font-weight:800;font-size:14.5px;color:var(--mut);padding:10px 14px;border-radius:12px}.hub a.on{background:#fff;color:var(--ink);box-shadow:0 4px 12px -6px rgba(20,30,70,.35)}nav{display:flex;align-items:center;gap:2px}.dd{position:relative}.dd>summary{list-style:none;cursor:pointer;padding:8px 12px;border-radius:10px;color:var(--mut);font-weight:600;font-size:15px}.dd>summary::-webkit-details-marker{display:none}.dd>summary:after{content:' ▾';font-size:12px}.dd>summary:hover,.dd>summary.on,.dd[open]>summary{background:#eef2ff;color:var(--ink)}.dd>div{position:absolute;top:calc(100% + 6px);left:0;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -20px rgba(20,30,70,.45);padding:6px;display:grid;min-width:200px;z-index:30}.dd>div a{padding:10px 12px}header.top .yr{margin-left:auto}
+nav{display:flex;gap:4px;flex:1}nav a{text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--mut);font-weight:600;font-size:15px}
+.aw{display:grid;min-width:0;flex:1}.aw b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aw .cr{font-style:normal;font-size:11.5px;color:#12855a;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}.aw b{flex:none!important}.crd{color:#12855a!important;font-weight:700}.wa small.crd{display:block;font-size:13px;line-height:1.35;margin-top:2px}@media(max-width:600px){.wa{flex-wrap:wrap}.wa>span{flex:1;min-width:0}.wa>em{width:100%;text-align:right}}
+nav a:hover,nav a.on{background:#eef2ff;color:var(--ink)}.hub{display:flex;gap:6px;background:#eef1f8;border-radius:16px;padding:5px;margin:0 0 18px;overflow-x:auto;scrollbar-width:none}.hub a{flex:1;white-space:nowrap;text-align:center;text-decoration:none;font-weight:800;font-size:14.5px;color:var(--mut);padding:10px 14px;border-radius:12px}.hub a.on{background:#fff;color:var(--ink);box-shadow:0 4px 12px -6px rgba(20,30,70,.35)}nav{display:flex;align-items:center;gap:2px}.dd{position:relative}.dd>summary{list-style:none;cursor:pointer;padding:8px 12px;border-radius:10px;color:var(--mut);font-weight:600;font-size:15px}.dd>summary::-webkit-details-marker{display:none}.dd>summary:after{content:' ▾';font-size:12px}.dd>summary:hover,.dd>summary.on,.dd[open]>summary{background:#eef2ff;color:var(--ink)}.dd>div{position:absolute;top:calc(100% + 6px);left:0;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -20px rgba(20,30,70,.45);padding:6px;display:grid;min-width:200px;z-index:30}.dd>div a{padding:10px 12px}header.top .yr{margin-left:auto}
 .chip{text-decoration:none;font-weight:700;font-size:14px;padding:7px 12px;border-radius:20px;background:#eef2ff;color:var(--acc);white-space:nowrap}
 main.wrap{padding-top:22px;padding-bottom:56px;min-height:70vh}
 h1{font-size:clamp(26px,4vw,34px);line-height:1.15;margin:6px 0 8px;letter-spacing:-.5px}h2{font-size:22px;margin:28px 0 12px}.mut{color:var(--mut)}
@@ -237,7 +259,7 @@ export const PREVIEW_CSS = `.pv{position:relative;background:#f7f8fd;border:1px 
 .qq.lk{opacity:.7}.lock{display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#fff7d6,#ffeccc);border:1.5px solid #ffd77a;border-radius:16px;padding:12px 14px;margin-top:12px}.lock span{font-size:26px}.lock b{display:block}.lock .btn{margin-left:auto;white-space:nowrap}
 @media(max-width:600px){.pvs{grid-template-columns:repeat(2,1fr)}.sl{padding:8px}.sl b{font-size:11.5px}.lock{flex-wrap:wrap}.lock .btn{margin-left:0;width:100%}.qq .op{grid-template-columns:1fr}}`;
 
-const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m au">${avHtml(w)}<b>${esc(w.display_name || "Muallif")}</b><small>👁 ${w.views || 0}</small></span></a>`;
+const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><span class="t">${esc(w.title)}</span><span class="m au">${avHtml(w)}<span class="aw"><b>${esc(w.display_name || "Muallif")}</b>${w.cred ? `<em class="cr">${esc(w.cred)}</em>` : ""}</span><small>👁 ${w.views || 0}</small></span></a>`;
 
 export async function handleLibrary(request, env, url) {
   const p = url.pathname;
@@ -246,7 +268,7 @@ export async function handleLibrary(request, env, url) {
     const where = ["w.vis = 'public'"], args = [];
     if (k) { where.push("w.kind = ?"); args.push(k); }
     if (q) { where.push("w.title LIKE ?"); args.push(`%${q}%`); }
-    const rows = (await env.DB.prepare(`SELECT w.id, w.kind, w.title, w.views, u.display_name, u.akey, u.avatar_v FROM works w JOIN users u ON u.id = w.user_id WHERE ${where.join(" AND ")} ORDER BY w.views DESC, w.id DESC LIMIT 60`).bind(...args).all()).results;
+    const rows = (await env.DB.prepare(`SELECT w.id, w.kind, w.title, w.views, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE ${where.join(" AND ")} ORDER BY w.views DESC, w.id DESC LIMIT 60`).bind(...args).all()).results;
     const tabs = [`<a href="/katalog${q ? `?q=${encodeURIComponent(q)}` : ""}" class="${k ? "" : "on"}">Hammasi</a>`,
       ...KIND_ORDER.map(x => `<a href="/katalog?k=${x}${q ? `&q=${encodeURIComponent(q)}` : ""}" class="${k === x ? "on" : ""}">${KINDS[x].icon} ${esc(KINDS[x].label)}</a>`)].join("");
     return page("Kutubxona", `${hubTabs("lib", "/katalog")}<h1>Ommaviy materiallar</h1><p class="mut">O'qituvchilar ulashgan o'yinlar, prezentatsiyalar va boshqa materiallar. O'ynash va ko'rish bepul.</p>
@@ -262,19 +284,19 @@ export async function handleLibrary(request, env, url) {
   }
   m = p.match(/^\/m\/([0-9a-f]{12})$/);
   if (m) {
-    const a = await env.DB.prepare("SELECT id, display_name, akey, avatar_v, bio, joined FROM users WHERE akey = ?").bind(m[1]).first();
+    const a = await env.DB.prepare("SELECT id, display_name, akey, avatar_v, bio, joined, cred FROM users WHERE akey = ?").bind(m[1]).first();
     if (!a?.display_name) return page("Topilmadi", `<div class="empty">Muallif topilmadi.</div>`, { status: 404 });
     const rows = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, ? AS display_name, ? AS akey, ? AS avatar_v FROM works w WHERE w.user_id = ? AND w.vis = 'public' ORDER BY w.id DESC LIMIT 100").bind(a.display_name, a.akey, a.avatar_v || 0, a.id).all()).results;
     const views = rows.reduce((s, r) => s + (r.views || 0), 0), kinds = new Set(rows.map(r => r.kind)).size;
     return page(a.display_name, `<style>.ap{display:flex;gap:20px;align-items:center;background:linear-gradient(120deg,#eef1ff,#f4ecff);border-radius:28px;padding:24px;margin:8px 0 22px}.ap .avi{width:110px;height:110px;border-radius:32px;font-size:46px;box-shadow:0 20px 40px -20px rgba(58,91,255,.8);border:4px solid #fff}
 .ap h1{margin:0}.ap p{margin:6px 0 0;color:#3b4766;max-width:560px}.aps{display:flex;gap:18px;margin-top:12px;flex-wrap:wrap}.aps span{background:#fff;border-radius:14px;padding:8px 14px;font-weight:700;font-size:14px}.aps b{font:900 18px Nunito,sans-serif;color:var(--acc)}
 @media(max-width:600px){.ap{flex-direction:column;text-align:center}.aps{justify-content:center}}</style>
-<div class="ap">${avHtml(a)}<div><span class="mut" style="font-weight:800;font-size:13px">👤 MUALLIF</span><h1>${esc(a.display_name)}</h1>${a.bio ? `<p>${esc(a.bio)}</p>` : ""}<div class="aps"><span><b>${rows.length}</b> material</span><span><b>${views}</b> ko'rish</span><span><b>${kinds}</b> xil tur</span></div></div></div>
+<div class="ap">${avHtml(a)}<div><span class="mut" style="font-weight:800;font-size:13px">👤 MUALLIF</span><h1>${esc(a.display_name)}</h1>${a.cred ? `<p class="crd">🏫 ${esc(a.cred)}</p>` : ""}${a.bio ? `<p>${esc(a.bio)}</p>` : ""}<div class="aps"><span><b>${rows.length}</b> material</span><span><b>${views}</b> ko'rish</span><span><b>${kinds}</b> xil tur</span></div></div></div>
 <h2 style="text-align:left;font-size:22px">Ommaviy materiallari</h2>${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>` : `<div class="empty">Ommaviy material yo'q.</div>`}`, { desc: a.bio || `${a.display_name} — EdCore muallifi` });
   }
   m = p.match(/^\/w\/(\d+)(\/(fayl|oyin|jonli))?$/);
   if (m) {
-    const w = await env.DB.prepare("SELECT w.*, u.display_name, u.akey, u.avatar_v FROM works w JOIN users u ON u.id = w.user_id WHERE w.id = ?").bind(Number(m[1])).first();
+    const w = await env.DB.prepare("SELECT w.*, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.id = ?").bind(Number(m[1])).first();
     const tok = url.searchParams.get("t") || "";
     const mine = w && (await sessionFrom(env, request))?.id === w.user_id; // egasi o'z maxfiy ishini ham ochadi
     const ok = w && (mine || w.vis === "public" || (w.vis === "link" && tok === await workToken(env, w.id)));
@@ -295,7 +317,7 @@ export async function handleLibrary(request, env, url) {
       const r = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${f.result.file_path}`);
       const name = String(w.file_name || "fayl").replace(/[^\p{L}\p{N} ._-]/gu, "");
       if (m[3] === "oyin" && w.vis === "public" && w.display_name) { // ommaviy o'yinda muallif nomi burchakda ko'rinadi
-        const badge = `<div style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;white-space:nowrap;background:rgba(255,255,255,.92);color:#1b2240;font:700 13px/1.2 system-ui,sans-serif;padding:6px 12px;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.18);pointer-events:none">👤 Muallif: ${esc(w.display_name)}</div>`;
+        const badge = `<div style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;white-space:nowrap;background:rgba(255,255,255,.92);color:#1b2240;font:700 13px/1.2 system-ui,sans-serif;padding:6px 12px;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.18);pointer-events:none">👤 Muallif: ${esc(w.display_name)}${w.cred ? ` · ${esc(w.cred)}` : ""}</div>`;
         const html = (await r.text()).replace(/<\/body>(?![\s\S]*<\/body>)/i, badge + "</body>");
         return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=600" } });
       }
@@ -307,7 +329,7 @@ export async function handleLibrary(request, env, url) {
     const isGame = w.kind === "oyin" && /\.html?$/i.test(w.file_name || "");
     const author = w.display_name ? (w.vis === "public" && w.akey ? `<a href="/m/${w.akey}">${esc(w.display_name)}</a>` : esc(w.display_name)) : "Muallif";
     const nAuth = w.vis === "public" && w.akey ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM works WHERE user_id = ? AND vis = 'public'").bind(w.user_id).first())?.n || 0 : 0;
-    const aCard = w.display_name ? `<${w.vis === "public" && w.akey ? `a href="/m/${w.akey}"` : "div"} class="wa">${avHtml(w)}<span><small>Muallif</small><b>${esc(w.display_name)}</b></span>${nAuth ? `<em>${nAuth} ta material →</em>` : ""}</${w.vis === "public" && w.akey ? "a" : "div"}>` : "";
+    const aCard = w.display_name ? `<${w.vis === "public" && w.akey ? `a href="/m/${w.akey}"` : "div"} class="wa">${avHtml(w)}<span><small>Muallif</small><b>${esc(w.display_name)}</b>${w.cred ? `<small class="crd">🏫 ${esc(w.cred)}</small>` : ""}</span>${nAuth ? `<em>${nAuth} ta material →</em>` : ""}</${w.vis === "public" && w.akey ? "a" : "div"}>` : "";
     return page(w.title, `<div class="box"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><h1>${esc(w.title)}</h1>
 ${aCard}<p class="mut">${aCard ? "" : `Muallif: ${author} · `}📅 ${esc(String(w.created || "").slice(0, 10))} · 👁 ${(w.views || 0) + 1}</p>
 ${full ? `<div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}${env.LIVE && w.data && ["oyin", "test"].includes(w.kind) ? `<form method="post" action="/w/${w.id}/jonli${qs}" style="margin:0"><button class="btn alt">🔴 Sinf bilan jonli (telefondan)</button></form>` : ""}<a class="btn ${isGame ? "alt" : ""}" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a></div>${mine && w.vis === "public" ? `<p class="mut" style="font-size:13px;margin:10px 0 0">👁 Boshqalar bu materialning faqat shablonini (tuzilmasini) ko'radi.</p>` : ""}</div>

@@ -19,7 +19,7 @@ export async function ensureNews(env) {
 }
 export const ensureReviews = env => env.DB.prepare("CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER UNIQUE, rating INTEGER, text TEXT, created TEXT, approved INTEGER DEFAULT 0)").run();
 export async function approvedReviews(env, n = 6) {
-  try { await ensureReviews(env); return (await env.DB.prepare("SELECT r.rating, r.text, u.display_name, u.bio, u.akey, u.avatar_v FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.approved = 1 ORDER BY r.id DESC LIMIT ?").bind(n).all()).results || []; }
+  try { await ensureReviews(env); return (await env.DB.prepare("SELECT r.rating, r.text, u.display_name, COALESCE(u.cred, u.bio) AS bio, u.akey, u.avatar_v FROM reviews r JOIN users u ON u.id = r.user_id WHERE r.approved = 1 ORDER BY r.id DESC LIMIT ?").bind(n).all()).results || []; }
   catch { return []; }
 }
 export async function latestNews(env, n = 3) {

@@ -2,7 +2,7 @@
 // kabinet (hujjatlarim, balans va to'lov, profil).
 // Maxfiylik: cookie'da faqat imzolangan foydalanuvchi raqami; sahifalarda Telegram ID/username ko'rsatilmaydi.
 import { getUser, KINDS, packages, som, cardAmount, pkgName, planActive, planUntilText } from "./db.js";
-import { page, esc, VIS, workUrl, authorKey, avHtml, ensureAvatars } from "./library.js";
+import { page, esc, VIS, workUrl, authorKey, avHtml, ensureAvatars, ROLES, ORG_TYPES, REGIONS, credLine } from "./library.js";
 import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
 import { homePage, servicePage, SERVICES, samplesPage } from "./home.js";
@@ -192,6 +192,7 @@ const KB_CSS = `.kb{display:grid;grid-template-columns:260px 1fr;gap:26px;align-
 .sts{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:12px}.sts .box{margin:0}.st{text-align:center;display:flex;flex-direction:column;justify-content:center}.st span{font-size:24px}.st b{font:900 28px Nunito,sans-serif}.st small{color:var(--mut);font-weight:600}
 .pb small{font-weight:800;color:var(--mut)}.pb b{display:block;font:900 24px Nunito,sans-serif;margin:2px 0 8px}.pb i{display:block;height:10px;border-radius:10px;background:#eef1fb;overflow:hidden}.pb em{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#ffc53d,#ff8a00)}.pb p{margin:8px 0 0;font-size:13px}
 .kh{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px;font:900 19px Nunito,sans-serif}.kh a{font-size:14px;color:var(--acc);text-decoration:none}
+.pro{border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;margin:6px 0 12px}.pro legend{font-weight:800;padding:0 6px}.pr2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pr2>*{min-width:0}.pr2 label{display:grid;gap:4px;font-weight:700;font-size:13.5px}.pr2 select,.pr2 input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff}.crd{color:#12855a}@media(max-width:760px){.pr2{grid-template-columns:1fr}}
 .qk{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.qk.qs{grid-template-columns:repeat(3,1fr);max-width:520px}.qk .qe{font-style:normal;font-size:38px;width:56px;height:56px;display:grid;place-items:center;background:#f3f6ff;border-radius:16px}
 .dk{background:linear-gradient(135deg,#1f2d5c,#3a5bff);color:#fff;border-radius:22px;padding:18px;margin:14px 0 6px}.dkh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.dkh h3{margin:0;color:#fff;font:900 20px Nunito,sans-serif}.dkh p{margin:4px 0 0;opacity:.85;font-size:14px}.dkh .btn{background:#fff;color:#1f2d5c;flex:none}
 .dkg{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin-top:14px}.dkg a{text-decoration:none;color:#fff;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 2px;display:grid;place-items:center}.dkg a:hover{background:rgba(255,255,255,.26)}.dkg b{font:900 19px Nunito,sans-serif;line-height:1}.dkg small{font-size:10.5px;opacity:.8}
@@ -304,9 +305,17 @@ async function kabinet(request, env, url, from, me) {
       const name = String(fd.get("name") || "").replace(/\s+/g, " ").trim(), bio = String(fd.get("bio") || "").replace(/\s+/g, " ").trim().slice(0, 160);
       if (name.length < 3 || name.length > 40 || /https?:|@|\d{5,}/.test(name)) err = "Ism 3–40 harfdan iborat bo'lsin, havola, @username yoki telefon raqamisiz.";
       else if (/https?:|www\.|@|\+?\d[\d\s-]{7,}/.test(bio)) err = "«Men haqimda» qismida havola, @username yoki telefon raqami bo'lmasin.";
-      else { await env.DB.prepare("UPDATE users SET display_name = ?, bio = ?, akey = ? WHERE id = ?").bind(name, bio || null, await authorKey(env, from.id), from.id).run(); return redirect(next === "/kabinet" ? "/kabinet?t=profil&ok=1" : next); }
+      else {
+        const pick = (v, list) => list.includes(String(v || "")) ? String(v) : "";
+        const txt = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+        const pf = { role: pick(fd.get("role"), ROLES), org_type: pick(fd.get("org_type"), ORG_TYPES), org_name: txt(fd.get("org_name"), 60), region: pick(fd.get("region"), REGIONS), subject: txt(fd.get("subject"), 40) };
+        if (/https?:|www\.|@|\+?\d[\d\s-]{7,}/.test(pf.org_name + " " + pf.subject)) err = "Ish joyi va fan maydonlarida havola, @username yoki telefon raqami bo'lmasin.";
+        else { await env.DB.prepare("UPDATE users SET display_name = ?, bio = ?, akey = ?, role = ?, org_type = ?, org_name = ?, region = ?, subject = ?, cred = ? WHERE id = ?").bind(name, bio || null, await authorKey(env, from.id), pf.role || null, pf.org_type || null, pf.org_name || null, pf.region || null, pf.subject || null, credLine(pf) || null, from.id).run(); return redirect(next === "/kabinet" ? "/kabinet?t=profil&ok=1" : next); }
+      }
     }
     const ids = (await env.DB.prepare("SELECT provider FROM identities WHERE user_id = ?").bind(from.id).all()).results.map(r => r.provider);
+    const pr = await env.DB.prepare("SELECT role, org_type, org_name, region, subject, cred FROM users WHERE id = ?").bind(from.id).first() || {};
+    const sel = (n, list, v, ph) => `<select name="${n}"><option value="">${ph}</option>${list.map(x => `<option${x === v ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
     const ways = [...(isWebId(from.id) ? [] : ["Telegram"]), ...(ids.includes("google") ? ["Google"] : []), ...(ids.includes("phone") ? ["Telefon raqam"] : [])];
     const nW = (await env.DB.prepare("SELECT COUNT(*) AS n FROM works WHERE user_id = ?").bind(from.id).first())?.n || 0;
     return kpage("Profil", "profil", `<div class="pgrid">
@@ -316,8 +325,15 @@ async function kabinet(request, env, url, from, me) {
 ${err ? `<p class="err">${esc(err)}</p>` : ""}<form method="post" class="pff" action="/kabinet?t=profil&next=${encodeURIComponent(next)}">
 <label>✏️ Muallif ismi<input name="name" required minlength="3" maxlength="40" value="${esc(me?.display_name || me?.name || "")}" placeholder="Masalan: Mohinur Karimova"></label>
 <label>💬 Men haqimda <small class="mut">(ixtiyoriy, 160 belgi)</small><textarea name="bio" maxlength="160" rows="3" placeholder="Masalan: Tarix fani o'qituvchisi, 10 yillik tajriba">${esc(me?.bio || "")}</textarea></label>
+<fieldset class="pro"><legend>🏫 Kasbingiz va ish joyingiz <small class="mut">(ixtiyoriy)</small></legend>
+<p class="mut" style="margin:0 0 10px;font-size:13.5px">To'ldirsangiz, ommaviy materiallaringizda ismingiz ostida chiqadi — masalan: <b>«Tarix o'qituvchisi · 45-maktab, Toshkent sh.»</b>. Bu ishonch uyg'otadi.</p>
+<div class="pr2"><label>Kim sifatida<span>${sel("role", ROLES, pr.role, "Tanlang")}</span></label><label>Fan<input name="subject" maxlength="40" list="fanl" value="${esc(pr.subject || "")}" placeholder="Masalan: Tarix"></label>
+<label>Muassasa turi<span>${sel("org_type", ORG_TYPES, pr.org_type, "Tanlang")}</span></label><label>Muassasa nomi<input name="org_name" maxlength="60" value="${esc(pr.org_name || "")}" placeholder="Masalan: 45-maktab yoki «Ziyo» o'quv markazi"></label>
+<label>Hudud<span>${sel("region", REGIONS, pr.region, "Tanlang")}</span></label></div>
+<datalist id="fanl">${["Tarix", "Ona tili va adabiyot", "Matematika", "Fizika", "Kimyo", "Biologiya", "Geografiya", "Ingliz tili", "Rus tili", "Informatika", "Huquq", "Tarbiya", "Boshlang'ich ta'lim", "Musiqa", "Tasviriy san'at", "Jismoniy tarbiya", "Texnologiya"].map(x => `<option value="${x}">`).join("")}</datalist>
+<p class="mut" id="crp" style="margin:10px 0 0;font-size:13.5px">${pr.cred ? `Ko'rinishi: <b class="crd">🏫 ${esc(pr.cred)}</b>` : ""}</p></fieldset>
 <button class="btn">💾 Saqlash</button></form>
-<p class="mut" style="font-size:13px">🔐 Telefon, email va Telegram ma'lumotlaringiz hech kimga ko'rsatilmaydi. Ommaviy sahifangizda faqat rasm, ism va «Men haqimda» chiqadi.</p>
+<p class="mut" style="font-size:13px">🔐 Telefon, email va Telegram ma'lumotlaringiz hech kimga ko'rsatilmaydi. Ommaviy sahifangizda faqat rasm, ism, kasb va ish joyi hamda «Men haqimda» chiqadi.</p>
 ${me?.akey && me?.display_name ? `<div class="pub"><span>🌍 Ommaviy sahifangiz</span><a href="/m/${me.akey}" target="_blank">edcore.uz/m/${me.akey}</a><button type="button" class="btn sm gry" onclick="navigator.clipboard.writeText(location.origin+'/m/${me.akey}');this.textContent='✅ Nusxalandi'">📋 Nusxalash</button></div>` : ""}</div>
 <script>
 const avf=document.getElementById('avf'),avm=document.getElementById('avm');

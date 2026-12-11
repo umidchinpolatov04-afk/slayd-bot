@@ -197,7 +197,7 @@ const gameView = `<div class="gview" style="background-image:url(/art/arqon/bg.j
 // ---------------- Bosh sahifa ----------------
 export async function homePage(env, me) {
   const st = await stats(env);
-  const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name, u.akey, u.avatar_v FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 6").all()).results;
+  const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 6").all()).results;
   const games = Object.values(GAMES).map(g => `<span>${g.icon} ${esc(g.label)}</span>`).join("");
   const minPkg = Math.min(...packages(env).filter(p => p.som).map(p => p.som));
   const news = await latestNews(env, 1), revs = await approvedReviews(env, 6);
