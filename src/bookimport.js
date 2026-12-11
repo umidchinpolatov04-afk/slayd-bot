@@ -160,15 +160,18 @@ export class BookFlow extends WorkflowEntrypoint {
       if (haveText) textPages = haveText;
       if (textPages < 5) { // skanerlangan (rasm) PDF — Gemini o'qiydi (OCR)
         const up = await step.do("ocr yuklash", ONE, async () => {
-          const key = geminiKeys(env)[0]; if (!key) return null;
+          // Gemini OCR faqat admin ruxsat bersa (kv ocr:gemini = 1) — limitni tejash uchun sukut bo'yicha o'chiq
+          const on = (await env.DB.prepare("SELECT v FROM kv WHERE k = 'ocr:gemini'").first().catch(() => null))?.v === "1";
+          const key = on ? geminiKeys(env)[0] : null; if (!key) return null;
           await status("🔎 Darslik skanerlangan ekan — sun'iy intellekt betlarni o'qiyapti…");
           return { key, part: await geminiUpload(await pdfBytes(env, p.book), "application/pdf", `${name}.pdf`, key) };
         });
-        if (!up) { await step.do("skaner", async () => { await finish(env, p, `⚠️ ${name}: darslik skanerlangan (rasm), uni o'qish uchun GEMINI_KEY kerak. Mavzularni «✏️ Mundarijani tuzatish» orqali kiriting.`, "done"); return true; }); return; }
+        if (!up) { await step.do("skaner", async () => { await finish(env, p, `⚠️ ${name}: darslik skanerlangan (rasm) — fayl saytga qo'yildi, betlarini ko'rish mumkin. Mavzular va betlarni admin paneldagi «✏️ Mundarijani tuzatish» orqali kiriting.`, "done"); return true; }); return; }
         textPages = 0;
         for (let from = 1; from <= pages; from += OCR_STEP) {
           const to = Math.min(pages, from + OCR_STEP - 1);
           textPages += await step.do(`ocr ${from}`, ONE, async () => {
+            if ((await env.DB.prepare("SELECT v FROM kv WHERE k = 'ocr:gemini'").first().catch(() => null))?.v !== "1") return 0; // o'chirilgan bo'lsa — to'xtaydi
             await status(`🔎 Skanerlangan betlar o'qilmoqda: ${to} / ${pages}`);
             const d = await llmJson(env, { parts: [up.part], key: up.key, maxTokens: 32000, prompt: `Bu PDF — skanerlangan maktab darsligi (o'zbek tilida). PDF ning ${from}-sahifasidan ${to}-sahifasigacha (PDF dagi tartib raqami bo'yicha, 1 dan boshlab sanaladi) har bir sahifadagi matnni O'ZGARTIRMASDAN, so'zma-so'z ko'chirib ber. Sarlavhalar, paragraf raqamlari (§), mundarija qatorlari va bet raqamlarini ham yoz; rasmlarni tasvirlama. Bo'sh sahifa bo'lsa text "" bo'lsin.
 JSON: {"pages":[{"page":${from},"text":"..."}]}` });
