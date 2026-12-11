@@ -166,7 +166,7 @@ export class BookFlow extends WorkflowEntrypoint {
           await status("🔎 Darslik skanerlangan ekan — sun'iy intellekt betlarni o'qiyapti…");
           return { key, part: await geminiUpload(await pdfBytes(env, p.book), "application/pdf", `${name}.pdf`, key) };
         });
-        if (!up) { await step.do("skaner", async () => { await finish(env, p, `⚠️ ${name}: darslik skanerlangan (rasm) — fayl saytga qo'yildi, betlarini ko'rish mumkin. Mavzular va betlarni admin paneldagi «✏️ Mundarijani tuzatish» orqali kiriting.`, "done"); return true; }); return; }
+        if (!up) { await step.do("skaner", async () => { await finish(env, p, `⚠️ ${name}: bu PDF skanerlangan (betlari rasm), undan matn olinmaydi. Fayl saytga qo'yildi, betlari ko'rinadi, lekin mavzular avtomatik chiqmaydi.\n\n👉 Shu darslikning MATNLI nusxasini toping va botga forward qiling — eski nusxa avtomatik almashtiriladi va mavzular o'zi ajratiladi.\n\nQanday bilish mumkin: PDF ni ochib, biror so'zni bosib turing — matn belgilansa (nusxalash chiqsa), u matnli; belgilanmasa — skanerlangan.`, "done"); return true; }); return; }
         textPages = 0;
         for (let from = 1; from <= pages; from += OCR_STEP) {
           const to = Math.min(pages, from + OCR_STEP - 1);
