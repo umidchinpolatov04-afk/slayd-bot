@@ -19,7 +19,7 @@ export const CREATOR_CSS = `.mzb2{background:#eef6ff;border:1.5px solid #bcd6ff;
 .gm{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .gm button{border:2px solid var(--line);border-radius:12px;background:#fff;padding:10px;cursor:pointer;font:inherit;text-align:left}
 .gm button.on{border-color:var(--acc);box-shadow:0 0 0 3px #e0e7ff}.gm b{display:block;font-size:14px}.gm small{color:var(--mut);font-size:12px;line-height:1.35;display:block;margin-top:3px}
-.tg{display:flex;gap:14px;flex-wrap:wrap}.tg label{display:flex;gap:7px;align-items:center;font-size:15px;cursor:pointer}
+.tg{display:flex;gap:14px;flex-wrap:wrap}.tip2{margin:10px 0 0;background:#fff8e6;border:1px solid #ffe2a8;border-radius:12px;padding:9px 12px;font-size:14px;color:#7a5200}.tg label{display:flex;gap:7px;align-items:center;font-size:15px;cursor:pointer}
 .sum{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px dashed var(--line)}
 .sum .pr{font-size:15px}.sum .pr b{font-size:20px}
 .job{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
@@ -50,9 +50,9 @@ function draw(){
   if(!Object.keys(st.opts).length)st.opts={...(K(st.kind).defaults||{})};
   let h='';const k=st.kind;
   if(k==='pres'){
-    h+=chips('count',[[18,'18 slayd'],[20,'20 slayd'],[25,'25 slayd'],[30,'30 slayd']],'📑 Slaydlar soni');
+    if(![12,18,20].includes(st.opts.count))st.opts.count=18;h+=chips('count',[[12,'12 slayd'],[18,'18 slayd'],[20,'20 slayd']],'📑 Slaydlar soni');
     h+='<div class="og"><b>🎨 Dizayn uslubi</b><div class="th">'+META.themes.map(t=>'<button type="button" data-k="theme" data-v="'+t.v+'" class="'+(String(st.opts.theme)===String(t.v)?'on':'')+'"><i>'+t.c.map(c=>'<s style="background:#'+String(c).replace('#','')+'"></s>').join('')+'</i>'+E(t.l)+'</button>').join('')+'</div></div>';
-    h+='<div class="og"><b>➕ Qo‘shimcha</b><div class="tg"><label><input type="checkbox" data-t="quiz" '+(st.opts.quiz?'checked':'')+'> Oxirida test savollari</label><label><input type="checkbox" data-t="metod" '+(st.opts.metod?'checked':'')+'> 2 ta interfaol metod</label></div></div>';
+    h+='<div class="og"><b>➕ Qo‘shimcha (ixtiyoriy)</b><div class="tg"><label><input type="checkbox" data-t="quiz" '+(st.opts.quiz?'checked':'')+'> 🧪 Oxirida test savollari</label><label><input type="checkbox" data-t="metod" '+(st.opts.metod?'checked':'')+'> 🧩 2 ta interfaol metod</label></div>'+(!st.opts.quiz||!st.opts.metod?'<p class="tip2">💡 Taklif: '+[!st.opts.quiz&&'oxiriga test savollari',!st.opts.metod&&'2 ta interfaol metod'].filter(Boolean).join(' va ')+' qo‘shsangiz, dars to‘liqroq bo‘ladi.</p>':'')+'</div>';
   }else if(k==='oyin'){
     h+='<div class="og"><b>🎮 O‘yin turi</b><div class="gm">'+META.games.map(g=>'<button type="button" data-k="game" data-v="'+g.id+'" class="'+(st.opts.game===g.id?'on':'')+'"><b>'+g.icon+' '+E(g.label)+'</b><small>'+E(g.about||'')+'</small></button>').join('')+'</div></div>';
   }else if(META.sizes[k]){
@@ -72,7 +72,7 @@ function save(){st.topic=$('topic').value;try{sessionStorage.setItem('ec_draft',
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.kind){setKind(b.dataset.kind);return}
   if(b.dataset.k){const v=b.dataset.v;st.opts[b.dataset.k]=/^\\d+$/.test(v)?Number(v):v;draw()}});
-document.addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.t;if(t){st.opts[t]=e.target.checked;save()}});
+document.addEventListener('change',e=>{const t=e.target.dataset&&e.target.dataset.t;if(t){st.opts[t]=e.target.checked;save();if(t==='quiz'||t==='metod')draw()}});
 $('topic').addEventListener('input',save);
 $('go').onclick=async()=>{
   save();const c=K(st.kind).cost,topic=$('topic').value.trim();

@@ -103,7 +103,7 @@ const ASK_TOPIC = {
 };
 
 const DEFAULTS = {
-  pres: { count: 18, theme: Math.max(0, THEMES.findIndex(x => x.style === "dk")), lang: "uz", quiz: true, metod: true }, // standart: DK (ilmiy-ensiklopedik) uslub
+  pres: { count: 18, theme: Math.max(0, THEMES.findIndex(x => x.style === "dk")), lang: "uz", quiz: false, metod: false }, // standart: DK (ilmiy-ensiklopedik) uslub
   dars: { minutes: 45, lang: "uz" },
   mustaqil: { size: "std", lang: "uz" },
   kurs: { size: "std", lang: "uz" },
@@ -134,7 +134,7 @@ const mark = (on, label) => (on ? `✅ ${label}` : label);
 // Tanlangan sozlamalarning qisqa tavsifi: "10 slayd · Tarixiy dizayn · test bilan · O‘zbek"
 function summaryOf(d) {
   const o = d.opts, lang = LANGS[o.lang]?.label || "O‘zbek", parts = [];
-  if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test slaydi bilan" : "testsiz", o.metod !== false ? "kreativ metodlar bilan" : "metodlarsiz", o.illus ? "🎨 AI chizmalar" : "");
+  if (d.kind === "pres") parts.push(`${o.count} slayd`, `${THEMES[o.theme % THEMES.length].name} dizayn`, o.quiz ? "test savollari bilan" : "", o.metod ? "interfaol metodlar bilan" : "", o.illus ? "🎨 AI chizmalar" : "");
   if (d.kind === "oyin") { const g = GAMES[o.game] || GAMES.kim; parts.push(`${g.icon} ${g.label}`); if (o.game === "kim") parts.push(`${o.players} o'quvchi`); if (TEAM_GAMES.includes(o.game)) parts.push(`${o.teams} jamoa`); if (o.game === "mojiza") parts.push(`${o.mp} o'yinchi`); }
   if (d.kind === "dars") parts.push(`${o.minutes} daqiqa`);
   if (d.kind === "tarqatma") parts.push(o.format === "sheet" ? "📄 Ish varag'i" : `🃏 Rasmli kartochkalar · ${Number.isInteger(o.design) && CARD_DESIGNS[o.design] ? `${CARD_DESIGNS[o.design].icon} ${CARD_DESIGNS[o.design].name} dizayn` : "🎨 dizayn mavzuga qarab"}`);
@@ -166,11 +166,13 @@ function optionsView(env, d, nSources, info) {
       for (let i = 0; i < ids.length; i += 2)
         rows.push(ids.slice(i, i + 2).map(id => ({ text: mark(o.game === id, `${GAMES[id].icon} ${GAMES[id].label}`), callback_data: `c:game:${id}` })));
     }
+    if (d.kind === "pres") rows.push([12, 18, 20].map(n => ({ text: mark(o.count === n, `${n} slayd`), callback_data: `c:count:${n}` })), [{ text: o.quiz ? "✅ Test savollari" : "➕ Test savollari", callback_data: "c:quiz" }, { text: o.metod ? "✅ Interfaol metodlar" : "➕ Interfaol metodlar", callback_data: "c:metod" }]);
     rows.push(QUICK_LANGS.map(([key, label]) => ({ text: mark(o.lang === key, label), callback_data: `c:lang:${key}` })));
     rows.push([{ text: "🚀 Yasash", callback_data: "go" }], [{ text: "⚙️ Sozlamalarni o'zgartirish", callback_data: "adv" }]);
     if (NEEDS_TITUL.has(d.kind) && !hasInfo) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 Ismingiz va fan (ixtiyoriy)" : d.kind === "esse" ? "🧾 Ism va guruh (ixtiyoriy)" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
     rows.push([{ text: "❌ Bekor qilish", callback_data: "cancel" }]);
-    return { text: `${head}\n\nHammasi to'g'ri bo'lsa — «🚀 Yasash» ni bosing.`, reply_markup: { inline_keyboard: rows } };
+    const tip = d.kind === "pres" && (!o.quiz || !o.metod) ? `\n\n💡 Taklif: ${[!o.quiz && "oxiriga test savollari", !o.metod && "2 ta interfaol metod"].filter(Boolean).join(" va ")} qo'shsangiz, dars to'liqroq bo'ladi — «➕» tugmasini bosing.` : "";
+    return { text: `${head}${tip}\n\nHammasi to'g'ri bo'lsa — «🚀 Yasash» ni bosing.`, reply_markup: { inline_keyboard: rows } };
   }
   return fullOptions(env, d, head, info);
 }
@@ -178,7 +180,7 @@ function optionsView(env, d, nSources, info) {
 function fullOptions(env, d, head, info) {
   const k = KINDS[d.kind], o = d.opts, rows = [];
   if (d.kind === "pres") {
-    rows.push([18, 20, 25, 30].map(n => ({ text: mark(o.count === n, `${n} slayd`), callback_data: `c:count:${n}` })));
+    rows.push([12, 18, 20].map(n => ({ text: mark(o.count === n, `${n} slayd`), callback_data: `c:count:${n}` })));
     for (let i = 0; i < THEMES.length; i += 4)
       rows.push(THEMES.slice(i, i + 4).map((t, j) => ({ text: mark(o.theme === i + j, t.name), callback_data: `c:theme:${i + j}` })));
   } else if (d.kind === "oyin") {
@@ -207,7 +209,7 @@ function fullOptions(env, d, head, info) {
     rows.push(Object.entries(DOC_SIZES[d.kind]).map(([key, s]) => ({ text: mark(o.size === key, s.label), callback_data: `c:size:${key}` })));
   }
   rows.push(Object.entries(LANGS).map(([key, l]) => ({ text: mark(o.lang === key, l.label), callback_data: `c:lang:${key}` })));
-  if (d.kind === "pres") rows.push([{ text: mark(o.quiz, "Test slaydi"), callback_data: "c:quiz" }, { text: mark(o.metod !== false, "Kreativ metodlar"), callback_data: "c:metod" }]);
+  if (d.kind === "pres") rows.push([{ text: o.quiz ? "✅ Test savollari" : "➕ Test savollari", callback_data: "c:quiz" }, { text: o.metod ? "✅ Interfaol metodlar" : "➕ Interfaol metodlar", callback_data: "c:metod" }]);
   if (NEEDS_TITUL.has(d.kind)) rows.push([{ text: d.kind === "dars" || d.kind === "toplam" ? "🧾 O'qituvchi, fan, sinf" : d.kind === "esse" ? "🧾 Ism va guruh" : "🧾 Titul varaq ma'lumotlari", callback_data: "titul" }]);
   rows.push([{ text: "✅ Tayyor", callback_data: "adv" }]);
   return { text: `${head}\n\nKerakli sozlamalarni tanlang, so'ng «✅ Tayyor» ni bosing.`, reply_markup: { inline_keyboard: rows } };
@@ -1076,7 +1078,7 @@ ${env.PAY_LINK ? "1️⃣ «💳 To'lov qilish» tugmasini bosing" : "1️⃣ Ka
   if (data.startsWith("c:")) {
     const [, key, val] = data.split(":");
     if (key === "quiz") d.opts[key] = !d.opts[key];
-    else if (key === "metod") d.opts.metod = d.opts.metod === false;
+    else if (key === "metod") d.opts.metod = !d.opts.metod;
     else if (key === "illus") d.opts.illus = !d.opts.illus;
     else if (key === "lang" || key === "size" || key === "game" || key === "level" || key === "format") d.opts[key] = val;
     else d.opts[key] = Number(val);

@@ -93,11 +93,11 @@ const GEN = {
   pres: {
     async make(step, env, p, ctx, o, tag) {
       // Foydalanuvchi tanlagan son — JAMI slaydlar soni. Bosh/yakun, bo'lim va metod slaydlari ham shunga kiradi.
-      const total = Math.min(30, Math.max(10, Number(o.count) || 18));
-      const count = contentCount(total, o.metod !== false, !!o.quiz);
+      const total = [12, 18, 20].includes(Number(o.count)) ? Number(o.count) : Number(o.count) > 20 ? 20 : Number(o.count) && Number(o.count) < 15 ? 12 : 18;
+      const count = contentCount(total, !!o.metod, !!o.quiz);
       // Oxirgi prezentatsiyalarda ishlatilgan metodlar — yangisida takrorlanmasin (metodlar almashib turadi)
       let avoid = []; try { const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'recent:methods'").first(); avoid = JSON.parse(r?.v || "[]"); } catch {}
-      const args = { ...ctx, count, sections: secCount(total), notes: false, quiz: !!o.quiz, methods: o.metod !== false, illus: !!o.illus, avoid };
+      const args = { ...ctx, count, sections: secCount(total), notes: false, quiz: !!o.quiz, methods: !!o.metod, illus: !!o.illus, avoid };
       if (count <= 16) return step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda...", 8, 60, 70, () => makePresentationData(env, args)));
       // Katta prezentatsiya: ikki qism — har biri alohida qadam (har biriga o'z vaqt chegarasi)
       const d1 = await step.do(`${tag}matn 1`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (1/2)...", 8, 34, 60, () => makePresPart(env, args, 1)));
@@ -108,7 +108,7 @@ const GEN = {
       { const seen = new Set(), maxEx = 5; d.slides = d.slides.filter(sl => sl.layout !== "explain" || (!seen.has(sl.explain) && seen.add(sl.explain) && seen.size <= maxEx)); } // tushuntirish slaydlari — 5 ta, takrorlanmasin
       if (!d._tahlil) { mergeTahlil(d); d._tahlil = true; }
       if (!d._sec) { d.reja = (d.reja || []).map(x => typeof x === "string" ? { band: x } : x).filter(x => x?.band).slice(0, secCount(total) + 1); d._sec = true; } // bo'lim slaydlari yo'q — prezentatsiya reja bo'yicha boradi
-      if (o.metod !== false && !d._lesson) {
+      if (o.metod && !d._lesson) {
         d.interaktiv = (d.interaktiv || []).slice(0, 2); addLessonSlides(d); d._lesson = true;
         try {
           const used = d.interaktiv.map(m => String(m.nomi || "").replace(/[«»]|metodi/g, "").trim()).filter(Boolean);
@@ -131,7 +131,7 @@ const GEN = {
       await progress(env, p, "📦 PowerPoint fayli yig'ilmoqda...", 96, 5);
       const { bytes, count } = await buildPptx(d, { theme: o.theme || 0, lang, notes: false, quiz: !!o.quiz && d.quiz?.length });
       return { bytes, mime: PPTX_MIME, name: `${safeName(d.title || p.topic)}.pptx`, title: d.title || p.topic, n: count, drawn: d._stats?.drawn || 0,
-        caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.metod !== false && d._lesson ? " · kreativ metodlar bilan" : ""}${o.quiz && d.quiz?.length ? " · test bilan" : ""}${d._stats ? `\n🖼 ${d._stats.photos} ta rasm${d._stats.drawn ? ` (🎨 ${d._stats.drawn} ta AI chizma)` : ""} · 📈 ${d._stats.infographics} ta infografika` : ""}` };
+        caption: `✅ ${d.title}\n${count} ta slayd · ${THEMES[(o.theme || 0) % THEMES.length].name} dizayn${o.metod && d._lesson ? " · kreativ metodlar bilan" : ""}${o.quiz && d.quiz?.length ? " · test bilan" : ""}${d._stats ? `\n🖼 ${d._stats.photos} ta rasm${d._stats.drawn ? ` (🎨 ${d._stats.drawn} ta AI chizma)` : ""} · 📈 ${d._stats.infographics} ta infografika` : ""}` };
     },
   },
   doc: {
@@ -255,7 +255,7 @@ async function runOne(step, env, p, kind, ctx, o, tag = "") {
 
 // To'plam ichidagi har bir material uchun sozlamalar
 const bundleOpts = (sub, o) => ({
-  pres: { count: 18, theme: o.theme || 0, quiz: true }, dars: { minutes: o.minutes || 45 }, test: { count: 20, level: "mix", variants: 2 },
+  pres: { count: 18, theme: o.theme || 0, quiz: false, metod: false }, dars: { minutes: o.minutes || 45 }, test: { count: 20, level: "mix", variants: 2 },
   tarqatma: { format: "cards" }, oyin: { game: o.game || "bellashuv", players: 7, teams: 3, mp: 3 },
 }[sub]);
 
