@@ -213,6 +213,10 @@ async function finish(env, p, text, st) {
 export async function bookMaintenance(env) {
   if (!env.BOOKS || !env.ADMIN_ID) return;
   await ensureBooks(env);
+  // chala qolgan yuklashlar (3 soatdan eski, ready = 0) — joy egallamasin
+  const cut = new Date(Date.now() + 5 * 3600e3 - 3 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+  const stale = (await env.DB.prepare("SELECT id FROM tb_books WHERE ready = 0 AND created < ? LIMIT 5").bind(cut).all()).results || [];
+  for (const b of stale) await bookApi(env, "book_del", { id: b.id }).catch(() => {});
   const run = (await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_books WHERE redo = 2").first())?.c || 0;
   const rows = (await env.DB.prepare("SELECT id, cat FROM tb_books WHERE redo = 1 AND cat IS NOT NULL ORDER BY id LIMIT ?").bind(run ? 0 : 1).all()).results || [];
   for (const b of rows) {
