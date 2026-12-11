@@ -431,47 +431,51 @@ function pageOffset(pages) {
   const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
   return best && best[1] >= 5 ? Number(best[0]) : null;
 }
-function fixOcr(s) {
-  return String(s).replace(/\s*([’‘ʻ])\s*(?=\p{L})/gu, "$1").replace(/([«“„"])\s+/g, "$1").replace(/\s+([»”,;:?!])/g, "$1").replace(/(^|[\s.(«"“])([a-z])\s(?=[a-zʻ‘’']{2,}|[‘’ʻ'])/g, (m, a, b) => a + b.toUpperCase()).replace(/\s+/g, " ").trim();
-}
-const SKIP = /^(mundarija|so.?z\s?boshi|foydalanilgan|adabiyotlar|lug.?at|javoblar|ilova|izohli lug|test javob|shartli belgi)/i;
-const CHAP = /(\bbob\b|bo.?\s?li\s?m|раздел|глава)/i;
-export function parseToc(raw) {
-  // 1) qatorlarni tozalash, bet raqamisiz qatorlarni keyingisiga ulash
-  const L = String(raw).split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(l => l && !/^https?:|eduportal|^\d{1,3}$/.test(l) && !/^m ?u ?n ?d ?a ?r ?i ?j ?a$/i.test(l.replace(/\s/g, "") ? l : ""));
-  const rows = []; let buf = "";
-  const END = /^(.*?)(?:\s*[.…_·]{2,}\s*|\s{1,})(\d{1,3})$/;
-  for (const l of L) {
-    const flat = l.replace(/\s+/g, "").toLowerCase();
-    if (/^mundarija$/.test(flat)) continue;
-    if (/^[«“„"]/.test(l) && !buf && rows.length && !END.test(l)) { const pr = rows[rows.length - 1]; if (!pr.head) { pr.sub = (pr.sub ? pr.sub + " " : "") + l; continue; } }
-    if (!END.test(l) && /^([ivx]+\.?)?(bob|bo.?lim)|^[ivx]+\.?(bob|bo.?lim)/.test(flat.replace(/[^a-z‘'’]/g, ""))) { if (buf && buf.length > 14) rows.push({ text: buf, page: 0 }); buf = ""; rows.push({ text: l, page: 0, head: true }); continue; }
-    const cur = buf ? buf + " " + l : l;
-    const m = cur.match(END);
-    const isHead = !m && (CHAP.test(l) && /^[IVXLC0-9]+[\s.-]|\bbob\b/i.test(l) || (l === l.toUpperCase() && /\p{L}{3}/u.test(l) && l.length < 60 && !/\d+\s*[-–]?\s*(§|mavzu|dars)/i.test(l)));
-    if (m) { const hd = /^([ivx]+\.?)?\s*(bob|bo.?lim)/i.test(m[1].replace(/\s+/g, "")) ; rows.push({ text: m[1].replace(/[.…_·\s]+$/, ""), page: Number(m[2]), head: hd }); buf = ""; }
-    else if (isHead && !buf) rows.push({ text: l, page: 0, head: true });
-    else if (/[.…_]{4,}\s*$/.test(l)) { rows.push({ text: cur.replace(/[.…_·\s]+$/, ""), page: 0 }); buf = ""; } // bet raqamisiz (masalan kimyo)
-    else buf = cur;
+export function parseToc(text) {
+  const SKIP = /^(mundarija|so.?z\s?boshi|foydalanilgan|adabiyotlar|lug.?at|javoblar|ilova|respublika|ta.?lim markazi|test javob|shartli belgi)|atamalar izohi|izohli lug/i;
+  const LEADER = /[.…_]{3,}\s*([0-9Il]{1,3}|no)?\s*$/;
+  const TAILNUM = /\S\s{2,}(\d{1,3})\s*$/;
+  const CHAP = /(^|\s)(BOB|BO.?LI\s*M|QISM|БОБ|РАЗДЕЛ)(\s|\.|$)/i;
+  const clean = s => String(s).replace(/Ò/g, "T").replace(/ò/g, "t").replace(/\s+/g, " ").replace(/\s*([‘’ʻʼ'])\s*/g, "$1").replace(/(^|\s)0(?=[‘’ʻʼ'])/g, "$1O").replace(/“\s+/g, "“").replace(/\s+”/g, "”").replace(/\s+([,.:;!?])/g, "$1").replace(/\(\s+/g, "(").replace(/[.…_]{2,}.*$/, "").replace(/\s*-\s*$/, "").replace(/[\s*\\,;:.]+$/, "").replace(/(^|\.\s)(\p{Ll})\s(?=\p{Ll}{2})/gu, (m, a, c) => a + c.toUpperCase()).trim();
+  const pnum = t => { if (!t) return 0; const n = Number(String(t).replace(/[Il]/g, "1")); return n > 0 && n < 1000 ? n : 0; };
+  const upperish = s => { const L = s.replace(/[^\p{L}]/gu, ""); return L.length >= 4 && L.replace(/[^\p{Lu}]/gu, "").length / L.length > 0.8; };
+  const lines = String(text).split("\n").map(l => l.replace(/ /g, " ")).filter(l => l.trim());
+  const items = []; let chapter = "", buf = [], pendingChap = "", lastChap = false;
+  const descLine = l => /^\s*[“"«(]/.test(l) || /^\s*\p{Ll}/u.test(l) && !buf.length;
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i], l = raw.trim();
+    if (/^\d{1,3}$/.test(l) || /^m\s*u\s*n\s*d\s*a\s*r\s*i\s*j\s*a$/i.test(l.replace(/\s+/g, " ")) || /^[IVX]{1,4}$/.test(l)) continue;
+    const lead = l.match(LEADER), tail = !lead && raw.match(TAILNUM);
+    if (CHAP.test(l) || (!lead && upperish(l))) { // bob / bo'lim sarlavhasi
+      let c = clean(l.replace(LEADER, "").replace(/\s+(\d{1,3}|no|[Il]{1,3})\s*$/, "")).replace(/^(?![IVX]+[\s.])\S\s+(?=\p{Lu}[\p{Lu}‘’']{1})/u, "");
+      if (/^(BOB|BO.?LIM)$/i.test(c)) { pendingChap = c; continue; }
+      if (/BO.?LI\s*M/i.test(l) && !/BOB/i.test(l)) { buf = []; continue; } // bo'lim — bobdan yuqori daraja, bob nomi keyin keladi
+      chapter = clean(pendingChap ? `${pendingChap} ${c}` : (lastChap && chapter ? `${chapter} ${c}` : c)); pendingChap = ""; buf = []; lastChap = true; continue;
+    }
+    if (lead || tail) {
+      lastChap = false;
+      let part = lead ? l.slice(0, lead.index) : raw.slice(0, raw.length - tail[0].length + 1);
+      // oldingi qatorlar: tavsif (oldingi mavzuga) yoki sarlavha boshlanishi
+      const head = [];
+      for (const b of buf) { if (items.length && /^\s*[“"«(]/.test(b) && !head.length) items[items.length - 1].desc.push(b); else head.push(b); }
+      let title = clean([...head.filter(h => h.trim().length > 30 || /-\s*$/.test(h)), part].join(" ").replace(/(\p{L})-\s+(?=\p{Ll})/gu, "$1"));
+      buf = [];
+      let num = "";
+      const m = title.match(/^(§\s*\d{1,3}\.?|\d{1,3}\s*-\s*§\.?|\d{1,3}(?:\s*-\s*\d{1,3})?\s*-\s*(?:mavzu|dars)\s*[:.]?|\d{1,3}\s*[.)])\s*/i);
+      if (m) { num = m[1].replace(/\s+/g, "").replace(/[.:]$/, ""); title = title.slice(m[0].length).trim(); }
+      if (!title || SKIP.test(title)) continue;
+      const pp = pnum(lead ? lead[1] : tail[1]), pv = items[items.length - 1];
+      if (!num && pv && pv.num && pp && pv.pp === pp && title.length < 60) { pv.title = `${pv.title} ${title}`; continue; } // bo'lingan sarlavha davomi
+      items.push({ num, title, chapter, pp, desc: [] });
+      continue;
+    }
+    buf.push(l);
   }
-  // 2) mavzu / bob
-  const out = []; let chapter = "", prevHead = false;
-  for (const r of rows) {
-    let t = fixOcr(r.text) + (r.sub ? ". " + fixOcr(r.sub) : "");
-    const numM = t.match(/^((?:\d+\s*[-–]\s*)?\d+\s*[-–]?\s*(?:§|mavzu(?:lar)?|dars|-?mashg.ulot)\.?|§\s*\d+(?:\s*[-–]\s*\d+)?\.?|\d+(?:\s*[-–]\s*\d+)?\s*-?\s*§\.?|\d{1,3}\.)\s*:?\s*/i);
-    if (!numM && prevHead && t === t.toUpperCase() && /\p{L}{3}/u.test(t) && !/^(KIRISH|TAKRORLASH)/.test(t)) { chapter = (chapter + " " + t).slice(0, 160); prevHead = true; continue; }
-    const isChap = !numM && (CHAP.test(t) || r.head) && !/^(kirish|takrorlash)/i.test(t);
-    prevHead = isChap;
-    if (isChap) { if (/\bbob\b/i.test(t) || !/\bbob\b/i.test(chapter) || r.head) chapter = t.replace(/\s*[.…]+$/, ""); continue; }
-    if (SKIP.test(t)) continue;
-    let num = numM ? numM[1].replace(/\s+/g, "").replace(/[.:]$/, "") : "";
-    let title = numM ? t.slice(numM[0].length) : t;
-    title = title.replace(/^[.:\-–\s]+/, "").replace(/\s*[.…]+$/, "").trim();
-    if (!title || title.length < 2) continue;
-    if (/^\d+$/.test(num)) num = num; // "1." → "1"
-    out.push({ num: num.replace(/§(\d)/, "§$1"), title: title.slice(0, 200), chapter: chapter.slice(0, 160), pp: r.page });
-  }
-  return out;
+  // oxirgi mavzudan keyingi tavsif qatorlari
+  for (const b of buf) if (items.length && /^\s*[“"«(]/.test(b)) items[items.length - 1].desc.push(b);
+  const sent = c => c ? c.charAt(0) + c.slice(1).toLowerCase() : "";
+  for (const t of items) if (/^(eslang|takrorla(sh|ng)|matnli masalalar|masalalar yechish|o.?ylab ko.?ring|mashqlar|test(lar)?)\b/i.test(t.title) && t.chapter && !t.desc.length) t.title = `${t.title} (${sent(t.chapter.replace(/^[IVX]+\s*\.?\s*BOB\.?\s*/i, ""))})`;
+  return items.map(t => ({ num: t.num, title: (t.desc.length ? `${t.title}: ${clean(t.desc.join(" "))}` : t.title).slice(0, 200), chapter: t.chapter.slice(0, 160), pp: t.pp }));
 }
 
 async function tocTopics(env, pages) {
