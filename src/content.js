@@ -177,7 +177,7 @@ RASMLI INFOGRAFIKALAR (yangi, juda ko'rgazmali — mavzuga mos kelsa albatta ish
 - "map": HAQIQIY geografik xarita (davlat chegaralari, daryo, ko'llar avtomatik chiziladi) — "points": 3-8 ta {name — joy nomi, lat, lon — ANIQ geografik koordinatalar (o'nli kasr, masalan Samarqand: 39.65, 66.96), note — 2-6 so'z}, "routes": [[0,1],[1,2]] — yurish/savdo yo'llari (ixtiyoriy), "hudud": tarixiy davlat/hudud chegarasi — 6-14 ta [lon, lat] nuqtadan iborat ko'pburchak (ixtiyoriy, taxminiy), "hudud_nomi": shu hudud nomi, "highlight": hozirgi davlatlarning inglizcha nomlari (masalan ["Uzbekistan"]) — ajratib ko'rsatish uchun (ixtiyoriy). Yurishlar, savdo yo'llari, davlat hududi, shaharlar, geografik obyektlar.
 - "person": shaxs kartochkasi — "name", "years" ("1336–1405"), "role" (kim bo'lgan, 4-10 so'z), "facts": 3-4 ta {icon, text — 10-20 so'z}, "quote" (ixtiyoriy, haqiqiy iqtibos), "image_query" (shaxsning inglizcha Wikipedia nomi), "image_prompt". Mavzuda muhim shaxs bo'lsa 1-2 ta qo'sh.
 - "facts": «Bilasizmi?» kartochkalari — "items": 3-4 ta {icon, fact — qiziqarli, kam ma'lum fakt (12-25 so'z)}. Har prezentatsiyada 1 ta bo'lsin.
-Prezentatsiya ko‘rgazmali va rasmlarga boy bo‘lsin: rasmli slaydlar (image, hero, gallery, story, person) taxminan 45-50%, qolgani — sxema va infografika. BIRORTA SLAYD RASMSIZ BO‘LMAYDI: har bir slaydga (layout qanday bo‘lishidan qat’i nazar) "image_query" (rasm qidirish uchun aniq inglizcha nom: shaxs, obida, buyum, joy) va "image_prompt" (mavzuga mos rasm tavsifi, inglizcha) yoz — sxemali slaydlarda rasm yon tomonga qo‘yiladi. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
+Prezentatsiya ko‘rgazmali va rasmlarga boy bo‘lsin: rasmli slaydlar (image, hero, gallery, story, person) taxminan 45-50%, qolgani — sxema va infografika. O‘QILISHI (proyektorda orqa partadan ham o‘qilsin): bir slaydda jami 50 so‘zdan oshmasin, punkt 6-14 so‘z, sxema/infografika kataklarida 3-10 so‘z; uzun gap o‘rniga aniq fakt (sana, ism, joy). Kam matn = katta shrift. BIRORTA SLAYD RASMSIZ BO‘LMAYDI: har bir slaydga (layout qanday bo‘lishidan qat’i nazar) "image_query" (rasm qidirish uchun aniq inglizcha nom: shaxs, obida, buyum, joy) va "image_prompt" (mavzuga mos rasm tavsifi, inglizcha) yoz — sxemali slaydlarda rasm yon tomonga qo‘yiladi. Sxema/infografikalardan kamida 5 xilini ishlat (cluster, cycle, pyramid, venn, funnel, swot, stairs, rings, proscons, numbered, process, cause_effect, structure, timeline, stats, table, donut, hbar, chart); mavzuga eng mosini tanla, har safar boshqacha to'plam bo'lsin. Har bir prezentatsiyada kamida 1 ta "cluster" bo'lsin. Ishonchli sonli ma'lumot bo'lsa, "chart" (diagramma) ham qo'sh.
 «Xulosa» slaydi — layout "numbered", sarlavhasi "Xulosa", aynan 3 ta {name — asosiy xulosa (2-6 so'z), text — izohi (10-20 so'z)}.
 NISBAT QOIDASI (qat'iy): har ketma-ket 5 ta slaydda kamida 2 tasi rasmli (image, hero, gallery, quote) va kamida 2 tasi sxema/infografika bo'lsin; bir xil layout ketma-ket KELMASIN. Fanga mos infografikalarni ishlat (quyidagi FAN TUZILMASI) — tarixga xos "map", "person", "timeline" ni boshqa fanlarda faqat mavzuga haqiqatan mos bo'lsa qo'y. Raqamli ma'lumoti bor mavzularda "kpi", "ranking", "glass_bars", "trend", "percents" dan kamida 2 tasini ishlat; sanalar bo'lsa "milestones", jarayon bo'lsa "steps". Oddiy matnli ro'yxat o'rniga imkon qadar "roadmap", "snake", "hexagons", "petals", "arrows", "hub", "target", "tiles", "wordcloud" dan mosini tanla (prezentatsiyada kamida 3 xil sxema). Ishonchli sonli ma'lumot bo'lsa "chart"/"hbar"/"donut" — ular PowerPoint'da tahrirlanadigan haqiqiy diagramma bo'ladi.
 ${topic ? `MAVZUDAN CHETGA CHIQMA: prezentatsiya AYNAN «${topic}» haqida — mavzuning o'zi (voqealar, shaxslar, davr, hodisa, tushunchalar) yoritilsin; shu nomdagi muzey, tashkilot, kitob, film yoki bugungi kundagi muassasa haqida YOZMA. Reja, metod topshiriqlari va test savollari ham shu mavzuning asosiy mazmuni bo'yicha bo'lsin.
@@ -378,6 +378,51 @@ ${JSON.stringify(data)}`;
     if (nd?.slides?.length >= Math.max(3, data.slides.length - 2)) return nd;
   } catch (e) { /* muharrir ishlamasa — asl variant qoladi */ }
   return data;
+}
+
+// ---------------- Tez tekshiruv (muharrir) ----------------
+// Butun JSON qayta yozilmaydi — faqat tuzatishlar ro'yxati (tez). Manbadagi, lekin slaydlarda yo'q sana/nomlar ham topiladi.
+const deckText = d => JSON.stringify(d, (k, v) => (k.startsWith("_") || /image_|photo_|icons?$|illus|lat|lon/.test(k)) ? undefined : v);
+export function missingFacts(source, deck) {
+  const src = String(source || ""), txt = deckText(deck).toLowerCase();
+  const out = new Map();
+  for (const m of src.matchAll(/\b(\d{3,4})(?:\s*[-–]\s*\d{2,4})?\s*-?\s*yil/g)) if (!txt.includes(m[1])) out.set(m[1], (out.get(m[1]) || 0) + 1);
+  // Gap o'rtasida bosh harf bilan yozilgan, manbada ≥2 marta uchraydigan nomlar (shaxs, joy, sulola)
+  const cnt = new Map();
+  for (const m of src.matchAll(/(?<=[a-zʻʼ‘’'ʼ,]\s)([A-ZÀ-ÝО-ЯЎҚҒҲ][\p{L}ʻʼ‘’'-]{3,}(?:\s(?:ibn|ibni|bin|al-|ar-|as-|ad-|az-)?\s?[A-Z][\p{L}ʻʼ‘’'-]{2,})?)/gu)) cnt.set(m[1], (cnt.get(m[1]) || 0) + 1);
+  const norm = x => x.toLowerCase().replace(/[ʻʼ‘’'`]/g, "").slice(0, Math.max(4, x.length - 3)); // qo'shimchalarsiz o'zak
+  const deckN = txt.replace(/[ʻʼ‘’'`]/g, "");
+  for (const [w, c] of cnt) if (c >= 2 && !deckN.includes(norm(w))) out.set(w, c);
+  return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(x => x[0]);
+}
+export async function checkPresentation(env, data, { lang, parts = [], key, wiki }) {
+  const source = parts.filter(p => typeof p.text === "string").map(p => p.text).join("\n");
+  const miss = source.length > 300 ? missingFacts(source, data) : [];
+  const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia) ---\n${wiki}` }] : [];
+  const slim = data.slides.map((x, i) => ({ i, ...JSON.parse(deckText(x)) }));
+  const prompt = `Sen tajribali tarix/fan o'qituvchisi va muharrirsan. Quyida o'quv prezentatsiyasi slaydlari (JSON) berilgan.${parts.length ? " Yuqoridagi MANBA (darslik) bilan" : ref.length ? " Yuqoridagi ma'lumotnoma bilan" : ""} SINCHIKLAB solishtir va FAQAT XATOLARNI top:
+- noto'g'ri sana, ism, joy, poytaxt, raqam; slaydlar orasidagi ziddiyat (bir sana ikki joyda har xil);
+- noto'g'ri tasnif (masalan turkiy bo'lmagan sulolani «turkiy» deyish), ism imlosi (Ma'mun — «Ma'min» emas), ma'nosiz yoki buzuq so'zlar, imlo xatolari;
+${miss.length ? `- MANBADA BOR, lekin slaydlarda YO'Q nomlar/sanalar: ${miss.join(", ")}. Ulardan mavzu uchun MUHIMlarini mos slaydga qo'sh ("add").\n` : ""}Javob — faqat JSON: {"fixes":[{"i": slayd raqami (hammasida bo'lsa -1), "find": "xato matn (slayddagidek aynan)", "replace": "to'g'ri matn", "why": "qisqa sabab"}], "add":[{"i": slayd raqami, "text": "qo'shiladigan punkt (8-20 so'z, manbadan)"}]}
+Xato bo'lmasa — bo'sh ro'yxatlar. To'g'ri joyni «tuzatma». Uslubni o'zgartirma, faqat haqiqiy xatolar.
+${langRule(lang)}
+
+SLAYDLAR:
+${JSON.stringify({ title: data.title, slides: slim })}`;
+  let r; try { r = await llmJson(env, { prompt, parts: [...parts, ...ref], key, maxTokens: 4000 }); } catch (e) { console.log("check", e?.message); return { data, fixed: 0 }; }
+  let fixed = 0;
+  const repl = (o, f, t) => { if (!o || typeof o !== "object") return; for (const k of Object.keys(o)) { if (k.startsWith("_") || /image_|photo_/.test(k)) continue; const v = o[k]; if (typeof v === "string" && v.includes(f)) { o[k] = v.split(f).join(t); fixed++; } else if (v && typeof v === "object") repl(v, f, t); } };
+  for (const f of (r?.fixes || []).slice(0, 30)) {
+    const find = String(f?.find || ""), rep = String(f?.replace ?? "");
+    if (find.length < 2 || find === rep) continue;
+    if (Number(f.i) >= 0 && data.slides[f.i]) repl(data.slides[f.i], find, rep); else { repl(data.slides, find, rep); repl(data, find, rep); }
+  }
+  for (const a of (r?.add || []).slice(0, 8)) {
+    const s = data.slides[a?.i], t = String(a?.text || "").trim(); if (!s || t.length < 8) continue;
+    if (Array.isArray(s.bullets) && s.bullets.length < 5) { s.bullets.push(t); fixed++; }
+    else if (Array.isArray(s.facts) && s.facts.length < 4) { s.facts.push({ text: t }); fixed++; }
+  }
+  return { data, fixed };
 }
 
 // ---------------- Titul varaq ----------------

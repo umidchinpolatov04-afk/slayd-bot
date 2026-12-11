@@ -222,6 +222,7 @@ import { svgPng } from "./render.js";
 const IMAGE_LAYOUTS = new Set(["image", "quote", "hero", "story"]);
 // Matnli/sxemali slaydlar: rasm o'ng tomonga qo'yiladi, mazmun chap tomonga torayadi (birorta slayd rasmsiz qolmasin)
 const SIDE_LAYOUTS = new Set(["definition", "numbered", "proscons", "comparison", "stats", "kpi", "process", "stairs", "tiles", "milestones", "cases", "formula", "agenda", "closing", "question", "percents", "ranking", "wordcloud", "hexagons", "arrows", "before_after", "rings", "structure"]);
+const RELIG = /payg.ambar|rasululloh|muhammad \(s|s\.a\.v|alayhissalom|sahoba|imom (al-)?buxoriy|imom buxoriy|termiziy|moturidiy|naqshband|marg.inoniy|avliyo|prophet|messenger of god|companion of the prophet|al-bukhari|tirmidhi|maturidi|пророк/i;
 const SIDE_K = 0.63, SIDE_DENSE = new Set(["stairs", "cases", "process", "structure", "milestones", "tiles", "hexagons", "arrows", "comparison", "proscons"]);
 const sideK = l => SIDE_DENSE.has(l) ? 0.75 : SIDE_K;
 // Darslik (D1 dagi PDF) — tanlangan mavzu betlaridagi rasmlar
@@ -290,7 +291,16 @@ export async function attachImages(env, data, opts = {}) {
   const docPool = await sourceImages(env, opts.rows);
   let drawnLeft = Number(env.ILLUS_MAX) || 12;
   // slayd rasmi: aniq so'rov → havza → AI chizadi
-  const img = async (q, prompt, big, pq, alts = 0) => (await findImage(q, big, alts)) || (await stockPhoto(env, pq, big)) || (await drawImage(env, prompt ? `${prompt}${style ? `, ${style}` : ""}` : null, big));
+  // Tarix kabi fanlarda — namunadagidek yagona uslubdagi AI rasm birinchi (har xil fotolar aralashmasin); keyin Wikipedia/foto
+  const drawFirst = !!env?.AI && ["tarix", "tarix-jahon", "adabiyot", "tarbiya", "huquq", "geografiya"].includes(pickFan(data)) && !museum;
+  let drawBudget = Number(env.DRAW_MAX) || 16;
+  const img = async (q, prompt, big, pq, alts = 0, ctx = "") => {
+    const rel = RELIG.test(`${q || ""} ${prompt || ""} ${ctx}`); // payg'ambar va diniy allomalar tasvirlanmaydi
+    const p = prompt ? `${prompt}${rel ? ", architecture, manuscripts and landscape only, no people, no human figures, no faces" : ""}${style ? `, ${style}` : ""}` : null;
+    if (rel) return p ? await drawImage(env, p, big) : null;
+    if (drawFirst && p && drawBudget-- > 0) { const x = await drawImage(env, p, big); if (x) return x; }
+    return (await findImage(q, big, alts)) || (await stockPhoto(env, pq, big)) || (await drawImage(env, p, big));
+  };
   const png = async (fn, w = 1600, bg = "#" + th.light) => { try { const v = fn(); return v ? await svgPng(v.svg, w, bg) : null; } catch (e) { console.log("png", e?.message); return null; } };
   const icon3d = name => { const c = ICON3D[name]; return c && EMOJI3D[c] ? { bytes: b64ToBytes(EMOJI3D[c]), ext: "png", w: 128, h: 128 } : null; };
   const iconCache = new Map(), iconPng = (name, color) => { const t3 = icon3d(name); if (t3) return Promise.resolve(t3); const k = name + color; if (!iconCache.has(k)) iconCache.set(k, png(() => ({ svg: iconBadgeSvg(name, color) }), 160)); return iconCache.get(k); };
@@ -331,7 +341,7 @@ export async function attachImages(env, data, opts = {}) {
     if (SIDE_LAYOUTS.has(s.layout) && !s._img) { // matnli slaydga ham rasm — o'ng tomonda (darslik rasmi birinchi)
       const q = s.image_query || s.photo_query || (s.layout === "agenda" ? data.image_query : "") || `${s.title || ""} ${data.title || ""}`.trim();
       if (docPool.length) s._side = docPool.shift();
-      else jobs.push(img(q, s.image_prompt || `${s.title}, ${data.title}, detailed educational illustration`, false, s.photo_query || q).then(x => { s._side = x; }));
+      else jobs.push(img(q, s.image_prompt || `${s.title}, ${data.title}, detailed educational illustration`, false, s.photo_query || q, 0, s.title).then(x => { s._side = x; }));
     }
     if (s.layout === "image" && !(Array.isArray(s.icons) && s.icons.length)) s.icons = (s.bullets || []).map((b, i) => guessIcon(b, i));
     if (s.layout === "image" && Array.isArray(s.icons) && s.icons.length) {
@@ -347,7 +357,7 @@ export async function attachImages(env, data, opts = {}) {
     if (s.layout === "facts") { s._fallback = (s.items || []).map(x => x.fact || x.text || "");
       jobs.push((async () => { if (!(s.items || []).length) return; try { const v = await factCardsSvg(s.items, cols); s._img = await svgPng(v.svg, 1600, "#" + th.light); } catch (e) { console.log("facts satori", e?.message); s._img = await png(() => factsSvg(s.items, cols)); } })()); }
     if (s.layout === "person") { s._fallback = [s.name, s.years, s.role, ...(s.facts || []).map(f => f?.text || f)].filter(Boolean).map(String);
-      jobs.push((async () => { const ph = (await findImage(s.image_query, false)) || (await stockPhoto(env, s.photo_query, false)) || (await drawImage(env, s.image_prompt ? `${s.image_prompt}${style ? `, ${style}` : ""}` : null, false));
+      jobs.push((async () => { const ph = RELIG.test(`${s.name || ""} ${s.title || ""} ${s.role || ""}`) ? null : (await findImage(s.image_query, false)) || (await stockPhoto(env, s.photo_query, false)) || (await drawImage(env, s.image_prompt ? `${s.image_prompt}${style ? `, ${style}` : ""}` : null, false));
         s._ph = ph;
         try { const v = await personCardSvg(s, ph, cols); s._img = await svgPng(v.svg, 1600, "#" + th.light); } catch (e) { console.log("person satori", e?.message); }
       })()); }
@@ -450,7 +460,7 @@ function fitParas(paras, w, h, inset) {
   const wordOk = k => ps.every(p => { const avail = w - 2 * inset - (p.bullet ? 400050 : 0), lw = Math.max(0, ...String(p.t ?? "").split(/\s+/).map(x => x.length)); return lw * p.sz * k * 127 * charW(p) <= avail; });
   const fits = k => measure(ps, w, inset, k) <= h && wordOk(k);
   let k = 1;
-  if (!fits(1)) { let lo = 0.4, hi = 1; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; } k = lo; }
+  if (!fits(1)) { let lo = 0.5, hi = 1; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; } k = lo; }
   else if (h > 0.8 * 914400 && ps.every(p => p.sz <= BODY_MAX * BOOST) && measure(ps, w, inset, 1) < h * 0.5) {
     // bo'sh joy ko'p — matnni biroz kattalashtiramiz (eng katta qism GROW_CAP dan oshmaydi)
     const top = Math.max(...ps.map(p => p.sz));

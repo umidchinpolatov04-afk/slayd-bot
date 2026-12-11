@@ -6,7 +6,7 @@ import { tg, say, sendFile, DOCX_MIME, PPTX_MIME } from "./tg.js";
 import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES, getImage, addLessonSlides, addSections } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
-import { makeGameData, makePresentationData, makePresPart, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
+import { makeGameData, makePresentationData, makePresPart, checkPresentation, makePlan, sectionJobs, writeSection, assembleDoc, makeLessonPlan, assembleLessonPlan, LANGS,
   makeTest, assembleTest, makeEsse, assembleEsse, makeKonspekt, assembleKonspekt, makeTarqatma, assembleTarqatma, makeKartochka, assembleKartochka, TEST_LEVELS, editData, wikiFacts, webFacts } from "./content.js";
 import { spend, logFail, unlockUser, clearSources, KINDS, quota, addWork, BUNDLE, EDIT_COST, costOf, som, illusSom } from "./db.js";
 
@@ -98,10 +98,15 @@ const GEN = {
       // Oxirgi prezentatsiyalarda ishlatilgan metodlar — yangisida takrorlanmasin (metodlar almashib turadi)
       let avoid = []; try { const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'recent:methods'").first(); avoid = JSON.parse(r?.v || "[]"); } catch {}
       const args = { ...ctx, count, sections: secCount(total), notes: false, quiz: !!o.quiz, methods: !!o.metod, illus: !!o.illus, avoid };
-      if (count <= 16) return step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda...", 8, 60, 70, () => makePresentationData(env, args)));
-      // Katta prezentatsiya: ikki qism — har biri alohida qadam (har biriga o'z vaqt chegarasi)
-      const d1 = await step.do(`${tag}matn 1`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (1/2)...", 8, 34, 60, () => makePresPart(env, args, 1)));
-      return step.do(`${tag}matn 2`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (2/2)...", 34, 60, 60, () => makePresPart(env, args, 2, structuredClone(d1))));
+      let d;
+      if (count <= 16) d = await step.do(`${tag}matn`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda...", 8, 52, 70, () => makePresentationData(env, args)));
+      else { // Katta prezentatsiya: ikki qism — har biri alohida qadam (har biriga o'z vaqt chegarasi)
+        const d1 = await step.do(`${tag}matn 1`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (1/2)...", 8, 30, 60, () => makePresPart(env, args, 1)));
+        d = await step.do(`${tag}matn 2`, AI_STEP, () => tick(env, p, "📊 Slaydlar matni yozilmoqda (2/2)...", 30, 52, 60, () => makePresPart(env, args, 2, structuredClone(d1))));
+      }
+      // Muharrir: faktlar darslik bilan solishtiriladi, xatolar tuzatiladi, tushib qolgan muhim sana/nomlar qo'shiladi
+      return step.do(`${tag}tekshiruv`, { retries: { limit: 1, delay: "5 seconds" }, timeout: "3 minutes" }, () => tick(env, p, "🔎 Faktlar darslik bilan solishtirilmoqda...", 52, 60, 25,
+        async () => { const r = await checkPresentation(env, structuredClone(d), args); return r.data; }).catch(() => d));
     },
     async file(env, p, d, o, lang) {
       const total = Math.min(30, Math.max(10, Number(o.count) || 18));
