@@ -4,7 +4,7 @@ import { CATALOG } from "./catalog.js";
 // qolganlari uchun vaqtincha CSS/emoji grafika ko'rsatiladi.
 import { latestNews, approvedReviews } from "./admin.js";
 import { avHtml, previewHtml, PREVIEW_CSS } from "./library.js";
-import { page, esc } from "./library.js";
+import { page, esc, hubTabs } from "./library.js";
 import { KINDS, costOf, packages, som } from "./db.js";
 import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
@@ -201,33 +201,42 @@ export async function homePage(env, me) {
   const games = Object.values(GAMES).map(g => `<span>${g.icon} ${esc(g.label)}</span>`).join("");
   const minPkg = Math.min(...packages(env).filter(p => p.som).map(p => p.som));
   const news = await latestNews(env, 1), revs = await approvedReviews(env, 6);
+  let ready = []; try { ready = ((await env.DB.prepare("SELECT b.cat, b.title, b.cover, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS n FROM tb_books b WHERE b.ready = 1 AND b.cat IS NOT NULL ORDER BY CAST(b.sinf AS INTEGER), b.id").all()).results || []).filter(b => b.n > 0).slice(0, 12); } catch {}
   const M = meta(env), hx = c => (String(c).startsWith("#") ? "" : "#") + c;
   const pick = ["kim", "bellashuv", "charx", "poyga", "sirli", "arqon", "krossvord", "moslash"].filter(id => GAMES[id]);
   const gameTiles = pick.map(id => `<a class="gt" href="/oyinlar"><span>${GAMES[id].icon}</span><small>${esc(GAMES[id].label.replace(/\?$/, ""))}</small></a>`).join("");
   const themes = (M.themes || []).slice(0, 6).map(t => `<div class="dth"><i style="background:linear-gradient(135deg,${hx(t.c[0])} 0 45%,${hx(t.c[1])} 45% 62%,${hx(t.c[2])} 62%)"><em style="color:${hx(t.c[2])}">Aa</em></i><small>${esc(t.l)}</small></div>`).join("");
   const plans = packages(env).filter(p => p.items);
+  const floatEm = (em, label, href, pos, d) => `<a class="fc" href="${href}" style="${pos};animation-delay:${d}s"><span style="font-size:30px;line-height:1">${em}</span><b>${label}</b></a>`;
   const floatCard = (slug, label, pos, d) => `<a class="fc" href="/${slug}" style="${pos};animation-delay:${d}s">${art("ic-" + slug, label, SERVICES[slug].icon)}<b>${label}</b></a>`;
-  const body = `<style>${CREATOR_CSS}${HOME_CSS}${CANVA_CSS}</style>
-<div class="wrap"><section class="h2o"><div class="hl"><span class="badge">✨ O'qituvchi va talabalar uchun EdCore</span>
-<h1><span>Mavzuni yozing —</span><em>dars materiali tayyor</em></h1>
-<p class="l">Prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlari bir necha daqiqada.</p>
-<div class="cta"><a class="btn yel" href="${me ? "#yarat" : "/kirish?next=/yaratish"}">🎁 Bepul boshlash</a><a class="btn wht" href="/oyinlar">O'yinlarni ko'rish</a></div>
+  const body = `<style>${CREATOR_CSS}${HOME_CSS}${CANVA_CSS}
+.grd{background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px 20px}.gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}.gh h2{margin:0;text-align:left;font-size:clamp(20px,2.4vw,26px)}.gh a{color:var(--acc);font-weight:800;text-decoration:none;font-size:14px;white-space:nowrap}
+.gch{display:grid;grid-template-columns:repeat(11,1fr);gap:8px}.gch a{text-decoration:none;color:var(--ink);background:#f3f6ff;border-radius:16px;padding:12px 4px;display:grid;place-items:center;gap:0;transition:transform .15s,background .15s}.gch a:hover{background:#e2e9ff;transform:translateY(-2px)}.gch b{font:900 24px Nunito,sans-serif;line-height:1}.gch small{color:var(--mut);font-size:11.5px;font-weight:700}
+.gsub{margin:16px 0 8px;font-weight:800;font-size:14.5px}.rdy{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.rdy a{flex:none;width:132px;text-decoration:none;color:var(--ink);display:grid;gap:4px}.rdy img,.rdy span{width:100%;aspect-ratio:.72;object-fit:cover;border-radius:8px;box-shadow:0 10px 20px -14px rgba(0,0,0,.6);background:#eef1f8;display:grid;place-items:center;font-size:40px}.rdy b{font-size:13px;line-height:1.25}.rdy small{color:#12855a;font-weight:700;font-size:12px}
+@media(max-width:760px){.h2o .hr{display:none}.gch{grid-template-columns:repeat(6,1fr)}.gch a{padding:10px 2px}.gch b{font-size:20px}}</style>
+<div class="wrap"><section class="h2o"><div class="hl"><span class="badge">📚 1–11-sinf darsliklari asosida</span>
+<h1><span>Darslikdan mavzuni tanlang —</span><em>dars materiali tayyor</em></h1>
+<p class="l">Dars prezentatsiyasi, sinf o'yini, dars ishlanmasi va test — aynan darslikdagi mavzu matni asosida, bir necha daqiqada.</p>
+<div class="cta"><a class="btn yel" href="/darsliklar">📚 Darslikni tanlash</a><a class="btn wht" href="${me ? "/yaratish" : "/kirish?next=/yaratish"}">🎁 Bepul boshlash</a></div>
 <p class="free">🎁 Ro'yxatdan o'tganlarga <b>1 ta material bepul</b></p></div>
 <div class="hr">${art("hero", "EdCore — o'qituvchi va o'quvchilar", HERO_FALLBACK, "hi")}
-${floatCard("prezentatsiya", "Prezentatsiya", "left:-2%;top:8%", 0)}${floatCard("mustaqil-ish", "Mustaqil ish", "left:0;bottom:10%", -2)}
-${floatCard("kurs-ishi", "Kurs ishi", "right:2%;top:2%", -1)}${floatCard("referat", "Referat", "right:-3%;top:34%", -3)}${floatCard("oyinlar", "Sinf o'yinlari", "right:0;bottom:6%", -4)}</div></section></div>
+${floatCard("prezentatsiya", "Prezentatsiya", "left:-2%;top:8%", 0)}${floatEm("📋", "Dars ishlanmasi", "/darsliklar", "left:0;bottom:10%", -2)}
+${floatEm("📚", "1–11-sinf darsliklari", "/darsliklar", "right:2%;top:2%", -1)}${floatEm("🧪", "Test", "/toplamlar", "right:-3%;top:34%", -3)}${floatCard("oyinlar", "Sinf o'yinlari", "right:0;bottom:6%", -4)}</div></section></div>
 
+<section class="sec" style="padding:8px 0 4px"><div class="wrap"><div class="grd rv"><div class="gh"><h2>Sinfingizni tanlang</h2><a href="/darsliklar">Barcha darsliklar →</a></div>
+<div class="gch">${Array.from({ length: 11 }, (_, i) => i + 1).map(n => `<a href="/darsliklar?sinf=${n}"><b>${n}</b><small>sinf</small></a>`).join("")}</div>
+${ready.length ? `<p class="gsub">📑 Mavzulari va betlari tayyor darsliklar:</p><div class="rdy">${ready.map(b => `<a href="/darslik/k/${b.cat}">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : `<span>📘</span>`}<b>${esc(CATALOG[b.cat] ? `${CATALOG[b.cat][0]}-sinf ${CATALOG[b.cat][1]}` : b.title)}</b><small>${b.n} ta mavzu</small></a>`).join("")}</div>` : ""}</div></div></section>
 ${news.length ? `<div class="wrap"><a class="nws" href="/yangiliklar/${news[0].id}"><span>${esc(news[0].emoji || "📢")}</span><b>${esc(news[0].title)}</b><em>Yangilik →</em></a></div>` : ""}
 <div class="wrap"><div class="sp rv"><div><b>${round(st.users)}</b><small>foydalanuvchi</small></div><div><b>${round(st.works)}</b><small>material yaratildi</small></div><div><b>${Object.keys(GAMES).length}</b><small>xil sinf o'yini</small></div><div><b>${round(st.pub)}</b><small>ommaviy material</small></div></div></div>
 <section class="sec cv"><div class="wrap"><div class="two">
 <div class="pnl rv"><h3>Afzalliklar</h3><div class="adv">
 <div><span style="background:#fff4d6">⚡</span><b>Bir necha daqiqada</b></div><div><span style="background:#e6f0ff">🌐</span><b>3 tilda: o'zbek, rus, ingliz</b></div>
 <div><span style="background:#ffe9e2">📄</span><b>Word va PowerPoint fayl</b></div><div><span style="background:#ece6ff">🖥</span><b>Elektron doska uchun o'yinlar</b></div></div></div>
-<div class="pnl rv"><h3>Xizmatlar</h3><div class="svc5">${Object.keys(SERVICES).map(sl => `<a href="/${sl}"><span class="ic" style="background:${SERVICES[sl].bg}">${art("ic-" + sl, KINDS[SERVICES[sl].kind].label, SERVICES[sl].icon)}</span><b>${esc(sl === "oyinlar" ? "Sinf o'yinlari" : KINDS[SERVICES[sl].kind].label)}</b><small style="color:${SERVICES[sl].color}">Batafsil →</small></a>`).join("")}</div></div></div>
+<div class="pnl rv"><h3>Barcha xizmatlar</h3><div class="svc5">${Object.keys(SERVICES).map(sl => `<a href="/${sl}"><span class="ic" style="background:${SERVICES[sl].bg}">${art("ic-" + sl, KINDS[SERVICES[sl].kind].label, SERVICES[sl].icon)}</span><b>${esc(sl === "oyinlar" ? "Sinf o'yinlari" : KINDS[SERVICES[sl].kind].label)}</b><small style="color:${SERVICES[sl].color}">Batafsil →</small></a>`).join("")}</div></div></div>
 
 <div class="two">
 <div class="pnl how rv"><h3>Qanday ishlaydi?</h3><div class="hw">
-<div><i>1</i>${art("step-1", "", "✍️")}<b>Mavzuni yozing</b></div><span>→</span><div><i>2</i>${art("step-2", "", "🎨")}<b>Uslubni tanlang</b></div><span>→</span><div><i>3</i>${art("step-3", "", "⬇️")}<b>Faylni yuklab oling</b></div></div><div class="hwx"><p>⏱ Odatda 1–3 daqiqa. Jarayon sahifada foizlarda ko'rinib turadi, tayyor fayl «Kabinet»da saqlanadi.</p><img src="/art/site/owl.webp" alt="" loading="lazy"></div></div>
+<div><i>1</i>${art("step-1", "", "✍️")}<b>Darslik va mavzuni tanlang</b></div><span>→</span><div><i>2</i>${art("step-2", "", "🎨")}<b>Material turini tanlang</b></div><span>→</span><div><i>3</i>${art("step-3", "", "⬇️")}<b>Faylni yuklab oling</b></div></div><div class="hwx"><p>⏱ Odatda 1–3 daqiqa. Jarayon sahifada foizlarda ko'rinib turadi, tayyor fayl «Kabinet»da saqlanadi.</p><img src="/art/site/owl.webp" alt="" loading="lazy"></div></div>
 <div class="pnl rv"><h3>Sinf o'yinlari <a href="/oyinlar">hammasi (${Object.keys(GAMES).length}) →</a></h3><div class="gtl">${gameTiles}</div></div></div>
 
 <div class="two">
@@ -257,7 +266,7 @@ ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashga
 <section class="sec tint"><div class="wrap"><h2 style="text-align:left;font-size:clamp(22px,2.6vw,30px)">Tez-tez beriladigan savollar</h2><div class="faq4">${GENERAL_FAQ.map(([q, a]) => `<details class="rv"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
 <div class="owlb rv"><img src="/art/site/owl.webp" alt="EdCore boyo'g'lisi" loading="lazy"><span>Yaxshiroq ta'lim uchun birga! 💙</span></div></div></section>${REVEAL}`;
   return page("EdCore", body, { me, user: !!me, full: true, canonical: "/",
-    fullTitle: "EdCore — prezentatsiya, mustaqil ish, kurs ishi va sinf o'yinlari bir necha daqiqada",
+    fullTitle: "EdCore — darslik asosida dars tayyorlash: prezentatsiya, sinf o'yinlari, test va dars ishlanmasi",
     desc: "Mavzuni yozing — EdCore prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlarini bir necha daqiqada tayyorlaydi. O'zbek tilida, PPTX va Word formatida.",
     head: faqLd(GENERAL_FAQ) + `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "EdCore", url: "https://edcore.uz/" })}</script>` });
 }
@@ -269,7 +278,7 @@ export async function servicePage(env, me, slug) {
   const others = Object.keys(SERVICES).filter(x => x !== slug);
   const extra = slug === "oyinlar" ? `<section class="sec"><div class="wrap game"><div class="rv">${gameView}</div><div class="rv"><h2 style="text-align:left">${Object.keys(GAMES).length} xil o'yin</h2>
 <div class="feat" style="grid-template-columns:1fr">${Object.values(GAMES).slice(0, 8).map(g => `<div style="padding:14px 16px"><b style="margin:0">${g.icon} ${esc(g.label)}</b><p>${esc(g.about || "")}</p></div>`).join("")}</div><p style="margin-top:14px"><a class="btn alt" href="/toplamlar">📚 Tayyor savol to'plamlari bilan o'ynash</a> <a class="btn alt" href="/toplam/yangi">🧩 O'z to'plamimni yarataman</a></p></div></div></section>` : "";
-  const body = `<style>${CREATOR_CSS}${HOME_CSS}</style>
+  const body = `<style>${CREATOR_CSS}${HOME_CSS}</style>${slug === "oyinlar" ? `<div class="wrap" style="padding-top:18px">${hubTabs("games", "/oyinlar")}</div>` : ""}
 <section class="hero"><div class="wrap hgrid"><div><span class="badge" style="color:${s.color}">${s.icon} ${esc(k.label)}</span><h1>${esc(s.h1)}</h1><p class="l">${esc(s.lead)}</p>
 <div class="cta"><a class="btn" href="#yarat">✨ Bepul sinab ko'ring</a></div><div class="trust"><span>⚡ Bir necha daqiqada</span><span>🇺🇿 O'zbek, rus, ingliz</span></div></div>
 <div class="rv on">${art("ic-" + slug, k.label, `<div class="stage3d"><div class="fl3" style="inset:14%;border-radius:40px;background:${s.bg}"><b style="font-size:clamp(90px,14vw,170px)">${s.icon}</b></div></div>`, "stage3d")}</div></div></section>
@@ -305,7 +314,7 @@ const DEMO_DOC = { title: "Ekologik xavfsizlik", chapters: [{ title: "Ekologik x
 export async function samplesPage(env, me) {
   const pres = previewHtml({ data: JSON.stringify({ d: DEMO_PRES }), title: DEMO_PRES.title }), doc = previewHtml({ data: JSON.stringify({ d: DEMO_DOC }), title: DEMO_DOC.title });
   return page("Namunalar", `<style>${CANVA_CSS}${PREVIEW_CSS}.nm2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.nm2{grid-template-columns:1fr}}</style>
-<h1>👀 Namunalar</h1><p class="mut" style="font-size:17px;max-width:700px">EdCore qanday materiallar tayyorlashini ko'ring. O'yinlarni ro'yxatdan o'tmasdan o'ynab ko'rishingiz mumkin.</p>
+${hubTabs("lib", "/namunalar")}<h1>👀 Namunalar</h1><p class="mut" style="font-size:17px;max-width:700px">EdCore qanday materiallar tayyorlashini ko'ring. O'yinlarni ro'yxatdan o'tmasdan o'ynab ko'rishingiz mumkin.</p>
 <h2 style="text-align:left;font-size:24px;margin-top:26px">🎮 Sinf o'yinlari — sinab o'ynang</h2><div class="smp">${Object.entries(GAMES).map(([id, g]) => `<a class="sg" href="/play/sample/${id}" target="_blank" rel="noopener"><span class="si" style="background:#f1f4ff">${g.icon}</span><b>${esc(g.label.replace(/\?$/, ""))}</b><small>${esc(g.about || "Interaktiv sinf o'yini")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}</div>
 <div class="nm2" style="margin-top:28px"><div><h2 style="text-align:left;font-size:22px">📊 Prezentatsiya namunasi</h2><p class="mut">«Amir Temur davlati» — 12 slayd: reja, asosiy qism, xarita, jadval, test savollari.</p><div class="pv">${pres}</div><a class="btn" href="/prezentatsiya">✨ Prezentatsiya yaratish</a></div>
 <div><h2 style="text-align:left;font-size:22px">📝 Mustaqil ish namunasi</h2><p class="mut">«Ekologik xavfsizlik» — titul varaq, reja, 3 bob, xulosa va adabiyotlar.</p><div class="pv">${doc}</div><a class="btn" href="/mustaqil-ish">✨ Mustaqil ish yaratish</a></div></div>`,

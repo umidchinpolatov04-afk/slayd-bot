@@ -7,7 +7,7 @@
 //  /toplam/:id/oyin/:g   — tanlangan o'yinda o'ynash
 //  /toplam/:id/chop/:t   — chop etish / PDF (test, kalit, kartochka, moslash, anagram, so'z qidirish, kod-kalit)
 // ======================================================================
-import { page, esc, avHtml } from "./library.js";
+import { page, esc, avHtml, hubTabs } from "./library.js";
 import { sessionFrom } from "./site.js";
 import { GAMES, buildGame } from "./game.js";
 import { llmJson } from "./ai.js";
@@ -252,7 +252,7 @@ export async function handleSets(request, env, url) {
     if (SINFLAR.includes(sinf)) { where.push("s.sinf = ?"); args.push(sinf); }
     if (FANLAR.includes(fan)) { where.push("s.fan = ?"); args.push(fan); }
     const rows = (await env.DB.prepare(`SELECT s.id, s.title, s.sinf, s.fan, s.type, s.items, s.plays, s.rsum, s.rn, u.display_name, u.akey, u.avatar_v FROM qsets s LEFT JOIN users u ON u.id = s.user_id WHERE ${where.join(" AND ")} ORDER BY ${sort} LIMIT 60`).bind(...args).all()).results || [];
-    return page("Savol to'plamlari", `${CSS}<div class="tl-h"><div><h1>📚 Savol to'plamlari</h1><p class="mut" style="margin:6px 0 0">O'qituvchilar tuzgan to'plamlar — bittasini tanlang va ${SET_GAMES.length} xil o'yinda o'ynang yoki chop eting.</p></div><a class="btn" href="/toplam/yangi">➕ To'plam yaratish</a></div>
+    return page("Savol to'plamlari", `${CSS}${hubTabs("games", "/toplamlar")}<div class="tl-h"><div><h1>📚 Savol to'plamlari</h1><p class="mut" style="margin:6px 0 0">O'qituvchilar tuzgan to'plamlar — bittasini tanlang va ${SET_GAMES.length} xil o'yinda o'ynang yoki chop eting.</p></div><a class="btn" href="/toplam/yangi">➕ To'plam yaratish</a></div>
 <form class="flt2"><input name="q" value="${esc(q)}" placeholder="🔍 Mavzu yoki to'plam nomi"><select name="sinf" onchange="this.form.submit()"><option value="">Barcha sinflar</option>${SINFLAR.map(s => `<option value="${s}"${s === sinf ? " selected" : ""}>${sinfL(s)}</option>`).join("")}</select>
 <select name="fan" onchange="this.form.submit()"><option value="">Barcha fanlar</option>${FANLAR.map(f => `<option${f === fan ? " selected" : ""}>${esc(f)}</option>`).join("")}</select><select name="s" onchange="this.form.submit()"><option value="">🔥 Ko'p o'ynalganlar</option><option value="new"${sort.startsWith("s.id") ? " selected" : ""}>🆕 Yangilari</option></select><button class="btn">Qidirish</button></form>
 ${rows.length ? `<div class="sg2">${rows.map(setCard).join("")}</div>` : `<div class="empty"><img src="/art/site/owl.webp" alt="" style="height:110px;display:block;margin:0 auto 8px">Hozircha bu bo'limda to'plam yo'q. Birinchi bo'lib yarating!<br><a class="btn" style="margin-top:12px" href="/toplam/yangi">➕ To'plam yaratish</a></div>`}`,
