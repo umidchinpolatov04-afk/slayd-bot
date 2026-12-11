@@ -88,7 +88,7 @@ const srcRule = hasSrc => hasSrc
 // ---------------- Prezentatsiya ----------------
 // Fanga mos asosiy qism: qaysi infografikalar shu fanning tabiiy tili (mavzudan taxmin qilinadi, AI "fan" ni ham o'zi aniqlaydi)
 const FAN_TUZILMA = {
-  tarix: `voqealar ketma-ketligi "timeline"/"milestones", sabab-oqibat "cause_effect", hudud va yurishlar "map", shaxslar "person"/"gallery", davlat boshqaruvi "structure"/"pyramid", taqqoslash "table", madaniyat va obidalar "gallery"/"explain"`,
+  tarix: `ALBATTA 1 ta "map" slaydi (mavzudagi davlatlar, shaharlar, poytaxtlar aniq koordinatalar bilan; "hudud" — tarixiy davlat hududi), voqealar ketma-ketligi "timeline"/"milestones", sabab-oqibat "cause_effect", hudud va yurishlar "map", shaxslar "person"/"gallery", davlat boshqaruvi "structure"/"pyramid", taqqoslash "table", madaniyat va obidalar "gallery"/"explain"`,
   geografiya: `joylashuv "map", tabiiy jarayon "cycle"/"process", ko'rsatkichlar (maydon, aholi, balandlik) "kpi"/"ranking"/"hbar" — faqat aniq raqamlar bilan, tasnif "tree"/"structure", hududlar taqqoslash "table"/"comparison", O'zbekiston viloyatlari bo'yicha ma'lumot "regions"`,
   biologiya: `tuzilish "explain" (ichki tuzilish rasmi), tasnif "tree"/"structure", hayotiy jarayon "cycle"/"process"/"steps", organlar/qismlar vazifasi "table", taqqoslash (o'simlik va hayvon hujayrasi kabi) "comparison"/"venn", sabab-oqibat "cause_effect"`,
   kimyo: `ta'rif "definition", reaksiya va qonun "formula", modda tuzilishi "explain"/"structure", tasnif "tree", jarayon (tajriba bosqichlari) "steps", xossalar taqqoslash "table", hayotiy qo'llanilishi "gallery"/"tiles"`,
@@ -110,7 +110,8 @@ export function presentationPrompt({ topic, count, hasSrc, lang, notes, quiz, me
   const task = hasSrc
     ? `Yuqoridagi MANBA(lar) (darslik, qo'llanma yoki konspekt) asosida ${count} ta asosiy slayddan iborat chiroyli, ko'rgazmali o'quv prezentatsiyasi tuz.
 ${topic ? `O'qituvchining izohi / mavzu: "${topic}"` : "Mavzuni manbaning o'zidan aniqla."}
-MUHIM: faktlar, sanalar, ismlar, raqamlar va ta'riflarni FAQAT manbadan ol. Manbada yo'q faktni qo'shma. Manba tartibiga va asosiy tushunchalariga amal qil.`
+MUHIM: faktlar, sanalar, ismlar, raqamlar va ta'riflarni FAQAT manbadan ol. Manbada yo'q faktni qo'shma. Manba tartibiga va asosiy tushunchalariga amal qil.
+TO'LIQLIK: manbadagi BARCHA asosiy shaxslar (ismi bilan), muhim sanalar, joy nomlari, poytaxtlar va atamalar slaydlarda bo'lsin — birortasi tushib qolmasin (o'qituvchi shu prezentatsiya bilan butun mavzuni o'tadi). Har bir reja bandi kamida bitta slaydda yoritilsin. Ismlar, joy nomlari va sanalarni manbadagidek AYNAN ko'chir (imlosini o'zgartirma). Xalq va sulolalarning kelib chiqishini manbadagidek yoz: turli kelib chiqishdagi sulolalarni bitta guruhga («turkiy sulolalar» kabi) qo'shib yuborma. Bir faktni ikki slaydda takrorlama.`
     : `"${topic}" mavzusida ${count} ta asosiy slayddan iborat chiroyli, ko'rgazmali o'quv prezentatsiyasi tuz.`;
   const gFan = pickFan({ title: topic || "" }), fanRule = FAN_TUZILMA[gFan];
   return `Sen tajribali metodist, fan mutaxassisi va professional taqdimot dizaynerisan. ${task}
@@ -363,7 +364,7 @@ export async function webFacts(env, topic, lang = "uz") {
 export async function reviewPresentation(env, data, { lang, parts = [], key, wiki }) {
   const ref = !parts.length && wiki ? [{ text: `--- MA'LUMOTNOMA (Wikipedia) ---\n${wiki}` }] : [];
   const prompt = `Sen tajribali muharrir, tarix/fan o'qituvchisi va prezentatsiya dizaynerisan. Quyidagi JSON — o'quv prezentatsiyasi. Uni sinchiklab tekshir va TUZAT:
-1. Faktlar: sanalar, ismlar, joylar, raqamlar to'g'rimi? ${parts.length || ref.length ? "Yuqoridagi manbalar bilan solishtir." : ""} Shubhali raqamni olib tashla yoki to'g'risiga almashtir. "chart", "donut", "hbar" dagi sonlar ishonchli bo'lsin, aks holda shu slaydni boshqa layoutga (process, cluster, comparison) almashtir.
+1. Faktlar: sanalar, ismlar, joylar, poytaxtlar, raqamlar to'g'rimi? Sanalar bir-biriga zid emasmi (bir slayddagi sana boshqasidagi voqea bilan mos kelsin)? Sulola/xalqning kelib chiqishi to'g'ri ko'rsatilganmi (turkiy bo'lmagan sulola «turkiy» deb atalmasin)? Ismlar imlosi to'g'rimi (masalan Ma'mun, «Ma'min» emas)? Ma'nosiz so'z yoki begona alifbo harfi bo'lsa — tuzat. ${parts.length || ref.length ? "Yuqoridagi manbalar bilan solishtir." : ""} Shubhali raqamni olib tashla yoki to'g'risiga almashtir. "chart", "donut", "hbar" dagi sonlar ishonchli bo'lsin, aks holda shu slaydni boshqa layoutga (process, cluster, comparison) almashtir.
 2. Matn: imlo va grammatika (${(LANGS[lang] || LANGS.uz).label}), bir xil fikr takrorlanmasin, punktlar aniq va to'liq bo'lsin; juda uzun matnni qisqartir (punkt 25 so'zdan oshmasin, sxema kataklarida 18 so'zdan oshmasin).
 3. Tuzilma: layoutlar xilma-xil bo'lsin, bir xil layout ketma-ket 2 martadan ortiq kelmasin; har layout talab qilgan maydonlar to'liq bo'lsin (masalan venn — ikkala doira va umumiy qism, cycle — 4-6 bosqich).
 4. Test savollari (bo'lsa) to'g'ri javobi aniq to'g'ri bo'lsin.

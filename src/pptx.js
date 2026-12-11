@@ -213,6 +213,7 @@ import { loadBg, pickFan, NEAR } from "./bgbase.js";
 import { explainById, explainFor } from "./explain.js";
 import { geoMapSvg, hasGeo, regionsSvg } from "./geomap.js";
 import { pdfImages, docxRead, imgSize } from "./docread.js";
+import { cleanDeep } from "./clean.js";
 import { geminiKeys, noteModel } from "./ai.js";
 import { tg, DOCX_MIME } from "./tg.js";
 import { personCardSvg, factCardsSvg } from "./cards.js";
@@ -221,7 +222,8 @@ import { svgPng } from "./render.js";
 const IMAGE_LAYOUTS = new Set(["image", "quote", "hero", "story"]);
 // Matnli/sxemali slaydlar: rasm o'ng tomonga qo'yiladi, mazmun chap tomonga torayadi (birorta slayd rasmsiz qolmasin)
 const SIDE_LAYOUTS = new Set(["definition", "numbered", "proscons", "comparison", "stats", "kpi", "process", "stairs", "tiles", "milestones", "cases", "formula", "agenda", "closing", "question", "percents", "ranking", "wordcloud", "hexagons", "arrows", "before_after", "rings", "structure"]);
-const SIDE_K = 0.63;
+const SIDE_K = 0.63, SIDE_DENSE = new Set(["stairs", "cases", "process", "structure", "milestones", "tiles", "hexagons", "arrows", "comparison", "proscons"]);
+const sideK = l => SIDE_DENSE.has(l) ? 0.75 : SIDE_K;
 // Darslik (D1 dagi PDF) — tanlangan mavzu betlaridagi rasmlar
 async function bookImages(env, spec) {
   const out = [];
@@ -346,7 +348,9 @@ export async function attachImages(env, data, opts = {}) {
       jobs.push((async () => { if (!(s.items || []).length) return; try { const v = await factCardsSvg(s.items, cols); s._img = await svgPng(v.svg, 1600, "#" + th.light); } catch (e) { console.log("facts satori", e?.message); s._img = await png(() => factsSvg(s.items, cols)); } })()); }
     if (s.layout === "person") { s._fallback = [s.name, s.years, s.role, ...(s.facts || []).map(f => f?.text || f)].filter(Boolean).map(String);
       jobs.push((async () => { const ph = (await findImage(s.image_query, false)) || (await stockPhoto(env, s.photo_query, false)) || (await drawImage(env, s.image_prompt ? `${s.image_prompt}${style ? `, ${style}` : ""}` : null, false));
-        try { const v = await personCardSvg(s, ph, cols); s._img = await svgPng(v.svg, 1600, "#" + th.light); } catch (e) { console.log("person satori", e?.message); } })()); }
+        s._ph = ph;
+        try { const v = await personCardSvg(s, ph, cols); s._img = await svgPng(v.svg, 1600, "#" + th.light); } catch (e) { console.log("person satori", e?.message); }
+      })()); }
     if (s.layout === "method" && s._mt) jobs.push((async () => { try { const v = methodVisualSvg(s._mt, data.slides.indexOf(s), 1000); if (v) s._img = await svgPng(v.svg, 1600); } catch (e) { console.log("method png", e?.message); } })());
     if (s.layout === "gallery") for (const it of (s.items || []).slice(0, 3))
       jobs.push(img(it.image_query, it.image_prompt || `${it.name}, ${data.title}`, false, it.photo_query).then(x => { it._img = x; }));
@@ -365,6 +369,13 @@ export async function attachImages(env, data, opts = {}) {
   await Promise.all(data.slides.filter(s => SIDE_LAYOUTS.has(s.layout) && !s._img && !s._side).map(async s => {
     s._side = docPool.shift() || await png(() => illusSvg(guessIllus(`${s.title} ${data.title}`, s.illus), cols[0]), 900);
   }));
+  // Shaxs kartasi chizilmagan bo'lsa — quruq ro'yxat emas, rasmli slayd (portret + faktlar)
+  for (const s of data.slides) if (s.layout === "person" && !s._img) {
+    s.layout = "image"; s.title = s.title || s.name;
+    s.bullets = [[s.role, s.years].filter(Boolean).join(" · "), ...(s.facts || []).map(f => f?.text || f)].filter(Boolean).map(String).slice(0, 4);
+    s.caption = s.caption || [s.name, s.years].filter(Boolean).join(", ");
+    s._img = s._ph || docPool.shift() || await png(() => illusSvg(guessIllus(`${s.title} ${data.title}`, s.illus), cols[0]), 900);
+  }
   for (const s of data.slides) if (s.layout === "explain" && !s._exImg) { s.layout = "bullets"; s.bullets = (s._ex?.parts || []).map(p => `${p.n} — ${p.d}`); }
   // Kirish slaydi faqat rasmi bor tushuntirishdan oldin qoladi (rasm o'sha slayddan olinadi)
   data.slides = data.slides.filter((s, i) => s.layout !== "explain_intro" || (data.slides[i + 1]?.layout === "explain" && data.slides[i + 1]._exImg));
@@ -556,8 +567,8 @@ class Slide {
 }
 
 // ---------------- Slayd turlari ----------------
-function sidePanel(s, t, img) {
-  const x = Math.round(W0 * SIDE_K) + 0.18 * IN;
+function sidePanel(s, t, img, k = SIDE_K) {
+  const x = Math.round(W0 * k) + 0.18 * IN;
   s.image(img, x, 0, W0 - x, H);
   s.shape(x - 0.07 * IN, 0, 0.07 * IN, H, { color: t.accent });
 }
@@ -2313,6 +2324,7 @@ const notesSlide = text => HDR + `<p:notes ${NS}><p:cSld><p:spTree>${GRP}` +
 // data: { title, subtitle, slides:[...], notes_title?, quiz?:[{q, options[4], answer}] }
 // opts: { theme, lang, notes: bool, quiz: bool }
 export async function buildPptx(data, opts = {}) {
+  cleanDeep(data);
   STR = STRINGS[opts.lang] || STRINGS.uz;
   CUR_BG = data._bg || null;
   const t = THEMES[(opts.theme || 0) % THEMES.length];
@@ -2332,9 +2344,9 @@ export async function buildPptx(data, opts = {}) {
     let sl;
     if (d.layout === "agenda" && d._side && !d._hero) d._hero = d._side; // reja slaydida rasm o'ng tomonda (o'z joyi bor)
     const side = d._side && SIDE_LAYOUTS.has(d.layout) && !["definition", "agenda"].includes(d.layout) ? d._side : null;
-    if (side) W = Math.round(W0 * SIDE_K);
+    if (side) W = Math.round(W0 * sideK(d.layout));
     try { sl = fn(tt, d, i + 1, total); } catch { W = W0; sl = imageSlide(t, { title: d.title, bullets: d.bullets || [], _img: side }, i + 1, total); } finally { W = W0; }
-    if (side && sl.images.every(x => x.img !== side)) sidePanel(sl, t, side);
+    if (side && sl.images.every(x => x.img !== side)) sidePanel(sl, t, side, sideK(d.layout));
     slides.push(sl); notes.push(d.notes || "");
   });
   let n = data.slides.length;

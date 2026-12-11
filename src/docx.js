@@ -1,3 +1,4 @@
+import { cleanText, cleanDeep } from "./clean.js";
 import { BADGE } from "./brand.js";
 // Word (.docx) hujjat yasash: kurs ishi, mustaqil ish, dars ishlanmasi
 // Standart: Times New Roman 14, 1.5 interval, chap 3 sm, o'ng 1.5 sm, yuqori/past 2 sm, xatboshi 1.25 sm
@@ -282,6 +283,7 @@ export const DOC_THEMES = [
 export const pickTheme = (title = "", salt = 0) => { let h = salt; for (const ch of String(title)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return DOC_THEMES[h % DOC_THEMES.length]; };
 
 export async function buildDocx({ title, blocks, landscape = false, watermark = "", theme = null, brand = true }) {
+  title = cleanText(title); cleanDeep(blocks);
   TH = theme; IMGS = [];
   const pg = landscape ? `<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>` : `<w:pgSz w:w="11906" w:h="16838"/>`;
   const sect = `<w:sectPr>${brand ? `<w:headerReference w:type="default" r:id="rIdWm"/><w:headerReference w:type="first" r:id="rIdWm"/>` : ""}<w:footerReference w:type="default" r:id="rId3"/>${pg}<w:pgMar w:top="1134" w:right="851" w:bottom="1134" w:left="1701" w:header="709" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
