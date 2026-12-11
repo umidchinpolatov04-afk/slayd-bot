@@ -9,7 +9,7 @@
   }
   var css = document.createElement('style');
   css.textContent = "@font-face{font-family:Calibri;src:local('Carlito'),local('Calibri'),local('Roboto'),local('Segoe UI'),local('Helvetica Neue'),local('Arial')}" +
-    ".pxv{--r:16px;margin:14px 0;user-select:none;-webkit-user-select:none}" +
+    ".pxv{--r:16px;margin:14px 0;min-width:0;max-width:100%;user-select:none;-webkit-user-select:none}" +
     ".pxv-st{position:relative;aspect-ratio:16/9;width:100%;background:#0e1424;border-radius:var(--r);overflow:hidden;box-shadow:0 10px 30px rgba(20,30,70,.18);touch-action:pan-y}" +
     ".pxv-st .pxv-sl{position:absolute;left:0;top:0;width:" + W + "px;height:" + H + "px;transform-origin:0 0;display:none;background:#fff}" +
     ".pxv-st .pxv-sl.on{display:block}" +
@@ -19,7 +19,7 @@
     ".pxv-nv{position:absolute;top:0;bottom:0;width:22%;border:0;background:transparent;cursor:pointer;z-index:3}.pxv-nv.l{left:0}.pxv-nv.r{right:0}" +
     ".pxv-bar{display:flex;align-items:center;gap:8px;margin-top:10px}.pxv-bar button{border:1px solid #dfe3ef;background:#fff;border-radius:12px;min-width:44px;height:44px;font-size:18px;cursor:pointer;color:#1b2240;padding:0 12px;font-weight:700}" +
     ".pxv-bar button:disabled{opacity:.35}.pxv-bar .n{flex:1;text-align:center;font:800 15px system-ui,sans-serif;color:#1b2240}.pxv-bar .fs{font-size:15px}" +
-    ".pxv-th{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}" +
+    ".pxv-th{max-width:100%;display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}" +
     ".pxv-th button{flex:0 0 auto;width:120px;aspect-ratio:16/9;position:relative;overflow:hidden;border:2px solid transparent;border-radius:9px;padding:0;background:#eef1f8;cursor:pointer;scroll-snap-align:start}" +
     ".pxv-th button.on{border-color:#4f5bff}.pxv-th button>div{position:absolute;left:0;top:0;width:" + W + "px;height:" + H + "px;transform-origin:0 0;pointer-events:none}" +
     ".pxv-th button b{position:absolute;right:4px;top:3px;z-index:2;background:rgba(14,20,36,.75);color:#fff;font:700 11px system-ui;padding:1px 6px;border-radius:6px}" +

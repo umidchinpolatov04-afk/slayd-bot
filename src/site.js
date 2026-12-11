@@ -255,10 +255,11 @@ async function kabinet(request, env, url, from, me) {
   if (p === "/kabinet/vis" && request.method === "POST") {
     const f = await request.formData(), id = Number(f.get("id")), vis = String(f.get("vis"));
     if (VIS[vis]) {
-      if (vis === "public" && !me?.display_name) return redirect(`/kabinet?t=profil&next=/kabinet`);
+      if (vis === "public" && !me?.display_name) return redirect(`/kabinet?t=profil&next=${/^\/w\/\d+$/.test(String(f.get("next") || "")) ? f.get("next") : "/kabinet"}`);
       await env.DB.prepare("UPDATE works SET vis = ?, pub_at = CASE WHEN ? = 'public' AND pub_at IS NULL THEN datetime('now') ELSE pub_at END WHERE id = ? AND user_id = ?").bind(vis, vis, id, from.id).run();
     }
-    return redirect("/kabinet");
+    const nx = String(f.get("next") || ""); // ish sahifasidan yoki yaratish sahifasidan kelgan bo'lsa, o'sha yerga qaytadi
+    return redirect(/^\/(w\/\d+|yaratish)(\?[\w=&%-]*)?$/.test(nx) ? nx : "/kabinet");
   }
   // Click / Payme
   if (p === "/kabinet/tolov" && request.method === "POST") {

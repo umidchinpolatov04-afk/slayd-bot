@@ -25,7 +25,7 @@ export const CREATOR_CSS = `.mzb2{background:#eef6ff;border:1.5px solid #bcd6ff;
 .job{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px}
 .bar{height:12px;border-radius:8px;background:#edf1f8;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .6s}
 .steps{margin:0;padding-left:18px;color:var(--mut);font-size:14px}.steps li:last-child{color:var(--ink);font-weight:600}
-.res{display:grid;gap:10px;margin-top:12px}.res .pxv{margin:2px 0 6px}.res .card{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.res{display:grid;gap:10px;margin-top:12px;min-width:0}.res>*{min-width:0}.res .pxv{margin:8px 0 4px}.res .card{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;max-width:100%}.wact{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.wact form{margin:0;display:contents}.wact .btn{flex:1 1 150px;justify-content:center;text-align:center}
 `;
 
 export const creatorHtml = (meta, me, opts = {}) => `<div class="cr" id="cr">
@@ -103,7 +103,7 @@ async function poll(){
     timer=setTimeout(poll,3000);
   }else if(j.status==='done'){
     t0=0;
-    box.innerHTML='<b>✅ Tayyor!</b> <span class="mut">'+E(j.topic||'')+'</span><div class="res">'+(j.works||[]).map(w=>'<div class="card"><span><span class="k">'+((K(w.kind)||kk).icon)+' '+E((K(w.kind)||kk).label)+'</span><br><span class="t">'+E(w.title)+'</span></span><span class="row" style="margin:0">'+(w.play?'<a class="btn sm" href="'+w.play+'" target="_blank">▶️ O‘ynash</a>':'')+'<a class="btn sm alt" href="/w/'+w.id+'">👁 Ko‘rish</a><a class="btn sm alt" href="/w/'+w.id+'/fayl">⬇️ Yuklab olish</a></span></div>'+(w.kind==='pres'?'<div data-pxv data-src="/w/'+w.id+'/fayl"></div>':'')).join('')+'</div>';if(box.querySelector('[data-pxv]')){const go=()=>PXV.scan(box);if(window.PXV)go();else{const s=document.createElement('script');s.src='/vendor/pptxview/viewer.js';s.onload=go;document.head.appendChild(s)}}
+    box.innerHTML='<b>✅ Tayyor!</b> <span class="mut">'+E(j.topic||'')+'</span><div class="res">'+(j.works||[]).map(w=>{const k=K(w.kind)||kk;return '<div class="card"><span class="k">'+k.icon+' '+E(k.label)+'</span><span class="t">'+E(w.title)+'</span>'+(w.kind==='pres'?'<div data-pxv data-src="/w/'+w.id+'/fayl"></div>':'')+'<div class="wact">'+(w.play?'<a class="btn" href="'+w.play+'" target="_blank">▶️ O‘ynash</a>':'')+'<a class="btn'+(w.play?' alt':'')+'" href="/w/'+w.id+'/fayl">⬇️ Yuklab olish</a><form method="post" action="/kabinet/vis" onsubmit="return confirm(\\'Ommaviy qilsangiz, material katalogda hammaga ko‘rinadi (muallif — sizning ismingiz). Davom etasizmi?\\')"><input type="hidden" name="id" value="'+w.id+'"><input type="hidden" name="vis" value="public"><input type="hidden" name="next" value="/w/'+w.id+'"><button class="btn alt">🌍 Ommaviy qilish</button></form><a class="btn alt" href="/w/'+w.id+'">👁 Sahifasini ochish</a></div></div>'}).join('')+'</div>';if(box.querySelector('[data-pxv]')){const go=()=>PXV.scan(box);if(window.PXV)go();else{const s=document.createElement('script');s.src='/vendor/pptxview/viewer.js';s.onload=go;document.head.appendChild(s)}}
   }else if(j.status==='err'){t0=0;box.innerHTML=errBox(j.err);}
 }
 draw();if(ME)poll();
