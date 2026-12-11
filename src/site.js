@@ -163,7 +163,7 @@ ${creatorHtml(meta(env), me, { kind: k, topic: (url.searchParams.get("topic") ||
 
 
 // ---------------- Kabinet qobig'i: yon panel (kompyuter) / yuqori karta + tugmalar (telefon) ----------------
-const KB_NAV = [["panel", "🏠", "Bosh panel"], ["ishlar", "📁", "Hujjatlarim"], ["toplam", "🧩", "To'plamlarim"], ["balans", "📦", "Obuna"], ["profil", "👤", "Profil"]];
+const KB_NAV = [["panel", "🏠", "Bosh panel"], ["ishlar", "📁", "Materiallarim"], ["toplam", "🧩", "To'plamlarim"], ["balans", "📦", "Obuna"], ["profil", "👤", "Profil"]];
 const initialOf = n => (String(n || "E").trim()[0] || "E").toUpperCase();
 const planLine = me => planActive(me) ? (me.plan === "free" ? `🎁 Bepul · ${me.plan_left} ta material` : `📦 ${me.plan_left} ta · ${planUntilText(me)} gacha`) : "Obuna yo'q";
 function planBox(me) {
@@ -192,7 +192,10 @@ const KB_CSS = `.kb{display:grid;grid-template-columns:260px 1fr;gap:26px;align-
 .sts{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:12px}.sts .box{margin:0}.st{text-align:center;display:flex;flex-direction:column;justify-content:center}.st span{font-size:24px}.st b{font:900 28px Nunito,sans-serif}.st small{color:var(--mut);font-weight:600}
 .pb small{font-weight:800;color:var(--mut)}.pb b{display:block;font:900 24px Nunito,sans-serif;margin:2px 0 8px}.pb i{display:block;height:10px;border-radius:10px;background:#eef1fb;overflow:hidden}.pb em{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#ffc53d,#ff8a00)}.pb p{margin:8px 0 0;font-size:13px}
 .kh{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px;font:900 19px Nunito,sans-serif}.kh a{font-size:14px;color:var(--acc);text-decoration:none}
-.qk{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.qk a{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;text-align:center;transition:transform .2s,box-shadow .2s}
+.qk{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.qk.qs{grid-template-columns:repeat(3,1fr);max-width:520px}.qk .qe{font-style:normal;font-size:38px;width:56px;height:56px;display:grid;place-items:center;background:#f3f6ff;border-radius:16px}
+.dk{background:linear-gradient(135deg,#1f2d5c,#3a5bff);color:#fff;border-radius:22px;padding:18px;margin:14px 0 6px}.dkh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.dkh h3{margin:0;color:#fff;font:900 20px Nunito,sans-serif}.dkh p{margin:4px 0 0;opacity:.85;font-size:14px}.dkh .btn{background:#fff;color:#1f2d5c;flex:none}
+.dkg{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin-top:14px}.dkg a{text-decoration:none;color:#fff;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 2px;display:grid;place-items:center}.dkg a:hover{background:rgba(255,255,255,.26)}.dkg b{font:900 19px Nunito,sans-serif;line-height:1}.dkg small{font-size:10.5px;opacity:.8}
+.dks{display:flex;gap:10px;overflow-x:auto;margin-top:14px;padding-bottom:4px;scrollbar-width:none}.dks a{flex:none;width:86px;text-decoration:none;color:#fff;display:grid;gap:4px}.dks img,.dks span{width:100%;aspect-ratio:.72;object-fit:cover;border-radius:6px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-size:28px}.dks small{font-size:11px;line-height:1.25;opacity:.9}.qk a{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;text-align:center;transition:transform .2s,box-shadow .2s}
 .qk a:hover{transform:translateY(-4px);box-shadow:0 18px 30px -22px rgba(20,33,61,.6)}.qk img{width:56px;height:56px;object-fit:contain}.qk b{font-size:13px}
 .flt{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none}.flt button{flex:none;border:1px solid var(--line);background:#fff;border-radius:30px;padding:8px 14px;font:700 14px Inter,sans-serif;cursor:pointer;color:#3b4766}.flt button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .wl{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.wk{display:flex;gap:14px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;transition:box-shadow .2s}.wk:hover{box-shadow:0 18px 34px -26px rgba(20,33,61,.6)}
@@ -208,7 +211,7 @@ const KB_CSS = `.kb{display:grid;grid-template-columns:260px 1fr;gap:26px;align-
 .stars{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}.stars input{display:none}.stars label{font-size:30px;color:#dfe3ec;cursor:pointer}.stars input:checked~label,.stars label:hover,.stars label:hover~label{color:#ffb800}
 @media(max-width:900px){.kb{grid-template-columns:1fr;gap:14px}.kb aside{position:static;padding:12px;border-radius:20px}.uc{border:0;padding:2px 2px 10px;margin:0}
 .kn{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.kn a{flex:none;padding:8px 12px;border:1px solid var(--line);border-radius:30px;font-size:14px}.kn a span{width:auto;height:auto;background:none!important}.kn a.new,.kn a.out{display:none}
-.kc>h1{font-size:24px;margin:4px 0 10px}.sts{grid-template-columns:repeat(3,1fr)}.sts>.box:first-child{grid-column:1/-1}.qk{grid-template-columns:repeat(3,1fr)}.wl,.pgrid{grid-template-columns:1fr}.st b{font-size:22px}.st{padding:12px 6px}}`;
+.kc>h1{font-size:24px;margin:4px 0 10px}.sts{grid-template-columns:repeat(3,1fr)}.sts>.box:first-child{grid-column:1/-1}.qk{grid-template-columns:repeat(3,1fr)}.dkg{grid-template-columns:repeat(6,1fr)}.dkh{flex-direction:column}.wl,.pgrid{grid-template-columns:1fr}.st b{font-size:22px}.st{padding:12px 6px}}`;
 
 async function reviewCard(env, uid, url) {
   await ensureReviews(env);
@@ -379,10 +382,16 @@ ${sets.length ? `<div class="sg2">${sets.map(r => setCard(r).replace('<em>', `<e
   }
   // Bosh panel
   const pubN = rows.filter(r => r.vis === "public").length, views = rows.reduce((a, r) => a + (r.views || 0), 0);
-  const quick = [["pres", "prezentatsiya"], ["mustaqil", "mustaqil-ish"], ["referat", "referat"], ["kurs", "kurs-ishi"], ["oyin", "oyinlar"]];
+  const lesson = [["/yaratish?k=pres", "ic-prezentatsiya", "", "Dars prezentatsiyasi"], ["/yaratish?k=oyin", "ic-oyinlar", "", "Sinf o'yini"], ["/yaratish?k=dars", "", "📋", "Dars ishlanmasi"], ["/yaratish?k=test", "", "🧪", "Test"], ["/yaratish?k=tarqatma", "", "🗂", "Tarqatma varaq"], ["/toplam/yangi", "", "🧩", "Savol to'plami"]];
+  const student = [["/yaratish?k=mustaqil", "ic-mustaqil-ish", "Mustaqil ish"], ["/yaratish?k=referat", "ic-referat", "Referat"], ["/yaratish?k=kurs", "ic-kurs-ishi", "Kurs ishi"]];
+  let shelf = []; try { shelf = ((await env.DB.prepare("SELECT b.cat, b.title, b.cover, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS n FROM tb_books b WHERE b.ready = 1 AND b.cat IS NOT NULL ORDER BY CAST(b.sinf AS INTEGER), b.id").all()).results || []).filter(b => b.n > 0).slice(0, 10); } catch {}
   return kpage("Bosh panel", "panel", `<div class="hello"><div><h2>Salom, ${esc(name.split(" ")[0])}! 👋</h2><p>Bugun qanday material tayyorlaymiz?</p></div><img src="/art/site/owl.webp" alt=""></div>
+<div class="dk"><div class="dkh"><div><h3>📚 Darslikdan dars tayyorlash</h3><p>Sinf → darslik → mavzu → material. Material darslikdagi mavzu matni asosida tayyorlanadi.</p></div><a class="btn" href="/darsliklar">Darsliklar →</a></div>
+<div class="dkg">${Array.from({ length: 11 }, (_, i) => i + 1).map(n => `<a href="/darsliklar?sinf=${n}"><b>${n}</b><small>sinf</small></a>`).join("")}</div>
+${shelf.length ? `<div class="dks">${shelf.map(b => `<a href="/darslik/k/${b.cat}">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : `<span>📘</span>`}<small>${esc(b.title)}</small></a>`).join("")}</div>` : ""}</div>
 <div class="sts"><div class="box">${planBox(me)}</div><div class="box st"><span>📁</span><b>${rows.length}</b><small>material</small></div><div class="box st"><span>🌍</span><b>${pubN}</b><small>ommaviy</small></div><div class="box st"><span>👁</span><b>${views}</b><small>ko'rishlar</small></div></div>
-<h3 class="kh">✨ Tez yaratish</h3><div class="qk">${quick.map(([k, sl]) => `<a href="/yaratish?k=${k}"><img src="/art/site/ic-${sl}.webp" alt="" loading="lazy"><b>${esc(k === "oyin" ? "Sinf o'yini" : KINDS[k]?.label || k)}</b></a>`).join("")}</div>
+<h3 class="kh">✨ Dars uchun tez yaratish</h3><div class="qk">${lesson.map(([h, img, em, l]) => `<a href="${h}">${img ? `<img src="/art/site/${img}.webp" alt="" loading="lazy">` : `<i class="qe">${em}</i>`}<b>${esc(l)}</b></a>`).join("")}</div>
+<h3 class="kh">🎓 Talabalar uchun</h3><div class="qk qs">${student.map(([h, img, l]) => `<a href="${h}"><img src="/art/site/${img}.webp" alt="" loading="lazy"><b>${esc(l)}</b></a>`).join("")}</div>
 ${rows.length ? await reviewCard(env, from.id, url) : ""}
 <h3 class="kh">🕘 So'nggi materiallar ${rows.length ? `<a href="/kabinet?t=ishlar">hammasi →</a>` : ""}</h3>${rows.length ? `<div class="wl">${rows.slice(0, 4).map(item).join("")}</div>` : `<div class="empty"><img src="/art/site/owl.webp" alt="" style="height:110px"><p>Hali material yo'q — birinchisini yarating!</p><a class="btn" href="/yaratish">✨ Yaratish</a></div>`}`);
 }
