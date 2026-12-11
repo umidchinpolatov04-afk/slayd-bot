@@ -146,7 +146,7 @@ export const page = (title, body, o = {}) => (o.path = o.path || String(o.canoni
 ${o.canonical ? `<link rel="canonical" href="https://edcore.uz${o.canonical}">` : ""}<meta property="og:site_name" content="EdCore"><meta property="og:type" content="website">
 <meta property="og:title" content="${esc(o.fullTitle || title + " — EdCore")}"><meta property="og:description" content="${esc(o.desc || "O'qituvchilar va talabalar uchun platforma")}">
 ${o.canonical ? `<meta property="og:url" content="https://edcore.uz${o.canonical}">` : ""}<meta property="og:image" content="https://edcore.uz/art/site/og.jpg"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#3a5bff"><link rel="icon" type="image/png" sizes="32x32" href="/art/brand/mark-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/art/brand/mark-192.png"><link rel="apple-touch-icon" href="/art/brand/apple-touch-icon.png">
+<meta name="theme-color" content="#3a5bff"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/art/brand/mark-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/art/brand/mark-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/art/brand/mark-192.png"><link rel="apple-touch-icon" href="/art/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 ${o.head || ""}
 <style>${SITE_CSS}</style></head><body>

@@ -267,8 +267,8 @@ ${top.length ? `<section class="sec"><div class="wrap"><h2>O'qituvchilar ulashga
 <div class="owlb rv"><img src="/art/site/owl.webp" alt="EdCore boyo'g'lisi" loading="lazy"><span>Yaxshiroq ta'lim uchun birga! 💙</span></div></div></section>${REVEAL}`;
   return page("EdCore", body, { me, user: !!me, full: true, canonical: "/",
     fullTitle: "EdCore — darslik asosida dars tayyorlash: prezentatsiya, sinf o'yinlari, test va dars ishlanmasi",
-    desc: "Mavzuni yozing — EdCore prezentatsiya, mustaqil ish, referat, kurs ishi va animatsiyali sinf o'yinlarini bir necha daqiqada tayyorlaydi. O'zbek tilida, PPTX va Word formatida.",
-    head: faqLd(GENERAL_FAQ) + `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "EdCore", url: "https://edcore.uz/" })}</script>` });
+    desc: "Darslikdan mavzuni tanlang — Edcore shu mavzu bo'yicha prezentatsiya, sinf o'yini, test, tarqatma va dars ishlanmasini bir necha daqiqada tayyorlaydi. O'qituvchilar uchun, o'zbek tilida.",
+    head: faqLd(GENERAL_FAQ) + `<script type="application/ld+json">${JSON.stringify([{ "@context": "https://schema.org", "@type": "WebSite", name: "Edcore", alternateName: "EdCore", url: "https://edcore.uz/" }, { "@context": "https://schema.org", "@type": "Organization", name: "Edcore", url: "https://edcore.uz/", logo: "https://edcore.uz/art/brand/mark-512.png" }])}</script>` });
 }
 
 // ---------------- Xizmat sahifasi ----------------
