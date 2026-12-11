@@ -39,13 +39,16 @@ export async function pdfText(bytes, maxChars = 80000) {
   return { text: out, pages: totalPages, scanned: letters < Math.max(150, totalPages * 40) }; // matn qatlami yo'q — skaner
 }
 // Darslik rasmlari (kichik bezaklar tashlab yuboriladi)
-export async function pdfImages(bytes, { max = 8, maxPages = 30, minW = 280, minH = 200 } = {}) {
-  const pdf = await getDocumentProxy(new Uint8Array(bytes)), out = [];
-  for (let p = 1; p <= Math.min(pdf.numPages, maxPages) && out.length < max; p++) {
+export async function pdfImages(bytes, { max = 8, maxPages = 30, minW = 280, minH = 200, pages = null } = {}) {
+  const pdf = await getDocumentProxy(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)), out = [];
+  const list = pages ? pages.filter(p => p >= 1 && p <= pdf.numPages) : Array.from({ length: Math.min(pdf.numPages, maxPages) }, (_, i) => i + 1);
+  const seen = new Set();
+  for (const p of list) { if (out.length >= max) break;
     let imgs = []; try { imgs = await extractImages(pdf, p); } catch { continue; }
     for (const im of imgs) {
       if (out.length >= max) break;
       if (!im?.data || im.width < minW || im.height < minH || im.width / im.height > 4 || im.height / im.width > 4) continue;
+      const sig = `${im.width}x${im.height}:${im.data[0]},${im.data[im.data.length >> 1]},${im.data[im.data.length - 1]}`; if (seen.has(sig)) continue; seen.add(sig); // bir xil bezak qayta-qayta
       try { const png = await encodePng(im.data, im.width, im.height, im.channels || Math.round(im.data.length / (im.width * im.height))); if (png.bytes.length < 2_400_000) out.push({ ...png, src: "doc", page: p }); } catch {}
     }
   }

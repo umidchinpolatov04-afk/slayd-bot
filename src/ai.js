@@ -288,6 +288,7 @@ export async function buildSourceParts(env, rows) {
   const parts = [];
   let key = null;
   for (const r of rows) {
+    if (r.mime === "x/darslik") continue; // faqat rasmlar uchun (slaydlarga)
     if (r.mime === "text/inline") { // foydalanuvchi chatga yozgan uzun matn (savollar, paragraf)
       parts.push({ text: `--- MANBA: o'qituvchi yuborgan matn ---` }, { text: String(r.file_id || "").slice(0, 40000) });
       continue;

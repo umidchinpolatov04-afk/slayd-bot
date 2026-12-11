@@ -218,7 +218,7 @@ function fullOptions(env, d, head, info) {
 const titleInfoOf = u => { try { return JSON.parse(u.title_info || "{}"); } catch { return {}; } };
 
 async function showOptions(env, chatId, u, d, editMsgId) {
-  const rows = (await pendingSources(env, u.id)).filter(r => r.mime !== "note");
+  const rows = (await pendingSources(env, u.id)).filter(r => r.mime !== "note" && r.mime !== "x/darslik");
   const v = optionsView(env, d, rows.length, titleInfoOf(u));
   if (editMsgId) {
     const r = await tg(env, "editMessageText", { chat_id: chatId, message_id: editMsgId, ...v });
@@ -694,7 +694,7 @@ export const appDefaults = () => DEFAULTS;
 // Xizmat tanlanganda: mavzu oldindan yozilgan bo'lsa — darhol sozlamalar, aks holda mavzuni so'raymiz
 async function chooseKind(env, chatId, u, kind, editId, extra = {}) {
   const d = extra.fresh ? null : await getDraft(env, u.id);
-  const hasSrc = (await pendingSources(env, u.id)).some(r => r.mime !== "note");
+  const hasSrc = (await pendingSources(env, u.id)).some(r => r.mime !== "note" && r.mime !== "x/darslik");
   if (d && !d.kind && (d.topic || hasSrc)) {
     const nd = { kind, step: "options", topic: d.topic || "", opts: { ...DEFAULTS[kind], lang: u.lang || DEFAULTS[kind].lang } };
     if (kind === "pres" && nd.topic) nd.topic = parseLegacy(nd.topic, nd.opts);
@@ -892,7 +892,7 @@ Faylni hozir shu chatga yuboring 👇 (izohga mavzuni yoki "3-paragraf" deb yozs
   d.topic = ready ? "" : (d.kind === "pres" ? parseLegacy(text, d.opts) : text).slice(0, 300);
   d.step = "options";
   if (!ready && d.topic.length < 3) return say(env, chatId, "Mavzuni to'liqroq yozing 🙂");
-  if (ready && !(await pendingSources(env, u.id)).some(r => r.mime !== "note"))
+  if (ready && !(await pendingSources(env, u.id)).some(r => r.mime !== "note" && r.mime !== "x/darslik"))
     return say(env, chatId, "Avval mavzuni yozing yoki darslik faylini yuboring 🙂");
   return showOptions(env, chatId, u, d);
 }

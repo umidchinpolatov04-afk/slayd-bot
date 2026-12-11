@@ -1,6 +1,6 @@
 // Telegram Mini App: ish yaratish, o'yinlarni ilovada o'ynash, balans (so'm) va to'lov.
 // Ilova sahifasi: GET /app ; API: POST /api/* (Telegram initData imzosi bilan tekshiriladi)
-import { topicSource, topicLabel } from "./darslik.js";
+import { topicSource, topicLabel, topicPages } from "./darslik.js";
 import APP_HTML from "./app.html";
 import { sessionFrom } from "./site.js";
 import { tg } from "./tg.js";
@@ -107,6 +107,8 @@ export async function handleApp(request, env, url) {
           await clearSources(env, u.id);
           await env.DB.prepare("INSERT INTO sources (user_id, file_id, mime, name, size, group_id, created) VALUES (?, ?, 'text/inline', ?, ?, NULL, ?)")
             .bind(u.id, `${t.sinf}-sinf ${t.fan} darsligi, ${t.num || ""} «${t.title}»\n\n${t.text}`.slice(0, 40000), `Darslik: ${topicLabel(t)}`, t.text.length, Date.now()).run();
+          const pg = await topicPages(env, body.mavzu); // darslikdagi rasmlar slaydlarga
+          if (pg) await env.DB.prepare("INSERT INTO sources (user_id, file_id, mime, name, size, group_id, created) VALUES (?, ?, 'x/darslik', 'Darslik rasmlari', 0, NULL, ?)").bind(u.id, pg, Date.now()).run();
           if (!String(body.topic || "").trim()) body.topic = t.title;
         }
       }

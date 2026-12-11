@@ -61,6 +61,13 @@ export async function topicSource(env, id) {
     title: rows.map(r => r.title).join("; ").slice(0, 200),
     text: rows.map(r => `=== ${r.num ? r.num + " " : ""}${r.title} ===\n${String(r.text || "").slice(0, per)}`).join("\n\n") };
 }
+// Mavzu(lar) betlari: "kitob:dan-gacha;…" — prezentatsiyaga darslikdagi rasmlarni olish uchun
+export async function topicPages(env, id) {
+  const ids = [...new Set(String(id || "").split(",").map(Number).filter(n => n > 0))].slice(0, 8);
+  if (!ids.length) return "";
+  const rows = (await env.DB.prepare(`SELECT book_id, page_from, page_to FROM tb_topics WHERE id IN (${ids.map(() => "?").join(",")}) AND page_from IS NOT NULL ORDER BY ord`).bind(...ids).all().catch(() => ({ results: [] }))).results || [];
+  return rows.map(r => `${r.book_id}:${r.page_from}-${Math.min(r.page_from + 7, Math.max(r.page_from, r.page_to || r.page_from + 2))}`).join(";");
+}
 export const topicLabel = t => `${t.sinf}-sinf ${t.fan}${t.num ? `, ${t.num}` : ""}`;
 
 const sinfL = s => s === "Oliy" ? "Oliy ta'lim" : `${s}-sinf`;

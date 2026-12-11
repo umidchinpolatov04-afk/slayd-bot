@@ -5,7 +5,7 @@ import { MODELS3D } from "./models3d.js";
 import { OBJECTS } from "./objects.js";
 import { esc, HDR, zip, b64ToBytes, toB64 } from "./util.js";
 
-const W = 12192000, H = 6858000, IN = 914400;
+let W = 12192000; const W0 = 12192000, H = 6858000, IN = 914400;
 
 export const THEMES = [
   { name: "Muzey",     dark: "161616", accent: "A07D55", light: "E7E6E3", text: "1A1A1A", muted: "6A6A6A", soft: "D3D2CD", sub: "C9C6BE", style: "museum" },
@@ -219,8 +219,29 @@ import { personCardSvg, factCardsSvg } from "./cards.js";
 import { methodVisualSvg, iconBadgeSvg, ICON_NAMES, treeSvg, pictoSvg, mapSvg, factsSvg, illusSvg, guessIllus } from "./visuals.js";
 import { svgPng } from "./render.js";
 const IMAGE_LAYOUTS = new Set(["image", "quote", "hero", "story"]);
+// Matnli/sxemali slaydlar: rasm o'ng tomonga qo'yiladi, mazmun chap tomonga torayadi (birorta slayd rasmsiz qolmasin)
+const SIDE_LAYOUTS = new Set(["definition", "numbered", "proscons", "comparison", "stats", "kpi", "process", "stairs", "tiles", "milestones", "cases", "formula", "agenda", "closing", "question", "percents", "ranking", "wordcloud", "hexagons", "arrows", "before_after", "rings", "structure"]);
+const SIDE_K = 0.63;
+// Darslik (D1 dagi PDF) — tanlangan mavzu betlaridagi rasmlar
+async function bookImages(env, spec) {
+  const out = [];
+  for (const part of String(spec || "").split(";").slice(0, 3)) {
+    const m = part.match(/^(\d+):(\d+)-(\d+)$/); if (!m || out.length >= 10) continue;
+    const id = +m[1], from = +m[2], to = Math.max(from, +m[3]);
+    try {
+      const g = await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(length(data)), 0) AS s FROM tb_chunks WHERE book_id = ?").bind(id).first();
+      const size = Number(g?.s) || 0; if (!size || size > 70_000_000) continue; // juda katta kitob — xotira yetmasligi mumkin
+      const buf = new Uint8Array(size); let o = 0;
+      for (let n = 0; n < (g.c || 0); n++) { const r = await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? AND n = ?").bind(id, n).first(); if (r?.data) { const u = new Uint8Array(r.data); buf.set(u.subarray(0, Math.min(u.length, size - o)), o); o += u.length; } }
+      const ims = await pdfImages(o >= size ? buf : buf.subarray(0, o), { pages: Array.from({ length: to - from + 1 }, (_, i) => from + i), max: 10 - out.length, minW: 220, minH: 160 });
+      out.push(...ims.map(i => ({ ...i, src: "book" })));
+    } catch (e) { console.log("book images", e?.message); }
+  }
+  return out.filter(i => i.bytes.length / Math.max(1, i.w * i.h) > 0.012 && i.h / i.w <= 1.6 && i.w / i.h <= 2.8);
+}
 async function sourceImages(env, rows) {
   const out = [];
+  for (const r of (rows || []).filter(r => r.mime === "x/darslik")) out.push(...await bookImages(env, r.file_id));
   for (const r of (rows || []).filter(r => r.mime === "application/pdf" || r.mime === DOCX_MIME).slice(0, 3)) {
     try {
       const info = await tg(env, "getFile", { file_id: r.file_id }); if (!info.ok) continue;
@@ -299,10 +320,16 @@ export async function attachImages(env, data, opts = {}) {
     if (m3) { used3d.add(m3.id); jobs.push(load3d(m3).then(async x => { s._img = x || await img(s.image_query, null, false, s.photo_query); })); continue; }
     if (IMAGE_LAYOUTS.has(s.layout) || s.layout === "section" || !LAYOUTS[s.layout]) {
       const prompt = s.image_prompt || (s.title ? `${s.title}, ${data.title}, detailed educational illustration` : null);
-      const fromDoc = s.layout === "image" && docPool.length ? docPool.shift() : null;
+      const asImage = s.layout === "image" || !LAYOUTS[s.layout];
+      const fromDoc = (asImage || (docPool[0]?.src === "book" && ["hero", "story", "section"].includes(s.layout))) && docPool.length ? docPool.shift() : null;
       if (fromDoc) s._img = fromDoc;
       else if (opts.illus && s.layout === "image" && drawnLeft-- > 0) jobs.push(explainImage(env, s, data, opts.lang).then(async x => { s._img = x || await img(s.image_query, prompt, false, s.photo_query); }));
-      else jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section", s.photo_query, museum && ["image", "hero"].includes(s.layout) ? 2 : 0).then(async x => { s._img = x || (s.layout === "image" ? await png(() => illusSvg(guessIllus(`${s.title} ${(s.bullets || []).join(" ")}`, s.illus), cols[0]), 900) : null); }));
+      else jobs.push(img(s.image_query, prompt, s.layout === "hero" || s.layout === "section", s.photo_query, museum && ["image", "hero"].includes(s.layout) ? 2 : 0).then(async x => { s._img = x || (asImage ? await png(() => illusSvg(guessIllus(`${s.title} ${(s.bullets || []).join(" ")}`, s.illus), cols[0]), 900) : null); }));
+    }
+    if (SIDE_LAYOUTS.has(s.layout) && !s._img) { // matnli slaydga ham rasm — o'ng tomonda (darslik rasmi birinchi)
+      const q = s.image_query || s.photo_query || (s.layout === "agenda" ? data.image_query : "") || `${s.title || ""} ${data.title || ""}`.trim();
+      if (docPool.length) s._side = docPool.shift();
+      else jobs.push(img(q, s.image_prompt || `${s.title}, ${data.title}, detailed educational illustration`, false, s.photo_query || q).then(x => { s._side = x; }));
     }
     if (s.layout === "image" && !(Array.isArray(s.icons) && s.icons.length)) s.icons = (s.bullets || []).map((b, i) => guessIcon(b, i));
     if (s.layout === "image" && Array.isArray(s.icons) && s.icons.length) {
@@ -334,6 +361,10 @@ export async function attachImages(env, data, opts = {}) {
     jobs.push((async () => { try { const r = await env.ASSETS.fetch(new Request(`https://assets.local/explain/${ex.id}.png`)); if (r.ok) s._exImg = { bytes: new Uint8Array(await r.arrayBuffer()), ext: "png", w: 720, h: 720, src: "explain" }; } catch (e) { console.log("explain", e?.message); } })());
   }
   await Promise.all(jobs);
+  // Rasm topilmagan matnli slayd — mavzuga mos chizma (bo'sh qolmasin)
+  await Promise.all(data.slides.filter(s => SIDE_LAYOUTS.has(s.layout) && !s._img && !s._side).map(async s => {
+    s._side = docPool.shift() || await png(() => illusSvg(guessIllus(`${s.title} ${data.title}`, s.illus), cols[0]), 900);
+  }));
   for (const s of data.slides) if (s.layout === "explain" && !s._exImg) { s.layout = "bullets"; s.bullets = (s._ex?.parts || []).map(p => `${p.n} — ${p.d}`); }
   // Kirish slaydi faqat rasmi bor tushuntirishdan oldin qoladi (rasm o'sha slayddan olinadi)
   data.slides = data.slides.filter((s, i) => s.layout !== "explain_intro" || (data.slides[i + 1]?.layout === "explain" && data.slides[i + 1]._exImg));
@@ -525,6 +556,11 @@ class Slide {
 }
 
 // ---------------- Slayd turlari ----------------
+function sidePanel(s, t, img) {
+  const x = Math.round(W0 * SIDE_K) + 0.18 * IN;
+  s.image(img, x, 0, W0 - x, H);
+  s.shape(x - 0.07 * IN, 0, 0.07 * IN, H, { color: t.accent });
+}
 function header(s, t, title, n, total) {
   if (t.style === "dk") { // DK ensiklopediya: tepada rangli chiziq, bo'lim nomi, katta qalin sarlavha
     s.shape(0, 0, W, 0.1 * IN, { color: t.accent });
@@ -1527,12 +1563,17 @@ function definitionSlide(t, d, n, total) {
       s.shape(cx, ky, w, 0.5 * IN, { geom: "roundRect", color: SOFT(t), adj: '<a:gd name="adj" fmla="val 50000"/>' });
       s.text(cx, ky, w, 0.5 * IN, [{ t: String(k), sz: 1400, b: true, color: t.dark, align: "ctr" }], { anchor: "ctr", inset: 0 }); cx += w + 0.15 * IN; });
     s.anim(_a); }
-  if (d.example) { _a = s.mark(); const rx = x0 + lw + 0.3 * IN, rw = W - rx - 0.8 * IN, ry = 1.85 * IN, rh = H - ry - 0.9 * IN;
+  const rx = x0 + lw + 0.3 * IN, rw = W - rx - 0.8 * IN, ry = 1.85 * IN, rh = H - ry - 0.9 * IN;
+  if (d.example) { _a = s.mark();
     s.shape(rx, ry, rw, rh, { geom: "roundRect", color: "FFFFFF", shadow: true, adj: '<a:gd name="adj" fmla="val 7000"/>' });
-    s.shape(rx, ry, rw, 0.62 * IN, { geom: "roundRect", color: t.dark, adj: '<a:gd name="adj" fmla="val 30000"/>' });
-    s.text(rx + 0.25 * IN, ry, rw - 0.4 * IN, 0.62 * IN, [{ t: `💡 ${STR.example || "Hayotiy misol"}`, sz: 1600, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0 });
-    s.text(rx + 0.3 * IN, ry + 0.85 * IN, rw - 0.6 * IN, rh - 1.05 * IN, [{ t: d.example, sz: 1700, color: t.text }], { inset: 0 });
+    const ih = d._side ? Math.round(rh * 0.5) : 0; // rasm — kartaning yuqori qismida
+    if (d._side) s.image(d._side, rx, ry, rw, ih + 0.62 * IN, RRECT);
+    const hy = ry + ih;
+    s.shape(rx, hy, rw, 0.62 * IN, { geom: d._side ? "rect" : "roundRect", color: t.dark, adj: '<a:gd name="adj" fmla="val 30000"/>' });
+    s.text(rx + 0.25 * IN, hy, rw - 0.4 * IN, 0.62 * IN, [{ t: `💡 ${STR.example || "Hayotiy misol"}`, sz: 1600, b: true, color: "FFFFFF" }], { anchor: "ctr", inset: 0 });
+    s.text(rx + 0.3 * IN, hy + 0.8 * IN, rw - 0.6 * IN, rh - ih - 1.0 * IN, [{ t: d.example, sz: d._side ? 1500 : 1700, color: t.text }], { inset: 0 });
     s.anim(_a); }
+  else if (d._side) s.image(d._side, rx, ry, rw, rh, RRECT);
   return s;
 }
 // Keyslar: 2–3 ta hayotiy vaziyat — vaziyat, savol va javob kaliti (pastda, kichik)
@@ -2289,7 +2330,11 @@ export async function buildPptx(data, opts = {}) {
     let tt = t.style ? { ...t, _eb: sec || data.title } : t;
     if (t.style === "cinema" && (d.layout === "explain" || d.layout === "explain_intro")) tt = cineTheme(t);
     let sl;
-    try { sl = fn(tt, d, i + 1, total); } catch { sl = imageSlide(t, { title: d.title, bullets: d.bullets || [] }, i + 1, total); }
+    if (d.layout === "agenda" && d._side && !d._hero) d._hero = d._side; // reja slaydida rasm o'ng tomonda (o'z joyi bor)
+    const side = d._side && SIDE_LAYOUTS.has(d.layout) && !["definition", "agenda"].includes(d.layout) ? d._side : null;
+    if (side) W = Math.round(W0 * SIDE_K);
+    try { sl = fn(tt, d, i + 1, total); } catch { W = W0; sl = imageSlide(t, { title: d.title, bullets: d.bullets || [], _img: side }, i + 1, total); } finally { W = W0; }
+    if (side && sl.images.every(x => x.img !== side)) sidePanel(sl, t, side);
     slides.push(sl); notes.push(d.notes || "");
   });
   let n = data.slides.length;
