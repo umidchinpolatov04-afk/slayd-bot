@@ -440,7 +440,7 @@ export function parseToc(text) {
   const pnum = t => { if (!t) return 0; const n = Number(String(t).replace(/[Il]/g, "1")); return n > 0 && n < 1000 ? n : 0; };
   const upperish = s => { const L = s.replace(/[^\p{L}]/gu, ""); return L.length >= 4 && L.replace(/[^\p{Lu}]/gu, "").length / L.length > 0.8; };
   const lines = String(text).split("\n").map(l => l.replace(/ /g, " ")).filter(l => l.trim());
-  const items = []; let chapter = "", buf = [], pendingChap = "", lastChap = false;
+  const items = []; let chapter = "", buf = [], pendingChap = "", lastChap = false, newChap = false;
   const descLine = l => /^\s*[“"«(]/.test(l) || /^\s*\p{Ll}/u.test(l) && !buf.length;
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i], l = raw.trim();
@@ -450,14 +450,15 @@ export function parseToc(text) {
       let c = clean(l.replace(LEADER, "").replace(/\s+(\d{1,3}|no|[Il]{1,3})\s*$/, "")).replace(/^(?![IVX]+[\s.])\S\s+(?=\p{Lu}[\p{Lu}‘’']{1})/u, "");
       if (/^(BOB|BO.?LIM)$/i.test(c)) { pendingChap = c; continue; }
       if (/BO.?LI\s*M/i.test(l) && !/BOB/i.test(l)) { buf = []; continue; } // bo'lim — bobdan yuqori daraja, bob nomi keyin keladi
-      chapter = clean(pendingChap ? `${pendingChap} ${c}` : (lastChap && chapter ? `${chapter} ${c}` : c)); pendingChap = ""; buf = []; lastChap = true; continue;
+      newChap = true; chapter = clean(pendingChap ? `${pendingChap} ${c}` : (lastChap && chapter ? `${chapter} ${c}` : c)); pendingChap = ""; buf = []; lastChap = true; continue;
     }
     if (lead || tail) {
       lastChap = false;
       let part = lead ? l.slice(0, lead.index) : raw.slice(0, raw.length - tail[0].length + 1);
       // oldingi qatorlar: tavsif (oldingi mavzuga) yoki sarlavha boshlanishi
       const head = [];
-      for (const b of buf) { if (items.length && /^\s*[“"«(]/.test(b) && !head.length) items[items.length - 1].desc.push(b); else head.push(b); }
+      const shortEntry = part.replace(/[.…_\s]+$/, "").trim().length < 32; // «Abdusaid Ko'chimov ....39» kabi qisqa (muallif) qator — oldingi qatorlar oldingi mavzu tavsifi
+      for (const b of buf) { if (items.length && !head.length && (/^\s*[“"«(]/.test(b) || (shortEntry && !newChap && !/-\s*$/.test(b) && !/^\s*\d|§|^\s*(eslang|takrorla)/i.test(b) && items[items.length - 1].pp))) items[items.length - 1].desc.push(b); else head.push(b); }
       let title = clean([...head.filter(h => h.trim().length > 30 || /-\s*$/.test(h)), part].join(" ").replace(/(\p{L})-\s+(?=\p{Ll})/gu, "$1"));
       buf = [];
       let num = "";
@@ -466,7 +467,7 @@ export function parseToc(text) {
       if (!title || SKIP.test(title)) continue;
       const pp = pnum(lead ? lead[1] : tail[1]), pv = items[items.length - 1];
       if (!num && pv && pv.num && pp && pv.pp === pp && title.length < 60) { pv.title = `${pv.title} ${title}`; continue; } // bo'lingan sarlavha davomi
-      items.push({ num, title, chapter, pp, desc: [] });
+      items.push({ num, title, chapter, pp, desc: [] }); newChap = false;
       continue;
     }
     buf.push(l);
