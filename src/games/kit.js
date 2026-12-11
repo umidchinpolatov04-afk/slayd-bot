@@ -121,6 +121,7 @@ export function withKit(html, gameId, base = "") {
   const theme = (THEME[gameId] ? `<style>${themeCss(THEME[gameId], base)}</style>` : "") + (EXTRA[gameId] ? `<style>${EXTRA[gameId](base)}</style>` : "");
   return html
     .replace("</head>", () => `<style>${CSS}</style>${theme}${cfg}<script>${JS}</script></head>`)
+    .replace(/<div class="wm">[^<]*<\/div>/, () => `<div class="wm"><img src="${base}/art/brand/badge.png" alt="Edcore" style="height:22px;width:auto;display:block;opacity:.95"></div>`)
     .replace("function beep(t){", "function beep(t){if(window.GK)return GK.sfx(t);")
     .replace("playing=true;onStart()}", "playing=true;GK.start(onStart)}")
     .replace("pi=0;playing=true;intro()}", "pi=0;playing=true;GK.start(intro)}")

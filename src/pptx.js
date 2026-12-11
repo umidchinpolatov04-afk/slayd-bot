@@ -1,3 +1,5 @@
+import { BADGE } from "./brand.js";
+const BADGE_IMG = { ext: "png", w: BADGE.w, h: BADGE.h, get bytes() { return BADGE.bytes; } };
 // PowerPoint (.pptx) yasash: slayd turlari, rasmlar, ma'ruza matni, test slaydlari
 import { MODELS3D } from "./models3d.js";
 import { OBJECTS } from "./objects.js";
@@ -2309,7 +2311,8 @@ export async function buildPptx(data, opts = {}) {
   // EdCore suv belgisi: har bir slayd pastida, o'rtada — kichik va xira (fon rangiga moslab)
   if (!opts.noBrand) slides.forEach(s => {
     const c = String(s.bg || "FFFFFF").replace("#", ""), lum = (parseInt(c.slice(0, 2), 16) * 299 + parseInt(c.slice(2, 4), 16) * 587 + parseInt(c.slice(4, 6), 16) * 114) / 1000 || 255;
-    s.text(W / 2 - 1.3 * IN, H - 0.34 * IN, 2.6 * IN, 0.26 * IN, [{ t: "EdCore · edcore.uz", sz: 800, b: true, color: lum < 128 ? "C9D1E6" : "9AA3B8", align: "ctr" }], { anchor: "ctr", inset: 0, fit: false });
+    const bh = 0.27 * IN, bw = bh * BADGE.w / BADGE.h; void lum;
+    s.image(BADGE_IMG, W / 2 - bw / 2, H - bh - 0.07 * IN, bw, bh);
   });
   if (opts.watermark) slides.forEach(s => {
     s.shape(W - 2.2 * IN, 0.18 * IN, 1.9 * IN, 0.5 * IN, { geom: "roundRect", color: "C62828" });
