@@ -3,7 +3,7 @@ import { CATALOG } from "./catalog.js";
 // Uslub: yorqin, o'yinqaroq. 3D rasmlar public/art/site/ ichida — tayyor bo'lganlari ART ro'yxatiga qo'shiladi,
 // qolganlari uchun vaqtincha CSS/emoji grafika ko'rsatiladi.
 import { latestNews, approvedReviews } from "./admin.js";
-import { avHtml, previewHtml, PREVIEW_CSS } from "./library.js";
+import { avHtml, previewHtml, PREVIEW_CSS, thumbJob } from "./library.js";
 import { page, esc, hubTabs } from "./library.js";
 import { KINDS, costOf, packages, som } from "./db.js";
 import { meta } from "./miniapp.js";
@@ -205,11 +205,11 @@ const GART = { // o'yin kartochkasidagi rasm: mavjud 3D rasmlar, qolganiga katta
 const EB_CSS = `.eb{background:#fff;border:1px solid var(--line);border-radius:28px;padding:26px 22px 18px;margin:14px 0;text-align:center}
 .eb .pill{display:inline-flex;align-items:center;gap:6px;border-radius:30px;padding:5px 12px;font-size:12.5px;font-weight:800}
 .eb h2{margin:12px 0 6px;font-size:clamp(21px,2.6vw,30px)}.eb .es{color:var(--mut);margin:0 auto 18px;max-width:620px;font-size:15px}
-.ebm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:minmax(170px,1fr);gap:12px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;text-align:left}
+.ebm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:minmax(200px,1fr);gap:12px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin;text-align:left}
 .ebm a{text-decoration:none;color:var(--ink);display:grid;gap:6px}.ebm .th{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;display:grid;place-items:center;box-shadow:0 10px 22px -16px rgba(20,30,70,.6);transition:transform .15s}.ebm a:hover .th{transform:translateY(-3px)}
 .ebm .th em{position:absolute;inset:auto 10px 8px 10px;font:900 13px/1.25 Nunito,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.35);font-style:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ebm .th i{font-style:normal;font-size:38px;margin-bottom:22px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}.ebm .th s{position:absolute;top:8px;left:8px;text-decoration:none;background:rgba(255,255,255,.92);border-radius:20px;padding:2px 8px;font-size:11px;font-weight:800;color:#1b2240}
-.ebm .th u{position:absolute;top:8px;right:8px;text-decoration:none;background:rgba(15,20,40,.55);color:#fff;border-radius:20px;padding:2px 7px;font-size:11px}.ebm small{color:var(--mut);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ebm .th u{position:absolute;top:8px;right:8px;text-decoration:none;background:rgba(15,20,40,.55);color:#fff;border-radius:20px;padding:2px 7px;font-size:11px}.ebm .th.im{background:#eef1f8}.ebm .th.im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ebm .tt{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ebm small{color:var(--mut);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ebf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:8px;padding-top:14px}.ebf ul{list-style:none;margin:0;padding:0;display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#3b4766}.ebf li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#12b76a;margin-right:6px}
 .ebf a{border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:800;font-size:13.5px;text-decoration:none;color:var(--ink);background:#fff}.ebf a:hover{background:#f3f6ff}
 .ebn{display:inline-flex;align-items:center;gap:8px;background:#fff7e6;border:1px solid #ffe1a6;color:#7a4a00;border-radius:14px;padding:8px 14px;font-size:13.5px;font-weight:700;margin:0 0 14px}
@@ -220,12 +220,15 @@ const EB_CSS = `.eb{background:#fff;border:1px solid var(--line);border-radius:2
 .ebg small{color:var(--mut);font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ebl{display:inline-block;margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:8px 16px;font-weight:800;font-size:13.5px;text-decoration:none;color:var(--ink)}
 @media(max-width:760px){.ebg{grid-template-columns:repeat(2,1fr)}.ebg a:nth-child(n+7){display:none}.eb{padding:20px 14px 14px;border-radius:22px}.ebm{grid-auto-columns:158px}.ebm .th u{display:none}.ebm .th i{display:none}.ebm .th s{font-size:10px}}`;
 const GAME_BG = ["#eaf1ff", "#ffeef4", "#e9f9f0", "#fff4e0", "#f1ebff"];
-function ebSections(top, me) {
+function ebSections(top, me, env) {
+  if (me && env?.ADMIN_ID && String(me.id) === String(env.ADMIN_ID)) me = { ...me, admin: true };
   const go = h => me ? h : `/kirish?next=${encodeURIComponent(h)}`;
   const mats = top.length ? `<div class="eb rv"><span class="pill" style="background:#e8efff;color:#3a5bff">🌍 Ommaviy materiallar</span>
 <h2>O'qituvchilar ulashgan tayyor materiallar</h2><p class="es">Prezentatsiya, sinf o'yini va testlar — muallifi ko'rsatilgan, darsda foydalanishga tayyor.</p>
-${me ? "" : `<div class="ebn">🔒 Ommaviy materiallardan foydalanish uchun oldin ro'yxatdan o'ting</div>`}
-<div class="ebm">${top.map(w => { const [c1, c2] = KCOL[w.kind] || ["#3a5bff", "#8fb0ff"]; return `<a href="${go(`/w/${w.id}`)}"><span class="th" style="background:linear-gradient(135deg,${c1},${c2})"><s>${esc(KINDS[w.kind]?.label || w.kind)}</s>${w.views ? `<u>👁 ${w.views}</u>` : ""}<i>${KINDS[w.kind]?.icon || "📄"}</i><em>${esc(w.title)}</em></span><small>👤 ${esc(w.display_name || "Muallif")}</small></a>`; }).join("")}</div>
+${me ? "" : `<div class="ebn">👀 Birinchi slaydlarni ko'ring — to'liq ko'rish uchun ro'yxatdan o'ting</div>`}
+<div class="ebm">${top.map(w => { const [c1, c2] = KCOL[w.kind] || ["#3a5bff", "#8fb0ff"]; return `<a href="/w/${w.id}">${w.th
+    ? `<span class="th im"><img src="/w/${w.id}/thumb.jpg" alt="${esc(w.title)}" loading="lazy"><s>${esc(KINDS[w.kind]?.label || w.kind)}</s></span><b class="tt">${esc(w.title)}</b>`
+    : `<span class="th" style="background:linear-gradient(135deg,${c1},${c2})"><s>${esc(KINDS[w.kind]?.label || w.kind)}</s>${w.views ? `<u>👁 ${w.views}</u>` : ""}<i>${KINDS[w.kind]?.icon || "📄"}</i><em>${esc(w.title)}</em></span>`}<small>👤 ${esc(w.display_name || "Muallif")}</small></a>`; }).join("")}</div>${me ? thumbJob(top, me.admin ? 10 : 2) : ""}
 <div class="ebf"><ul><li>1–11-sinf, barcha fanlar</li><li>Muallif ko'rsatilgan</li><li>Ro'yxatdan o'tganlar uchun bepul</li></ul><a href="${go("/katalog")}">${me ? "Barcha materiallar →" : "Ro'yxatdan o'tish →"}</a></div></div>` : "";
   const ids = ["arqon", "kim", "sirli", "poyga", "charx", "bellashuv", "krossvord", "moslash", "mojiza", "xronologiya"].filter(id => GAMES[id]);
   const games = `<div class="eb rv"><span class="pill" style="background:#fff1e6;color:#e8590c">🎮 ${Object.keys(GAMES).length} ta interaktiv o'yin</span>
@@ -238,7 +241,7 @@ ${me ? "" : `<div class="ebn">🔒 Ommaviy materiallardan foydalanish uchun oldi
 // ---------------- Bosh sahifa ----------------
 export async function homePage(env, me) {
   // Statistika (foydalanuvchilar soni va h.k.) hozircha bosh sahifada ko'rsatilmaydi
-  const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 10").all()).results;
+  const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, w.file_name, (SELECT 1 FROM work_thumbs t WHERE t.work_id = w.id) AS th, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY (SELECT 1 FROM work_thumbs t WHERE t.work_id = w.id) DESC, w.views DESC, w.id DESC LIMIT 10").all()).results;
   const games = Object.values(GAMES).map(g => `<span>${g.icon} ${esc(g.label)}</span>`).join("");
   const minPkg = Math.min(...packages(env).filter(p => p.som).map(p => p.som));
   const news = await latestNews(env, 1), revs = await approvedReviews(env, 6);
@@ -266,7 +269,7 @@ ${floatEm("📚", "1–11-sinf darsliklari", "/darsliklar", "right:2%;top:2%", -
 <div class="gch">${Array.from({ length: 11 }, (_, i) => i + 1).map(n => `<a href="/darsliklar?sinf=${n}"><b>${n}</b><small>sinf</small></a>`).join("")}</div>
 ${ready.length ? `<p class="gsub">📑 Darsliklar mavzulari orqali o'z ishingizni yarating:</p><div class="rdy">${ready.map(b => `<a href="/darslik/k/${b.cat}">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : `<span>📘</span>`}<b>${esc(CATALOG[b.cat] ? `${CATALOG[b.cat][0]}-sinf ${CATALOG[b.cat][1]}` : b.title)}</b><small>${b.n} ta mavzu</small></a>`).join("")}</div>` : ""}</div></div></section>
 ${news.length ? `<div class="wrap"><a class="nws" href="/yangiliklar/${news[0].id}"><span>${esc(news[0].emoji || "📢")}</span><b>${esc(news[0].title)}</b><em>Yangilik →</em></a></div>` : ""}
-${ebSections(top, me)}
+${ebSections(top, me, env)}
 <section class="sec cv"><div class="wrap"><div class="two">
 <div class="pnl rv"><h3>Afzalliklar</h3><div class="adv">
 <div><span style="background:#fff4d6">⚡</span><b>Bir necha daqiqada</b></div><div><span style="background:#e6f0ff">🌐</span><b>3 tilda: o'zbek, rus, ingliz</b></div>

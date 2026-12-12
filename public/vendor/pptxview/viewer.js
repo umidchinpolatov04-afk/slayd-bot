@@ -26,12 +26,16 @@
     ".pxv.full{position:fixed;inset:0;z-index:99999;margin:0;background:#000;display:flex;flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}" +
     ".pxv.full .pxv-st{border-radius:0;box-shadow:none;width:min(100vw,calc((100vh - 64px) * 16 / 9));margin:0 auto}" +
     ".pxv.full .pxv-th{display:none}.pxv.full .pxv-bar{width:min(100%,520px);margin:10px auto 0;padding:0 10px}.pxv.full .pxv-bar .n{color:#fff}.pxv.full .pxv-bar button{background:#1d2335;color:#fff;border-color:#2d3550}" +
+    ".pxv-lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:40px;background:linear-gradient(135deg,#eef2ff,#fff7e6);font-family:system-ui,sans-serif;color:#14213d}" +
+    ".pxv-lock .ic{font-size:84px;line-height:1}.pxv-lock b{font-size:44px;line-height:1.15}.pxv-lock span{font-size:26px;color:#4a5578;max-width:720px}.pxv-lock a{pointer-events:auto;background:linear-gradient(135deg,#3a5bff,#7c4dff);color:#fff;text-decoration:none;font-weight:800;font-size:28px;padding:18px 36px;border-radius:18px}" +
+    ".pxv-st .pxv-sl.lk{z-index:4}" +
     "@media(max-width:600px){.pxv-th button{width:96px}}";
   document.head.appendChild(css);
 
   function mount(root) {
     if (!root || root._pxv) return; root._pxv = 1; var H = 540;
     var src = root.getAttribute('data-src'), dl = root.getAttribute('data-dl') || src, isPdf = root.getAttribute('data-type') === 'pdf', nodl = root.hasAttribute('data-nodl');
+    var limit = +root.getAttribute('data-limit') || 0, lockHref = root.getAttribute('data-lock') || '/kirish', thumbUrl = root.getAttribute('data-thumb');
     root.classList.add('pxv');
     root.addEventListener('contextmenu', function (e) { e.preventDefault(); }); // "rasmni saqlash" menyusi chiqmasin
     root.addEventListener('dragstart', function (e) { e.preventDefault(); });
@@ -81,7 +85,14 @@
     })).then(function (ws) {
       {
         if (!ws.length) { tmp.remove(); throw 0; }
-        for (var i = 0; i < ws.length; i++) { var d = document.createElement('div'); d.className = 'pxv-sl'; d.style.height = H + 'px'; ws[i].style.margin = '0'; d.appendChild(ws[i]); st.appendChild(d); sl.push(d); }
+        if (thumbUrl) snap(ws[0], H, isPdf).then(function (img) { post(thumbUrl, img); }).catch(function () {});
+        var total = ws.length, n = limit && total > limit ? limit : total;
+        for (var i = 0; i < n; i++) { var d = document.createElement('div'); d.className = 'pxv-sl'; d.style.height = H + 'px'; ws[i].style.margin = '0'; d.appendChild(ws[i]); st.appendChild(d); sl.push(d); }
+        if (n < total) { // qolgan slaydlar faqat ro'yxatdan o'tganlarga
+          var lk = document.createElement('div'); lk.className = 'pxv-sl lk'; lk.style.height = H + 'px';
+          lk.innerHTML = '<div class="pxv-lock" style="pointer-events:auto"><div class="ic">🔒</div><b>Yana ' + (total - n) + ' ta slayd bor</b><span>To‘liq ko‘rish uchun oldin ro‘yxatdan o‘ting — bepul, Google yoki Telegram orqali.</span><a href="' + lockHref + '">Ro‘yxatdan o‘tish →</a></div>';
+          st.appendChild(lk); sl.push(lk);
+        }
         tmp.remove(); ld.remove();
         st.insertAdjacentHTML('beforeend', '<button class="pxv-nv l" aria-label="Oldingi slayd"></button><button class="pxv-nv r" aria-label="Keyingi slayd"></button>');
         st.querySelector('.l').onclick = function () { go(cur - 1); }; st.querySelector('.r').onclick = function () { go(cur + 1); };
@@ -105,6 +116,37 @@
       }
     }).catch(fail);
   }
-  window.PXV = { mount: mount, scan: function (r) { (r || document).querySelectorAll('[data-pxv]').forEach(mount); } };
+  // Birinchi slayd rasmini olish (katalog kartochkalari uchun "prezentatsiya yuzi")
+  function snap(wrap, H, isPdf) {
+    var TW = 640, TH = Math.round(TW * H / W), c = document.createElement('canvas'); c.width = TW; c.height = TH;
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, TW, TH);
+    if (isPdf) { var oc = wrap.querySelector('canvas'); g.drawImage(oc, 0, 0, TW, TH); return Promise.resolve(c.toDataURL('image/jpeg', 0.8)); }
+    var cl = wrap.cloneNode(true); cl.style.margin = '0'; cl.style.transform = 'none';
+    // kanvaslar (diagrammalar) rasmga aylantiriladi
+    var oc2 = wrap.querySelectorAll('canvas'), nc = cl.querySelectorAll('canvas');
+    for (var i = 0; i < nc.length; i++) { try { var im = document.createElement('img'); im.src = oc2[i].toDataURL(); im.style.cssText = nc[i].style.cssText; im.width = oc2[i].width; nc[i].parentNode.replaceChild(im, nc[i]); } catch (e) {} }
+    var html = new XMLSerializer().serializeToString(cl);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><foreignObject x="0" y="0" width="' + W + '" height="' + H + '"><div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;height:' + H + 'px;overflow:hidden;background:#fff;font-family:Arial,sans-serif">' + html + '</div></foreignObject></svg>';
+    return new Promise(function (ok, no) {
+      var img = new Image(); img.onload = function () { try { g.drawImage(img, 0, 0, TW, TH); ok(c.toDataURL('image/jpeg', 0.8)); } catch (e) { no(e); } }; img.onerror = no;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+  function post(url, img) { if (!img || img.length < 3000) return; fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ img: img }) }).catch(function () {}); }
+  // Ko'rinmas holda faqat rasm yasash (katalogda rasmi yo'q materiallar uchun)
+  function makeThumb(src, isPdf, url) {
+    if (isPdf) return pdfjsReady().then(function () { return pdfjsLib.getDocument({ url: src, withCredentials: true }).promise; }).then(function (doc) { return doc.getPage(1); }).then(function (pg) {
+      var v = pg.getViewport({ scale: 640 / pg.getViewport({ scale: 1 }).width }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
+      return pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(function () { post(url, c.toDataURL('image/jpeg', 0.8)); });
+    }).catch(function () {});
+    var tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + W + 'px';
+    return Promise.all([lib(), fetch(src, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })]).then(function (a) {
+      document.body.appendChild(tmp);
+      var p = window.pptxPreview.init(tmp, { width: W, height: 540, mode: 'list' });
+      return Promise.resolve(p.preview(a[1])).catch(function () {}).then(function () { var w = tmp.querySelector('.pptx-preview-slide-wrapper'); if (!w) throw 0; return snap(w, 540, false); });
+    }).then(function (img) { post(url, img); }).catch(function () {}).then(function () { tmp.remove(); });
+  }
+  function pdfjsReady() { return window.pdfjsLib ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = '/vendor/pdfjs/pdf.min.js'; s.onload = function () { pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.js'; ok(); }; s.onerror = no; document.head.appendChild(s); }); }
+  window.PXV = { makeThumb: makeThumb, mount: mount, scan: function (r) { (r || document).querySelectorAll('[data-pxv]').forEach(mount); } };
   if (document.readyState !== 'loading') PXV.scan(); else document.addEventListener('DOMContentLoaded', function () { PXV.scan(); });
 })();
