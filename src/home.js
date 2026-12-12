@@ -221,7 +221,7 @@ const EB_CSS = `.eb{background:#fff;border:1px solid var(--line);border-radius:2
 @media(max-width:760px){.ebg{grid-template-columns:repeat(2,1fr)}.ebg a:nth-child(n+7){display:none}.eb{padding:20px 14px 14px;border-radius:22px}.ebm{grid-auto-columns:158px}.ebm .th u{display:none}.ebm .th i{display:none}.ebm .th s{font-size:10px}}`;
 const GAME_BG = ["#eaf1ff", "#ffeef4", "#e9f9f0", "#fff4e0", "#f1ebff"];
 // Bosh sahifa vitrinasi: prezentatsiya yuzlari ikki qatorda sekin suzib turadi (birinchi soniyalarda ko'zga tashlanadi)
-function showcase(list) {
+export function showcase(list, inPanel = false) {
   if (list.length < 4) return "";
   const half = Math.ceil(list.length / 2), rows = [list.slice(0, half), list.slice(half)].filter(r => r.length);
   const item = (w, i, eager) => `<a href="/w/${w.id}" title="${esc(w.title)}" style="animation-delay:-${(i * 0.7) % 4}s"><img src="/w/${w.id}/thumb.jpg" alt="${esc(w.title)}" width="320" height="180" ${eager && i < 4 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async"></a>`;
@@ -232,7 +232,7 @@ function showcase(list) {
 @keyframes shwf{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-9px) rotate(.6deg)}}.shw img{display:block;width:min(46vw,300px);height:auto;aspect-ratio:16/9;object-fit:cover}
 .shwh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 8px}.shwh b{font:900 clamp(16px,2vw,20px) Nunito,sans-serif}.shwh a{color:var(--acc);font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
 @keyframes shwm{to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.shw .rw,.shw a{animation:none}}</style>
-<section style="padding:4px 0 6px"><div class="wrap shwh"><b>📊 O'qituvchilar tayyorlagan darslar</b><a href="/katalog">Hammasi →</a></div>
+<section style="padding:${inPanel ? "14px 0 0" : "4px 0 6px"}"><div class="${inPanel ? "" : "wrap "}shwh"><b>📊 O'qituvchilar tayyorlagan darslar</b><a href="/katalog">Hammasi →</a></div>
 <div class="shw">${rows.map((r, ri) => `<div class="rw${ri ? " b" : ""}">${[...r, ...r].map((w, i) => item(w, i, ri === 0)).join("")}</div>`).join("")}</div></section>`;
 }
 

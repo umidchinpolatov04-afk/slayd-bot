@@ -6,7 +6,7 @@ import { getUser, KINDS, packages, som, cardAmount, pkgName, planActive, planUnt
 import { page, esc, VIS, workUrl, authorKey, avHtml, ensureAvatars, ROLES, ORG_TYPES, REGIONS, credLine } from "./library.js";
 import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
-import { homePage, servicePage, SERVICES, samplesPage } from "./home.js";
+import { homePage, servicePage, SERVICES, samplesPage, showcase } from "./home.js";
 import { contactPage, ensureReviews } from "./admin.js";
 import { mySets, setCard, SETS_CSS } from "./sets.js";
 import { topicSource, topicLabel } from "./darslik.js";
@@ -404,10 +404,12 @@ ${sets.length ? `<div class="sg2">${sets.map(r => setCard(r).replace('<em>', `<e
   const lesson = [["/yaratish?k=pres", "ic-prezentatsiya", "", "Dars prezentatsiyasi"], ["/yaratish?k=oyin", "ic-oyinlar", "", "Sinf o'yini"], ["/yaratish?k=dars", "", "📋", "Dars ishlanmasi"], ["/yaratish?k=test", "", "🧪", "Test"], ["/yaratish?k=tarqatma", "", "🗂", "Tarqatma varaq"], ["/toplam/yangi", "", "🧩", "Savol to'plami"]];
   const student = [["/yaratish?k=mustaqil", "ic-mustaqil-ish", "Mustaqil ish"], ["/yaratish?k=referat", "ic-referat", "Referat"], ["/yaratish?k=kurs", "ic-kurs-ishi", "Kurs ishi"]];
   let shelf = []; try { shelf = ((await env.DB.prepare("SELECT b.cat, b.title, b.cover, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS n FROM tb_books b WHERE b.ready = 1 AND b.cat IS NOT NULL ORDER BY CAST(b.sinf AS INTEGER), b.id").all()).results || []).filter(b => b.n > 0).slice(0, 10); } catch {}
+  const shw = (await env.DB.prepare("SELECT w.id, w.title FROM works w JOIN work_thumbs t ON t.work_id = w.id WHERE w.vis = 'public' ORDER BY COALESCE(w.featured, 0) DESC, w.views DESC, w.id DESC LIMIT 14").all().catch(() => ({ results: [] }))).results || [];
   return kpage("Bosh panel", "panel", `<div class="hello"><div><h2>Salom, ${esc(name.split(" ")[0])}! 👋</h2><p>Bugun qanday material tayyorlaymiz?</p></div><img src="/art/site/owl.webp" alt=""></div>
 <div class="dk"><div class="dkh"><div><h3>📚 Darslikdan dars tayyorlash</h3><p>Sinf → darslik → mavzu → material. Material darslikdagi mavzu matni asosida tayyorlanadi.</p></div><a class="btn" href="/darsliklar">Darsliklar →</a></div>
 <div class="dkg">${Array.from({ length: 11 }, (_, i) => i + 1).map(n => `<a href="/darsliklar?sinf=${n}"><b>${n}</b><small>sinf</small></a>`).join("")}</div>
 ${shelf.length ? `<div class="dks">${shelf.map(b => `<a href="/darslik/k/${b.cat}">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : `<span>📘</span>`}<small>${esc(b.title)}</small></a>`).join("")}</div>` : ""}</div>
+${showcase(shw, true)}
 <div class="sts"><div class="box">${planBox(me)}</div><div class="box st"><span>📁</span><b>${rows.length}</b><small>material</small></div><div class="box st"><span>🌍</span><b>${pubN}</b><small>ommaviy</small></div><div class="box st"><span>👁</span><b>${views}</b><small>ko'rishlar</small></div></div>
 <h3 class="kh">✨ Dars uchun tez yaratish</h3><div class="qk">${lesson.map(([h, img, em, l]) => `<a href="${h}">${img ? `<img src="/art/site/${img}.webp" alt="" loading="lazy">` : `<i class="qe">${em}</i>`}<b>${esc(l)}</b></a>`).join("")}</div>
 <h3 class="kh">🎓 Talabalar uchun</h3><div class="qk qs">${student.map(([h, img, l]) => `<a href="${h}"><img src="/art/site/${img}.webp" alt="" loading="lazy"><b>${esc(l)}</b></a>`).join("")}</div>
