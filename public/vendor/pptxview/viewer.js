@@ -9,7 +9,7 @@
   }
   var css = document.createElement('style');
   css.textContent = "@font-face{font-family:Calibri;src:local('Carlito'),local('Calibri'),local('Roboto'),local('Segoe UI'),local('Helvetica Neue'),local('Arial')}" +
-    ".pxv{--r:16px;margin:14px 0;min-width:0;max-width:100%;user-select:none;-webkit-user-select:none}" +
+    ".pxv img,.pxv canvas{-webkit-touch-callout:none;pointer-events:none}.pxv{--r:16px;margin:14px 0;min-width:0;max-width:100%;user-select:none;-webkit-user-select:none}" +
     ".pxv-st{position:relative;aspect-ratio:16/9;width:100%;background:#0e1424;border-radius:var(--r);overflow:hidden;box-shadow:0 10px 30px rgba(20,30,70,.18);touch-action:pan-y}" +
     ".pxv-st .pxv-sl{position:absolute;left:0;top:0;width:" + W + "px;height:540px;transform-origin:0 0;display:none;background:#fff}" +
     ".pxv-st .pxv-sl.on{display:block}" +
@@ -33,6 +33,8 @@
     if (!root || root._pxv) return; root._pxv = 1; var H = 540;
     var src = root.getAttribute('data-src'), dl = root.getAttribute('data-dl') || src, isPdf = root.getAttribute('data-type') === 'pdf', nodl = root.hasAttribute('data-nodl');
     root.classList.add('pxv');
+    root.addEventListener('contextmenu', function (e) { e.preventDefault(); }); // "rasmni saqlash" menyusi chiqmasin
+    root.addEventListener('dragstart', function (e) { e.preventDefault(); });
     root.innerHTML = '<div class="pxv-st"><div class="pxv-ld"><i></i><span>Slaydlar tayyorlanmoqda…</span></div></div>';
     var st = root.firstChild, ld = st.firstChild, cur = 0, sl = [], th = [], bar, nEl, pv, nx;
     function fail() { ld.className = 'pxv-ld err'; ld.innerHTML = '<span>Slaydlarni bu yerda ko‘rsatib bo‘lmadi.</span>' + (nodl ? '<span style="font-weight:500">Sahifani yangilab ko‘ring.</span>' : '<a href="' + dl + '" style="color:#9fb0ff;font-weight:800">⬇️ Faylni yuklab oling</a>'); }

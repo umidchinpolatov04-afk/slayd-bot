@@ -306,6 +306,10 @@ export async function handleLibrary(request, env, url) {
     const full = mine || (w.vis === "link" && tok === await workToken(env, w.id));
     const viewOnly = w.viewonly && w.vis === "public"; // admin yuklagan tayyor material: hamma saytda ko'radi, yuklab olish yo'q
     if (m[3] === "kor" && !(full || viewOnly)) return new Response("", { status: 403 });
+    if (m[3] === "kor" && !full) { // faqat sayt ichidagi ko'ruvchi oladi: havolani to'g'ridan-to'g'ri ochib yoki boshqa saytdan yuklab bo'lmaydi
+      const dest = request.headers.get("sec-fetch-dest"), site = request.headers.get("sec-fetch-site");
+      if (dest === "document" || dest === "iframe" || (site && site !== "same-origin")) return Response.redirect(`${url.origin}/w/${w.id}`, 303);
+    }
     if (m[3] && m[3] !== "kor" && !full) return Response.redirect(`${url.origin}/w/${w.id}`, 303);
     if (m[3] === "jonli") { // sinf bilan jonli o'ynash: o'qituvchi ekrani ochiladi (faqat POST — havola ko'ruvchi botlar xona ochmasin)
       if (request.method !== "POST") return Response.redirect(`${url.origin}/w/${w.id}${qs}`, 303);
