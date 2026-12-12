@@ -130,7 +130,7 @@ document.addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&e.key.toL
 
 const CITY=['Start','Xiva','Buxoro','Samarqand','Toshkent','Qashqar','🏁'];
 let STEPS=10,pos=[],Q=[],qi=0,phase='q',cur=null,opts=[];
-function restart(){setupScreen("Har bir jamoaning <b>karvoni 🐪</b> Buyuk ipak yo‘li bo‘ylab yo‘lga chiqadi. Ekranda savol chiqadi — <b>birinchi bo‘lib to‘g‘ri javob bergan</b> jamoa tugmasini o‘qituvchi bosadi va karvon bir qadam oldinga yuradi. Har 4-savol — <b>⚡ turbo savol: +2 qadam!</b> Marraga birinchi yetgan jamoa g‘olib. Klaviatura: <b>1–4</b> — jamoa, <b>0</b> — hech kim.",2,()=>{
+function restart(){setupScreen("Har bir jamoaning <b>karvoni 🐪</b> marra sari yo‘lga chiqadi. Ekranda savol chiqadi — <b>birinchi bo‘lib to‘g‘ri javob bergan</b> jamoa tugmasini o‘qituvchi bosadi va karvon bir qadam oldinga yuradi. Har 4-savol — <b>⚡ turbo savol: +2 qadam!</b> Marraga birinchi yetgan jamoa g‘olib. Klaviatura: <b>1–4</b> — jamoa, <b>0</b> — hech kim.",2,()=>{
   Q=shuffle(DATA.questions);qi=0;STEPS=Math.max(5,Math.min(10,Math.floor(Q.length*0.75/TEAMS.length)+2));pos=TEAMS.map(()=>0);load()})}
 function load(){if(qi>=Q.length)return fin();cur=Q[qi++];opts=shuffle(cur.options.map((t,i)=>({t,ok:i===cur.answer})));phase='q';setAnswer(esc(cur.options[cur.answer]));draw()}
 const turbo=()=>qi%4===0;

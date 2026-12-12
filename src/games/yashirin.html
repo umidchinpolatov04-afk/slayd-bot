@@ -136,7 +136,7 @@ function build(){
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!G[r][c])G[r][c]=ALPH[Math.floor(Math.random()*ALPH.length)];
   W=W.filter(w=>w.cells);
 }
-function restart(){setupScreen("Harflar to‘rida <b>tarixiy so‘zlar yashiringan</b> — gorizontal, vertikal va diagonal. O‘ng tomonda har bir so‘z uchun <b>savol-ishora</b> bor. So‘zning <b>birinchi va oxirgi harfini</b> bosing (yoki barmoq bilan torting). Topgan jamoa ball oladi.",1,()=>{build();draw()})}
+function restart(){setupScreen("Harflar to‘rida <b>mavzu so‘zlari yashiringan</b> — gorizontal, vertikal va diagonal. O‘ng tomonda har bir so‘z uchun <b>savol-ishora</b> bor. So‘zning <b>birinchi va oxirgi harfini</b> bosing (yoki barmoq bilan torting). Topgan jamoa ball oladi.",1,()=>{build();draw()})}
 function draw(){
   setAnswer(W.filter(w=>w.found<0).map(w=>w.u.map(showU).join('')).join(' · '));
   $('app').innerHTML=header(`<span class="key" onclick="if(confirm('O‘yinni tugatasizmi?'))finalScreen()"><b>Q</b>tugatish</span>`)+teamsBar()+

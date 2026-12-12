@@ -753,6 +753,7 @@ export async function makeGameData(env, { game = "kim", topic, lang, parts, key,
 ${langRule(lang)}
 ${srcRule(parts.length > 0)}
 Savollar takrorlanmasin, mavzuning turli jihatlarini qamrasin, faqat aniq va ishonchli faktlar bo'lsin.
+Fan xususiyatiga moslash: matematika, fizika, kimyoda — sonli misol va masalalar, formulalar, birliklar; ona tili va chet tillarda — grammatika, lug'at, imlo, gap tuzish; biologiya, geografiyada — tushuncha, jarayon, xususiyat; tarix, huquq, adabiyotda — sana, shaxs, voqea, asar. Boshlang'ich sinflar uchun so'zlar sodda va qisqa bo'lsin.
 Agar manbada o'qituvchining tayyor savollari (va javoblari) berilgan bo'lsa — aynan o'shalarni o'zgartirmasdan ishlat (faqat imlosini tuzat), o'yinga kerakli formatga keltir; yetishmasa, shu mavzuda o'zing qo'sh.
 "title" — o'yin mavzusi (qisqa), "subtitle" — mavzuning to'liq nomi va davri.
 ${g.schema}

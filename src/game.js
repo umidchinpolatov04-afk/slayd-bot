@@ -87,7 +87,7 @@ JSON: {"title":"...","subtitle":"...","questions":[{"q":"...","options":["...","
   krossvord: {
     label: "Krossvord", icon: "🧩", tpl: KROSSVORD,
     about: "Mavzu atamalaridan krossvord: ekranda yechiladi yoki chop etiladi",
-    schema: `15 ta so'z: mavzuga oid atamalar, shaxslar ismi, joy nomlari. "word" — BITTA so'z, bo'sh joysiz va chiziqchasiz, 3-12 harf (masalan "Samarqand", "Qurultoy", "Temur"); so'zlarda umumiy harflar ko'p bo'lsin. "clue" — krossvord savoli (so'zning o'zini ishlatmasdan, 5-15 so'z).
+    schema: `15 ta so'z: mavzuga oid atamalar, shaxslar ismi, joy nomlari. "word" — BITTA so'z, bo'sh joysiz va chiziqchasiz, 3-12 harf (masalan "Samarqand", "Fotosintez", "Kasr", "Kelishik"); so'zlarda umumiy harflar ko'p bo'lsin. "clue" — krossvord savoli (so'zning o'zini ishlatmasdan, 5-15 so'z).
 JSON: {"title":"...","subtitle":"...","words":[{"word":"...","clue":"..."}]}`,
     check(d) {
       const seen = new Set();
@@ -110,8 +110,8 @@ JSON: {"title":"...","subtitle":"...","rounds":[{"word":"...","clue":"...","note
   },
   togri: {
     label: "To'g'ri yoki noto'g'ri", icon: "⚖️", tpl: TOGRI,
-    about: "Tezkor raund: tarixiy tasdiq to'g'rimi yoki noto'g'ri?",
-    schema: `20 ta tasdiq: "s" — bitta aniq tasdiq (1 gap); "t" — true (to'g'ri) yoki false (noto'g'ri), taxminan yarmi noto'g'ri bo'lsin (noto'g'rilarida sana, ism yoki joyni o'zgartir); "note" — 1 gaplik izoh: noto'g'ri bo'lsa to'g'risini ayt.
+    about: "Tezkor raund: tasdiq to'g'rimi yoki noto'g'ri? Har javobdan keyin izoh",
+    schema: `20 ta tasdiq: "s" — bitta aniq tasdiq (1 gap); "t" — true (to'g'ri) yoki false (noto'g'ri), taxminan yarmi noto'g'ri bo'lsin (noto'g'rilarida son, sana, ism, atama yoki joyni o'zgartir); "note" — 1 gaplik izoh: noto'g'ri bo'lsa to'g'risini ayt.
 JSON: {"title":"...","subtitle":"...","items":[{"s":"...","t":true,"note":"..."}]}`,
     check(d) {
       const items = (d.items || []).filter(x => x?.s && typeof x.t !== "undefined").map(x => ({ s: S(x.s), t: x.t === true || x.t === "true", note: S(x.note) }));
@@ -133,7 +133,7 @@ JSON: {"title":"...","subtitle":"...","cards":[{"front":"...","back":"..."}]}`,
   muzey: {
     label: "Muzey yig'amiz", icon: "🏛", tpl: MUZEY,
     about: "Jamoa buyumni tanlaydi, savolga javob berib uni o'z muzeyiga oladi (2–4 jamoa)",
-    schema: `12 ta muzey buyumi (mavzuga oid ashyo, obida, hujjat, qurol, kitob, tanga va h.k.): "name" — buyum nomi (1-4 so'z); "emoji" — unga mos BITTA emoji; "v" — qiymati: 4 tasi 100, 4 tasi 200, 4 tasi 300 (ball oshgani sari savol qiyinlashadi); "q" — shu buyum yoki mavzu bo'yicha savol; "options" — 4 ta qisqa variant; "answer" — to'g'ri variant indeksi 0-3 (har xil o'rinlarda); "note" — 1 gaplik qiziqarli ma'lumot.
+    schema: `12 ta muzey buyumi (mavzuga oid: tarixda — ashyo, obida, hujjat, tanga; biologiyada — hayvon, o'simlik, a'zo; fizika-kimyoda — asbob, modda, element; tillarda — kitob, so'z, qoida va h.k.): "name" — buyum nomi (1-4 so'z); "emoji" — unga mos BITTA emoji; "v" — qiymati: 4 tasi 100, 4 tasi 200, 4 tasi 300 (ball oshgani sari savol qiyinlashadi); "q" — shu buyum yoki mavzu bo'yicha savol; "options" — 4 ta qisqa variant; "answer" — to'g'ri variant indeksi 0-3 (har xil o'rinlarda); "note" — 1 gaplik qiziqarli ma'lumot.
 JSON: {"title":"...","subtitle":"...","items":[{"name":"...","emoji":"🏺","v":100,"q":"...","options":["...","...","...","..."],"answer":0,"note":"..."}]}`,
     check(d) {
       const items = (d.items || []).filter(x => x?.name && x?.q && Array.isArray(x.options) && x.options.length >= 2)
@@ -145,7 +145,7 @@ JSON: {"title":"...","subtitle":"...","items":[{"name":"...","emoji":"🏺","v":
   },
   yashirin: {
     label: "Yashirin so'zlar", icon: "🔤", tpl: YASHIRIN,
-    about: "Harflar to'rida tarixiy so'zlar yashiringan, har so'zga savol-ishora",
+    about: "Harflar to'rida mavzu so'zlari yashiringan, har so'zga savol-ishora",
     schema: `10 ta so'z: "word" — BITTA so'z, bo'sh joysiz va chiziqchasiz, 3-10 harf (atama, shaxs, joy nomi); "clue" — shu so'zni topishga yordam beradigan savol-ishora (so'zning o'zini aytmasdan, 5-15 so'z).
 JSON: {"title":"...","subtitle":"...","words":[{"word":"...","clue":"..."}]}`,
     check(d) {
@@ -171,8 +171,8 @@ JSON: {"title":"...","subtitle":"...","words":[{"word":"...","clue":"...","hints
   },
   kimmen: {
     label: "Kim men?", icon: "❓", tpl: KIMMEN,
-    about: "Tarixiy shaxs 4 ta ishora aytadi, erta topgan jamoa ko'proq ball oladi",
-    schema: `6 ta tarixiy shaxs (mavzuga oid): "name" — to'liq ismi; "clues" — 4 ta ishora, BIRINCHI SHAXSDA ("Men ... edim"), qiyinidan osoniga: 1-ishora juda umumiy, 4-ishora deyarli aniq ko'rsatadi; ishoralarda ismning o'zi bo'lmasin; "note" — 1 gaplik qo'shimcha ma'lumot.
+    about: "Shaxs yoki tushuncha o'zi haqida 4 ta ishora aytadi, erta topgan jamoa ko'proq ball oladi",
+    schema: `6 ta topishmoq-qahramon (mavzuga oid: tarix va adabiyotda — shaxslar; boshqa fanlarda — tushuncha, jism, hayvon, o'simlik, mamlakat, son yoki qoida): "name" — to'liq nomi; "clues" — 4 ta ishora, BIRINCHI SHAXSDA ("Men ... edim" / "Men ...man"), qiyinidan osoniga: 1-ishora juda umumiy, 4-ishora deyarli aniq ko'rsatadi; ishoralarda ismning o'zi bo'lmasin; "note" — 1 gaplik qo'shimcha ma'lumot.
 JSON: {"title":"...","subtitle":"...","persons":[{"name":"...","clues":["...","...","...","..."],"note":"..."}]}`,
     check(d) {
       const persons = (d.persons || []).filter(p => p?.name && Array.isArray(p.clues) && p.clues.filter(Boolean).length >= 3)
@@ -195,7 +195,7 @@ JSON: {"title":"...","subtitle":"...","persons":[{"name":"...","clues":["...",".
   },
   poyga: {
     label: "Karvon poygasi", icon: "🐪", tpl: POYGA,
-    about: "Jamoalar karvoni Ipak yo'li bo'ylab: birinchi to'g'ri javob — bir qadam oldinga",
+    about: "Jamoalar karvoni marra sari: birinchi to'g'ri javob — bir qadam oldinga",
     schema: mcqSchema(25, "qisqa va tez javob beriladigan, takrorlanmasin"),
     check: mcqCheck(10),
   },
@@ -249,8 +249,8 @@ JSON: {"title":"...","subtitle":"...","items":[{"s":"... ___ ...","options":["..
     },
   },
   xronologiya: {
-    label: "Tarix tasmasi", icon: "📜", tpl: XRONOLOGIYA,
-    about: "Aralash voqealarni to'g'ri tartibda tasmaga joylash (sanalar keyin ochiladi)",
+    label: "Tartib tasmasi", icon: "📜", tpl: XRONOLOGIYA,
+    about: "Voqealar yoki jarayon bosqichlarini to'g'ri tartibda tasmaga joylash",
     schema: `15 ta voqea yoki bosqich (mavzuga oid): "text" — voqea qisqacha (3-10 so'z, sanasiz!); "label" — ko'rsatiladigan sana yoki bosqich (masalan "1370-yil", "XIV asr oxiri", "3-bosqich"); "n" — tartiblash uchun SON (yil, masalan 1370; miloddan avvalgilar manfiy, masalan -329; tarixiy bo'lmagan mavzuda jarayon bosqichi tartib raqami). Har xil "n" bo'lsin.
 JSON: {"title":"...","subtitle":"...","events":[{"text":"...","label":"...","n":1370}]}`,
     check(d) {

@@ -116,7 +116,7 @@ function finalScreen(extra){playing=false;beep('win');setAnswer('');
 }
 
 let items=[],ii=0,res=[],tOn=true,tInt=null,t=15,streak=0;
-function restart(){setupScreen("Ekranda <b>tarixiy tasdiq</b> chiqadi. O‘quvchilar uning <b>to‘g‘ri</b> yoki <b>noto‘g‘ri</b>ligini aytadi. Har javobdan keyin qisqa izoh beriladi. Jamoalar bo‘lsa — navbat bilan javob beradi.",1,()=>{items=shuffle(DATA.items);ii=0;res=[];streak=0;q()})}
+function restart(){setupScreen("Ekranda <b>tasdiq</b> chiqadi. O‘quvchilar uning <b>to‘g‘ri</b> yoki <b>noto‘g‘ri</b>ligini aytadi. Har javobdan keyin qisqa izoh beriladi. Jamoalar bo‘lsa — navbat bilan javob beradi.",1,()=>{items=shuffle(DATA.items);ii=0;res=[];streak=0;q()})}
 function q(){if(ii>=items.length)return finalScreen(`<p style="font-size:20px">✅ To‘g‘ri javoblar: <b>${res.filter(Boolean).length}</b> / ${res.length}</p>`);setAnswer(items[ii].t?'✅ To‘g‘ri':'❌ Noto‘g‘ri');t=15;draw(null);
   clearInterval(tInt);if(tOn)tInt=setInterval(()=>{if(paused)return;t--;const e=$('tm');if(e)e.textContent='⏱ '+t;if(t<=3&&t>0)beep();if(t<=0){clearInterval(tInt);answer(null)}},1000)}
 function draw(v){const it=items[ii];

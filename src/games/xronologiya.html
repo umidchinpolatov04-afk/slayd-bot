@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Tarix tasmasi: __TITLE__</title>
+<title>Tartib tasmasi: __TITLE__</title>
 <style>
 :root{--ink:#1f2430;--mut:#6b7280;--bg:#f6f1e8;--line:#e6dfd0;--card:#fff;--gold:#f5b700;--t0:#1e88e5;--t1:#e53935;--t2:#43a047;--t3:#8e24aa}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -74,7 +74,7 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,A
 <div class="wm">EdCore · sinf o‘yinlari</div>
 <script>
 const DATA=__DATA__;
-const GAME="Tarix tasmasi",ICON="📜";
+const GAME="Tartib tasmasi",ICON="📜";
 const TITLE=document.getElementById("subsrc").innerHTML;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -125,7 +125,7 @@ document.addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&e.key.toL
 
 const K=5;let R=[],ri=0,pool=[],slots=[],checked=false,first=true;
 function pickRound(){const E=shuffle(DATA.events),out=[],seen=new Set();for(const e of E){if(seen.has(e.n))continue;seen.add(e.n);out.push(e);if(out.length===K)break}return out}
-function restart(){setupScreen("Har raundda <b>5 ta voqea</b> aralash beriladi. Ularni <b>qaysi biri oldin bo‘lganiga qarab</b> tasmaga joylang: voqeani bosing — u keyingi bo‘sh joyga tushadi; tasmadagisini bosing — qaytib chiqadi. «Tekshirish»da sanalar ochiladi: <b>har to‘g‘ri joy +100</b>, hammasi to‘g‘ri bo‘lsa <b>+200 bonus</b>.",1,()=>{
+function restart(){setupScreen("Har raundda <b>5 ta voqea yoki bosqich</b> aralash beriladi. Ularni <b>to‘g‘ri tartibda</b> (qaysi biri oldin) tasmaga joylang: voqeani bosing — u keyingi bo‘sh joyga tushadi; tasmadagisini bosing — qaytib chiqadi. «Tekshirish»da sanalar (bosqich raqamlari) ochiladi: <b>har to‘g‘ri joy +100</b>, hammasi to‘g‘ri bo‘lsa <b>+200 bonus</b>.",1,()=>{
   const rounds=TEAMS.length*Math.max(1,Math.round(DATA.events.length/K/TEAMS.length));R=Array.from({length:rounds},pickRound);ri=0;start()})}
 function start(){pool=shuffle(R[ri]);slots=Array(pool.length).fill(null);checked=false;first=true;draw();first=false}
 function draw(){const T=TEAMS[turn],k=slots.length,full=slots.every(Boolean);let res='';

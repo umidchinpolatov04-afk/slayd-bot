@@ -119,7 +119,7 @@ function finalScreen(extra){playing=false;beep('win');setAnswer('');
 
 let ps=[],pi=0,shown=1,solved=false;
 const PTS=[4,3,2,1];
-function restart(){setupScreen("Tarixiy shaxs o‘zi haqida <b>4 ta ishora</b> aytadi — qiyinidan osoniga. Har ishoradan keyin jamoalar taxmin qiladi. <b>Erta topgan jamoa ko‘proq ball oladi:</b> 1-ishorada — 4 ball, 2-da — 3, 3-da — 2, 4-da — 1 ball.",2,()=>{ps=shuffle(DATA.persons);pi=0;load()})}
+function restart(){setupScreen("Shaxs yoki tushuncha o‘zi haqida <b>4 ta ishora</b> aytadi — qiyinidan osoniga. Har ishoradan keyin jamoalar taxmin qiladi. <b>Erta topgan jamoa ko‘proq ball oladi:</b> 1-ishorada — 4 ball, 2-da — 3, 3-da — 2, 4-da — 1 ball.",2,()=>{ps=shuffle(DATA.persons);pi=0;load()})}
 function load(){if(pi>=ps.length){finalScreen();return}shown=1;solved=false;setAnswer(esc(ps[pi].name));draw()}
 function draw(){const p=ps[pi];
   $('app').innerHTML=header(`<span class="key" onclick="if(confirm('O‘yinni tugatasizmi?'))finalScreen()"><b>Q</b>tugatish</span>`)+teamsBar()+
