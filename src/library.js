@@ -294,7 +294,7 @@ export async function handleLibrary(request, env, url) {
 <div class="ap">${avHtml(a)}<div><span class="mut" style="font-weight:800;font-size:13px">👤 MUALLIF</span><h1>${esc(a.display_name)}</h1>${a.cred ? `<p class="crd">🏫 ${esc(a.cred)}</p>` : ""}${a.bio ? `<p>${esc(a.bio)}</p>` : ""}<div class="aps"><span><b>${rows.length}</b> material</span><span><b>${views}</b> ko'rish</span><span><b>${kinds}</b> xil tur</span></div></div></div>
 <h2 style="text-align:left;font-size:22px">Ommaviy materiallari</h2>${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>` : `<div class="empty">Ommaviy material yo'q.</div>`}`, { desc: a.bio || `${a.display_name} — EdCore muallifi` });
   }
-  m = p.match(/^\/w\/(\d+)(\/(fayl|oyin|jonli))?$/);
+  m = p.match(/^\/w\/(\d+)(\/(fayl|oyin|jonli|kor))?$/);
   if (m) {
     const w = await env.DB.prepare("SELECT w.*, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.id = ?").bind(Number(m[1])).first();
     const tok = url.searchParams.get("t") || "";
@@ -304,7 +304,9 @@ export async function handleLibrary(request, env, url) {
     const qs = w.vis === "public" || mine ? "" : `?t=${tok}`;
     // Ommaviy materialni muallifdan boshqalar faqat shablon (tuzilma) sifatida ko'radi — fayl va o'yin faqat muallifga
     const full = mine || (w.vis === "link" && tok === await workToken(env, w.id));
-    if (m[3] && !full) return Response.redirect(`${url.origin}/w/${w.id}`, 303);
+    const viewOnly = w.viewonly && w.vis === "public"; // admin yuklagan tayyor material: hamma saytda ko'radi, yuklab olish yo'q
+    if (m[3] === "kor" && !(full || viewOnly)) return new Response("", { status: 403 });
+    if (m[3] && m[3] !== "kor" && !full) return Response.redirect(`${url.origin}/w/${w.id}`, 303);
     if (m[3] === "jonli") { // sinf bilan jonli o'ynash: o'qituvchi ekrani ochiladi (faqat POST — havola ko'ruvchi botlar xona ochmasin)
       if (request.method !== "POST") return Response.redirect(`${url.origin}/w/${w.id}${qs}`, 303);
       const r = await roomFromPublic(env, w);
@@ -321,20 +323,22 @@ export async function handleLibrary(request, env, url) {
         const html = (await r.text()).replace(/<\/body>(?![\s\S]*<\/body>)/i, badge + "</body>");
         return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=600" } });
       }
+      if (m[3] === "kor") return new Response(r.body, { headers: { "content-type": /\.pdf$/i.test(name) ? "application/pdf" : "application/octet-stream", "content-disposition": "inline", "cache-control": "private, max-age=600", "x-robots-tag": "noindex" } });
       return new Response(r.body, { headers: m[3] === "oyin"
         ? { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=600" }
         : { "content-type": r.headers.get("content-type") || "application/octet-stream", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, "cache-control": "private, max-age=600" } });
     }
     await env.DB.prepare("UPDATE works SET views = COALESCE(views, 0) + 1 WHERE id = ?").bind(w.id).run();
     const isGame = w.kind === "oyin" && /\.html?$/i.test(w.file_name || "");
-    const isPres = /\.pptx$/i.test(w.file_name || "");
+    const isPres = /\.pptx$/i.test(w.file_name || ""), isPdf = /\.pdf$/i.test(w.file_name || "");
     const author = w.display_name ? (w.vis === "public" && w.akey ? `<a href="/m/${w.akey}">${esc(w.display_name)}</a>` : esc(w.display_name)) : "Muallif";
     const nAuth = w.vis === "public" && w.akey ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM works WHERE user_id = ? AND vis = 'public'").bind(w.user_id).first())?.n || 0 : 0;
     const aCard = w.display_name ? `<${w.vis === "public" && w.akey ? `a href="/m/${w.akey}"` : "div"} class="wa">${avHtml(w)}<span><small>Muallif</small><b>${esc(w.display_name)}</b>${w.cred ? `<small class="crd">🏫 ${esc(w.cred)}</small>` : ""}</span>${nAuth ? `<em>${nAuth} ta material →</em>` : ""}</${w.vis === "public" && w.akey ? "a" : "div"}>` : "";
     return page(w.title, `<div class="box"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><h1>${esc(w.title)}</h1>
 ${aCard}<p class="mut">${aCard ? "" : `Muallif: ${author} · `}📅 ${esc(String(w.created || "").slice(0, 10))} · 👁 ${(w.views || 0) + 1}</p>
 ${full ? `<div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}${env.LIVE && w.data && ["oyin", "test"].includes(w.kind) ? `<form method="post" action="/w/${w.id}/jonli${qs}" style="margin:0"><button class="btn alt">🔴 Sinf bilan jonli (telefondan)</button></form>` : ""}<a class="btn ${isGame ? "alt" : ""}" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a></div>${mine ? `<form method="post" action="/kabinet/vis" class="visf" onsubmit="return event.submitter?.value!=='public'||confirm('Ommaviy qilsangiz, material katalogda hammaga ko\\'rinadi. Davom etasizmi?')"><input type="hidden" name="id" value="${w.id}"><input type="hidden" name="next" value="/w/${w.id}"><span class="mut">Kim ko'radi:</span>${Object.entries(VIS).map(([k, v]) => `<button name="vis" value="${k}" class="${(w.vis || "private") === k ? "on" : ""}">${v.icon} ${esc(v.label)}</button>`).join("")}</form><style>.visf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0}.visf button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer}.visf button.on{background:var(--ink,#14213d);color:#fff;border-color:transparent}</style>${w.vis === "link" ? `<p class="mut" style="font-size:13px;margin:8px 0 0">🔗 Havola: <input readonly value="${esc(url.origin)}/w/${w.id}?t=${await workToken(env, w.id)}" onclick="this.select()" style="width:100%;max-width:420px"></p>` : ""}` : ""}${mine && w.vis === "public" ? `<p class="mut" style="font-size:13px;margin:10px 0 0">👁 Boshqalar bu materialning faqat shablonini (tuzilmasini) ko'radi.</p>` : ""}</div>
-${isGame ? `<iframe src="/w/${w.id}/oyin${qs}" allow="fullscreen" loading="lazy"></iframe>` : ""}${isPres ? `<div data-pxv data-src="/w/${w.id}/fayl${qs}"></div><script src="/vendor/pptxview/viewer.js" defer></script>` : ""}`
+${isGame ? `<iframe src="/w/${w.id}/oyin${qs}" allow="fullscreen" loading="lazy"></iframe>` : ""}${isPres || isPdf ? `<div data-pxv data-src="/w/${w.id}/kor${qs}"${isPdf ? ' data-type="pdf"' : ""}></div><script src="/vendor/pptxview/viewer.js" defer></script>` : ""}`
+  : viewOnly && (isPres || isPdf) ? `<div data-pxv data-src="/w/${w.id}/kor" data-type="${isPdf ? "pdf" : "pptx"}" data-nodl="1"></div><script src="/vendor/pptxview/viewer.js" defer></script><p class="mut" style="font-size:13px">👁 Material faqat Edcore saytida ko'rish uchun.</p>`
   : `<style>${PREVIEW_CSS}</style><div class="pv">${previewHtml(w)}</div>
 <div class="lock"><span>🔒</span><div><b>To'liq material faqat muallifda</b><small class="mut">Siz ham shu kabi materialni bir necha daqiqada yarata olasiz.</small></div><a class="btn" href="/yaratish?k=${encodeURIComponent(w.kind)}">✨ O'zim yarataman</a></div></div>`}`);
   }
