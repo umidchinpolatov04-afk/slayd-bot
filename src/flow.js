@@ -1,8 +1,8 @@
 // Uzoq ishlar (prezentatsiya, kurs ishi va h.k.) Cloudflare Workflows'da bosqichma-bosqich bajariladi.
 // Har bir bosqich natijasi saqlanadi: biror bosqich xato bersa, faqat o'sha bosqich qayta bajariladi.
-import { visRow } from "./library.js";
+import { visRow, playUrl } from "./library.js";
 import { WorkflowEntrypoint } from "cloudflare:workers";
-import { tg, say, sendFile, DOCX_MIME, PPTX_MIME } from "./tg.js";
+import { tg, say, sendFile, webChat, DOCX_MIME, PPTX_MIME } from "./tg.js";
 import { buildSourceParts } from "./ai.js";
 import { attachImages, buildPptx, THEMES, getImage, addLessonSlides, addSections } from "./pptx.js";
 import { buildGame, GAMES } from "./game.js";
@@ -18,11 +18,19 @@ const DOC_KINDS = new Set(["kurs", "mustaqil", "referat"]);
 
 // Faylni yuborish, «Mening ishlarim»ga saqlash va «✏️ Tahrirlash» tugmasini qo'shish
 async function deliver(env, p, kind, f, store) {
-  const r = await sendFile(env, p.chatId, f.bytes, f.name, f.caption, f.mime);
+  const game = kind === "oyin"; // o'yin foydalanuvchiga fayl bo'lib bormaydi — faqat brauzerda ochiladigan havola
+  const r = await sendFile(env, p.chatId, f.bytes, f.name, f.caption, f.mime, game);
   if (!r.ok) throw new Error(r.description || "Fayl yuborilmadi");
   const fileId = r.result?.document?.file_id;
   const id = await addWork(env, p.userId, kind, f.title, fileId, f.name, store);
   if (id) await setJob(env, p.userId, { work: id });
+  if (id && game && !webChat(p.chatId)) {
+    const link = await playUrl(env, { id, user_id: p.userId });
+    await tg(env, "sendMessage", { chat_id: p.chatId, text: f.caption, reply_markup: { inline_keyboard: [[{ text: "▶️ Brauzerda o'ynash", url: link }],
+      ...(store ? [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${id}` }]] : []),
+      ...(env.LIVE ? [[{ text: "🔴 Jonli sinf (o'quvchilar telefondan)", callback_data: `live:${id}` }]] : []), visRow(id, "private")] } });
+    return { title: f.title, n: f.n, workId: id, drawn: f.drawn ?? null };
+  }
   if (id && !r.web) await tg(env, "editMessageReplyMarkup", { chat_id: p.chatId, message_id: r.result.message_id,
     reply_markup: { inline_keyboard: [...(store ? [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${id}` }]] : []),
       ...(env.LIVE && (kind === "oyin" || kind === "test") ? [[{ text: "🔴 Jonli sinf (o'quvchilar telefondan)", callback_data: `live:${id}` }]] : []),
@@ -186,7 +194,7 @@ const GEN = {
       const { html, n } = buildGame(gid, d, { ...o, lang: o.lang || p.opts?.lang, imgBase });
       return { bytes: new TextEncoder().encode(html), mime: "text/html", name: `${safeName(d.title || p.topic)} - ${safeName(g.label)}.html`,
         title: `${g.label}: ${d.title || p.topic}`, n,
-        caption: `${g.icon} «${g.label}» — ${d.title}\n${g.about}\n\n📲 Faylni oching va Chrome brauzerida ishga tushiring. Proyektor yoki doskada butun sinf bilan o'ynash qulay. Internet bo'lsa, o'yinda shaxs va buyumlar rasmlari ham chiqadi. Oxirida g'olibga diplom chop etish mumkin.` };
+        caption: `${g.icon} «${g.label}» — ${d.title}\n${g.about}\n\n▶️ Pastdagi tugmani bosing — o'yin brauzerda (Chrome) ochiladi. Proyektor yoki doskada butun sinf bilan o'ynash qulay: animatsiyalar, musiqa, 3D rasmlar va g'olib podiumi bilan. Havola sizniki — uni doska kompyuterida ham ochsangiz bo'ladi.` };
     },
   },
   test: {

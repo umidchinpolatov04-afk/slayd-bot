@@ -9,7 +9,7 @@ import { aiTest } from "./ai.js";
 import { sendSample, sendGameSampleMenu, ensureFullSamples } from "./samples.js";
 import { GAMES, TEAM_GAMES } from "./game.js";
 import { roomFromWork } from "./live/live.js";
-import { libraryCallback, libraryText, askName, visRow, VIS, workUrl } from "./library.js";
+import { libraryCallback, libraryText, askName, visRow, VIS, workUrl, playUrl } from "./library.js";
 import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import {
   ensureSchema, getUser, quota, dailyFree, welcomeCredits, priceList, lockUser, unlockUser, countToday, KINDS, costOf,
@@ -963,6 +963,9 @@ ${EDIT_HINTS[w.kind] || EDIT_HINTS.doc}
     if (!w) return ack("Fayl topilmadi");
     await ack();
     const v = VIS[w.vis] || VIS.private;
+    if (w.kind === "oyin" && /\.html?$/i.test(w.file_name || "")) // o'yin — faqat brauzerda
+      return tg(env, "sendMessage", { chat_id: chatId, text: `🎮 ${w.title}\n🕓 ${w.created}\n${v.icon} ${v.label} — ${v.note}`,
+        reply_markup: { inline_keyboard: [[{ text: "▶️ Brauzerda o'ynash", url: await playUrl(env, w) }], ...(w.data ? [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${w.id}` }]] : []), visRow(w.id, w.vis || "private")] } });
     const r = await tg(env, "sendDocument", { chat_id: chatId, document: w.file_id, caption: `📂 ${w.title}\n🕓 ${w.created}\n${v.icon} ${v.label} — ${v.note}${w.vis && w.vis !== "private" ? `\n${await workUrl(env, w)}` : ""}`,
       reply_markup: { inline_keyboard: [...(w.data ? [[{ text: `✏️ Tahrirlash (${som(EDIT_COST(env))})`, callback_data: `ed:${w.id}` }]] : []), visRow(w.id, w.vis || "private")] } });
     if (!r.ok) return say(env, chatId, "❌ Faylni qayta yuborib bo'lmadi. Uni qaytadan yasashingiz kerak bo'ladi.");

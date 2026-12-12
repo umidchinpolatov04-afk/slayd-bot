@@ -5,7 +5,7 @@ export const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presenta
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 // Sayt foydalanuvchilari (Telegramsiz, ID ≤ -9e14) uchun Telegram xabarlari yuborilmaydi
-const webChat = id => typeof id === "number" && id <= -900000000000000;
+export const webChat = id => typeof id === "number" && id <= -900000000000000;
 export async function tg(env, method, body) {
   if (webChat(body?.chat_id) || (method === "getChatMember" && webChat(body?.user_id))) return { ok: false, description: "web foydalanuvchi" };
   if (typeof body.text === "string") body.text = tidy(body.text).slice(0, 4096);
@@ -23,9 +23,9 @@ export async function tg(env, method, body) {
 
 export const say = (env, chatId, text, extra = {}) => tg(env, "sendMessage", { chat_id: chatId, text, ...extra });
 
-export async function sendFile(env, chatId, bytes, filename, caption, mime = PPTX_MIME) {
+export async function sendFile(env, chatId, bytes, filename, caption, mime = PPTX_MIME, forceStore = false) {
   // Sayt foydalanuvchisi: fayl admin chatiga ovozsiz yuklanadi (file_id saqlanadi), xabar darhol o'chiriladi
-  const store = webChat(chatId);
+  const store = forceStore || webChat(chatId);
   if (store) { if (!env.ADMIN_ID) return { ok: false, description: "ADMIN_ID yo'q" }; chatId = Number(env.ADMIN_ID); }
   const fd = new FormData();
   if (store) fd.append("disable_notification", "true");

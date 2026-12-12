@@ -777,6 +777,10 @@ export async function sendSample(env, chatId, kind, cost, game = "kim") {
     const g = GAMES[game] ? game : "kim";
     guide = guide.replace("«KIM A'LOCHI BO'LADI?»", `«${GAMES[g].label.toUpperCase()}»`).replace(/O'yin qoidalari:\n[\s\S]*?\n\nNimalarga/, `O'yin qoidalari:\n${GAME_RULES[g]}\n\nNimalarga`);
   }
+  if (kind === "oyin") { // namuna o'yin — brauzerda
+    const g = GAMES[game] ? game : "kim", o = String((await env.DB.prepare("SELECT v FROM kv WHERE k = 'app:url'").first())?.v || "").replace(/\/app$/, "");
+    return tg(env, "sendMessage", { chat_id: chatId, text: `${guide}\n\n👀 NAMUNA o'yinni brauzerda ochib ko'ring:`, reply_markup: { inline_keyboard: [[{ text: `▶️ ${GAMES[g].icon} ${GAMES[g].label} — namuna`, url: `${o}/play/sample/${g}` }], [{ text: `✨ Shunday o'yin yaratish`, callback_data: `mkg:${g}` }]] } });
+  }
   await tg(env, "sendMessage", { chat_id: chatId, text: guide });
   await tg(env, "sendChatAction", { chat_id: chatId, action: "upload_document" });
   const full = await fullSample(env, kind);

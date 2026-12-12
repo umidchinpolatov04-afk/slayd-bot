@@ -3,6 +3,7 @@
 // (muallif sahifasi manzili — ID dan olingan imzoli kalit, ID ni ochib bermaydi).
 import { tg } from "./tg.js";
 import { KINDS } from "./db.js";
+import { buildGame, GAMES } from "./game.js";
 import { roomFromPublic } from "./live/live.js";
 import { sessionFrom } from "./site.js";
 
@@ -13,6 +14,18 @@ async function sign(env, s) {
   return hex(await crypto.subtle.sign("HMAC", k, enc.encode(s)));
 }
 export const workToken = async (env, id) => (await sign(env, `work:${id}`)).slice(0, 20);
+// O'yin faqat brauzerda: imzoli havola (maxfiy o'yin ham shu havola bilan ochiladi)
+export const playToken = async (env, id, uid) => (await sign(env, `game:${id}:${uid}`)).slice(0, 24);
+export const playUrl = async (env, w) => `${await origin(env)}/play/${w.id}?t=${await playToken(env, w.id, w.user_id)}`;
+// O'yin HTML'i har ochilganda saqlangan ma'lumotdan eng so'nggi dvigatel bilan qayta yig'iladi; ma'lumot bo'lmasa — eski fayl
+export async function gameHtml(env, w, base) {
+  let st = null; try { st = JSON.parse(w.data || "null"); } catch {}
+  if (st?.d) { const o = st.opts || {}, gid = GAMES[o.game] ? o.game : "kim";
+    try { return buildGame(gid, st.d, { ...o, lang: st.lang || o.lang, imgBase: base }).html; } catch {} }
+  const f = await tg(env, "getFile", { file_id: w.file_id });
+  if (!f.ok) return null;
+  return (await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${f.result.file_path}`)).text();
+}
 export const authorKey = async (env, uid) => (await sign(env, `author:${uid}`)).slice(0, 12);
 
 export const VIS = {
@@ -374,6 +387,14 @@ ${teaser ? `<div data-pxv data-src="/w/${w.id}/kor" data-type="${/\.pdf$/i.test(
       if (r.error) return page("Jonli rejim", `<div class="empty">${esc(r.error)}</div>`);
       return Response.redirect(`${url.origin}${r.host}`, 303);
     }
+    const isGameW = w.kind === "oyin" && /\.html?$/i.test(w.file_name || "");
+    if (m[3] === "fayl" && isGameW) return Response.redirect(`${url.origin}/w/${w.id}/oyin${qs}`, 303); // o'yin yuklab olinmaydi — faqat brauzerda
+    if (m[3] === "oyin" && isGameW) {
+      let html = await gameHtml(env, w, url.origin);
+      if (!html) return new Response("O'yin topilmadi", { status: 404 });
+      if (w.vis === "public" && w.display_name) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, `<div style="position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:99999;white-space:nowrap;background:rgba(255,255,255,.92);color:#1b2240;font:700 13px/1.2 system-ui,sans-serif;padding:6px 12px;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.18);pointer-events:none">👤 Muallif: ${esc(w.display_name)}${w.cred ? ` · ${esc(w.cred)}` : ""}</div></body>`);
+      return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", "x-robots-tag": "noindex" } });
+    }
     if (m[3]) { // fayl yoki o'yin HTML — Telegram'dan
       const f = await tg(env, "getFile", { file_id: w.file_id });
       if (!f.ok) return new Response("Fayl topilmadi", { status: 404 });
@@ -401,7 +422,7 @@ ${teaser ? `<div data-pxv data-src="/w/${w.id}/kor" data-type="${/\.pdf$/i.test(
 ${tp ? `<a href="/mavzu/${tp.id}" style="display:inline-flex;gap:6px;align-items:center;background:#eef6ff;border-radius:20px;padding:6px 12px;font-weight:700;font-size:14px;text-decoration:none;margin:4px 0 8px">📚 ${esc(tp.book)} · ${esc(tp.num ? tp.num + ". " : "")}${esc(tp.title)} ›</a>` : ""}
 ${env.ADMIN_ID && String(sess?.id) === String(env.ADMIN_ID) && w.vis === "public" ? `<form method="post" action="/w/${w.id}/feat" style="margin:6px 0"><button class="btn ${w.featured ? "" : "alt"}" style="padding:7px 14px;font-size:14px">${w.featured ? "⭐ Bosh sahifa vitrinasida — olib tashlash" : "☆ Bosh sahifa vitrinasiga qo'shish"}</button></form>` : ""}
 ${aCard}<p class="mut">${aCard ? "" : `Muallif: ${author} · `}📅 ${esc(String(w.created || "").slice(0, 10))} · 👁 ${(w.views || 0) + 1}</p>
-${full ? `<div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}${env.LIVE && w.data && ["oyin", "test"].includes(w.kind) ? `<form method="post" action="/w/${w.id}/jonli${qs}" style="margin:0"><button class="btn alt">🔴 Sinf bilan jonli (telefondan)</button></form>` : ""}<a class="btn ${isGame ? "alt" : ""}" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a></div>${mine ? `<form method="post" action="/kabinet/vis" class="visf" onsubmit="return event.submitter?.value!=='public'||confirm('Ommaviy qilsangiz, material katalogda hammaga ko\\'rinadi. Davom etasizmi?')"><input type="hidden" name="id" value="${w.id}"><input type="hidden" name="next" value="/w/${w.id}"><span class="mut">Kim ko'radi:</span>${Object.entries(VIS).map(([k, v]) => `<button name="vis" value="${k}" class="${(w.vis || "private") === k ? "on" : ""}">${v.icon} ${esc(v.label)}</button>`).join("")}</form><style>.visf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0}.visf button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer}.visf button.on{background:var(--ink,#14213d);color:#fff;border-color:transparent}</style>${w.vis === "link" ? `<p class="mut" style="font-size:13px;margin:8px 0 0">🔗 Havola: <input readonly value="${esc(url.origin)}/w/${w.id}?t=${await workToken(env, w.id)}" onclick="this.select()" style="width:100%;max-width:420px"></p>` : ""}` : ""}${mine && w.vis === "public" ? `<p class="mut" style="font-size:13px;margin:10px 0 0">${slides ? "👁 Boshqalar slaydlarni faqat saytda ko'radi, «Yuklab olish» tugmasi faqat sizga ko'rinadi. Ro'yxatdan o'tmaganlar birinchi 3 ta slaydni ko'radi." : "👁 Boshqalar bu materialning faqat shablonini (tuzilmasini) ko'radi."}</p>` : ""}</div>
+${full ? `<div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}${env.LIVE && w.data && ["oyin", "test"].includes(w.kind) ? `<form method="post" action="/w/${w.id}/jonli${qs}" style="margin:0"><button class="btn alt">🔴 Sinf bilan jonli (telefondan)</button></form>` : ""}${isGame ? "" : `<a class="btn" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a>`}</div>${mine ? `<form method="post" action="/kabinet/vis" class="visf" onsubmit="return event.submitter?.value!=='public'||confirm('Ommaviy qilsangiz, material katalogda hammaga ko\\'rinadi. Davom etasizmi?')"><input type="hidden" name="id" value="${w.id}"><input type="hidden" name="next" value="/w/${w.id}"><span class="mut">Kim ko'radi:</span>${Object.entries(VIS).map(([k, v]) => `<button name="vis" value="${k}" class="${(w.vis || "private") === k ? "on" : ""}">${v.icon} ${esc(v.label)}</button>`).join("")}</form><style>.visf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0}.visf button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer}.visf button.on{background:var(--ink,#14213d);color:#fff;border-color:transparent}</style>${w.vis === "link" ? `<p class="mut" style="font-size:13px;margin:8px 0 0">🔗 Havola: <input readonly value="${esc(url.origin)}/w/${w.id}?t=${await workToken(env, w.id)}" onclick="this.select()" style="width:100%;max-width:420px"></p>` : ""}` : ""}${mine && w.vis === "public" ? `<p class="mut" style="font-size:13px;margin:10px 0 0">${slides ? "👁 Boshqalar slaydlarni faqat saytda ko'radi, «Yuklab olish» tugmasi faqat sizga ko'rinadi. Ro'yxatdan o'tmaganlar birinchi 3 ta slaydni ko'radi." : "👁 Boshqalar bu materialning faqat shablonini (tuzilmasini) ko'radi."}</p>` : ""}</div>
 ${isGame ? `<iframe src="/w/${w.id}/oyin${qs}" allow="fullscreen" loading="lazy"></iframe>` : ""}${isPres || isPdf ? `<div data-pxv data-src="/w/${w.id}/kor${qs}"${isPdf ? ' data-type="pdf"' : ""}${needTh}></div><script src="/vendor/pptxview/viewer.js" defer></script>` : ""}`
   : viewOnly && (isPres || isPdf) ? `<div data-pxv data-src="/w/${w.id}/kor" data-type="${isPdf ? "pdf" : "pptx"}" data-nodl="1"${needTh}></div><script src="/vendor/pptxview/viewer.js" defer></script><p class="mut" style="font-size:13px">👁 Material faqat Edcore saytida ko'rish uchun.</p>`
   : `<style>${PREVIEW_CSS}</style><div class="pv">${previewHtml(w)}</div>

@@ -13,6 +13,7 @@ import { autoPayOn, clickOn, paymeOn, createOrder, payLinks } from "./pay.js";
 import { gameSample } from "./samples.js";
 import { setJob } from "./flow.js";
 import { roomFromWork } from "./live/live.js";
+import { gameHtml } from "./library.js";
 
 const enc = new TextEncoder();
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -58,10 +59,9 @@ export async function handleApp(request, env, url) {
   if (gm) {
     const w = await env.DB.prepare("SELECT * FROM works WHERE id = ? AND kind = 'oyin'").bind(Number(gm[1])).first();
     if (!w || url.searchParams.get("t") !== await gameToken(env, w.id, w.user_id)) return new Response("Topilmadi", { status: 404 });
-    const f = await tg(env, "getFile", { file_id: w.file_id });
-    if (!f.ok) return new Response("Fayl topilmadi", { status: 404 });
-    const r = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${f.result.file_path}`);
-    return new Response(r.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=600" } });
+    const html = await gameHtml(env, w, url.origin);
+    if (!html) return new Response("Fayl topilmadi", { status: 404 });
+    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", "x-robots-tag": "noindex" } });
   }
   const sm = url.pathname.match(/^\/play\/sample\/([a-z]+)$/);
   if (sm && GAMES[sm[1]]) return new Response(gameSample(sm[1], (await env.DB.prepare("SELECT v FROM kv WHERE k = 'bot:username'").first())?.v), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" } });
