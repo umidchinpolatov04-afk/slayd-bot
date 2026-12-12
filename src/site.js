@@ -1,4 +1,5 @@
 // EdCore sayti — botdan mustaqil: kirish (Google, telefon + SMS, Telegram), bosh sahifa, yaratish sahifasi,
+import { searchPage } from "./search.js";
 // kabinet (hujjatlarim, balans va to'lov, profil).
 // Maxfiylik: cookie'da faqat imzolangan foydalanuvchi raqami; sahifalarda Telegram ID/username ko'rsatilmaydi.
 import { getUser, KINDS, packages, som, cardAmount, pkgName, planActive, planUntilText } from "./db.js";
@@ -77,6 +78,7 @@ export async function handleSite(request, env, url) {
   const bot = async () => (await env.DB.prepare("SELECT v FROM kv WHERE k = 'bot:username'").first())?.v || "";
 
   if (p === "/aloqa") { const f = await sessionFrom(env, request); return contactPage(request, env, url, await meOf(env, f)); }
+  if (p === "/qidiruv") { const f = await sessionFrom(env, request); return searchPage(request, env, url, await meOf(env, f)); }
   if (p === "/namunalar") { const f = await sessionFrom(env, request); return samplesPage(env, await meOf(env, f)); }
   if (p === "/kirish") {
     if (await sessionFrom(env, request)) return redirect(safeNext(url.searchParams.get("next")));

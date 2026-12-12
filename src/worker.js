@@ -62,7 +62,7 @@ export default {
     // Admin panel va yangiliklar
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return handleAdmin(request, env, url);
     if (url.pathname === "/yangiliklar" || url.pathname.startsWith("/yangiliklar/")) return handleNews(request, env, url);
-    if (url.pathname === "/aloqa" || url.pathname === "/namunalar") { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
+    if (url.pathname === "/aloqa" || url.pathname === "/namunalar" || url.pathname === "/qidiruv") { await ensureSchema(env); const r = await handleSite(request, env, url); if (r) return r; }
 
     if (url.pathname === "/darsliklar" || url.pathname.startsWith("/darslik/") || url.pathname.startsWith("/mavzu/") || url.pathname.startsWith("/kitob/")) { const r = await handleBooks(request, env, url); if (r) return r; }
     if (url.pathname === "/toplamlar" || url.pathname.startsWith("/toplam/")) { const r = await handleSets(request, env, url); if (r) return r; }
