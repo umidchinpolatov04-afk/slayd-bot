@@ -264,6 +264,7 @@ const card = w => `<a class="card" href="/w/${w.id}"><span class="k">${KINDS[w.k
 export async function handleLibrary(request, env, url) {
   const p = url.pathname;
   if (p === "/katalog" || p === "/katalog/") {
+    const guest = !(await sessionFrom(env, request));
     const k = KINDS[url.searchParams.get("k")] ? url.searchParams.get("k") : "", q = String(url.searchParams.get("q") || "").trim().slice(0, 60);
     const where = ["w.vis = 'public'"], args = [];
     if (k) { where.push("w.kind = ?"); args.push(k); }
@@ -271,7 +272,7 @@ export async function handleLibrary(request, env, url) {
     const rows = (await env.DB.prepare(`SELECT w.id, w.kind, w.title, w.views, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE ${where.join(" AND ")} ORDER BY w.views DESC, w.id DESC LIMIT 60`).bind(...args).all()).results;
     const tabs = [`<a href="/katalog${q ? `?q=${encodeURIComponent(q)}` : ""}" class="${k ? "" : "on"}">Hammasi</a>`,
       ...KIND_ORDER.map(x => `<a href="/katalog?k=${x}${q ? `&q=${encodeURIComponent(q)}` : ""}" class="${k === x ? "on" : ""}">${KINDS[x].icon} ${esc(KINDS[x].label)}</a>`)].join("");
-    return page("Kutubxona", `${hubTabs("lib", "/katalog")}<h1>Ommaviy materiallar</h1><p class="mut">O'qituvchilar ulashgan o'yinlar, prezentatsiyalar va boshqa materiallar. O'ynash va ko'rish bepul.</p>
+    return page("Kutubxona", `${hubTabs("lib", "/katalog")}<h1>Ommaviy materiallar</h1><p class="mut">O'qituvchilar ulashgan o'yinlar, prezentatsiyalar va boshqa materiallar. Ro'yxatdan o'tganlar uchun bepul.</p>${guest ? `<p style="background:#fff7e6;border:1px solid #ffe1a6;color:#7a4a00;border-radius:14px;padding:10px 14px;font-weight:700">🔒 Ommaviy materiallardan foydalanish uchun oldin ro'yxatdan o'ting. <a href="/kirish?next=/katalog">Ro'yxatdan o'tish →</a></p>` : ""}
 <form class="q" action="/katalog"><input name="q" value="${esc(q)}" placeholder="Mavzu bo'yicha qidirish">${k ? `<input type="hidden" name="k" value="${k}">` : ""}<button>Qidirish</button></form>
 <nav class="f">${tabs}</nav>${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>` : `<div class="empty">Hozircha bu bo'limda ommaviy material yo'q.</div>`}`);
   }
@@ -298,9 +299,17 @@ export async function handleLibrary(request, env, url) {
   if (m) {
     const w = await env.DB.prepare("SELECT w.*, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.id = ?").bind(Number(m[1])).first();
     const tok = url.searchParams.get("t") || "";
-    const mine = w && (await sessionFrom(env, request))?.id === w.user_id; // egasi o'z maxfiy ishini ham ochadi
+    const sess = w ? await sessionFrom(env, request) : null;
+    const mine = w && sess?.id === w.user_id; // egasi o'z maxfiy ishini ham ochadi
     const ok = w && (mine || w.vis === "public" || (w.vis === "link" && tok === await workToken(env, w.id)));
     if (!ok) return page("Topilmadi", `<div class="empty">Bu material topilmadi yoki muallif uni yashirgan.</div>`);
+    if (w.vis === "public" && !sess) { // ommaviy materiallar faqat ro'yxatdan o'tganlar uchun
+      if (m[3]) return Response.redirect(`${url.origin}/w/${w.id}`, 303);
+      const next = `/kirish?next=${encodeURIComponent(`/w/${w.id}`)}`;
+      return page(w.title, `<div class="box"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><h1>${esc(w.title)}</h1>
+<p class="mut">👤 Muallif: ${esc(w.display_name || "Muallif")}</p>
+<div class="lock"><span>🔒</span><div><b>Oldin ro'yxatdan o'ting</b><small class="mut">Ommaviy materiallarni faqat ro'yxatdan o'tgan foydalanuvchilar ko'radi va ishlatadi. Ro'yxatdan o'tish bepul — Google yoki Telegram orqali.</small></div><a class="btn" href="${next}">Ro'yxatdan o'tish →</a></div></div>`, { desc: `${w.title} — EdCore ommaviy materiali` });
+    }
     const qs = w.vis === "public" || mine ? "" : `?t=${tok}`;
     // Ommaviy materialni muallifdan boshqalar faqat shablon (tuzilma) sifatida ko'radi — fayl va o'yin faqat muallifga
     const full = mine || (w.vis === "link" && tok === await workToken(env, w.id));
