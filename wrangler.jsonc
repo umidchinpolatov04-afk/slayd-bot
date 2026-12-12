@@ -12,6 +12,8 @@
     { "pattern": "www.edcore.uz", "custom_domain": true }
   ],
   "ai": { "binding": "AI" },
+  // Darsliklar PDF fayllari (R2): books/<id>.pdf
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "edcore-files" }],
   "d1_databases": [
     { "binding": "DB", "database_name": "prezentatsiya-db", "database_id": "ce7fbba9-c74f-4bd7-8d6c-04637bee43de" }
   ],

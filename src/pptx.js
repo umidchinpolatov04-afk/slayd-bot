@@ -1,6 +1,7 @@
 import { BADGE } from "./brand.js";
 const BADGE_IMG = { ext: "png", w: BADGE.w, h: BADGE.h, get bytes() { return BADGE.bytes; } };
 // PowerPoint (.pptx) yasash: slayd turlari, rasmlar, ma'ruza matni, test slaydlari
+import { bookBytes } from "./bookstore.js";
 import { MODELS3D } from "./models3d.js";
 import { OBJECTS } from "./objects.js";
 import { esc, HDR, zip, b64ToBytes, toB64 } from "./util.js";
@@ -232,11 +233,8 @@ async function bookImages(env, spec) {
     const m = part.match(/^(\d+):(\d+)-(\d+)$/); if (!m || out.length >= 10) continue;
     const id = +m[1], from = +m[2], to = Math.max(from, +m[3]);
     try {
-      const g = await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(length(data)), 0) AS s FROM tb_chunks WHERE book_id = ?").bind(id).first();
-      const size = Number(g?.s) || 0; if (!size || size > 70_000_000) continue; // juda katta kitob — xotira yetmasligi mumkin
-      const buf = new Uint8Array(size); let o = 0;
-      for (let n = 0; n < (g.c || 0); n++) { const r = await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? AND n = ?").bind(id, n).first(); if (r?.data) { const u = new Uint8Array(r.data); buf.set(u.subarray(0, Math.min(u.length, size - o)), o); o += u.length; } }
-      const ims = await pdfImages(o >= size ? buf : buf.subarray(0, o), { pages: Array.from({ length: to - from + 1 }, (_, i) => from + i), max: 10 - out.length, minW: 220, minH: 160 });
+      const buf = await bookBytes(env, id, 70_000_000); if (!buf?.length) continue; // juda katta kitob — xotira yetmasligi mumkin
+      const ims = await pdfImages(buf, { pages: Array.from({ length: to - from + 1 }, (_, i) => from + i), max: 10 - out.length, minW: 220, minH: 160 });
       out.push(...ims.map(i => ({ ...i, src: "book" })));
     } catch (e) { console.log("book images", e?.message); }
   }

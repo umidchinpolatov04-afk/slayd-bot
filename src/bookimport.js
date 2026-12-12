@@ -8,6 +8,7 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import { tg, say } from "./tg.js";
 import { CATALOG } from "./catalog.js";
 import { ensureBooks, bookApi, CHUNK } from "./darslik.js";
+import { bookBytes, bookPut, r2Migrate } from "./bookstore.js";
 import { getDocumentProxy } from "./vendor/docread.mjs";
 import { nowLocal } from "./util.js";
 import { llmJson, geminiKeys, geminiUpload } from "./ai.js";
@@ -98,12 +99,7 @@ export async function importCallback(env, cq, data, ack) {
 
 const ONE = { retries: { limit: 5, delay: "20 seconds", backoff: "exponential" }, timeout: "10 minutes" };
 // Bo'laklarni bittadan o'qiymiz: D1 javobi JSON (BLOB ~4 baravar kattalashadi), 50 MB chegarasi bor
-async function pdfBytes(env, book) { // xotirani tejash: umumiy hajmni bilib, bo'laklarni to'g'ridan-to'g'ri bitta massivga yozamiz
-  const g = await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(length(data)), 0) AS s FROM tb_chunks WHERE book_id = ?").bind(book).first();
-  const out = new Uint8Array(Number(g?.s) || 0); let o = 0;
-  for (let n = 0; n < (g?.c || 0); n++) { const r = await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? AND n = ?").bind(book, n).first(); if (r?.data) { const u = new Uint8Array(r.data); out.set(u, o); o += u.length; } }
-  return o === out.length ? out : out.subarray(0, o);
-}
+async function pdfBytes(env, book) { return (await bookBytes(env, book)) || new Uint8Array(0); }
 
 export class BookFlow extends WorkflowEntrypoint {
   async run(event, step) {
@@ -129,8 +125,7 @@ export class BookFlow extends WorkflowEntrypoint {
         if (!r.ok) throw new Error("Fayl yuklab olinmadi: " + r.status);
         const buf = new Uint8Array(await r.arrayBuffer());
         if (String.fromCharCode(...buf.subarray(0, 4)) !== "%PDF") throw new Error("Bu PDF fayl emas");
-        await env.DB.prepare("DELETE FROM tb_chunks WHERE book_id = ?").bind(p.book).run();
-        for (let n = 0; n * CHUNK < buf.length; n++) await env.DB.prepare("INSERT INTO tb_chunks (book_id, n, data) VALUES (?, ?, ?)").bind(p.book, n, buf.subarray(n * CHUNK, (n + 1) * CHUNK)).run();
+        await bookPut(env, p.book, buf); // R2 ga (ulangan bo'lsa), aks holda D1 bo'laklariga
         return buf.length;
       });
       const pages = haveText ? await step.do("betlar", async () => (await env.DB.prepare("SELECT pages FROM tb_books WHERE id = ?").bind(p.book).first())?.pages || 0) : await step.do("betlar soni", ONE, async () => {
@@ -211,8 +206,9 @@ async function finish(env, p, text, st) {
 
 // Har 5 daqiqada: «redo = 1» belgilangan darsliklarni qayta ishlash (mundarija/matn)
 export async function bookMaintenance(env) {
-  if (!env.BOOKS || !env.ADMIN_ID) return;
   await ensureBooks(env);
+  await r2Migrate(env).catch(e => console.log("r2Migrate", e?.message)); // darsliklarni D1 dan R2 ga ko'chirish
+  if (!env.BOOKS || !env.ADMIN_ID) return;
   // chala qolgan yuklashlar (3 soatdan eski, ready = 0) — joy egallamasin
   const cut = new Date(Date.now() + 5 * 3600e3 - 3 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
   const stale = (await env.DB.prepare("SELECT id FROM tb_books WHERE ready = 0 AND created < ? LIMIT 5").bind(cut).all()).results || [];

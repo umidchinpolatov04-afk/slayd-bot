@@ -9,6 +9,7 @@ import { ensureSchema } from "./db.js";
 import { llmJson } from "./ai.js";
 import { nowLocal } from "./util.js";
 import { CATALOG } from "./catalog.js";
+import { bookStream, bookRange, bookSize, bookDelete } from "./bookstore.js";
 
 export async function ensureBooks(env) {
   await env.DB.batch([
@@ -18,7 +19,7 @@ export async function ensureBooks(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_chunks (book_id INTEGER, n INTEGER, data BLOB, PRIMARY KEY (book_id, n))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tb_pages (book_id INTEGER, page INTEGER, text TEXT, PRIMARY KEY (book_id, page))"),
   ]);
-  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'", cat: "INTEGER", redo: "INTEGER DEFAULT 0", err: "TEXT" };
+  const want = { kind: "TEXT DEFAULT 'Darslik'", pages: "INTEGER DEFAULT 0", size: "INTEGER DEFAULT 0", ready: "INTEGER DEFAULT 0", views: "INTEGER DEFAULT 0", downloads: "INTEGER DEFAULT 0", cover: "TEXT", lang: "TEXT DEFAULT 'uz'", cat: "INTEGER", redo: "INTEGER DEFAULT 0", err: "TEXT", r2: "TEXT" };
   const have = new Set(((await env.DB.prepare("PRAGMA table_info(tb_books)").all()).results || []).map(r => r.name));
   for (const [k, v] of Object.entries(want)) if (!have.has(k)) await env.DB.prepare(`ALTER TABLE tb_books ADD COLUMN ${k} ${v}`).run().catch(() => {});
   const ht = new Set(((await env.DB.prepare("PRAGMA table_info(tb_topics)").all()).results || []).map(r => r.name));
@@ -32,18 +33,11 @@ async function servePdf(env, request, b, download) {
   const rg = (request.headers.get("range") || "").match(/bytes=(\d*)-(\d*)/);
   if (rg && !download) { if (rg[1]) start = +rg[1]; if (rg[2]) end = Math.min(+rg[2], size - 1); if (!rg[1] && rg[2]) { start = Math.max(0, size - +rg[2]); end = size - 1; } status = 206; }
   if (status === 206 && end - start > 4 * CHUNK) end = start + 4 * CHUNK - 1; // bitta javobda ko'pi bilan 4 MB
-  const c0 = Math.floor(start / CHUNK), c1 = Math.floor(end / CHUNK);
   const headers = { "content-type": "application/pdf", "accept-ranges": "bytes", "cache-control": "private, max-age=3600", "content-disposition": "inline", "x-robots-tag": "noindex" };
   if (download) headers["content-disposition"] = `attachment; filename="${encodeURIComponent((b.title || "darslik").slice(0, 80))}.pdf"`;
-  if (status === 200) { // to'liq fayl — bo'laklarni ketma-ket oqim bilan
-    const { readable, writable } = new TransformStream(); const w = writable.getWriter();
-    (async () => { for (let n = 0; n * CHUNK < size; n++) { const r = await env.DB.prepare("SELECT data FROM tb_chunks WHERE book_id = ? AND n = ?").bind(b.id, n).first(); if (!r) break; await w.write(new Uint8Array(r.data)); } await w.close(); })().catch(() => w.abort());
-    return new Response(readable, { headers: { ...headers, "content-length": String(size) } });
-  }
-  const rows = (await env.DB.prepare("SELECT n, data FROM tb_chunks WHERE book_id = ? AND n BETWEEN ? AND ? ORDER BY n").bind(b.id, c0, c1).all()).results || [];
-  const out = new Uint8Array(end - start + 1); let o = 0;
-  for (const r of rows) { const d = new Uint8Array(r.data), base = r.n * CHUNK, a = Math.max(start - base, 0), z = Math.min(end - base + 1, d.length); out.set(d.subarray(a, z), o); o += z - a; }
-  return new Response(out, { status: 206, headers: { ...headers, "content-range": `bytes ${start}-${end}/${size}`, "content-length": String(out.length) } });
+  if (status === 200) return new Response(await bookStream(env, b.id, size), { headers: { ...headers, "content-length": String(size) } }); // R2 yoki D1 bo'laklaridan
+  const out = await bookRange(env, b.id, start, end);
+  return new Response(out, { status: 206, headers: { ...headers, "content-range": `bytes ${start}-${start + out.length - 1}/${size}`, "content-length": String(out.length) } });
 }
 export async function booksExist(env) {
   try { return !!(await env.DB.prepare("SELECT 1 FROM tb_books LIMIT 1").first()); } catch { return false; }
@@ -377,6 +371,7 @@ export async function bookApi(env, action, b) {
   }
   if (action === "book_del") {
     await env.DB.batch(["tb_chunks", "tb_pages", "tb_topics"].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE book_id = ?`).bind(id)).concat(env.DB.prepare("DELETE FROM tb_books WHERE id = ?").bind(id)));
+    await bookDelete(env, id);
     return { ok: true };
   }
   if (action === "book_topics") { // mavzular: avval darslikning o'z MUNDARIJASIdan, topilmasa — betlar bo'yicha
@@ -384,8 +379,8 @@ export async function bookApi(env, action, b) {
     const withText = pages.filter(p => (p.text || "").length > 40);
     if (!pages.length && env.BOOKS && env.ADMIN_ID) { // betlar matni umuman o'qilmagan (yuklash chala qolgan) — serverda qayta o'qiymiz
       const bk = await env.DB.prepare("SELECT cat FROM tb_books WHERE id = ?").bind(id).first();
-      const has = await env.DB.prepare("SELECT COUNT(*) AS c FROM tb_chunks WHERE book_id = ?").bind(id).first();
-      if (bk?.cat != null && has?.c) { await env.BOOKS.create({ params: { book: id, cat: bk.cat, chat: Number(env.ADMIN_ID), reprocess: true } }); return { error: "Bu darslik betlari hali o'qilmagan ekan — serverda o'qish boshlandi. 3–5 daqiqada bot xabar beradi va mavzular o'zi ajratiladi." }; }
+      const has = await bookSize(env, id);
+      if (bk?.cat != null && has.size) { await env.BOOKS.create({ params: { book: id, cat: bk.cat, chat: Number(env.ADMIN_ID), reprocess: true } }); return { error: "Bu darslik betlari hali o'qilmagan ekan — serverda o'qish boshlandi. 3–5 daqiqada bot xabar beradi va mavzular o'zi ajratiladi." }; }
     }
     if (withText.length < 5) return { error: "Darslikdan matn olinmadi — u skanerlangan (rasm) bo'lishi mumkin. Mavzularni qo'lda kiritish kerak." };
     let tops = await tocTopics(env, pages), how = "mundarija";
