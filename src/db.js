@@ -40,7 +40,7 @@ const COLUMNS = {
   sources: { user_id: "INTEGER", file_id: "TEXT", mime: "TEXT", name: "TEXT", size: "INTEGER", group_id: "TEXT", created: "INTEGER" },
   checks: { file_uid: "TEXT" },
   // vis: private (standart, eski ishlar ham) | link | public
-  works: { data: "TEXT", vis: "TEXT DEFAULT 'private'", views: "INTEGER DEFAULT 0", pub_at: "TEXT", viewonly: "INTEGER" },
+  works: { data: "TEXT", vis: "TEXT DEFAULT 'private'", views: "INTEGER DEFAULT 0", pub_at: "TEXT", viewonly: "INTEGER", topic_id: "INTEGER" },
 };
 let schemaReady = false;
 export async function ensureSchema(env) {

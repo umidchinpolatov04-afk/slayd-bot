@@ -193,7 +193,7 @@ ${groups.map(g => `<h2 style="margin:18px 0 10px">${g.s}-sinf <small class="mut"
       return Response.redirect(new URL(to, url).toString(), 302);
     }
     const book = await env.DB.prepare("SELECT id, title, authors, year, pages, cover FROM tb_books WHERE cat = ? AND ready = 1 ORDER BY id DESC LIMIT 1").bind(idx).first();
-    const tops = book ? (await env.DB.prepare("SELECT id, num, chapter, title, page_from, page_to FROM tb_topics WHERE book_id = ? ORDER BY ord").bind(book.id).all()).results || [] : [];
+    const tops = book ? (await env.DB.prepare("SELECT t.id, t.num, t.chapter, t.title, t.page_from, t.page_to, (SELECT COUNT(*) FROM works w WHERE w.topic_id = t.id AND w.vis = 'public') AS nw FROM tb_topics t WHERE t.book_id = ? ORDER BY t.ord").bind(book.id).all().catch(() => env.DB.prepare("SELECT id, num, chapter, title, page_from, page_to FROM tb_topics WHERE book_id = ? ORDER BY ord").bind(book.id).all())).results || [] : [];
     const [ico, bg] = ic(r[2]);
     const same = CATALOG.map((x, i) => ({ x, i })).filter(o => o.x[0] === r[0] && o.i !== idx && !/daftar|metodika/i.test(o.x[1])).slice(0, 30);
     const pgs = t => t.page_from ? `${t.page_from}${t.page_to && t.page_to > t.page_from ? `–${t.page_to}` : ""}-bet` : "";
@@ -206,7 +206,7 @@ ${groups.map(g => `<h2 style="margin:18px 0 10px">${g.s}-sinf <small class="mut"
       return page(lbl, `${head}
 <div class="steps3"><div><b>1</b>Mavzuni tanlang</div><div><b>2</b>Darslik betlarini tekshiring</div><div><b>3</b>Darsga material tanlang</div></div>
 <input class="srch" id="q" type="search" placeholder="Mavzuni qidiring: masalan, kasr" autocomplete="off">
-<div id="tl">${groups.map((g, gi) => `<details class="ch2" ${gi < 2 || groups.length < 4 ? "open" : ""}><summary><span>${esc(g.ch || "Mavzular")}</span><small>${g.items.length} ta</small></summary>${g.items.map(t => `<a class="tr" href="/mavzu/${t.id}" data-s="${esc(`${t.num || ""} ${t.title}`.toLowerCase())}"><i>${esc(String(t.num || "•").replace(/-?mavzu/i, "").replace(/^§\s*/, "§").trim() || "•")}</i><span><b>${esc(t.title)}</b><small>${pgs(t)}</small></span><em>›</em></a>`).join("")}</details>`).join("")}</div>
+<div id="tl">${groups.map((g, gi) => `<details class="ch2" ${gi < 2 || groups.length < 4 ? "open" : ""}><summary><span>${esc(g.ch || "Mavzular")}</span><small>${g.items.length} ta</small></summary>${g.items.map(t => `<a class="tr" href="/mavzu/${t.id}" data-s="${esc(`${t.num || ""} ${t.title}`.toLowerCase())}"><i>${esc(String(t.num || "•").replace(/-?mavzu/i, "").replace(/^§\s*/, "§").trim() || "•")}</i><span><b>${esc(t.title)}</b><small>${pgs(t)}${t.nw ? ` · <span class="rdyb">📂 ${t.nw} ta tayyor material</span>` : ""}</small></span><em>›</em></a>`).join("")}</details>`).join("")}</div>
 <p id="nf" class="mut" style="display:none;text-align:center;padding:16px">Hech narsa topilmadi.</p>${tail}
 <script>(()=>{const q=document.getElementById('q'),rows=[...document.querySelectorAll('#tl .tr')],ds=[...document.querySelectorAll('#tl details')],nf=document.getElementById('nf');q.oninput=()=>{const v=q.value.trim().toLowerCase();let n=0;rows.forEach(r=>{const ok=!v||r.dataset.s.includes(v);r.style.display=ok?'':'none';if(ok)n++});ds.forEach(d=>{const vis=[...d.querySelectorAll('.tr')].some(r=>r.style.display!=='none');d.style.display=vis?'':'none';if(v&&vis)d.open=true});nf.style.display=n?'none':'block'}})()</script>${THUMB_JS}`, meta);
     }
@@ -224,12 +224,12 @@ ${pop.length ? `<p class="mut" style="margin:0 0 6px;font-size:13.5px">🔥 Bosh
     const b = await env.DB.prepare("SELECT id, sinf, fan, title, authors, year, kind, pages, size, views, downloads, ready, cover, cat FROM tb_books WHERE id = ?").bind(Number(m[1])).first();
     if (!b || !b.ready) return page("Topilmadi", `<div class="empty">Darslik topilmadi.</div>`, { me, status: 404 });
     if (b.cat != null && CATALOG[b.cat]) return Response.redirect(new URL(`/darslik/k/${b.cat}`, url).toString(), 301);
-    const ts = (await env.DB.prepare("SELECT id, num, chapter, title, page_from FROM tb_topics WHERE book_id = ? ORDER BY ord").bind(b.id).all()).results || [];
+    const ts = (await env.DB.prepare("SELECT t.id, t.num, t.chapter, t.title, t.page_from, (SELECT COUNT(*) FROM works w WHERE w.topic_id = t.id AND w.vis = 'public') AS nw FROM tb_topics t WHERE t.book_id = ? ORDER BY t.ord").bind(b.id).all()).results || [];
     const groups = []; for (const t of ts) { const g = groups[groups.length - 1]; if (!g || g.ch !== (t.chapter || "")) groups.push({ ch: t.chapter || "", items: [t] }); else g.items.push(t); }
     const [i, bg] = ic(b.fan);
     return page(`${sinfL(b.sinf)} ${b.fan}`, `${CSS}${back("/darsliklar", "Darsliklar")}<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px">${b.cover ? `<a href="/kitob/${b.id}"><img src="${b.cover}" alt="" style="width:92px;border-radius:6px;box-shadow:0 12px 26px -12px rgba(0,0,0,.5);flex:none"></a>` : `<span style="width:70px;height:70px;border-radius:22px;background:${bg};display:grid;place-items:center;font-size:38px;flex:none">${i}</span>`}<div><h1 style="margin:0">${sinfL(b.sinf)} · ${esc(b.fan)}</h1><p class="mut" style="margin:4px 0 0">${esc([b.title, b.authors, b.year].filter(Boolean).join(" · "))}${ts.length ? ` · ${ts.length} ta mavzu` : ""}</p></div></div>
 <div class="acts2"><a class="btn" href="/kitob/${b.id}">📖 O'qish</a><span class="mut">👁 ${b.views || 0} · ${b.pages || "?"} bet</span></div>
-${groups.map(g => `<div class="tc">${g.ch ? `<h3>${esc(g.ch)}</h3>` : ""}${g.items.map(t => `<a class="tp" href="/mavzu/${t.id}"><i>${esc(t.num || "•")}</i><b>${esc(t.title)}</b>${t.page_from ? `<small class="mut">${t.page_from}-bet</small>` : ""}<em>›</em></a>`).join("")}</div>`).join("")}`,
+${groups.map(g => `<div class="tc">${g.ch ? `<h3>${esc(g.ch)}</h3>` : ""}${g.items.map(t => `<a class="tp" href="/mavzu/${t.id}"><i>${esc(t.num || "•")}</i><b>${esc(t.title)}${t.nw ? ` <small style="color:#0a7a5a;font-weight:800">📂 ${t.nw}</small>` : ""}</b>${t.page_from ? `<small class="mut">${t.page_from}-bet</small>` : ""}<em>›</em></a>`).join("")}</div>`).join("")}`,
       { me, user: !!me, desc: `${sinfL(b.sinf)} ${b.fan} darsligi mavzulari: har bir mavzudan prezentatsiya, sinf o'yini va test tayyorlang.`, canonical: `https://edcore.uz/darslik/${b.id}` });
   }
 
@@ -256,13 +256,15 @@ ${groups.map(g => `<div class="tc">${g.ch ? `<h3>${esc(g.ch)}</h3>` : ""}${g.ite
     const go = h => me ? h : `/kirish?next=${encodeURIComponent(h)}`;
     const href = k => `href="${go(k === "toplam" ? `/toplam/yangi?mavzu=${t.id}` : `/yaratish?k=${k}&mavzu=${t.id}`)}"`;
     const num = String(t.num || "").trim();
-    return page(`${num ? num + ". " : ""}${t.title} — ${bookName}`, `${CSS}${UX_CSS}
+    const ready = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.file_name, w.views, u.display_name, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.topic_id = ? AND w.vis = 'public' ORDER BY w.views DESC, w.id DESC LIMIT 12").bind(t.id).all().catch(() => ({ results: [] }))).results || [];
+    return page(`${num ? num + ". " : ""}${t.title} — ${bookName}`, `${CSS}${UX_CSS}<style>.rdyb{color:#0a7a5a;font-weight:800}.rdys{border:2px solid #bfe8da;background:#f2fbf7}.rdyl{display:grid;gap:8px;margin-top:10px}.rdyl a{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #d7efe5;border-radius:14px;padding:12px 14px;text-decoration:none;color:inherit}.rdyl i{font-style:normal;font-size:26px}.rdyl span{flex:1;min-width:0}.rdyl b{display:block}.rdyl small{color:#5b6680}.rdyl em{font-style:normal;font-weight:800;color:#0a7a5a;white-space:nowrap}</style>
 <div class="tbar"><a href="${bookUrl}">← ${esc(bookName)}</a><span class="nv"><a class="${prev ? "" : "off"}" href="${prev ? `/mavzu/${prev.id}` : "#"}" title="Oldingi mavzu">‹</a><a class="${next ? "" : "off"}" href="${next ? `/mavzu/${next.id}` : "#"}" title="Keyingi mavzu">›</a></span></div>
 <div class="thero"><small>${esc(t.chapter || bookName)}</small><h1>${esc(t.title)}</h1><div class="chips">${num ? `<span>${esc(num)}</span>` : ""}<span>📘 ${esc(bookName)}</span>${from ? `<span>📄 ${from}${to > from ? `–${to}` : ""}-bet</span>` : ""}</div></div>
 ${pl.length ? `<div class="sec"><h2>📖 Shu betlarni nazarda tutyapsizmi?</h2><p class="mut">Material aynan shu betlardagi matn asosida tayyorlanadi. Betni bossangiz — kattalashtirib ko'rasiz.</p>
 <div class="pgs">${pl.map(n => `<a href="/kitob/${t.book_id}#p=${n}"><canvas class="th" data-pdf="${t.book_id}" data-page="${n}" data-w="132"></canvas>${n}-bet</a>`).join("")}</div>
 <div class="cnf"><b>To'g'ri mavzumi?</b><a class="y" href="#tayyorlash">✅ Ha, davom etish</a><a class="n" href="${bookUrl}">↩ Boshqa mavzu</a></div></div>` : ""}
 ${t.summary || keys.length ? `<div class="sec"><h2>💡 Mavzu qisqacha</h2><div class="sm2">${t.summary ? `<p>${esc(t.summary)}</p>` : ""}${keys.length ? `<div class="kw2">${keys.map(k => `<span>${esc(k)}</span>`).join("")}</div>` : ""}</div></div>` : ""}
+${ready.length ? `<div class="sec rdys"><h2>📂 Shu mavzu bo'yicha tayyor materiallar</h2><p class="mut">O'qituvchilar tayyorlagan — saytning o'zida ochiladi.</p><div class="rdyl">${ready.map(w => `<a href="/w/${w.id}"><i>${w.kind === "pres" ? "📊" : w.kind === "test" ? "✅" : w.kind === "dars" ? "📝" : "📄"}</i><span><b>${esc(w.title)}</b><small>${esc(w.display_name || "Edcore")}${w.cred ? ` · ${esc(w.cred)}` : ""} · ${/\.pdf$/i.test(w.file_name || "") ? "PDF" : "Slaydlar"} · 👁 ${w.views || 0}</small></span><em>Ochish ›</em></a>`).join("")}</div></div>` : ""}
 <div class="sec" id="tayyorlash"><h2>✨ Darsingiz uchun nima tayyorlaymiz?</h2><p class="mut">Tanlang — material «${esc(short(t.title, 60))}» mavzusi va darslik matni asosida tayyorlanadi.</p>${lessonCards(t.title, keys, href)}</div>
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px">${prev ? `<a class="btn alt" href="/mavzu/${prev.id}">‹ ${esc(short(prev.title, 34))}</a>` : "<span></span>"}${next ? `<a class="btn alt" href="/mavzu/${next.id}">${esc(short(next.title, 34))} ›</a>` : ""}</div>${THUMB_JS}`,
       { me, user: !!me, desc: `${bookName}: ${t.title}. ${String(t.summary || "").slice(0, 110)} — dars prezentatsiyasi, sinf o'yini, dars ishlanmasi va test.`, canonical: `https://edcore.uz/mavzu/${t.id}` });
@@ -312,6 +314,7 @@ export async function bookApi(env, action, b) {
   await ensureBooks(env);
   const S = v => String(v ?? "").replace(/\s+/g, " ").trim();
   const id = Number(b.id) || 0;
+  if (action === "book_tlist") return { items: (await env.DB.prepare("SELECT id, num, title, chapter FROM tb_topics WHERE book_id = ? ORDER BY ord").bind(Number(b.id)).all()).results || [] };
   if (action === "books") return { items: (await env.DB.prepare("SELECT b.id, b.sinf, b.fan, b.title, b.kind, b.cat, (b.cover IS NOT NULL AND b.cover != '') AS hascover, (SELECT COUNT(*) FROM tb_pages pp WHERE pp.book_id = b.id AND length(pp.text) > 40) AS textpages, b.pages, b.size, b.ready, b.views, b.downloads, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id) AS topics, (SELECT COUNT(*) FROM tb_topics t WHERE t.book_id = b.id AND t.summary IS NULL) AS nosum, (SELECT COUNT(*) FROM tb_pages p WHERE p.book_id = b.id AND length(p.text) > 40) AS textp FROM tb_books b ORDER BY b.id DESC").all()).results || [] };
   if (action === "book_new") {
     if (!(b.cat !== "" && b.cat != null && CATALOG[Number(b.cat)]) && (!S(b.sinf) || !S(b.fan))) return { error: "Sinf va darslikni tanlang" };
