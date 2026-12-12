@@ -220,6 +220,20 @@ const EB_CSS = `.eb{background:#fff;border:1px solid var(--line);border-radius:2
 .ebg small{color:var(--mut);font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ebl{display:inline-block;margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:8px 16px;font-weight:800;font-size:13.5px;text-decoration:none;color:var(--ink)}
 @media(max-width:760px){.ebg{grid-template-columns:repeat(2,1fr)}.ebg a:nth-child(n+7){display:none}.eb{padding:20px 14px 14px;border-radius:22px}.ebm{grid-auto-columns:158px}.ebm .th u{display:none}.ebm .th i{display:none}.ebm .th s{font-size:10px}}`;
 const GAME_BG = ["#eaf1ff", "#ffeef4", "#e9f9f0", "#fff4e0", "#f1ebff"];
+// Bosh sahifa vitrinasi: prezentatsiya yuzlari ikki qatorda sekin suzib turadi (birinchi soniyalarda ko'zga tashlanadi)
+function showcase(list) {
+  if (list.length < 4) return "";
+  const half = Math.ceil(list.length / 2), rows = [list.slice(0, half), list.slice(half)].filter(r => r.length);
+  const item = (w, i, eager) => `<a href="/w/${w.id}" title="${esc(w.title)}"><img src="/w/${w.id}/thumb.jpg" alt="${esc(w.title)}" width="320" height="180" ${eager && i < 4 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async"></a>`;
+  return `<style>.shw{overflow:hidden;padding:6px 0 10px;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.shw .rw{display:flex;gap:12px;width:max-content;animation:shwm 60s linear infinite;margin-bottom:12px}.shw .rw.b{animation-direction:reverse;animation-duration:70s}.shw:hover .rw{animation-play-state:paused}
+.shw a{flex:none;display:block;border-radius:12px;overflow:hidden;box-shadow:0 12px 24px -14px rgba(20,30,70,.55);background:#e9edf8}.shw img{display:block;width:min(46vw,300px);height:auto;aspect-ratio:16/9;object-fit:cover}
+.shwh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 8px}.shwh b{font:900 clamp(16px,2vw,20px) Nunito,sans-serif}.shwh a{color:var(--acc);font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
+@keyframes shwm{to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.shw .rw{animation:none}}</style>
+<section style="padding:4px 0 6px"><div class="wrap shwh"><b>📊 O'qituvchilar tayyorlagan darslar</b><a href="/katalog">Hammasi →</a></div>
+<div class="shw">${rows.map((r, ri) => `<div class="rw${ri ? " b" : ""}">${[...r, ...r].map((w, i) => item(w, i, ri === 0)).join("")}</div>`).join("")}</div></section>`;
+}
+
 function ebSections(top, me, env) {
   if (me && env?.ADMIN_ID && String(me.id) === String(env.ADMIN_ID)) me = { ...me, admin: true };
   const go = h => me ? h : `/kirish?next=${encodeURIComponent(h)}`;
@@ -240,6 +254,8 @@ ${me ? "" : `<div class="ebn">👀 Birinchi slaydlarni ko'ring — to'liq ko'ris
 
 // ---------------- Bosh sahifa ----------------
 export async function homePage(env, me) {
+  // Vitrina: admin tanlaganlari (⭐), bo'lmasa — rasmi bor eng ko'p ko'rilganlar
+  const shw = (await env.DB.prepare("SELECT w.id, w.title FROM works w JOIN work_thumbs t ON t.work_id = w.id WHERE w.vis = 'public' ORDER BY COALESCE(w.featured, 0) DESC, w.views DESC, w.id DESC LIMIT 14").all().catch(() => ({ results: [] }))).results || [];
   // Statistika (foydalanuvchilar soni va h.k.) hozircha bosh sahifada ko'rsatilmaydi
   const top = (await env.DB.prepare("SELECT w.id, w.kind, w.title, w.views, w.file_name, (SELECT 1 FROM work_thumbs t WHERE t.work_id = w.id) AS th, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.vis = 'public' ORDER BY (SELECT 1 FROM work_thumbs t WHERE t.work_id = w.id) DESC, w.views DESC, w.id DESC LIMIT 10").all()).results;
   const games = Object.values(GAMES).map(g => `<span>${g.icon} ${esc(g.label)}</span>`).join("");
@@ -267,6 +283,7 @@ export async function homePage(env, me) {
 ${floatCard("prezentatsiya", "Prezentatsiya", "left:-2%;top:8%", 0)}${floatEm("📋", "Dars ishlanmasi", "/darsliklar", "left:0;bottom:10%", -2)}
 ${floatEm("📚", "1–11-sinf darsliklari", "/darsliklar", "right:2%;top:2%", -1)}${floatEm("🧪", "Test", "/toplamlar", "right:-3%;top:34%", -3)}${floatCard("oyinlar", "Sinf o'yinlari", "right:0;bottom:6%", -4)}</div></section></div>
 
+${showcase(shw)}
 <section class="sec" style="padding:8px 0 4px"><div class="wrap"><div class="grd rv"><div class="gh"><h2>Sinfingizni tanlang</h2><a href="/darsliklar">Barcha darsliklar →</a></div>
 <div class="gch">${Array.from({ length: 11 }, (_, i) => i + 1).map(n => `<a href="/darsliklar?sinf=${n}"><b>${n}</b><small>sinf</small></a>`).join("")}</div>
 ${ready.length ? `<p class="gsub">📑 Darsliklar mavzulari orqali o'z ishingizni yarating:</p><div class="rdy">${ready.map(b => `<a href="/darslik/k/${b.cat}">${b.cover ? `<img src="${b.cover}" alt="" loading="lazy">` : `<span>📘</span>`}<b>${esc(CATALOG[b.cat] ? `${CATALOG[b.cat][0]}-sinf ${CATALOG[b.cat][1]}` : b.title)}</b><small>${b.n} ta mavzu</small></a>`).join("")}</div>` : ""}</div></div></section>

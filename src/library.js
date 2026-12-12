@@ -311,7 +311,16 @@ export async function handleLibrary(request, env, url) {
 <div class="ap">${avHtml(a)}<div><span class="mut" style="font-weight:800;font-size:13px">👤 MUALLIF</span><h1>${esc(a.display_name)}</h1>${a.cred ? `<p class="crd">🏫 ${esc(a.cred)}</p>` : ""}${a.bio ? `<p>${esc(a.bio)}</p>` : ""}<div class="aps"><span><b>${rows.length}</b> material</span><span><b>${views}</b> ko'rish</span><span><b>${kinds}</b> xil tur</span></div></div></div>
 <h2 style="text-align:left;font-size:22px">Ommaviy materiallari</h2>${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>` : `<div class="empty">Ommaviy material yo'q.</div>`}`, { desc: a.bio || `${a.display_name} — EdCore muallifi` });
   }
-  m = p.match(/^\/w\/(\d+)(\/(fayl|oyin|jonli|kor|thumb|thumb\.jpg))?$/);
+  m = p.match(/^\/w\/(\d+)(\/(fayl|oyin|jonli|kor|thumb|thumb\.jpg|feat))?$/);
+  if (m && m[3] === "thumb.jpg") { // tezkor yo'l: ommaviy material rasmi Cloudflare keshidan
+    const cache = caches.default, key = new Request(`${url.origin}/w/${m[1]}/thumb.jpg`);
+    const hit = await cache.match(key); if (hit) return hit;
+    const t = await env.DB.prepare("SELECT t.img FROM work_thumbs t JOIN works w ON w.id = t.work_id WHERE t.work_id = ? AND w.vis = 'public'").bind(Number(m[1])).first().catch(() => null);
+    if (t?.img) {
+      const res = new Response(Uint8Array.from(atob(String(t.img).replace(/^data:[^,]+,/, "")), c => c.charCodeAt(0)), { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=604800" } });
+      await cache.put(key, res.clone()).catch(() => {}); return res;
+    }
+  }
   if (m) {
     const w = await env.DB.prepare("SELECT w.*, u.display_name, u.akey, u.avatar_v, u.cred FROM works w JOIN users u ON u.id = w.user_id WHERE w.id = ?").bind(Number(m[1])).first();
     const tok = url.searchParams.get("t") || "";
@@ -325,6 +334,11 @@ export async function handleLibrary(request, env, url) {
       if (!t?.img) return new Response("", { status: 404 });
       const bin = Uint8Array.from(atob(String(t.img).replace(/^data:[^,]+,/, "")), c => c.charCodeAt(0));
       return new Response(bin, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } });
+    }
+    if (m[3] === "feat") { // admin: bosh sahifadagi vitrinaga qo'shish / olib tashlash
+      if (request.method !== "POST" || !(env.ADMIN_ID && String(sess?.id) === String(env.ADMIN_ID))) return new Response("", { status: 403 });
+      await env.DB.prepare("UPDATE works SET featured = CASE WHEN featured = 1 THEN 0 ELSE 1 END WHERE id = ?").bind(w.id).run();
+      return Response.redirect(`${url.origin}/w/${w.id}`, 303);
     }
     if (m[3] === "thumb") { // birinchi slayd rasmi brauzerda yasalib yuboriladi (faqat bir marta)
       if (request.method !== "POST" || !sess || !(slides && (mine || w.vis === "public"))) return new Response("", { status: 403 });
@@ -385,6 +399,7 @@ ${teaser ? `<div data-pxv data-src="/w/${w.id}/kor" data-type="${/\.pdf$/i.test(
     const aCard = w.display_name ? `<${w.vis === "public" && w.akey ? `a href="/m/${w.akey}"` : "div"} class="wa">${avHtml(w)}<span><small>Muallif</small><b>${esc(w.display_name)}</b>${w.cred ? `<small class="crd">🏫 ${esc(w.cred)}</small>` : ""}</span>${nAuth ? `<em>${nAuth} ta material →</em>` : ""}</${w.vis === "public" && w.akey ? "a" : "div"}>` : "";
     return page(w.title, `<div class="box"><span class="k">${KINDS[w.kind]?.icon || "📄"} ${esc(KINDS[w.kind]?.label || w.kind)}</span><h1>${esc(w.title)}</h1>
 ${tp ? `<a href="/mavzu/${tp.id}" style="display:inline-flex;gap:6px;align-items:center;background:#eef6ff;border-radius:20px;padding:6px 12px;font-weight:700;font-size:14px;text-decoration:none;margin:4px 0 8px">📚 ${esc(tp.book)} · ${esc(tp.num ? tp.num + ". " : "")}${esc(tp.title)} ›</a>` : ""}
+${env.ADMIN_ID && String(sess?.id) === String(env.ADMIN_ID) && w.vis === "public" ? `<form method="post" action="/w/${w.id}/feat" style="margin:6px 0"><button class="btn ${w.featured ? "" : "alt"}" style="padding:7px 14px;font-size:14px">${w.featured ? "⭐ Bosh sahifa vitrinasida — olib tashlash" : "☆ Bosh sahifa vitrinasiga qo'shish"}</button></form>` : ""}
 ${aCard}<p class="mut">${aCard ? "" : `Muallif: ${author} · `}📅 ${esc(String(w.created || "").slice(0, 10))} · 👁 ${(w.views || 0) + 1}</p>
 ${full ? `<div class="row">${isGame ? `<a class="btn" href="/w/${w.id}/oyin${qs}" target="_blank">▶️ To'liq ekranda o'ynash</a>` : ""}${env.LIVE && w.data && ["oyin", "test"].includes(w.kind) ? `<form method="post" action="/w/${w.id}/jonli${qs}" style="margin:0"><button class="btn alt">🔴 Sinf bilan jonli (telefondan)</button></form>` : ""}<a class="btn ${isGame ? "alt" : ""}" href="/w/${w.id}/fayl${qs}">⬇️ Yuklab olish</a></div>${mine ? `<form method="post" action="/kabinet/vis" class="visf" onsubmit="return event.submitter?.value!=='public'||confirm('Ommaviy qilsangiz, material katalogda hammaga ko\\'rinadi. Davom etasizmi?')"><input type="hidden" name="id" value="${w.id}"><input type="hidden" name="next" value="/w/${w.id}"><span class="mut">Kim ko'radi:</span>${Object.entries(VIS).map(([k, v]) => `<button name="vis" value="${k}" class="${(w.vis || "private") === k ? "on" : ""}">${v.icon} ${esc(v.label)}</button>`).join("")}</form><style>.visf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0}.visf button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer}.visf button.on{background:var(--ink,#14213d);color:#fff;border-color:transparent}</style>${w.vis === "link" ? `<p class="mut" style="font-size:13px;margin:8px 0 0">🔗 Havola: <input readonly value="${esc(url.origin)}/w/${w.id}?t=${await workToken(env, w.id)}" onclick="this.select()" style="width:100%;max-width:420px"></p>` : ""}` : ""}${mine && w.vis === "public" ? `<p class="mut" style="font-size:13px;margin:10px 0 0">👁 Boshqalar bu materialning faqat shablonini (tuzilmasini) ko'radi.</p>` : ""}</div>
 ${isGame ? `<iframe src="/w/${w.id}/oyin${qs}" allow="fullscreen" loading="lazy"></iframe>` : ""}${isPres || isPdf ? `<div data-pxv data-src="/w/${w.id}/kor${qs}"${isPdf ? ' data-type="pdf"' : ""}${needTh}></div><script src="/vendor/pptxview/viewer.js" defer></script>` : ""}`
