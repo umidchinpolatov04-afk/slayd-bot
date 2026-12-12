@@ -239,13 +239,8 @@ function showcase(list) {
 function ebSections(top, me, env) {
   if (me && env?.ADMIN_ID && String(me.id) === String(env.ADMIN_ID)) me = { ...me, admin: true };
   const go = h => me ? h : `/kirish?next=${encodeURIComponent(h)}`;
-  const mats = top.length ? `<div class="eb rv"><span class="pill" style="background:#e8efff;color:#3a5bff">🌍 Ommaviy materiallar</span>
-<h2>O'qituvchilar ulashgan tayyor materiallar</h2><p class="es">Prezentatsiya, sinf o'yini va testlar — muallifi ko'rsatilgan, darsda foydalanishga tayyor.</p>
-${me ? "" : `<div class="ebn">👀 Birinchi slaydlarni ko'ring — to'liq ko'rish uchun ro'yxatdan o'ting</div>`}
-<div class="ebm">${top.map(w => { const [c1, c2] = KCOL[w.kind] || ["#3a5bff", "#8fb0ff"]; return `<a href="/w/${w.id}">${w.th
-    ? `<span class="th im"><img src="/w/${w.id}/thumb.jpg" alt="${esc(w.title)}" loading="lazy"><s>${esc(KINDS[w.kind]?.label || w.kind)}</s></span><b class="tt">${esc(w.title)}</b>`
-    : `<span class="th" style="background:linear-gradient(135deg,${c1},${c2})"><s>${esc(KINDS[w.kind]?.label || w.kind)}</s>${w.views ? `<u>👁 ${w.views}</u>` : ""}<i>${KINDS[w.kind]?.icon || "📄"}</i><em>${esc(w.title)}</em></span>`}<small>👤 ${esc(w.display_name || "Muallif")}</small></a>`; }).join("")}</div>${me ? thumbJob(top, me.admin ? 10 : 2) : ""}
-<div class="ebf"><ul><li>1–11-sinf, barcha fanlar</li><li>Muallif ko'rsatilgan</li><li>Ro'yxatdan o'tganlar uchun bepul</li></ul><a href="${go("/katalog")}">${me ? "Barcha materiallar →" : "Ro'yxatdan o'tish →"}</a></div></div>` : "";
+  // Ommaviy materiallar endi tepadagi vitrinada; bu yerda faqat rasmi yo'q prezentatsiyalar uchun rasm yasash qoladi
+  const mats = me ? thumbJob(top, me.admin ? 10 : 2) : "";
   const ids = ["arqon", "kim", "sirli", "poyga", "charx", "bellashuv", "krossvord", "moslash", "mojiza", "xronologiya"].filter(id => GAMES[id]);
   const games = `<div class="eb rv"><span class="pill" style="background:#fff1e6;color:#e8590c">🎮 ${Object.keys(GAMES).length} ta interaktiv o'yin</span>
 <h2>Darsni ta'limiy o'yinlar bilan jonlantiring</h2><p class="es">O'quvchilar o'yin orqali o'rganadi — elektron doskada yoki telefondan, sinfda yoki uyda.</p>
