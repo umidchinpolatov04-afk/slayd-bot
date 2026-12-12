@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Mental arifmetika: __TITLE__</title>
+<style>
+:root{--ink:#1f2430;--mut:#6b7280;--bg:#f6f1e8;--line:#e6dfd0;--card:#fff;--gold:#f5b700;--t0:#1e88e5;--t1:#e53935;--t2:#43a047;--t3:#8e24aa}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif;touch-action:manipulation}
+#app{min-height:100vh;display:flex;flex-direction:column;padding:14px 20px 26px;gap:12px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.top h1{font-size:clamp(22px,3vw,40px);font-weight:800;letter-spacing:-.5px}
+.top .sub{color:var(--mut);font-size:clamp(13px,1.5vw,18px);margin-top:2px}
+.keys{display:flex;gap:12px;flex-wrap:wrap}
+.key{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.key b{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border:2px solid #d9d2c3;border-radius:7px;background:#fff;color:var(--ink)}
+.teams{display:flex;gap:10px;flex-wrap:wrap}
+.tm{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px 16px;font-weight:800;font-size:clamp(14px,1.6vw,20px);transition:transform .2s,border-color .2s}
+.tm .dot{width:14px;height:14px;border-radius:50%}
+.tm .pts{font-size:1.2em}
+.tm.turn{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 6px 0 #e3dccd}
+.card{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:clamp(16px,2.4vw,30px)}
+.pill{display:inline-block;padding:7px 14px;border-radius:30px;background:#efe8da;font-weight:700;font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.btn{border:0;border-radius:16px;padding:13px 24px;font:inherit;font-size:clamp(15px,1.6vw,19px);font-weight:800;cursor:pointer;background:var(--ink);color:#fff;box-shadow:0 4px 0 #000;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.btn.gray{background:#efe8da;color:var(--ink);box-shadow:0 4px 0 #d9d0bd}
+.btn.t{color:#fff}
+.setup{max-width:820px;margin:3vh auto 0;width:100%}
+.setup h2{font-size:clamp(24px,3vw,36px);font-weight:800;margin-bottom:6px}
+.setup p{color:var(--mut);font-size:clamp(14px,1.6vw,18px);line-height:1.55}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.chip{padding:9px 16px;border-radius:30px;background:#f1ece2;font-weight:700;cursor:pointer;border:2px solid transparent;user-select:none}
+.chip.on{background:#fff;border-color:var(--ink)}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.names input{width:100%;padding:11px 14px;border-radius:14px;border:2px solid var(--line);font:inherit;font-size:17px;font-weight:800}
+.lbl{font-weight:800;margin-top:12px;display:block}
+.res{text-align:center;max-width:760px;margin:4vh auto 0;width:100%}
+.res h2{font-size:clamp(28px,4vw,48px);font-weight:800}
+.tbl{margin:16px auto;border-collapse:collapse;font-size:18px;min-width:60%}.tbl td,.tbl th{padding:9px 16px;border-bottom:1px solid #eee;text-align:left}
+.ans{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2430;color:#fff;padding:12px 22px;border-radius:16px;font-weight:800;font-size:20px;display:none;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.pause{position:fixed;inset:0;background:rgba(246,241,232,.97);display:none;align-items:center;justify-content:center;font-size:clamp(26px,4vw,48px);font-weight:800;z-index:50;cursor:pointer}
+.wm{position:fixed;bottom:6px;right:12px;color:#b5ab98;font-size:12px}
+.note{margin-top:12px;background:#fff8e1;border-left:5px solid var(--gold);padding:12px 16px;border-radius:12px;font-size:clamp(14px,1.5vw,18px);line-height:1.5}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.shake{animation:shake .35s}
+@keyframes popin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+
+.stage{max-width:1000px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:14px;flex:1;align-items:stretch}
+.prog{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.prog i{width:14px;height:14px;border-radius:50%;background:#e3dccd}.prog i.ok{background:#43a047}.prog i.no{background:#e53935}.prog i.cur{background:var(--ink);transform:scale(1.3)}
+.big{background:radial-gradient(circle at 50% 35%,#2b3a8f,#141c45);color:#fff;border-radius:30px;min-height:clamp(200px,38vh,380px);display:flex;align-items:center;justify-content:center;font:900 clamp(70px,14vw,190px)/1 Inter,system-ui,sans-serif;letter-spacing:-2px;position:relative;overflow:hidden;box-shadow:0 18px 40px -20px rgba(20,30,90,.7)}
+.big.ex{font-size:clamp(40px,7.5vw,110px)}.big .n{animation:flash .35s both}.big .k{position:absolute;top:14px;left:20px;font-size:16px;font-weight:800;opacity:.7;letter-spacing:0}
+.big .tm{position:absolute;top:14px;right:20px;font-size:18px;font-weight:800;opacity:.8;letter-spacing:0}
+@keyframes flash{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+.inp{display:flex;align-items:center;justify-content:center;gap:12px}.inp .v{min-width:min(320px,70vw);text-align:center;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:10px 18px;font:900 clamp(34px,5vw,60px)/1.1 Inter,sans-serif;min-height:1.6em}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;max-width:760px;margin:0 auto;width:100%}
+.pad button{border:0;border-radius:16px;padding:clamp(12px,2vh,20px) 0;font:900 clamp(22px,2.6vw,34px) Inter,sans-serif;background:#fff;color:var(--ink);box-shadow:0 5px 0 #d9d0bd;cursor:pointer;border:2px solid var(--line)}
+.pad button:active{transform:translateY(3px);box-shadow:0 2px 0 #d9d0bd}.pad .ok{background:#43a047;color:#fff;border-color:#43a047;box-shadow:0 5px 0 #2e7d32}.pad .del{background:#efe8da}
+.verdict{font-size:clamp(26px,3.2vw,46px);font-weight:900;text-align:center}
+.cfg{display:grid;gap:4px;margin-top:6px}.cfg .chips{margin:4px 0 8px}
+@media(max-width:600px){.pad{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div id="subsrc" hidden>__SUB__</div>
+<div id="app"></div>
+<div class="ans" id="ans"></div>
+<div class="pause" id="pause">⏸ Pauza — davom etish uchun bosing</div>
+<div class="wm">EdCore · sinf o‘yinlari</div>
+<script>
+const DATA=__DATA__;
+const GAME="Mental arifmetika",ICON="🧮";
+const TITLE=document.getElementById("subsrc").innerHTML;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine',v=.12)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.1);p(659,.08,.12);p(784,.16,.2)}else if(t==='no'){p(180,0,.25,'sawtooth',.08)}else if(t==='win'){[523,659,784,1046,1318].forEach((f,i)=>p(f,i*.12,.35))}else p(520,0,.05)}catch(e){}}
+const COLORS=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
+let TEAMS=[],turn=0,hist=[],paused=false,playing=false,NT=Math.min(4,Math.max(1,DATA.teams||2));
+const UZ=/O‘|G‘|SH|CH|[^\s\-–.,]/g;
+const units=w=>String(w).toUpperCase().replace(/[ʻ‘’'`ʼ]/g,"‘").match(UZ)||[];
+const showU=u=>u.length===2&&u[1]!=="‘"?u[0]+u[1].toLowerCase():u;
+function header(extra){return `<div class="top"><div><h1>${ICON} ${GAME}</h1><div class="sub">${TITLE}</div></div>
+<div class="keys"><span class="key" onclick="fs()"><b>F</b>to‘liq ekran</span><span class="key" onclick="pauseT()"><b>B</b>ekranni to‘xtatish</span><span class="key" id="hkey"><b>H</b>bosib turing — javob</span><span class="key" onclick="undo()"><b>Z</b>bekor qilish</span>${extra||''}</div></div>`}
+function teamsBar(){return `<div class="teams" id="teams">${TEAMS.map((t,i)=>`<div class="tm${i===turn&&TEAMS.length>1?' turn':''}"><span class="dot" style="background:${t.c}"></span>${esc(t.n)} <span class="pts">${t.s}</span></div>`).join('')}</div>`}
+function drawTeams(){const el=$('teams');if(el)el.outerHTML=teamsBar()}
+function award(i,p,undoFn){TEAMS[i].s+=p;hist.push({i,p,undoFn});drawTeams()}
+function undo(){const h=hist.pop();if(!h)return;TEAMS[h.i].s-=h.p;if(h.undoFn)h.undoFn();drawTeams()}
+function nextTurn(){if(TEAMS.length>1)turn=(turn+1)%TEAMS.length;drawTeams()}
+function fs(){const d=document;if(!d.fullscreenElement)(d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen||function(){}).call(d.documentElement);else(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+function pauseT(){if(!playing)return;paused=!paused;$('pause').style.display=paused?'flex':'none'}
+$('pause').onclick=pauseT;
+let ANSWER='';function setAnswer(t){ANSWER=t}
+function showAns(v){const a=$('ans');if(v&&ANSWER){a.innerHTML='🔑 '+ANSWER;a.style.display='block'}else a.style.display='none'}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='f')fs();else if(k==='b')pauseT();else if(k==='z')undo();else if(k==='h')showAns(true)});
+document.addEventListener('keyup',e=>{if(e.key.toLowerCase()==='h')showAns(false)});
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#hkey'))showAns(true)});
+document.addEventListener('pointerup',()=>showAns(false));
+function setupScreen(rules,minT,onStart){
+  playing=false;const opts=minT===1?[1,2,3,4]:[2,3,4];
+  const draw=()=>{$('app').innerHTML=header()+`<div class="card setup"><h2>${ICON} ${GAME}</h2><p>${rules}</p>
+  <span class="lbl">Jamoalar soni:</span><div class="chips">${opts.map(n=>`<span class="chip${n===NT?' on':''}" data-n="${n}">${n===1?'Butun sinf':n+' jamoa'}</span>`).join('')}</div>
+  ${NT>1?`<div class="names">${Array.from({length:NT},(_,i)=>`<input id="tn${i}" maxlength="18" style="color:${COLORS[i]}" value="${esc((TEAMS[i]&&TEAMS[i].n)||(i+1)+'-jamoa')}">`).join('')}</div>`:''}
+  <div class="row"><button class="btn" id="go">▶ Boshlash</button></div></div>`;
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{NT=+c.dataset.n;draw()});
+  $('go').onclick=()=>{TEAMS=Array.from({length:NT},(_,i)=>({n:NT===1?'Butun sinf':(($('tn'+i)||{}).value||'').trim()||(i+1)+'-jamoa',c:COLORS[i],s:0}));turn=0;hist=[];playing=true;onStart()}};
+  draw();
+}
+function finalScreen(extra){playing=false;beep('win');setAnswer('');
+  const rank=[...TEAMS].sort((a,b)=>b.s-a.s),top=rank[0],tie=rank.length>1&&rank[1].s===top.s;
+  $('app').innerHTML=header()+`<div class="card res"><div style="font-size:64px">🏆</div>
+  <h2>${TEAMS.length===1?'Natija: <b>'+top.s+' ball</b>':tie?'🤝 Durang!':'G‘olib: <b>'+esc(top.n)+'</b>'}</h2>
+  ${TEAMS.length>1?`<table class="tbl"><tr><th>O‘rin</th><th>Jamoa</th><th>Ball</th></tr>${rank.map((t,i)=>`<tr><td>${i+1}</td><td style="color:${t.c};font-weight:800">${esc(t.n)}</td><td>${t.s}</td></tr>`).join('')}</table>`:''}
+  ${extra||''}<div class="row"><button class="btn" onclick="restart()">↻ Qayta o‘ynash</button></div></div>`;
+}
+
+
+const CFG={mode:'flash',ops:['+'],lvl:1,cnt:5,spd:1000,rounds:10};
+const LV=['1 xonali','2 xonali','3 xonali'],SP=[[1500,'Sekin'],[1000,'O‘rtacha'],[700,'Tez'],[450,'Juda tez']];
+function chips(key,list,multi){return list.map(([v,l])=>{const on=multi?CFG[key].includes(v):CFG[key]===v;return `<span class="chip${on?' on':''}" data-set="${key}" data-v="${v}" data-m="${multi?1:0}">${l}</span>`}).join('')}
+function cfgHtml(){return `<div class="cfg"><span class="lbl">Rejim:</span><div class="chips">${chips('mode',[['flash','⚡ Flesh — sonlar ketma-ket chaqnaydi'],['ex','📝 Misollar']])}</div>
+<span class="lbl">Amallar:</span><div class="chips">${chips('ops',[['+','➕ Qo‘shish'],['-','➖ Ayirish'],['*','✖ Ko‘paytirish'],['/','➗ Bo‘lish']],true)}</div>
+<span class="lbl">Sonlar:</span><div class="chips">${chips('lvl',LV.map((l,i)=>[i+1,l]))}</div>
+${CFG.mode==='flash'?`<span class="lbl">Nechta son chaqnaydi:</span><div class="chips">${chips('cnt',[3,5,7,10].map(n=>[n,n+' ta']))}</div><span class="lbl">Tezlik:</span><div class="chips">${chips('spd',SP)}</div>`:''}
+<span class="lbl">Raundlar:</span><div class="chips">${chips('rounds',[5,10,15,20].map(n=>[n,n+' ta']))}</div></div>`}
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-set]');if(!c)return;e.stopPropagation();const k=c.dataset.set;let v=c.dataset.v;if(!isNaN(+v)&&k!=='ops'&&k!=='mode')v=+v;
+  if(c.dataset.m==='1'){const a=CFG[k];const i=a.indexOf(v);if(i>=0){if(a.length>1)a.splice(i,1)}else a.push(v)}else CFG[k]=v;restart()},true);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function rng(){return CFG.lvl===1?[1,9]:CFG.lvl===2?[10,99]:[100,999]}
+// Flesh: ketma-ket sonlar (ayirish yoqilgan bo'lsa ba'zilari manfiy, natija manfiy bo'lmaydi)
+function flashRound(){const [a,b]=rng(),sub=CFG.ops.includes('-'),xs=[];let s=0;
+  for(let k=0;k<CFG.cnt;k++){let x=R(a,b);if(sub&&k>0&&s-x>=0&&Math.random()<.45)x=-x;xs.push(x);s+=x}return {xs,ans:s}}
+// Misol: tanlangan amallardan bittasi
+function exRound(){const op=CFG.ops[R(0,CFG.ops.length-1)],L=CFG.lvl;let x,y,ans,t;
+  if(op==='+'){const[a,b]=rng();x=R(a,b);y=R(a,b);ans=x+y;t=`${x} + ${y}`}
+  else if(op==='-'){const[a,b]=rng();x=R(a,b);y=R(a,b);if(y>x)[x,y]=[y,x];ans=x-y;t=`${x} − ${y}`}
+  else if(op==='*'){x=L===1?R(2,9):L===2?R(11,99):R(11,99);y=L===1?R(2,9):L===2?R(2,9):R(11,99);ans=x*y;t=`${x} × ${y}`}
+  else{y=L===1?R(2,9):L===2?R(2,9):R(11,49);ans=L===1?R(2,9):L===2?R(11,99):R(11,99);x=y*ans;t=`${x} ÷ ${y}`}
+  return {t,ans}}
+let rr=0,res=[],cur=null,val='',phase='',ftm=null,tInt=null,t=0;
+function restart(){clearTimeout(ftm);clearInterval(tInt);setupScreen("Hisobni <b>yozmasdan, xayolda</b> bajaring. <b>Flesh</b> rejimida sonlar ekranda birin-ketin chaqnaydi — ularning yig‘indisini toping. <b>Misollar</b> rejimida misol chiqadi. Javob ekrandagi raqamlar bilan yoki klaviaturadan kiritiladi."+cfgHtml(),1,()=>{rr=0;res=[];round()})}
+function round(){if(rr>=CFG.rounds){const ok=res.filter(Boolean).length;return finalScreen(`<p style="font-size:20px">🧮 To‘g‘ri javoblar: <b>${ok}</b> / ${res.length}</p>`)}
+  val='';cur=CFG.mode==='flash'?flashRound():exRound();setAnswer(String(cur.ans));
+  if(CFG.mode==='flash'){phase='show';let k=-1;const step=()=>{if(paused){ftm=setTimeout(step,200);return}k++;if(k>=cur.xs.length){phase='input';draw();return}
+    draw(k);beep();ftm=setTimeout(()=>{const n=document.querySelector('.big .n');if(n)n.style.opacity=0;ftm=setTimeout(step,Math.min(250,CFG.spd*.25))},CFG.spd*.75)};draw(-1);ftm=setTimeout(step,900)}
+  else{phase='input';t=CFG.lvl*10+5;draw();clearInterval(tInt);tInt=setInterval(()=>{if(paused)return;t--;const e=$('tm');if(e)e.textContent='⏱ '+t;if(t<=3&&t>0)beep();if(t<=0){clearInterval(tInt);check(true)}},1000)}}
+function draw(k){const turnPill=TEAMS.length>1?`<div class="pill" style="align-self:center">Javob beradi: <b style="color:${TEAMS[turn].c}">${esc(TEAMS[turn].n)}</b></div>`:'';
+  let big='';if(phase==='show')big=`<div class="big"><span class="k">${k>=0?(k+1)+' / '+cur.xs.length:'Tayyorlaning…'}</span>${k>=0?`<span class="n">${cur.xs[k]<0?'−'+(-cur.xs[k]):(k>0?'+':'')+cur.xs[k]}</span>`:'<span class="n" style="font-size:.5em">👀</span>'}</div>`;
+  else if(phase==='input')big=`<div class="big${CFG.mode==='ex'?' ex':''}">${CFG.mode==='ex'?`<span class="tm" id="tm">⏱ ${t}</span><span class="n">${cur.t} = ?</span>`:'<span class="n" style="font-size:.45em">Yig‘indi = ?</span>'}</div>`;
+  else big=`<div class="big ex"><span class="n">${CFG.mode==='ex'?cur.t:cur.xs.map((x,i)=>i?(x<0?' − '+(-x):' + '+x):x).join('')} = ${cur.ans}</span></div>`;
+  $('app').innerHTML=header()+teamsBar()+`<div class="stage"><div class="prog">${Array.from({length:CFG.rounds},(_,i)=>`<i class="${i<rr?(res[i]?'ok':'no'):i===rr?'cur':''}"></i>`).join('')}</div>${big}
+  ${phase==='input'?`<div class="inp"><span class="v" id="v">${esc(val)||'&nbsp;'}</span></div><div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-d="${n}">${n}</button>`).join('')}<button class="del" data-d="del">⌫</button><button class="ok" data-d="ok">✔</button></div>${turnPill}`:''}
+  ${phase==='done'?`<div class="verdict">${res[rr]?'🎉 To‘g‘ri!':'😕 Noto‘g‘ri'}${val&&!res[rr]?` <span style="color:var(--mut);font-size:.6em">(javobingiz: ${esc(val)})</span>`:''}</div><div class="row"><button class="btn" id="nx">${rr+1<CFG.rounds?'Keyingi raund →':'🏁 Natija'}</button></div>`:''}</div>`;
+  document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>key(b.dataset.d));const nx=$('nx');if(nx)nx.onclick=()=>{rr++;nextTurn();round()}}
+function key(d){if(phase!=='input'||paused)return;if(d==='ok')return check();if(d==='del')val=val.slice(0,-1);else if(val.length<7)val+=d;beep();const v=$('v');if(v)v.innerHTML=esc(val)||'&nbsp;'}
+function check(timeout){if(phase!=='input'||(!val&&!timeout))return;clearInterval(tInt);const ok=val!==''&&+val===cur.ans;res[rr]=ok;beep(ok?'ok':'no');if(ok)award(turn,CFG.mode==='flash'?10+CFG.cnt:10);phase='done';draw()}
+document.addEventListener('keydown',e=>{if(phase!=='input')return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('ok')});
+restart();
+</script>
+</body>
+</html>

@@ -18,6 +18,9 @@ import POYGA from "./games/poyga.html";
 import MOSLASH from "./games/moslash.html";
 import XRONOLOGIYA from "./games/xronologiya.html";
 import XO from "./games/xo.html";
+import TEST from "./games/test.html";
+import GAPTUZ from "./games/gaptuz.html";
+import BOSHJOY from "./games/boshjoy.html";
 
 const escHtml = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const S = v => String(v ?? "").trim();
@@ -33,7 +36,7 @@ const mcqCheck = min => d => {
   return { data: { questions: qs }, n: qs.length };
 };
 // Jamoa sonini tanlash mumkin bo'lgan o'yinlar
-export const TEAM_GAMES = ["bellashuv", "muzey", "yashirin", "plitka", "kimmen", "sirli", "charx", "poyga", "moslash", "xronologiya"];
+export const TEAM_GAMES = ["test", "gaptuz", "boshjoy", "bellashuv", "muzey", "yashirin", "plitka", "kimmen", "sirli", "charx", "poyga", "moslash", "xronologiya"];
 
 const mcq = arr => (arr || [])
   .filter(x => x && x.q && x.correct && Array.isArray(x.wrong) && x.wrong.length >= 3)
@@ -213,6 +216,36 @@ JSON: {"title":"...","subtitle":"...","pairs":[{"a":"...","b":"..."}]}`,
         .filter(p => !seen.has(p.b.toLowerCase()) && seen.add(p.b.toLowerCase())).slice(0, 20);
       if (pairs.length < 5) throw new Error("AI yetarlicha juftlik tuzmadi, qayta urinib ko'ring");
       return { data: { pairs }, n: pairs.length };
+    },
+  },
+  test: {
+    label: "Izohli test", icon: "📝", tpl: TEST,
+    about: "4 variantli savollar, har javobdan keyin izoh: nega aynan shu javob to'g'ri",
+    schema: `15 ta test savoli (osondan qiyinga, takrorlanmasin): "q" — savol (3-20 so'z); "options" — 4 ta variant (1-8 so'z, hammasi ishonarli); "answer" — to'g'ri variant indeksi 0-3 (har xil o'rinlarda bo'lsin); "note" — 1-2 gaplik IZOH: nega aynan shu javob to'g'ri (o'quvchi o'rganadigan qilib).
+JSON: {"title":"...","subtitle":"...","questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"note":"..."}]}`,
+    check: mcqCheck(5),
+  },
+  gaptuz: {
+    label: "Gap tuzish", icon: "🧱", tpl: GAPTUZ,
+    about: "Aralash so'zlardan to'g'ri gap tuziladi: ishora va izoh bilan",
+    schema: `12 ta gap (mavzu bo'yicha muhim fikrlar): "s" — to'g'ri tuzilgan bitta gap (5-12 so'z, oxirida nuqta bo'lmasin, so'zlar tartibi aniq bo'lsin); "note" — 1 gaplik izoh yoki qo'shimcha ma'lumot.
+JSON: {"title":"...","subtitle":"...","sentences":[{"s":"...","note":"..."}]}`,
+    check(d) {
+      const sentences = (d.sentences || []).map(x => ({ s: S(x?.s).replace(/[.!?…]+$/, ""), note: S(x?.note) })).filter(x => { const n = x.s.split(/\s+/).length; return n >= 3 && n <= 16; }).slice(0, 20);
+      if (sentences.length < 4) throw new Error("AI yetarlicha gap tuzmadi, qayta urinib ko'ring");
+      return { data: { sentences }, n: sentences.length };
+    },
+  },
+  boshjoy: {
+    label: "Bo'sh joy", icon: "✏️", tpl: BOSHJOY,
+    about: "Gapdagi tushib qolgan so'zni variantlardan topish, izoh bilan",
+    schema: `15 ta gap: "s" — bitta so'zi (yoki qisqa ibora) "___" bilan almashtirilgan gap (6-18 so'z, "___" faqat bir marta); "options" — 4 ta variant, ulardan bittasi bo'sh joyga mos; "answer" — to'g'ri variant indeksi 0-3; "note" — 1 gaplik izoh.
+JSON: {"title":"...","subtitle":"...","items":[{"s":"... ___ ...","options":["...","...","...","..."],"answer":0,"note":"..."}]}`,
+    check(d) {
+      const items = (d.items || []).filter(x => x?.s && /_{2,}/.test(x.s) && Array.isArray(x.options) && x.options.length >= 2)
+        .map(x => ({ s: S(x.s).replace(/_{2,}/, "___"), options: x.options.slice(0, 4).map(S), answer: Math.min(Math.max(Number(x.answer) || 0, 0), Math.min(x.options.length, 4) - 1), note: S(x.note) }));
+      if (items.length < 5) throw new Error("AI yetarlicha gap tuzmadi, qayta urinib ko'ring");
+      return { data: { items }, n: items.length };
     },
   },
   xronologiya: {

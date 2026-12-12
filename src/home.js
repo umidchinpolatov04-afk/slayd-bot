@@ -241,11 +241,11 @@ function ebSections(top, me, env) {
   const go = h => me ? h : `/kirish?next=${encodeURIComponent(h)}`;
   // Ommaviy materiallar endi tepadagi vitrinada; bu yerda faqat rasmi yo'q prezentatsiyalar uchun rasm yasash qoladi
   const mats = me ? thumbJob(top, me.admin ? 10 : 2) : "";
-  const ids = ["arqon", "kim", "sirli", "poyga", "charx", "bellashuv", "krossvord", "moslash", "mojiza", "xronologiya"].filter(id => GAMES[id]);
+  const ids = ["arqon", "kim", "sirli", "poyga", "test", "charx", "gaptuz", "boshjoy", "bellashuv", "moslash"].filter(id => GAMES[id]);
   const games = `<div class="eb rv"><span class="pill" style="background:#fff1e6;color:#e8590c">🎮 ${Object.keys(GAMES).length} ta interaktiv o'yin</span>
 <h2>Darsni ta'limiy o'yinlar bilan jonlantiring</h2><p class="es">O'quvchilar o'yin orqali o'rganadi — elektron doskada yoki telefondan, sinfda yoki uyda.</p>
 <div class="ebg">${ids.map((id, i) => `<a href="/play/sample/${id}" target="_blank" rel="noopener"><span class="gi"${GART[id] ? "" : ` style="background:linear-gradient(160deg,${GAME_BG[i % 5]},#fff)"`}>${GART[id] || `<b>${GAMES[id].icon}</b>`}</span><span class="gn"><span style="background:${GAME_BG[i % 5]}">${GAMES[id].icon}</span>${esc(GAMES[id].label.replace(/\?$/, ""))}</span><small>${esc(GAMES[id].about || "Interaktiv sinf o'yini")}</small></a>`).join("")}</div>
-<a class="ebl" href="/oyinlar">Barcha o'yinlar →</a></div>`;
+<a class="ebl" href="/oyinlar">Barcha o'yinlar →</a> <a class="ebl" href="/matematika">🧮 Matematik o'yinlar →</a></div>`;
   return `<div class="wrap">${mats}${games}</div>`;
 }
 

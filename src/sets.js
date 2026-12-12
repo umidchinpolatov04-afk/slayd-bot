@@ -62,7 +62,7 @@ function toGame(set, gid) {
   const Q = mcqOf(set), P = pairsOf(set), W = wordsOf(set), base = { title: set.title, subtitle: [sinfL(set.sinf), set.fan].filter(Boolean).join(" · ") || set.title };
   const asOld = q => ({ q: q.q, correct: q.options[q.answer], wrong: q.options.filter((_, i) => i !== q.answer).concat(["—", "—", "—"]).slice(0, 3), note: q.note });
   let d = null;
-  if (["arqon", "sirli", "charx", "poyga", "xo"].includes(gid)) d = { questions: Q };
+  if (["arqon", "sirli", "charx", "poyga", "xo", "test"].includes(gid)) d = { questions: Q };
   else if (gid === "kim") { const k = Q.filter(q => q.options.length === 4).map(asOld), t = Math.ceil(k.length / 3); d = { easy: k.slice(0, t), medium: k.slice(t, 2 * t), hard: k.slice(2 * t) }; }
   else if (gid === "bellashuv") { const k = Math.min(6, Math.max(3, Math.ceil(Q.length / 5))), sz = Math.min(5, Math.floor(Q.length / k)), cats = [];
     for (let c = 0; c < k && sz >= 3; c++) cats.push({ name: `${c + 1}-bo'lim`, questions: Q.slice(c * sz, c * sz + sz).map((q, j) => ({ v: (j + 1) * 100, q: q.q, a: q.options[q.answer] })) }); d = { categories: cats }; }
@@ -74,8 +74,8 @@ function toGame(set, gid) {
   if (!d) return null;
   try { GAMES[gid].check(d); return { ...base, ...d }; } catch { return null; }
 }
-export const SET_GAMES = ["arqon", "sirli", "charx", "poyga", "kim", "bellashuv", "xo", "togri", "kartochka", "moslash", "krossvord", "yashirin", "plitka", "mojiza"];
-const PLAYERS = { arqon: "2 jamoa", sirli: "Jamoa", charx: "Butun sinf", poyga: "Jamoa", kim: "1–40", bellashuv: "2–4 jamoa", xo: "2 jamoa", togri: "Butun sinf", kartochka: "Yakka", moslash: "Jamoa", krossvord: "Butun sinf", yashirin: "Jamoa", plitka: "Jamoa", mojiza: "1–3 o'yinchi" };
+export const SET_GAMES = ["test", "arqon", "sirli", "charx", "poyga", "kim", "bellashuv", "xo", "togri", "kartochka", "moslash", "krossvord", "yashirin", "plitka", "mojiza"];
+const PLAYERS = { test: "1–4 jamoa", arqon: "2 jamoa", sirli: "Jamoa", charx: "Butun sinf", poyga: "Jamoa", kim: "1–40", bellashuv: "2–4 jamoa", xo: "2 jamoa", togri: "Butun sinf", kartochka: "Yakka", moslash: "Jamoa", krossvord: "Butun sinf", yashirin: "Jamoa", plitka: "Jamoa", mojiza: "1–3 o'yinchi" };
 const gameCard = (sid, gid, on) => `<a class="gc${on ? "" : " off"}" ${on ? `href="/toplam/${sid}/oyin/${gid}" target="_blank" rel="noopener"` : ""}><span class="gi"><img src="/art/games/card-${gid}.webp" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${GAMES[gid].icon}'}))"></span><b>${esc(GAMES[gid].label.replace(/\?$/, ""))}</b><small>${on ? `👥 ${PLAYERS[gid] || ""}` : "Bu to'plamga mos emas"}</small></a>`;
 
 // ---------------- Chop etiladigan varaqlar ----------------

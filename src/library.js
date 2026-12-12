@@ -139,7 +139,7 @@ export function credLine(u) {
 }
 
 // Birlashtirilgan bo'limlar uchun yuqori tablar (bitta bo'lim — ikki sahifa)
-const HUBS = { games: [["/oyinlar", "🎮 Sinf o'yinlari"], ["/toplamlar", "🧩 To'plamlar va testlar"]], lib: [["/katalog", "🌍 Ommaviy materiallar"], ["/namunalar", "👀 Namunalar"]] };
+const HUBS = { games: [["/oyinlar", "🎮 Sinf o'yinlari"], ["/toplamlar", "🧩 To'plamlar va testlar"], ["/matematika", "🧮 Matematika"]], lib: [["/katalog", "🌍 Ommaviy materiallar"], ["/namunalar", "👀 Namunalar"]] };
 export const hubTabs = (g, cur) => `<div class="hub" role="tablist">${HUBS[g].map(([h, l]) => `<a href="${h}" role="tab"${h === cur ? ' class="on" aria-selected="true"' : ""}>${l}</a>`).join("")}</div>`;
 export const page = (title, body, o = {}) => (o.path = o.path || String(o.canonical || "").replace(/^https?:\/\/[^/]+/, "").split("?")[0], new Response(`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.fullTitle || title + " — EdCore")}</title>
 <meta name="description" content="${esc(o.desc || "EdCore — o'qituvchilar va talabalar uchun platforma: prezentatsiya, mustaqil ish, referat, kurs ishi va sinf o'yinlari bir necha daqiqada.")}">

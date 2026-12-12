@@ -36,7 +36,8 @@ export function liveQuestions(kind, d, game, base = "") {
   if (kind === "test") qs = (d.questions || []).filter(q => Array.isArray(q.options) && q.options.length >= 2).map(q => mk(q.q, q.options[q.answer] ?? q.options[0], q.options.filter((_, i) => i !== q.answer)));
   else switch (game) {
     case "kim": qs = [...(d.easy || []), ...(d.medium || []), ...(d.hard || [])].map(x => mk(x.q, x.correct, x.wrong || [])); break;
-    case "sirli": case "charx": case "poyga": case "xo":
+    case "boshjoy": qs = (d.items || []).map(x => mk(x.s, x.options?.[x.answer], (x.options || []).filter((_, i) => i !== x.answer))); break;
+    case "test": case "sirli": case "charx": case "poyga": case "xo":
     case "arqon": qs = (d.questions || []).map(x => mk(x.q, x.options?.[x.answer], (x.options || []).filter((_, i) => i !== x.answer))); break;
     case "muzey": qs = (d.items || []).map(x => mk(x.q, x.options?.[x.answer], (x.options || []).filter((_, i) => i !== x.answer), x.img)); break;
     case "togri": qs = (d.items || []).map(x => ({ q: S(x.s), options: ["✅ To'g'ri", "❌ Noto'g'ri"], answer: x.t === true || x.t === "true" ? 0 : 1 })); break;

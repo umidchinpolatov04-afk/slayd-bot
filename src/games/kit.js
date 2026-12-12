@@ -2,7 +2,7 @@
 // 3-2-1 sanog'i, to'g'ri/xato chaqnashi, g'olib podiumi va konfetti. buildGame() uni standart o'yinlarga avtomatik ulaydi.
 export const GAME_STYLE = { kim: "quiz", mojiza: "quiz", kimmen: "quiz", bellashuv: "arena", togri: "arena", xo: "arena",
   charx: "fun", sirli: "fun", kartochka: "fun", moslash: "fun", plitka: "fun", yashirin: "fun", krossvord: "calm", muzey: "calm",
-  xronologiya: "calm", poyga: "race" };
+  xronologiya: "calm", poyga: "race", test: "quiz", gaptuz: "calm", boshjoy: "fun", mental: "race" };
 
 const CSS = `#gkM{position:fixed;left:12px;bottom:12px;z-index:2147482000;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:19px;cursor:pointer}
 #gkCnt{position:fixed;inset:0;z-index:2147482500;display:none;align-items:center;justify-content:center;background:rgba(12,20,40,.55);pointer-events:none}

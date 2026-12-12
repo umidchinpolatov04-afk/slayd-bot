@@ -229,6 +229,9 @@ const GAME_RULES = {
   mojiza: "• 2–4 o'yinchi yoki jamoa navbat bilan barabanni aylantiradi va harf aytadi.\n• Harf bor — ball va yana aylantirish; yo'q — navbat o'tadi. «Bankrot», «×2», «+» sektorlari bor.\n• So'zni to'liq aytsa +1000 ball. Bir necha raund, jami ball bo'yicha g'olib.",
   togri: "• Ekranda tarixiy tasdiq chiqadi: o'quvchilar «To'g'ri» yoki «Noto'g'ri» deydi.\n• Butun sinf bitta jamoa yoki 2 jamoa navbat bilan. 15 soniyalik taymer bor.\n• Har javobdan keyin izoh: noto'g'ri tasdiqning to'g'risi aytiladi.",
   kartochka: "• Ikki tomonli kartochkalar: bossangiz orqa tomoni ochiladi.\n• «Bilaman» — kartochka chiqib ketadi, «Takrorlash» — oxiriga qaytadi.\n• «Chop etish» — kartochkalarni qog'ozga chiqarib, kesib olish mumkin.",
+  test: "• Ekranda savol va 4 ta rangli javob chiqadi: A, B, C, D (klaviaturada 1–4).\n• To'g'ri javob — 10 ball, tez javob uchun +5 gacha qo'shimcha, 3 ta ketma-ket — 🔥 bonus.\n• Har javobdan keyin 💡 izoh: nega aynan shu javob to'g'ri.\n• Butun sinf yoki 2–4 jamoa navbat bilan; taymerni o'chirish mumkin.",
+  gaptuz: "• Ekranda gapning aralash so'zlari chiqadi: ularni bosib to'g'ri tartibda joylang.\n• «Tekshirish» noto'g'ri turgan so'zlarni qizil qiladi, bossangiz joyiga qaytadi.\n• 💡 Ishora keyingi so'zni ochadi (ball kamayadi), 🏳 — javobni ko'rsatadi.\n• Butun sinf yoki 2–4 jamoa navbat bilan.",
+  boshjoy: "• Ekranda bitta so'zi tushib qolgan gap va 4 ta variant chiqadi.\n• To'g'ri so'z tanlansa, u gapdagi bo'sh joyga tushadi: +10 ball, 3 ta ketma-ket — 🔥 bonus.\n• Har javobdan keyin qisqa izoh beriladi.\n• Butun sinf yoki 2–4 jamoa navbat bilan.",
 };
 
 // ---------------- Namuna ma'lumotlari ----------------
@@ -553,6 +556,33 @@ GAME_SAMPLES.xronologiya = { title: "Temuriylar davri", subtitle: "Amir Temur va
   { text: "Ulug'bek rasadxonasi qurildi", label: "1428–1429", n: 1428 },
   { text: "Ulug'bek taxtga o'tirdi", label: "1447-yil", n: 1447 },
   { text: "Mirzo Ulug'bek halok bo'ldi", label: "1449-yil", n: 1449 },
+] };
+GAME_SAMPLES.test = { title: "Hujayra tuzilishi", subtitle: "Biologiya · hujayra va uning qismlari", questions: [
+  { q: "Hujayraning irsiy axboroti asosan qayerda saqlanadi?", options: ["Yadroda", "Vakuolada", "Hujayra devorida", "Sitoplazma suyuqligida"], answer: 0, note: "Yadroda DNK joylashgan — u hujayraning irsiy axborotini saqlaydi va hayot faoliyatini boshqaradi." },
+  { q: "Fotosintez hujayraning qaysi qismida boradi?", options: ["Mitoxondriyada", "Xloroplastda", "Ribosomada", "Yadroda"], answer: 1, note: "Xloroplastlarda xlorofill bor: u yorug'lik energiyasini tutib, karbonat angidrid va suvdan organik modda hosil qiladi." },
+  { q: "Hujayraning «energiya stansiyasi» deb qaysi organoid ataladi?", options: ["Golji apparati", "Lizosoma", "Mitoxondriya", "Vakuola"], answer: 2, note: "Mitoxondriyalarda organik moddalar parchalanib, hujayra uchun zarur energiya (ATF) hosil bo'ladi." },
+  { q: "Oqsil sintezi qaysi organoidda amalga oshadi?", options: ["Ribosomada", "Xloroplastda", "Vakuolada", "Hujayra devorida"], answer: 0, note: "Ribosomalar aminokislotalardan oqsil zanjirini yig'adi — har bir hujayrada ular juda ko'p." },
+  { q: "Qaysi tuzilma o'simlik hujayrasida bor, hayvon hujayrasida yo'q?", options: ["Hujayra membranasi", "Yadro", "Sellyulozali hujayra devori", "Ribosoma"], answer: 2, note: "O'simlik hujayrasini sellyulozali qattiq devor o'rab turadi; hayvon hujayrasida faqat membrana bor." },
+  { q: "Hujayra ichidagi yarim suyuq muhit nima deb ataladi?", options: ["Sitoplazma", "Plazma", "Xromatin", "Vakuola shirasi"], answer: 0, note: "Sitoplazmada barcha organoidlar joylashadi va unda ko'plab kimyoviy jarayonlar boradi." },
+  { q: "Hujayrani birinchi bo'lib mikroskopda kim kuzatgan?", options: ["Charlz Darvin", "Robert Guk", "Lui Paster", "Gregor Mendel"], answer: 1, note: "1665-yilda Robert Guk po'kak kesmasini mikroskopda ko'rib, mayda kataklarni «hujayra» deb atagan." },
+  { q: "Hujayra membranasining asosiy vazifasi qaysi?", options: ["Irsiy axborotni saqlash", "Moddalar o'tishini boshqarish", "Fotosintez qilish", "Oqsil sintezlash"], answer: 1, note: "Membrana hujayraga qaysi moddalar kirib-chiqishini tanlab o'tkazadi va uni tashqi muhitdan ajratib turadi." },
+] };
+GAME_SAMPLES.gaptuz = { title: "Ot so'z turkumi", subtitle: "Ona tili · otlar haqida asosiy qoidalar", sentences: [
+  { s: "Ot shaxs yoki narsaning nomini bildiradi", note: "Otlar kim? nima? qayer? so'roqlariga javob bo'ladi." },
+  { s: "Atoqli otlar bosh harf bilan yoziladi", note: "Masalan: Toshkent, Amudaryo, Nodira." },
+  { s: "Otlar birlik va ko'plik shaklida qo'llanadi", note: "Ko'plik -lar qo'shimchasi bilan yasaladi: kitob — kitoblar." },
+  { s: "Kelishik qo'shimchalari otni boshqa so'zlarga bog'laydi", note: "O'zbek tilida oltita kelishik bor." },
+  { s: "Turdosh otlar bir xil narsalarning umumiy nomidir", note: "Masalan: daryo, shahar, o'quvchi." },
+  { s: "Egalik qo'shimchasi narsaning kimga qarashli ekanini bildiradi", note: "kitob-im, kitob-ing, kitob-i." },
+] };
+GAME_SAMPLES.boshjoy = { title: "Present Simple", subtitle: "Ingliz tili · hozirgi oddiy zamon", items: [
+  { s: "She ___ to school every day.", options: ["goes", "go", "going", "gone"], answer: 0, note: "He, she, it bilan fe'lga -s / -es qo'shiladi: go → goes." },
+  { s: "They ___ football on Sundays.", options: ["plays", "play", "playing", "played"], answer: 1, note: "I, you, we, they bilan fe'l o'zgarmaydi: they play." },
+  { s: "My father ___ coffee in the morning.", options: ["drink", "drinking", "drinks", "drank"], answer: 2, note: "My father = he, shuning uchun drinks." },
+  { s: "___ you like ice cream?", options: ["Does", "Do", "Is", "Are"], answer: 1, note: "So'roq gapda you bilan Do ishlatiladi." },
+  { s: "He ___ not watch TV in the evening.", options: ["do", "is", "are", "does"], answer: 3, note: "Inkor gapda he/she/it bilan does not ishlatiladi." },
+  { s: "The sun ___ in the east.", options: ["rise", "rises", "rising", "rose"], answer: 1, note: "Doimiy haqiqatlar Present Simple'da aytiladi: the sun rises." },
+  { s: "We ___ English three times a week.", options: ["study", "studies", "studying", "studied"], answer: 0, note: "We bilan fe'l o'zgarmaydi: we study." },
 ] };
 
 export async function sendGameSampleMenu(env, chatId) {

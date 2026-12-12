@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Gap tuzish: __TITLE__</title>
+<style>
+:root{--ink:#1f2430;--mut:#6b7280;--bg:#f6f1e8;--line:#e6dfd0;--card:#fff;--gold:#f5b700;--t0:#1e88e5;--t1:#e53935;--t2:#43a047;--t3:#8e24aa}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Roboto,Arial,sans-serif;touch-action:manipulation}
+#app{min-height:100vh;display:flex;flex-direction:column;padding:14px 20px 26px;gap:12px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.top h1{font-size:clamp(22px,3vw,40px);font-weight:800;letter-spacing:-.5px}
+.top .sub{color:var(--mut);font-size:clamp(13px,1.5vw,18px);margin-top:2px}
+.keys{display:flex;gap:12px;flex-wrap:wrap}
+.key{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.key b{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;border:2px solid #d9d2c3;border-radius:7px;background:#fff;color:var(--ink)}
+.teams{display:flex;gap:10px;flex-wrap:wrap}
+.tm{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px 16px;font-weight:800;font-size:clamp(14px,1.6vw,20px);transition:transform .2s,border-color .2s}
+.tm .dot{width:14px;height:14px;border-radius:50%}
+.tm .pts{font-size:1.2em}
+.tm.turn{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 6px 0 #e3dccd}
+.card{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:clamp(16px,2.4vw,30px)}
+.pill{display:inline-block;padding:7px 14px;border-radius:30px;background:#efe8da;font-weight:700;font-size:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.btn{border:0;border-radius:16px;padding:13px 24px;font:inherit;font-size:clamp(15px,1.6vw,19px);font-weight:800;cursor:pointer;background:var(--ink);color:#fff;box-shadow:0 4px 0 #000;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.btn.gray{background:#efe8da;color:var(--ink);box-shadow:0 4px 0 #d9d0bd}
+.btn.t{color:#fff}
+.setup{max-width:820px;margin:3vh auto 0;width:100%}
+.setup h2{font-size:clamp(24px,3vw,36px);font-weight:800;margin-bottom:6px}
+.setup p{color:var(--mut);font-size:clamp(14px,1.6vw,18px);line-height:1.55}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.chip{padding:9px 16px;border-radius:30px;background:#f1ece2;font-weight:700;cursor:pointer;border:2px solid transparent;user-select:none}
+.chip.on{background:#fff;border-color:var(--ink)}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.names input{width:100%;padding:11px 14px;border-radius:14px;border:2px solid var(--line);font:inherit;font-size:17px;font-weight:800}
+.lbl{font-weight:800;margin-top:12px;display:block}
+.res{text-align:center;max-width:760px;margin:4vh auto 0;width:100%}
+.res h2{font-size:clamp(28px,4vw,48px);font-weight:800}
+.tbl{margin:16px auto;border-collapse:collapse;font-size:18px;min-width:60%}.tbl td,.tbl th{padding:9px 16px;border-bottom:1px solid #eee;text-align:left}
+.ans{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2430;color:#fff;padding:12px 22px;border-radius:16px;font-weight:800;font-size:20px;display:none;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.pause{position:fixed;inset:0;background:rgba(246,241,232,.97);display:none;align-items:center;justify-content:center;font-size:clamp(26px,4vw,48px);font-weight:800;z-index:50;cursor:pointer}
+.wm{position:fixed;bottom:6px;right:12px;color:#b5ab98;font-size:12px}
+.note{margin-top:12px;background:#fff8e1;border-left:5px solid var(--gold);padding:12px 16px;border-radius:12px;font-size:clamp(14px,1.5vw,18px);line-height:1.5}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.shake{animation:shake .35s}
+@keyframes popin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+
+.stage{max-width:1100px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:16px;flex:1}
+.prog{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.prog i{width:14px;height:14px;border-radius:50%;background:#e3dccd}.prog i.ok{background:#43a047}.prog i.no{background:#e53935}.prog i.cur{background:var(--ink);transform:scale(1.3)}
+.slot{min-height:clamp(84px,14vh,130px);background:#fff;border:3px dashed #cfc5b0;border-radius:24px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-content:center;justify-content:center;transition:border-color .2s,background .2s}
+.slot.ok{border:3px solid #43a047;background:#f1fbf2}.slot.bad{border-color:#e53935;animation:shake .35s}
+.slot:empty::before{content:"So‘zlarni to‘g‘ri tartibda bosing";color:#b5ab98;font-weight:700;font-size:clamp(15px,1.6vw,20px)}
+.pool{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;min-height:70px}
+.w{border:0;border-radius:16px;padding:clamp(10px,1.6vh,16px) clamp(14px,1.6vw,22px);font:inherit;font-size:clamp(18px,2.3vw,32px);font-weight:800;cursor:pointer;background:#fff;color:var(--ink);box-shadow:0 5px 0 #d9d0bd;border:2px solid var(--line);transition:transform .12s;animation:popin .3s both}
+.w:active{transform:translateY(3px);box-shadow:0 2px 0 #d9d0bd}
+.slot .w{background:#1f2430;color:#fff;border-color:#1f2430;box-shadow:0 5px 0 #000}.slot .w.x{background:#e53935;border-color:#e53935}.slot .w.h{background:#f5b700;color:#1f2430;border-color:#f5b700;box-shadow:0 5px 0 #c99400}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.verdict{font-size:clamp(24px,3vw,42px);font-weight:900;text-align:center}
+</style>
+</head>
+<body>
+<div id="subsrc" hidden>__SUB__</div>
+<div id="app"></div>
+<div class="ans" id="ans"></div>
+<div class="pause" id="pause">⏸ Pauza — davom etish uchun bosing</div>
+<div class="wm">EdCore · sinf o‘yinlari</div>
+<script>
+const DATA=__DATA__;
+const GAME="Gap tuzish",ICON="🧱";
+const TITLE=document.getElementById("subsrc").innerHTML;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+let ac=null;function beep(t){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.currentTime;const p=(f,s,d,w='sine',v=.12)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,n+s);g.gain.exponentialRampToValueAtTime(.001,n+s+d);o.connect(g);g.connect(ac.destination);o.start(n+s);o.stop(n+s+d)};if(t==='ok'){p(523,0,.1);p(659,.08,.12);p(784,.16,.2)}else if(t==='no'){p(180,0,.25,'sawtooth',.08)}else if(t==='win'){[523,659,784,1046,1318].forEach((f,i)=>p(f,i*.12,.35))}else p(520,0,.05)}catch(e){}}
+const COLORS=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
+let TEAMS=[],turn=0,hist=[],paused=false,playing=false,NT=Math.min(4,Math.max(1,DATA.teams||2));
+const UZ=/O‘|G‘|SH|CH|[^\s\-–.,]/g;
+const units=w=>String(w).toUpperCase().replace(/[ʻ‘’'`ʼ]/g,"‘").match(UZ)||[];
+const showU=u=>u.length===2&&u[1]!=="‘"?u[0]+u[1].toLowerCase():u;
+function header(extra){return `<div class="top"><div><h1>${ICON} ${GAME}</h1><div class="sub">${TITLE}</div></div>
+<div class="keys"><span class="key" onclick="fs()"><b>F</b>to‘liq ekran</span><span class="key" onclick="pauseT()"><b>B</b>ekranni to‘xtatish</span><span class="key" id="hkey"><b>H</b>bosib turing — javob</span><span class="key" onclick="undo()"><b>Z</b>bekor qilish</span>${extra||''}</div></div>`}
+function teamsBar(){return `<div class="teams" id="teams">${TEAMS.map((t,i)=>`<div class="tm${i===turn&&TEAMS.length>1?' turn':''}"><span class="dot" style="background:${t.c}"></span>${esc(t.n)} <span class="pts">${t.s}</span></div>`).join('')}</div>`}
+function drawTeams(){const el=$('teams');if(el)el.outerHTML=teamsBar()}
+function award(i,p,undoFn){TEAMS[i].s+=p;hist.push({i,p,undoFn});drawTeams()}
+function undo(){const h=hist.pop();if(!h)return;TEAMS[h.i].s-=h.p;if(h.undoFn)h.undoFn();drawTeams()}
+function nextTurn(){if(TEAMS.length>1)turn=(turn+1)%TEAMS.length;drawTeams()}
+function fs(){const d=document;if(!d.fullscreenElement)(d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen||function(){}).call(d.documentElement);else(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+function pauseT(){if(!playing)return;paused=!paused;$('pause').style.display=paused?'flex':'none'}
+$('pause').onclick=pauseT;
+let ANSWER='';function setAnswer(t){ANSWER=t}
+function showAns(v){const a=$('ans');if(v&&ANSWER){a.innerHTML='🔑 '+ANSWER;a.style.display='block'}else a.style.display='none'}
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='f')fs();else if(k==='b')pauseT();else if(k==='z')undo();else if(k==='h')showAns(true)});
+document.addEventListener('keyup',e=>{if(e.key.toLowerCase()==='h')showAns(false)});
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#hkey'))showAns(true)});
+document.addEventListener('pointerup',()=>showAns(false));
+function setupScreen(rules,minT,onStart){
+  playing=false;const opts=minT===1?[1,2,3,4]:[2,3,4];
+  const draw=()=>{$('app').innerHTML=header()+`<div class="card setup"><h2>${ICON} ${GAME}</h2><p>${rules}</p>
+  <span class="lbl">Jamoalar soni:</span><div class="chips">${opts.map(n=>`<span class="chip${n===NT?' on':''}" data-n="${n}">${n===1?'Butun sinf':n+' jamoa'}</span>`).join('')}</div>
+  ${NT>1?`<div class="names">${Array.from({length:NT},(_,i)=>`<input id="tn${i}" maxlength="18" style="color:${COLORS[i]}" value="${esc((TEAMS[i]&&TEAMS[i].n)||(i+1)+'-jamoa')}">`).join('')}</div>`:''}
+  <div class="row"><button class="btn" id="go">▶ Boshlash</button></div></div>`;
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{NT=+c.dataset.n;draw()});
+  $('go').onclick=()=>{TEAMS=Array.from({length:NT},(_,i)=>({n:NT===1?'Butun sinf':(($('tn'+i)||{}).value||'').trim()||(i+1)+'-jamoa',c:COLORS[i],s:0}));turn=0;hist=[];playing=true;onStart()}};
+  draw();
+}
+function finalScreen(extra){playing=false;beep('win');setAnswer('');
+  const rank=[...TEAMS].sort((a,b)=>b.s-a.s),top=rank[0],tie=rank.length>1&&rank[1].s===top.s;
+  $('app').innerHTML=header()+`<div class="card res"><div style="font-size:64px">🏆</div>
+  <h2>${TEAMS.length===1?'Natija: <b>'+top.s+' ball</b>':tie?'🤝 Durang!':'G‘olib: <b>'+esc(top.n)+'</b>'}</h2>
+  ${TEAMS.length>1?`<table class="tbl"><tr><th>O‘rin</th><th>Jamoa</th><th>Ball</th></tr>${rank.map((t,i)=>`<tr><td>${i+1}</td><td style="color:${t.c};font-weight:800">${esc(t.n)}</td><td>${t.s}</td></tr>`).join('')}</table>`:''}
+  ${extra||''}<div class="row"><button class="btn" onclick="restart()">↻ Qayta o‘ynash</button></div></div>`;
+}
+
+
+let ss=[],ii=0,res=[],cur=[],pool=[],hints=0,done=false;
+const tok=s=>String(s).trim().split(/\s+/);
+const norm=w=>w.toLowerCase().replace(/[ʻ‘’'`ʼ]/g,"'");
+function restart(){setupScreen("Ekranda gapning <b>aralashtirilgan so‘zlari</b> chiqadi. So‘zlarni bosib, ularni <b>to‘g‘ri tartibda</b> yuqoridagi qatorga joylang. Noto‘g‘ri qo‘yilgan so‘zni bossangiz — joyiga qaytadi. <b>💡 Ishora</b> keyingi so‘zni ochadi (ball kamayadi).",1,()=>{ss=shuffle(DATA.sentences);ii=0;res=[];load()})}
+function load(){if(ii>=ss.length){const ok=res.filter(Boolean).length;return finalScreen(`<p style="font-size:20px">🧱 To‘g‘ri tuzilgan gaplar: <b>${ok}</b> / ${res.length}</p>`)}
+  const W=tok(ss[ii].s);let p=W.map((w,i)=>({w,i}));for(let t=0;t<6&&p.every((x,k)=>x.i===k);t++)p=shuffle(p);if(W.length>1&&p.every((x,k)=>x.i===k))p.reverse();
+  pool=p;cur=[];hints=0;done=false;setAnswer(esc(ss[ii].s));draw()}
+function draw(v){const it=ss[ii],W=tok(it.s);
+  $('app').innerHTML=header()+teamsBar()+`<div class="stage"><div class="prog">${ss.map((_,i)=>`<i class="${i<ii?(res[i]?'ok':'no'):i===ii?'cur':''}"></i>`).join('')}</div>
+  <div class="pill" style="align-self:center">${ii+1}-gap · ${W.length} ta so‘z${TEAMS.length>1&&!done?` · Navbat: <b style="color:${TEAMS[turn].c}">${esc(TEAMS[turn].n)}</b>`:''}</div>
+  <div class="slot${done?(v?' ok':''):''}" id="slot">${cur.map((x,k)=>`<button class="w${x.h?' h':''}" data-k="${k}">${esc(x.w)}</button>`).join('')}</div>
+  ${done?`<div class="verdict">${v?'🎉 Ajoyib! Gap to‘g‘ri tuzildi':'📖 To‘g‘ri gap:'}</div>${v?'':`<div class="note" style="font-size:clamp(18px,2vw,26px);font-weight:800">${esc(it.s)}</div>`}${it.note?`<div class="note">💡 ${esc(it.note)}</div>`:''}<div class="row"><button class="btn" id="nx">${ii+1<ss.length?'Keyingi gap →':'🏁 Natija'}</button></div>`
+  :`<div class="pool" id="pool">${pool.map((x,k)=>`<button class="w" data-k="${k}" style="animation-delay:${k*.04}s">${esc(x.w)}</button>`).join('')}</div>
+  <div class="ctl"><button class="btn" id="chk"${pool.length?' disabled style="opacity:.45"':''}>✔ Tekshirish</button><button class="btn gray" id="hn">💡 Ishora</button><button class="btn gray" id="cl">↺ Tozalash</button><button class="btn gray" id="gv">🏳 Javob</button></div>`}</div>`;
+  if(done){$('nx').onclick=()=>{ii++;nextTurn();load()};return}
+  document.querySelectorAll('#pool .w').forEach(b=>b.onclick=()=>{beep();cur.push(pool.splice(+b.dataset.k,1)[0]);draw()});
+  document.querySelectorAll('#slot .w').forEach(b=>b.onclick=()=>{const x=cur[+b.dataset.k];if(x.h)return;cur.splice(+b.dataset.k,1);pool.push(x);draw()});
+  $('chk').onclick=check;$('cl').onclick=()=>{pool=pool.concat(cur.filter(x=>!x.h));cur=cur.filter(x=>x.h);draw()};
+  $('hn').onclick=hint;$('gv').onclick=()=>{res[ii]=false;done=true;beep('no');draw(false)}}
+function check(){const W=tok(ss[ii].s);if(pool.length)return;
+  const ok=cur.map(x=>norm(x.w)).join(' ')===W.map(norm).join(' ');
+  if(ok){res[ii]=true;done=true;beep('ok');award(turn,Math.max(4,10-3*hints));draw(true)}
+  else{beep('no');const sl=$('slot');sl.classList.add('bad');cur.forEach((x,k)=>{if(norm(x.w)!==norm(W[k]))sl.children[k].classList.add('x')});setTimeout(()=>{sl.classList.remove('bad')},500)}}
+function hint(){const W=tok(ss[ii].s);let k=0;while(k<cur.length&&norm(cur[k].w)===norm(W[k]))k++;if(k>=W.length)return;
+  pool=pool.concat(cur.splice(k));const j=pool.findIndex(x=>norm(x.w)===norm(W[k]));if(j<0)return;const x=pool.splice(j,1)[0];x.h=true;cur.push(x);hints++;beep();draw()}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('chk'))check()});
+restart();
+</script>
+</body>
+</html>
