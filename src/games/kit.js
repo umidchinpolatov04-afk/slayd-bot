@@ -114,13 +114,16 @@ const themeCss = (bg, base) => `body{background:#0e1433 url(${base}/art/games/${
 .wm,.foot{color:rgba(255,255,255,.6)!important}`;
 
 // O'yin HTML'iga to'plamni ulash: standart sinf o'yinlari karkasi (beep/setupScreen/finalScreen/pauseT) bo'lsa
+const CARDS = new Set(["plitka", "kimmen", "charx", "sirli", "poyga", "xo", "moslash", "xronologiya", "test", "boshjoy", "mental", "kim", "bellashuv", "arqon", "krossvord", "togri", "kartochka", "mojiza", "muzey", "yashirin"]);
 export function withKit(html, gameId, base = "") {
   if (!html.includes("function setupScreen(") || !html.includes("function beep(t){")) return html;
   base = String(base || "https://edcore.uz").replace(/\/$/, "");
   const cfg = `<script>window.GK_CFG=${JSON.stringify({ style: GAME_STYLE[gameId] || "fun", base })}</script>`;
   const theme = (THEME[gameId] ? `<style>${themeCss(THEME[gameId], base)}</style>` : "") + (EXTRA[gameId] ? `<style>${EXTRA[gameId](base)}</style>` : "");
+  // Sozlash oynasida o'yinning 3D kartochka rasmi (bo'lsa)
+  const card = CARDS.has(gameId) ? `<style>.setup .gkCard{float:right;width:clamp(120px,22vw,220px);aspect-ratio:1;object-fit:cover;border-radius:22px;margin:0 0 12px 16px;box-shadow:0 18px 34px -18px rgba(0,0,0,.55);animation:popin .45s both}@media(max-width:560px){.setup .gkCard{float:none;display:block;margin:0 auto 12px;width:60%}}</style><script>new MutationObserver(function(){var s=document.querySelector('.setup');if(s&&!s.querySelector('.gkCard')){var i=document.createElement('img');i.className='gkCard';i.alt='';i.src=${JSON.stringify(base + "/art/games/card-" + gameId + ".webp")};i.onerror=function(){i.remove()};s.insertBefore(i,s.firstChild)}}).observe(document.documentElement,{childList:true,subtree:true})</script>` : "";
   return html
-    .replace("</head>", () => `<style>${CSS}</style>${theme}${cfg}<script>${JS}</script></head>`)
+    .replace("</head>", () => `<style>${CSS}</style>${theme}${cfg}<script>${JS}</script>${card}</head>`)
     .replace(/<div class="wm">[^<]*<\/div>/, () => `<div class="wm"><img src="${base}/art/brand/badge.png" alt="Edcore" style="height:22px;width:auto;display:block;opacity:.95"></div>`)
     .replace("function beep(t){", "function beep(t){if(window.GK)return GK.sfx(t);")
     .replace("playing=true;onStart()}", "playing=true;GK.start(onStart)}")

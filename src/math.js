@@ -57,7 +57,7 @@ export async function handleMath(request, env, url, me) {
 .gg input:checked+span{border-color:var(--acc);background:#eef2ff;box-shadow:0 8px 18px -12px rgba(58,91,255,.6)}.lb{font-weight:800;font-size:14px;color:#3b4766}</style>`;
   const body = `${CSS}<h1>🧮 Matematik o'yinlar</h1><p class="mut">Savol yozish shart emas — misollar o'zi tuziladi. Elektron doskada yoki telefonda, bepul.</p>
 <div class="mz">
-<div class="bx mt"><span class="ic">🧠</span><div style="flex:1;min-width:220px"><h2>Mental arifmetika</h2><p class="mut" style="margin:0 0 10px">Sonlar ekranda birin-ketin chaqnaydi yoki misol chiqadi — o'quvchilar xayolda hisoblaydi. Amal, sonlar xonasi, tezlik va raundlarni o'yin ichida tanlaysiz.</p>
+<div class="bx mt"><img src="/art/games/card-mental.webp" alt="" style="width:110px;height:110px;border-radius:22px;object-fit:cover;flex:none"><div style="flex:1;min-width:220px"><h2>Mental arifmetika</h2><p class="mut" style="margin:0 0 10px">Sonlar ekranda birin-ketin chaqnaydi yoki misol chiqadi — o'quvchilar xayolda hisoblaydi. Amal, sonlar xonasi, tezlik va raundlarni o'yin ichida tanlaysiz.</p>
 <a class="btn" href="/matematika/mental" target="_blank" rel="noopener">▶ O'ynash</a></div></div>
 <form class="bx" action="/matematika/oyin" target="_blank" onsubmit="this.ops.value=[...this.querySelectorAll('[name=op]:checked')].map(x=>x.value).join('')||'+'">
 <h2>🏁 Misollar bilan jamoaviy o'yin</h2><p class="mut" style="margin:0 0 6px">Ikki jamoa misollar yechib bellashadi: to'g'ri javob — arqon tortiladi, karvon yuradi, quti ochiladi.</p>

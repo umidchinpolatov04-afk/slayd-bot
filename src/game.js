@@ -43,6 +43,9 @@ const mcq = arr => (arr || [])
   .map(x => ({ q: S(x.q), correct: S(x.correct), wrong: x.wrong.slice(0, 3).map(S), note: S(x.note) }));
 
 import { withKit } from "./games/kit.js";
+// O'yin kartochkalari uchun 3D rasmlar (public/art/games/card-<id>.webp)
+export const CARD_IMG = new Set(["plitka", "kimmen", "charx", "sirli", "poyga", "xo", "moslash", "xronologiya", "test", "boshjoy", "mental", "kim", "bellashuv", "arqon", "krossvord", "togri", "kartochka", "mojiza", "muzey", "yashirin"]);
+export const cardImg = id => CARD_IMG.has(id) ? `/art/games/card-${id}.webp` : "";
 export const GAMES = {
   kim: {
     label: "Kim a'lochi bo'ladi?", icon: "👑", tpl: KIM,

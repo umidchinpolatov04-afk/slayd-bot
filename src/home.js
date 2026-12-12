@@ -8,7 +8,7 @@ import { page, esc, hubTabs } from "./library.js";
 import { KINDS, costOf, packages, som } from "./db.js";
 import { meta } from "./miniapp.js";
 import { creatorHtml, CREATOR_CSS } from "./webcreate.js";
-import { GAMES } from "./game.js";
+import { cardImg, GAMES } from "./game.js";
 
 // Tayyor 3D rasmlar (public/art/site/<nom>.webp). Rasm qo'shilganda nomini shu yerga yozamiz.
 const ART = new Set(["hero", "owl", "step-1", "step-2", "step-3", "ic-prezentatsiya", "ic-mustaqil-ish", "ic-referat", "ic-kurs-ishi", "ic-oyinlar"]);
@@ -124,7 +124,7 @@ const SAMPLE_GAMES = [["kim", "#fff3d6"], ["bellashuv", "#ffe9f1"], ["charx", "#
 const CANVA_CSS = `
 .sp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.sp div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center}.sp b{display:block;font:900 clamp(22px,3vw,30px) Nunito,sans-serif;background:linear-gradient(100deg,#3a5bff,#7c4dff);-webkit-background-clip:text;background-clip:text;color:transparent}.sp small{color:var(--mut);font-weight:700}
 .smp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.sg{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:6px;transition:transform .2s,box-shadow .2s}.sg:hover{transform:translateY(-5px);box-shadow:0 22px 40px -28px rgba(20,33,61,.6)}
-.si{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-size:32px}.sg b{font:900 17px Nunito,sans-serif}.sg small{color:var(--mut);font-size:13px;line-height:1.35;flex:1}.sg em{font-style:normal;font-weight:800;color:var(--acc);font-size:14px}
+.si{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-size:32px}.sci{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;margin-bottom:4px;box-shadow:0 10px 22px -16px rgba(20,30,70,.6)}.sg b{font:900 17px Nunito,sans-serif}.sg small{color:var(--mut);font-size:13px;line-height:1.35;flex:1}.sg em{font-style:normal;font-weight:800;color:var(--acc);font-size:14px}
 .rvw{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.rc{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px}.rc .st{color:#ffb800;letter-spacing:2px}.rc .st span{color:#e3e7ef}.rc p{margin:0;flex:1;color:#2c3754}
 .rc .ra{display:flex;gap:10px;align-items:center}.rc .avi{width:40px;height:40px;border-radius:13px;font-size:18px}.rc .ra b{display:block;font-size:14.5px}.rc .ra small{color:var(--mut);font-size:12.5px}
 @media(max-width:900px){.smp{grid-template-columns:repeat(2,1fr)}.rvw{grid-template-columns:1fr}.sp{grid-template-columns:repeat(2,1fr)}}
@@ -244,7 +244,7 @@ function ebSections(top, me, env) {
   const ids = ["arqon", "kim", "sirli", "poyga", "test", "charx", "gaptuz", "boshjoy", "bellashuv", "moslash"].filter(id => GAMES[id]);
   const games = `<div class="eb rv"><span class="pill" style="background:#fff1e6;color:#e8590c">🎮 ${Object.keys(GAMES).length} ta interaktiv o'yin</span>
 <h2>Darsni ta'limiy o'yinlar bilan jonlantiring</h2><p class="es">O'quvchilar o'yin orqali o'rganadi — elektron doskada yoki telefondan, sinfda yoki uyda.</p>
-<div class="ebg">${ids.map((id, i) => `<a href="/play/sample/${id}" target="_blank" rel="noopener"><span class="gi"${GART[id] ? "" : ` style="background:linear-gradient(160deg,${GAME_BG[i % 5]},#fff)"`}>${GART[id] || `<b>${GAMES[id].icon}</b>`}</span><span class="gn"><span style="background:${GAME_BG[i % 5]}">${GAMES[id].icon}</span>${esc(GAMES[id].label.replace(/\?$/, ""))}</span><small>${esc(GAMES[id].about || "Interaktiv sinf o'yini")}</small></a>`).join("")}</div>
+<div class="ebg">${ids.map((id, i) => `<a href="/play/sample/${id}" target="_blank" rel="noopener"><span class="gi"${cardImg(id) || GART[id] ? "" : ` style="background:linear-gradient(160deg,${GAME_BG[i % 5]},#fff)"`}>${cardImg(id) ? `<img class="bgi" src="${cardImg(id)}" alt="${esc(GAMES[id].label)}" loading="lazy">` : GART[id] || `<b>${GAMES[id].icon}</b>`}</span><span class="gn"><span style="background:${GAME_BG[i % 5]}">${GAMES[id].icon}</span>${esc(GAMES[id].label.replace(/\?$/, ""))}</span><small>${esc(GAMES[id].about || "Interaktiv sinf o'yini")}</small></a>`).join("")}</div>
 <a class="ebl" href="/oyinlar">Barcha o'yinlar →</a> <a class="ebl" href="/matematika">🧮 Matematik o'yinlar →</a></div>`;
   return `<div class="wrap">${mats}${games}</div>`;
 }
@@ -307,7 +307,7 @@ ${plans.map((p, i) => `<a class="pc${i === 1 ? " best" : ""}" href="/kabinet?t=b
 </div></section>
 
 <section class="sec" style="padding-top:6px"><div class="wrap"><h2>👀 Namunalarni ko'ring</h2><p class="sub">Ro'yxatdan o'tmasdan o'yinlarni sinab o'ynang — elektron doskada qanday ko'rinishini oldindan biling.</p>
-<div class="smp">${SAMPLE_GAMES.filter(([id]) => GAMES[id]).map(([id, bg]) => `<a class="sg rv" href="/play/sample/${id}" target="_blank" rel="noopener"><span class="si" style="background:${bg}">${GAMES[id].icon}</span><b>${esc(GAMES[id].label.replace(/\?$/, ""))}</b><small>${esc(GAMES[id].about || "Interaktiv sinf o'yini")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}</div>
+<div class="smp">${SAMPLE_GAMES.filter(([id]) => GAMES[id]).map(([id, bg]) => `<a class="sg rv" href="/play/sample/${id}" target="_blank" rel="noopener">${cardImg(id) ? `<img class="sci" src="${cardImg(id)}" alt="" loading="lazy">` : `<span class="si" style="background:${bg}">${GAMES[id].icon}</span>`}<b>${esc(GAMES[id].label.replace(/\?$/, ""))}</b><small>${esc(GAMES[id].about || "Interaktiv sinf o'yini")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}</div>
 <p style="text-align:center;margin-top:18px"><a class="btn alt" href="/namunalar">Barcha namunalar →</a></p></div></section>
 ${revs.length ? `<section class="sec tint"><div class="wrap"><h2>💬 O'qituvchilar fikri</h2><p class="sub">EdCore'dan foydalanayotgan o'qituvchilarning haqiqiy sharhlari.</p><div class="rvw">${revs.map(r => `<div class="rc rv"><div class="st">${"★".repeat(r.rating)}<span>${"★".repeat(5 - r.rating)}</span></div><p>${esc(r.text)}</p><div class="ra">${avHtml(r)}<span><b>${esc(r.display_name || "Foydalanuvchi")}</b>${r.bio ? `<small>${esc(r.bio)}</small>` : ""}</span></div></div>`).join("")}</div></div></section>` : ""}
 <section class="sec" id="yarat" style="padding-top:10px"><div class="wrap"><h2><img src="/art/site/owl.webp" alt="" style="height:64px;vertical-align:middle;margin-right:8px" loading="lazy">Hoziroq sinab ko'ring</h2><p class="sub">Xizmatni tanlang, mavzuni yozing — qolganini EdCore bajaradi.</p>
@@ -331,14 +331,15 @@ export async function servicePage(env, me, slug) {
   const k = KINDS[s.kind];
   const others = Object.keys(SERVICES).filter(x => x !== slug);
   const extra = slug === "oyinlar" ? `<section class="sec"><div class="wrap game"><div class="rv">${gameView}</div><div class="rv"><h2 style="text-align:left">${Object.keys(GAMES).length} xil o'yin</h2>
-<div class="feat" style="grid-template-columns:1fr">${Object.values(GAMES).slice(0, 8).map(g => `<div style="padding:14px 16px"><b style="margin:0">${g.icon} ${esc(g.label)}</b><p>${esc(g.about || "")}</p></div>`).join("")}</div><p style="margin-top:14px"><a class="btn alt" href="/toplamlar">📚 Tayyor savol to'plamlari bilan o'ynash</a> <a class="btn alt" href="/toplam/yangi">🧩 O'z to'plamimni yarataman</a></p></div></div></section>` : "";
+<p class="mut" style="margin:0 0 6px">Har birini bosib, namunasini o'ynab ko'ring.</p><p style="margin-top:14px"><a class="btn alt" href="/toplamlar">📚 Tayyor savol to'plamlari bilan o'ynash</a> <a class="btn alt" href="/toplam/yangi">🧩 O'z to'plamimni yarataman</a></p></div></div></section>` : "";
+  const allGames = slug === "oyinlar" ? `<section class="sec" style="padding-top:0"><div class="wrap"><div class="smp">${Object.entries(GAMES).map(([id, g]) => `<a class="sg" href="/play/sample/${id}" target="_blank" rel="noopener">${cardImg(id) ? `<img class="sci" src="${cardImg(id)}" alt="" loading="lazy">` : `<span class="si" style="background:#f1f4ff">${g.icon}</span>`}<b>${esc(g.label.replace(/\?$/, ""))}</b><small>${esc(g.about || "")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}<a class="sg" href="/matematika"><img class="sci" src="/art/games/card-mental.webp" alt="" loading="lazy"><b>🧮 Matematik o'yinlar</b><small>Mental arifmetika va misollar bilan arqon, poyga — savol yozmasdan</small><em>▶️ Ochish</em></a></div></div></section>` : "";
   const body = `<style>${CREATOR_CSS}${HOME_CSS}</style>${slug === "oyinlar" ? `<div class="wrap" style="padding-top:18px">${hubTabs("games", "/oyinlar")}</div>` : ""}
 <section class="hero"><div class="wrap hgrid"><div><span class="badge" style="color:${s.color}">${s.icon} ${esc(k.label)}</span><h1>${esc(s.h1)}</h1><p class="l">${esc(s.lead)}</p>
 <div class="cta"><a class="btn" href="#yarat">✨ Bepul sinab ko'ring</a></div><div class="trust"><span>⚡ Bir necha daqiqada</span><span>🇺🇿 O'zbek, rus, ingliz</span></div></div>
 <div class="rv on">${art("ic-" + slug, k.label, `<div class="stage3d"><div class="fl3" style="inset:14%;border-radius:40px;background:${s.bg}"><b style="font-size:clamp(90px,14vw,170px)">${s.icon}</b></div></div>`, "stage3d")}</div></div></section>
 <section class="sec" id="yarat" style="padding-top:20px"><div class="wrap"><div style="max-width:860px;margin:0 auto">${creatorHtml(meta(env), me, { kind: s.kind })}</div></div></section>
 <section class="sec tint"><div class="wrap"><h2>Imkoniyatlar</h2><p class="sub"> </p><div class="feat">${s.feats.map(([i, t, d]) => `<div class="rv"><span>${i}</span><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join("")}</div></div></section>
-${extra}
+${extra}${allGames}
 <section class="sec"><div class="wrap"><h2>Savol-javob</h2><p class="sub"> </p>${faqHtml(s.faq)}</div></section>
 <section class="sec tint"><div class="wrap"><h2>Boshqa xizmatlar</h2><p class="sub"> </p><div class="svc">${others.map(x => svcCard(x, env)).join("")}</div></div></section>${REVEAL}`;
   return page(s.h1, body, { me, user: !!me, full: true, canonical: `/${slug}`, fullTitle: s.title, desc: s.desc,
@@ -369,7 +370,7 @@ export async function samplesPage(env, me) {
   const pres = previewHtml({ data: JSON.stringify({ d: DEMO_PRES }), title: DEMO_PRES.title }), doc = previewHtml({ data: JSON.stringify({ d: DEMO_DOC }), title: DEMO_DOC.title });
   return page("Namunalar", `<style>${CANVA_CSS}${PREVIEW_CSS}.nm2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.nm2{grid-template-columns:1fr}}</style>
 ${hubTabs("lib", "/namunalar")}<h1>👀 Namunalar</h1><p class="mut" style="font-size:17px;max-width:700px">EdCore qanday materiallar tayyorlashini ko'ring. O'yinlarni ro'yxatdan o'tmasdan o'ynab ko'rishingiz mumkin.</p>
-<h2 style="text-align:left;font-size:24px;margin-top:26px">🎮 Sinf o'yinlari — sinab o'ynang</h2><div class="smp">${Object.entries(GAMES).map(([id, g]) => `<a class="sg" href="/play/sample/${id}" target="_blank" rel="noopener"><span class="si" style="background:#f1f4ff">${g.icon}</span><b>${esc(g.label.replace(/\?$/, ""))}</b><small>${esc(g.about || "Interaktiv sinf o'yini")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}</div>
+<h2 style="text-align:left;font-size:24px;margin-top:26px">🎮 Sinf o'yinlari — sinab o'ynang</h2><div class="smp">${Object.entries(GAMES).map(([id, g]) => `<a class="sg" href="/play/sample/${id}" target="_blank" rel="noopener">${cardImg(id) ? `<img class="sci" src="${cardImg(id)}" alt="" loading="lazy">` : `<span class="si" style="background:#f1f4ff">${g.icon}</span>`}<b>${esc(g.label.replace(/\?$/, ""))}</b><small>${esc(g.about || "Interaktiv sinf o'yini")}</small><em>▶️ Sinab o'ynash</em></a>`).join("")}</div>
 <div class="nm2" style="margin-top:28px"><div><h2 style="text-align:left;font-size:22px">📊 Prezentatsiya namunasi</h2><p class="mut">«Amir Temur davlati» — 12 slayd: reja, asosiy qism, xarita, jadval, test savollari.</p><div class="pv">${pres}</div><a class="btn" href="/prezentatsiya">✨ Prezentatsiya yaratish</a></div>
 <div><h2 style="text-align:left;font-size:22px">📝 Mustaqil ish namunasi</h2><p class="mut">«Ekologik xavfsizlik» — titul varaq, reja, 3 bob, xulosa va adabiyotlar.</p><div class="pv">${doc}</div><a class="btn" href="/mustaqil-ish">✨ Mustaqil ish yaratish</a></div></div>`,
     { me, desc: "EdCore namunalari: sinf o'yinlarini bepul sinab o'ynang, prezentatsiya va mustaqil ish tuzilishini ko'ring.", canonical: "https://edcore.uz/namunalar" });
