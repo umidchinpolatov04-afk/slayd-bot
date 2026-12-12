@@ -224,12 +224,14 @@ const GAME_BG = ["#eaf1ff", "#ffeef4", "#e9f9f0", "#fff4e0", "#f1ebff"];
 function showcase(list) {
   if (list.length < 4) return "";
   const half = Math.ceil(list.length / 2), rows = [list.slice(0, half), list.slice(half)].filter(r => r.length);
-  const item = (w, i, eager) => `<a href="/w/${w.id}" title="${esc(w.title)}"><img src="/w/${w.id}/thumb.jpg" alt="${esc(w.title)}" width="320" height="180" ${eager && i < 4 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async"></a>`;
-  return `<style>.shw{overflow:hidden;padding:6px 0 10px;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+  const item = (w, i, eager) => `<a href="/w/${w.id}" title="${esc(w.title)}" style="animation-delay:-${(i * 0.7) % 4}s"><img src="/w/${w.id}/thumb.jpg" alt="${esc(w.title)}" width="320" height="180" ${eager && i < 4 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async"></a>`;
+  return `<style>.shw{overflow:hidden;padding:14px 0 10px;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .shw .rw{display:flex;gap:12px;width:max-content;animation:shwm 60s linear infinite;margin-bottom:12px}.shw .rw.b{animation-direction:reverse;animation-duration:70s}.shw:hover .rw{animation-play-state:paused}
-.shw a{flex:none;display:block;border-radius:12px;overflow:hidden;box-shadow:0 12px 24px -14px rgba(20,30,70,.55);background:#e9edf8}.shw img{display:block;width:min(46vw,300px);height:auto;aspect-ratio:16/9;object-fit:cover}
+.shw a{flex:none;display:block;border-radius:12px;overflow:hidden;box-shadow:0 12px 24px -14px rgba(20,30,70,.55);background:#e9edf8;animation:shwf 4s ease-in-out infinite;transition:box-shadow .2s}
+.shw a:nth-child(3n+1){animation-duration:4.6s}.shw a:nth-child(3n+2){animation-duration:3.8s}.shw a:hover{box-shadow:0 22px 36px -16px rgba(20,30,70,.6)}
+@keyframes shwf{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-9px) rotate(.6deg)}}.shw img{display:block;width:min(46vw,300px);height:auto;aspect-ratio:16/9;object-fit:cover}
 .shwh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 8px}.shwh b{font:900 clamp(16px,2vw,20px) Nunito,sans-serif}.shwh a{color:var(--acc);font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
-@keyframes shwm{to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.shw .rw{animation:none}}</style>
+@keyframes shwm{to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){.shw .rw,.shw a{animation:none}}</style>
 <section style="padding:4px 0 6px"><div class="wrap shwh"><b>📊 O'qituvchilar tayyorlagan darslar</b><a href="/katalog">Hammasi →</a></div>
 <div class="shw">${rows.map((r, ri) => `<div class="rw${ri ? " b" : ""}">${[...r, ...r].map((w, i) => item(w, i, ri === 0)).join("")}</div>`).join("")}</div></section>`;
 }
