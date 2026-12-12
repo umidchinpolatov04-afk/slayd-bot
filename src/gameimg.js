@@ -16,11 +16,13 @@ function best(list, text, used, min = 4) {
   return bs >= min ? b : null;
 }
 
+// 3D modellar (.glb, Tripo AI) — public/obj/<id>.glb qo'yilib, id shu ro'yxatga yozilsa, rasm o'rnida aylanadigan 3D chiqadi
+export const GLB3D = new Set([]);
 export function attachGameImages(gameId, data, { base, topic = "" } = {}) {
   if (!base) return data;
   const fan = pickFan({ title: topic }), fanOk = f => !f || fan === "umumiy" || f === fan || (NEAR[fan] || []).includes(f) || (NEAR[f] || []).includes(fan);
   const persons = OBJECTS.filter(o => o.person), objs = OBJECTS.filter(o => !o.person && fanOk(o.fan)), all = [...persons, ...objs];
-  const used = new Set(), url = o => `${base}/obj/${o.id}.png`;
+  const used = new Set(), url = o => `${base}/obj/${o.id}.${GLB3D.has(o.id) ? "glb" : "png"}`;
   const put = (x, list, text, min) => { const o = best(list, text, used, min); if (o) { used.add(o.id); x.img = url(o); } };
   if (gameId === "kimmen") (data.persons || []).forEach(p => put(p, persons, p.name, 3));            // «Kim men?» — portret
   if (gameId === "muzey") (data.items || []).forEach(x => put(x, all, x.name, 4));                    // muzey eksponati — obyekt rasmi

@@ -167,7 +167,9 @@ export class LiveRoom extends DurableObject {
   async webSocketError(ws) { this.broadcast(); }
 
   view(role, pid) {
-    const s = this.s, q = s.questions[s.qi], rank = Object.entries(s.players).map(([id, p]) => ({ id, name: p.name, score: p.score })).sort((a, b) => b.score - a.score);
+    const s = this.s, q = s.questions[s.qi], rank = Object.entries(s.players).map(([id, p]) => ({ id, name: p.name, score: p.score, streak: p.streak || 0, pts: (p.last && p.last.pts) || 0 })).sort((a, b) => b.score - a.score);
+    // reyting o'zgarishi (Kahoot/Rahoot kabi): oxirgi savoldan oldingi o'rin bilan solishtirish
+    if (s.phase !== "question") { const before = rank.map(r => ({ id: r.id, sc: r.score - r.pts })).sort((a, b) => b.sc - a.sc).map(r => r.id); rank.forEach((r, i) => { r.move = before.indexOf(r.id) - i; }); }
     const online = new Set(this.ctx.getWebSockets("player").map(w => (w.deserializeAttachment() || {}).pid));
     const base = { t: "state", phase: s.phase, title: s.title, code: s.code, qi: s.qi, total: s.questions.length, limit: LIMIT, startedAt: s.startedAt, now: Date.now(), answered: Object.keys(s.answers).length, players: rank.length };
     if (role === "host") {
@@ -175,7 +177,7 @@ export class LiveRoom extends DurableObject {
       return { ...base, q: q ? { q: q.q, img: q.img || null, options: q.options, answer: ["reveal", "board", "final"].includes(s.phase) ? q.answer : null } : null, counts, hard: s.phase === "final" ? this.hard() : null, rank: rank.slice(0, 50).map(r => ({ ...r, on: online.has(r.id) })) };
     }
     const me = s.players[pid], myRank = rank.findIndex(r => r.id === pid) + 1;
-    return { ...base, q: q ? { q: q.q, img: q.img || null, options: q.options, answer: s.phase === "question" ? null : q.answer } : null, pid, me: me ? { name: me.name, score: me.score, rank: myRank, last: s.phase !== "question" ? me.last : null, answered: s.answers[pid] } : null, top: s.phase === "final" ? rank.slice(0, 5) : [] };
+    return { ...base, q: q ? { q: q.q, img: q.img || null, options: q.options, answer: s.phase === "question" ? null : q.answer } : null, pid, me: me ? { name: me.name, score: me.score, rank: myRank, streak: me.streak || 0, move: (rank[myRank - 1] || {}).move || 0, last: s.phase !== "question" ? me.last : null, answered: s.answers[pid] } : null, top: s.phase === "final" ? rank.slice(0, 5) : [] };
   }
   // Eng qiyin savollar: to'g'ri javoblar ulushi bo'yicha (kamidan)
   hard() {

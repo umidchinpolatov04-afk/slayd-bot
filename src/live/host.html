@@ -71,7 +71,7 @@ body{font-family:Manrope,Inter,'Segoe UI',Roboto,Arial,sans-serif;background:rad
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .err{flex:1;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;text-align:center}
 .small{font-size:14px;opacity:.7}
-</style>
+.mv{font-size:.6em;font-weight:900;margin-left:10px;padding:2px 8px;border-radius:20px}.mv.up{background:#2e7d32;color:#fff}.mv.dn{background:#c62828;color:#fff}.stk{margin-left:8px;font-size:.75em}.pp{margin-left:auto;margin-right:14px;font-size:.6em;font-weight:800;opacity:.8;color:#ffd54f}</style>
 </head>
 <body>
 <div id="app"><div class="err">Ulanmoqda…</div></div>
@@ -105,7 +105,7 @@ function render(){clearInterval(tick);const s=st,A=$('app');
     if(!rev){const upd=()=>{const left=Math.max(0,s.limit-(Date.now()+skew-s.startedAt)/1000);if(!$('tv'))return;$('tv').textContent=Math.ceil(left);$('tm').style.setProperty('--p',left/s.limit*100+'%');if(left<=5&&left>0&&Math.ceil(left)!==upd.l){upd.l=Math.ceil(left);beep()}};upd();tick=setInterval(upd,200)}
     return}
   if(s.phase==='board'){const last=s.qi+1>=s.total;
-    A.innerHTML=head(`<div class="pill">Savol ${s.qi+1} / ${s.total}</div>`)+`<div class="board"><h2>🏆 Reyting</h2>${s.rank.slice(0,5).map((r,i)=>`<div class="rw" style="animation-delay:${i*.08}s"><span class="n">${i+1}</span>${esc(r.name)}<span class="s">${r.score}</span></div>`).join('')||'<div class="wait">Hali hech kim yo‘q</div>'}</div>
+    A.innerHTML=head(`<div class="pill">Savol ${s.qi+1} / ${s.total}</div>`)+`<div class="board"><h2>🏆 Reyting</h2>${s.rank.slice(0,5).map((r,i)=>`<div class="rw" style="animation-delay:${i*.08}s"><span class="n">${i+1}</span>${esc(r.name)}${r.move>0?`<span class="mv up">▲${r.move}</span>`:r.move<0?`<span class="mv dn">▼${-r.move}</span>`:''}${r.streak>=2?`<span class="stk">🔥${r.streak}</span>`:''}${r.pts?`<span class="pp">+${r.pts}</span>`:''}<span class="s">${r.score}</span></div>`).join('')||'<div class="wait">Hali hech kim yo‘q</div>'}</div>
     <div class="foot"><span class="small">${s.players} o‘quvchi</span><button class="btn gold" id="nx">${last?'🎉 Natijalar':'Keyingi savol →'}</button></div>`;
     $('nx').onclick=()=>send({t:last?'end':'next'});return}
   if(s.phase==='final'){const r=s.rank,pd=(p,c,n)=>p?`<div class="pd ${c}"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score} ball</div><div class="blk">${n}</div></div>`:'';
